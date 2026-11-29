@@ -90,6 +90,12 @@
 // (Second::sixty_fps) the floor is kSixtyFloor instead of the setting, where the setting is above
 // it; every other game, and this one at 30, keep the floor above. The line is the GPU's as before.
 // Its levels are its own (two more, LevelKey), so a run at 30 never starts from one.
+//
+// Standalone headsets (kFastSteps, FastRules; every other product is as above): their GPU has so
+// little room that a level that does not fit brings the headset itself to 10-20 frames a second,
+// with too few game frames timed for a bad second (kMinGpuFrames), so it steps on the headset's own
+// frames too, sooner, and by half the factor where they are starved. A DS game's Layer Depth has a
+// remembered level of its own (Second::depth), from half the factor the first time.
 
 #pragma once
 
@@ -136,7 +142,48 @@ struct Second {
     bool bfi_asked = false;
     /// AzaharFrame kiuhs3a: the game on view is Kid Icarus: Uprising at 60 FPS.
     bool sixty_fps = false;
+    /// Standalone headsets: a DS game drawn with Layer Depth on (its 3D once more for each eye).
+    bool depth = false;
 };
+
+/// Standalone headsets: the seconds that step down without waiting for kDownAfter bad ones.
+///   - starved: under kStarvedShare of the headset's frames. One steps when the GPU says so too
+///     (kStarvedGpu periods behind), else kStarvedSeconds in a row; to half the factor.
+///   - pressed: the GPU's line (Controller::Bad), or under kPressedShare of the frames with at least
+///     kLateShare of the game's released late and the GPU busy (kPressedGpu of the period; a picture
+///     waiting behind a headset that stretches its frames is timed too short for the line).
+///     kPressedSeconds in a row step down once.
+/// Neither in fast forward, nor in kAfterStart judged seconds after a start, a Load or a new
+/// setting, kAfterPause after a pause (the menu), or kSettle after a step. The level left waits
+/// Controller::kRetryWait.
+struct FastRules {
+    static constexpr double kStarvedShare = 0.5;
+    static constexpr double kStarvedGpu = 2.0;
+    static constexpr int kStarvedSeconds = 2;
+    static constexpr double kPressedShare = 0.92;
+    static constexpr double kLateShare = 0.5;
+    static constexpr double kPressedGpu = 0.4;
+    static constexpr int kPressedSeconds = 3;
+    static constexpr int kAfterStart = 2;
+    static constexpr int kAfterPause = 1;
+    static constexpr int kSettle = 2;
+    static bool Starved(const Second& s);
+    static bool Pressed(const Second& s);
+};
+#ifdef AZAHARVR_QUEST
+inline constexpr bool kFastSteps = true;
+#else
+inline constexpr bool kFastSteps = false;
+#endif
+/// Half the factor, rounded up (a starved second's step).
+constexpr int HalfFactor(int factor) {
+    return factor > 1 ? (factor + 1) / 2 : 1;
+}
+/// Standalone headsets: the factor Layer Depth starts a DS game at with no level of its own yet:
+/// half of `base`, and 2x at the least (where it is above that).
+constexpr int DepthStart(int base) {
+    return base > 2 ? std::max(2, HalfFactor(base)) : base;
+}
 
 /// AzaharFrame bfidr: while Black Frame Insertion flashes in a Full mode, a picture late is lit
 /// again and doubles, and the compositor missing a refresh shows as a bright or dark blip. The
@@ -289,6 +336,9 @@ constexpr int MaxDrop(int base, int setting, bool floor_at_setting = kFloorAtSet
 /// The decisions, without threads or settings (unit-tested).
 class Controller {
 public:
+    /// `fast_steps`: FastRules too (standalone headsets).
+    explicit Controller(bool fast_steps = false) : fast(fast_steps) {}
+
     /// The GPU's time as a share of the display period: from kBadBudget on it is the limit.
     static constexpr double kBadBudget = 0.9;
     /// AzaharFrame flash3: a second has room for a step up when the GPU's time, scaled to the
@@ -372,6 +422,11 @@ public:
     bool LastStepSymptoms() const {
         return last_symptoms;
     }
+    /// What FastRules' last step down was for (None: it was not theirs).
+    enum class Fast { None, Starved, Pressed };
+    Fast LastStepFast() const {
+        return last_fast;
+    }
     const SymptomWindow& Symptoms() const {
         return window;
     }
@@ -413,7 +468,17 @@ public:
 private:
     void StepDone(bool down, int from_factor, double from_cost);
     void Measure(const Second& s, int factor);
+    bool FailedUp(int level);
+    bool JudgeFast(const Second& s, int factor, int max_drop);
+    int SettleSeconds() const {
+        return fast ? FastRules::kSettle : kSettle;
+    }
 
+    bool fast = false;  ///< FastRules apply
+    int fast_hold = 0;  ///< FastRules::kAfterStart or kAfterPause left
+    int starved = 0;    ///< starved seconds in a row
+    int pressed = 0;    ///< pressed (or starved) seconds in a row
+    Fast last_fast = Fast::None;
     int drop = 0;
     int min_drop_ = 0; ///< AzaharFrame bfidr: the screen's ceiling (Judge)
     int bad = 0;
@@ -469,9 +534,10 @@ inline constexpr const char* kStoreFile = "dynamic-resolution.txt";
 inline constexpr int kRememberAfter = 60;
 /// AzaharFrame bfidr: a remembered level's key: the game's title ID, and whether it is the level
 /// with Black Frame Insertion asked for (kLevelBfi), at 60 FPS (kLevelSixty), both or neither.
-inline constexpr int kLevelBfi = 1, kLevelSixty = 2;
-constexpr int LevelMode(bool bfi, bool sixty) {
-    return (bfi ? kLevelBfi : 0) | (sixty ? kLevelSixty : 0);
+/// With Layer Depth (kLevelDepth) the words end in "3d", skipped the same way.
+inline constexpr int kLevelBfi = 1, kLevelSixty = 2, kLevelDepth = 4;
+constexpr int LevelMode(bool bfi, bool sixty, bool depth = false) {
+    return (bfi ? kLevelBfi : 0) | (sixty ? kLevelSixty : 0) | (depth ? kLevelDepth : 0);
 }
 using LevelKey = std::pair<uint64_t, int>;
 using LevelList = std::vector<std::pair<LevelKey, int>>;
@@ -488,8 +554,8 @@ struct LevelStore {
 };
 void SetLevelStore(LevelStore store);
 /// The factor remembered for `title` (0: none), without or (`bfi`) with Black Frame Insertion, at
-/// 60 FPS (`sixty`) or not.
-int RememberedFactor(uint64_t title, bool bfi = false, bool sixty = false);
+/// 60 FPS (`sixty`) or not, with Layer Depth (`depth`) or not.
+int RememberedFactor(uint64_t title, bool bfi = false, bool sixty = false, bool depth = false);
 
 /// Frame loop side: the controller for the running session, fed by Runtime::LogSummary.
 void Install();

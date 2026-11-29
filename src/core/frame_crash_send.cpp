@@ -5,8 +5,8 @@
 // AzaharFrame crashreport: Send Report through sentry-native (frame_crash_send.h).
 
 #include "core/frame_crash_send.h"
-#ifdef _WIN32 // AzaharVR
 #include "common/quest_ca_bundle.h"
+#ifdef _WIN32 // AzaharVR
 #include "common/windows_ca_bundle.h"
 #endif
 

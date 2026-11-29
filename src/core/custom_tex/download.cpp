@@ -19,8 +19,8 @@
 #include <httplib.h>
 #include "common/atomic_file.h"
 #include "common/folder_link.h" // AzaharVR: junctions on Windows
-#ifdef _WIN32 // AzaharVR
 #include "common/quest_ca_bundle.h"
+#ifdef _WIN32 // AzaharVR
 #include "common/windows_ca_bundle.h"
 #endif
 #include "common/request_path.h"

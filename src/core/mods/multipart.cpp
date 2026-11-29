@@ -19,8 +19,8 @@
 #endif
 #include <fmt/format.h>
 #include "common/request_path.h"
-#ifdef _WIN32 // AzaharVR
 #include "common/quest_ca_bundle.h"
+#ifdef _WIN32 // AzaharVR
 #include "common/windows_ca_bundle.h"
 #endif
 #include "core/mods/multipart.h"

@@ -220,6 +220,20 @@ bool Controller::SymptomBad(const Second& s) const { // AzaharFrame bfidr
            (s.gpu_ms >= BfiRules::kBusyShare * s.period_ms && window.Symptoms());
 }
 
+bool FastRules::Starved(const Second& s) {
+    return !FastForward(s) && s.period_ms > 0.0 && s.emu_frames > 0 &&
+           s.display_frames < kStarvedShare * (1000.0 / s.period_ms) * std::max(s.seconds, 0.0);
+}
+
+bool FastRules::Pressed(const Second& s) {
+    if (Controller::Bad(s)) {
+        return true;
+    }
+    return !FastForward(s) && s.period_ms > 0.0 && s.emu_frames > 0 && s.gpu_frames > 0 &&
+           s.display_frames < kPressedShare * (1000.0 / s.period_ms) * std::max(s.seconds, 0.0) &&
+           s.late_releases >= kLateShare * s.emu_frames && s.gpu_ms >= kPressedGpu * s.period_ms;
+}
+
 bool Controller::Blocked(int level) const { // AzaharFrame fixd
     return level >= 0 && level < kMaxSteps && now < blocked_until[level];
 }
@@ -241,6 +255,59 @@ void Controller::StepDone(bool down, int from_factor, double from_cost) {
     measure_cost = from_cost;
     measure_sum = 0.0;
     measure_n = 0;
+}
+
+/// A step down from `level`: whether it was a step up that could not be held, which then waits.
+bool Controller::FailedUp(int level) {
+    if (now - last_up > kFailWindow) {
+        return false;
+    }
+    // The step up to this level could not be held: wait before trying it again,
+    // longer each time (AzaharFrame fixd), and after kFailsForGame not again in this
+    // game.
+    failed[level]++;
+    blocked_until[level] = failed[level] >= kFailsForGame
+                               ? 1e18
+                               : now + kRetryWait * std::pow(double(kRetryGrowth), failed[level] - 1);
+    last_up = -1e9;
+    return true;
+}
+
+/// FastRules, for a judged second: true when the second was theirs (the rest does not judge it).
+bool Controller::JudgeFast(const Second& s, int factor, int max_drop) {
+    const bool holding = fast_hold > 0;
+    if (holding) {
+        fast_hold--;
+    }
+    const bool is_starved = FastRules::Starved(s);
+    if (!is_starved && !FastRules::Pressed(s)) {
+        starved = pressed = 0;
+        return false;
+    }
+    bad = good = 0;
+    if (holding) {
+        starved = pressed = 0;
+        return true;
+    }
+    starved = is_starved ? starved + 1 : 0;
+    pressed++;
+    const bool jump = is_starved && (starved >= FastRules::kStarvedSeconds ||
+                                     (s.gpu_frames > 0 &&
+                                      s.gpu_ms >= FastRules::kStarvedGpu * s.period_ms));
+    const int level = Drop();
+    if ((!jump && pressed < FastRules::kPressedSeconds) || level >= max_drop) {
+        return true;
+    }
+    if (!FailedUp(level)) {
+        blocked_until[level] = std::max(blocked_until[level], now + kRetryWait);
+    }
+    drop = std::min(max_drop, level + (jump ? std::max(1, factor - HalfFactor(factor)) : 1));
+    starved = pressed = 0;
+    settle = SettleSeconds();
+    hold = kHoldAfterDown;
+    StepDone(true, factor, 0.0); // its seconds' GPU times are no cost to measure by
+    last_fast = jump ? Fast::Starved : Fast::Pressed;
+    return true;
 }
 
 // AzaharFrame fixd: a judged second at `factor` after a step: when kMeasureSeconds are in, the
@@ -293,6 +360,7 @@ void Controller::Measure(const Second& s, int factor) {
 int Controller::Judge(const Second& s, int max_drop, int min_drop) {
     last_step = 0; // AzaharFrame fixd
     last_symptoms = false; // AzaharFrame bfidr
+    last_fast = Fast::None;
     now += std::max(0.0, s.seconds);
     max_drop = std::clamp(max_drop, 0, kMaxSteps - 1);
     drop = std::min(drop, max_drop);
@@ -310,13 +378,20 @@ int Controller::Judge(const Second& s, int max_drop, int min_drop) {
         measure_from = 0;
         bad = good = symptom_bad = 0;
         window.Clear();
-        settle = kSettle;
+        starved = pressed = 0;
+        settle = SettleSeconds();
     }
     if (s.emu_frames == 0 || s.seconds <= 0.0 || s.period_ms <= 0.0) {
         bad = good = 0; // paused or the menu: nothing to judge, the streaks start again
         symptom_bad = 0; // AzaharFrame bfidr: and the return's relock is not judged
         symptom_hold = std::max(symptom_hold, BfiRules::kAfterPause);
         window.Clear();
+        if (fast && s.seconds > 0.0 && s.period_ms > 0.0 &&
+            s.display_frames < FastRules::kStarvedShare * 1000.0 / s.period_ms * s.seconds) {
+            return Drop(); // so far behind that no game frame came out: no pause (its frames hold)
+        }
+        starved = pressed = 0;
+        fast_hold = std::max(fast_hold, FastRules::kAfterPause);
         return Drop();
     }
     if (settle > 0) {
@@ -330,6 +405,9 @@ int Controller::Judge(const Second& s, int max_drop, int min_drop) {
     }
     // AzaharFrame flash3: the factor drawn now (without one, the steps down to 1x).
     const int factor = s.factor > 0 ? s.factor : max_drop + 1 - Drop();
+    if (fast && JudgeFast(s, factor, max_drop)) {
+        return Drop();
+    }
     Measure(s, factor); // AzaharFrame fixd
     if (s.gpu_frames >= kMinGpuFrames && factor >= 1 && factor <= kMaxSteps) { // AzaharFrame fixd
         costs[factor][cost_n[factor] % kCostKeep] = static_cast<float>(s.gpu_ms);
@@ -359,21 +437,11 @@ int Controller::Judge(const Second& s, int max_drop, int min_drop) {
         const bool by_symptoms = symptom_bad >= BfiRules::kDownAfter;
         if ((++bad >= kDownAfter || by_symptoms) && Drop() < max_drop) {
             const int level = Drop(); // the level it leaves (bfidr: with the ceiling)
-            if (now - last_up <= kFailWindow) {
-                // The step up to this level could not be held: wait before trying it again,
-                // longer each time (AzaharFrame fixd), and after kFailsForGame not again in this
-                // game.
-                failed[level]++;
-                blocked_until[level] =
-                    failed[level] >= kFailsForGame
-                        ? 1e18
-                        : now + kRetryWait * std::pow(double(kRetryGrowth), failed[level] - 1);
-                last_up = -1e9;
-            }
+            FailedUp(level);
             const double cost = run_sum / run_n;
             drop = level + 1;
             bad = 0;
-            settle = kSettle;
+            settle = SettleSeconds();
             hold = kHoldAfterDown; // AzaharFrame ui2
             StepDone(true, factor, cost);
             last_symptoms = by_symptoms; // AzaharFrame bfidr
@@ -394,7 +462,7 @@ int Controller::Judge(const Second& s, int max_drop, int min_drop) {
                 const double cost = run_sum / run_n;
                 drop--;
                 good = 0;
-                settle = kSettle;
+                settle = SettleSeconds();
                 last_up = now;
                 StepDone(false, factor, cost);
             }
@@ -406,12 +474,13 @@ int Controller::Judge(const Second& s, int max_drop, int min_drop) {
 }
 
 void Controller::Reset() {
-    *this = Controller{};
+    *this = Controller{fast};
+    fast_hold = FastRules::kAfterStart;
 }
 
 void Controller::Start(int steps, bool same_game) { // AzaharFrame fixd
     if (same_game) {
-        Controller fresh;
+        Controller fresh{fast};
         std::copy(std::begin(up_ratio), std::end(up_ratio), fresh.up_ratio);
         std::copy(std::begin(down_ratio), std::end(down_ratio), fresh.down_ratio);
         std::copy(&costs[0][0], &costs[0][0] + (kMaxSteps + 1) * kCostKeep, &fresh.costs[0][0]);
@@ -422,9 +491,10 @@ void Controller::Start(int steps, bool same_game) { // AzaharFrame fixd
     }
     drop = std::clamp(steps, 0, kMaxSteps - 1);
     if (drop > 0) {
-        settle = kSettle;
+        settle = SettleSeconds();
         hold = kHoldAfterDown;
     }
+    fast_hold = FastRules::kAfterStart;
     symptom_hold = BfiRules::kAfterStart; // AzaharFrame bfidr
 }
 
@@ -432,7 +502,9 @@ void Controller::Resume() { // AzaharFrame ui2
     bad = good = 0;
     symptom_bad = 0; // AzaharFrame bfidr
     window.Clear();
-    settle = drop > 0 ? kSettle : 0; // the step back down is a hitch of its own
+    starved = pressed = 0;
+    fast_hold = FastRules::kAfterStart;
+    settle = drop > 0 ? SettleSeconds() : 0; // the step back down is a hitch of its own
     hold = drop > 0 ? kHoldAfterDown : 0;
     measure_from = 0; // AzaharFrame fixd: the seconds before are not this scene's
 }
@@ -444,10 +516,11 @@ std::string FormatStore(const LevelList& levels) {
     std::string out;
     for (const auto& [key, factor] : sorted) {
         if (key.first != 0 && factor >= 1) {
-            static constexpr const char* kWords[4] = {"", " bfi", " 60", " bfi60"}; // kiuhs3a
+            static constexpr const char* kWords[8] = {"",    " bfi",   " 60",   " bfi60", // kiuhs3a
+                                                     " 3d", " bfi3d", " 603d", " bfi603d"};
             char line[48];
             std::snprintf(line, sizeof(line), "%016" PRIX64 " %d%s\n", key.first, factor,
-                          kWords[key.second & 3]);
+                          kWords[key.second & 7]);
             out += line;
         }
     }
@@ -465,16 +538,20 @@ LevelList ParseStore(const std::string& text) {
         char extra = 0;
         const int n = std::sscanf(line.c_str(), "%16[0-9A-Fa-f] %d %7s %c", hex, &factor, word,
                                   &extra);
-        const std::string_view mode = n == 3 ? std::string_view(word) : std::string_view();
+        std::string_view mode = n == 3 ? std::string_view(word) : std::string_view();
+        const bool depth = mode.ends_with("3d");
+        if (depth) {
+            mode.remove_suffix(2);
+        }
         const bool bfi = mode == "bfi" || mode == "bfi60";
         const bool sixty = mode == "60" || mode == "bfi60"; // AzaharFrame kiuhs3a
-        if ((n != 2 && !bfi && !sixty) || std::string_view(hex).size() != 16 || factor < 1 ||
+        if ((n != 2 && !bfi && !sixty && !(depth && mode.empty())) || std::string_view(hex).size() != 16 || factor < 1 ||
             factor > 16) {
             continue; // not a line this build reads
         }
         const uint64_t title = std::strtoull(hex, nullptr, 16);
         if (title != 0) {
-            levels[{title, LevelMode(bfi, sixty)}] = factor;
+            levels[{title, LevelMode(bfi, sixty, depth)}] = factor;
         }
     }
     return {levels.begin(), levels.end()};
@@ -483,7 +560,7 @@ LevelList ParseStore(const std::string& text) {
 namespace {
 
 std::mutex g_mutex;
-Controller g_controller;
+Controller g_controller{kFastSteps};
 bool g_installed = false;
 // AzaharFrame fixd: the remembered levels (read once), where they live, and a start from the
 // remembered level waiting for the renderer's factor (VR started in a game).
@@ -568,9 +645,10 @@ void Remember(uint64_t title, int mode, int factor) {
 }
 // AzaharFrame ui2: the controller as it was when the setting went off in this game, and the
 // setting as NoteSecond last saw it (a change from elsewhere, Azahar's window, counts too).
-Controller g_saved;
+Controller g_saved{kFastSteps};
 uint64_t g_measured_title = 0; ///< AzaharFrame fixd: the game g_controller has measured
 bool g_measured_sixty = false; ///< AzaharFrame kiuhs3a: at 60 FPS
+bool g_measured_depth = false; ///< with Layer Depth
 bool g_have_saved = false;
 bool g_was_on = false;
 CeilingHold g_ceiling; ///< AzaharFrame bfidr: the screen's ceiling (the Full modes)
@@ -578,8 +656,9 @@ bool g_bfi_logged = false; ///< AzaharFrame bfidr: Black Frame Insertion's rules
 /// AzaharFrame bfidr: the level in use is the one with Black Frame Insertion (Second::bfi_asked)
 bool g_bfi_level = false;
 bool g_sixty_level = false; ///< AzaharFrame kiuhs3a: the level in use is one at 60 FPS
+bool g_depth_level = false; ///< the level in use is one with Layer Depth (Second::depth)
 int LevelModeNow() {
-    return LevelMode(g_bfi_level, g_sixty_level);
+    return LevelMode(g_bfi_level, g_sixty_level, g_depth_level);
 }
 /// AzaharFrame bfikit: judged seconds in a row at this level that Black Frame Insertion flashed
 /// (Second::bfi). A level held kRememberAfter seconds is kept as the game's level with it only
@@ -660,16 +739,28 @@ void StartLocked(int base, int max_drop, const char* when) {
             remembered = RememberedLocked(title, mode);
         }
     }
+    // With Layer Depth and none of its own: from half the factor, never over the level without it.
+    const bool depth_start =
+        g_depth_level && RememberedLocked(title, LevelModeNow()) == 0 &&
+        (remembered == 0 || remembered > DepthStart(base));
+    if (depth_start) {
+        remembered = DepthStart(base);
+    }
     const int steps = StartDrop(base, remembered, max_drop);
     // A Load or a Restart keeps what this game measured; another game starts from nothing.
     g_controller.Start(steps, title != 0 && title == g_measured_title &&
-                                  g_measured_sixty == g_sixty_level);
+                                  g_measured_sixty == g_sixty_level &&
+                                  g_measured_depth == g_depth_level);
+    g_measured_depth = g_depth_level;
     g_measured_title = title;
     g_measured_sixty = g_sixty_level;
     Publish(steps);
     if (steps != before && base > 0) {
         const auto at = [base](int d) { return base > d ? base - d : 1; };
-        if (steps > 0) {
+        if (depth_start) {
+            LOG_INFO(Frontend, "xr: Dynamic Resolution: {}x (was {}x; Layer Depth's first level; {})",
+                     at(steps), at(before), when);
+        } else if (steps > 0) {
             LOG_INFO(Frontend, "xr: Dynamic Resolution: {}x (was {}x; back to the level remembered "
                                "for this game; {})",
                      at(steps), at(before), when);
@@ -690,9 +781,9 @@ void SetLevelStore(LevelStore store) { // AzaharFrame fixd
     g_levels_loaded = false;
 }
 
-int RememberedFactor(uint64_t title, bool bfi, bool sixty) { // AzaharFrame fixd
+int RememberedFactor(uint64_t title, bool bfi, bool sixty, bool depth) { // AzaharFrame fixd
     std::scoped_lock lock{g_mutex};
-    return RememberedLocked(title, LevelMode(bfi, sixty));
+    return RememberedLocked(title, LevelMode(bfi, sixty, depth));
 }
 
 void Install() {
@@ -701,6 +792,7 @@ void Install() {
     g_installed = true;
     g_bfi_level = false; // AzaharFrame bfidr: the first second with a game says which
     g_sixty_level = false; // AzaharFrame kiuhs3a: the same
+    g_depth_level = false; // the same
     g_was_on = Settings::values.vr_dynamic_resolution.GetValue();
     g_pending_start = true; // AzaharFrame fixd: a game running already starts at its level
     g_pending_why = "VR started in a game";
@@ -751,19 +843,24 @@ void NoteSecond(const Second& s) {
         g_pending_why = kScreensOff;
         g_ceiling = {}; // AzaharFrame bfidr
         g_sixty_level = s.sixty_fps;
+        g_depth_level = s.depth;
         StartLocked(static_cast<int>(base), max_drop, kScreensOff);
         return;
     }
     // AzaharFrame bfidr: Black Frame Insertion asked for or not: that mode's level, at once.
     const bool rate_switch = s.sixty_fps != g_sixty_level; // AzaharFrame kiuhs3a
-    const bool level_switch = s.bfi_asked != g_bfi_level || rate_switch;
+    const bool depth_switch = s.depth != g_depth_level;
+    const bool level_switch = s.bfi_asked != g_bfi_level || rate_switch || depth_switch;
     g_bfi_level = s.bfi_asked;
     g_sixty_level = s.sixty_fps;
+    g_depth_level = s.depth;
     if ((g_pending_start || level_switch) && base > 0) {
         StartLocked(static_cast<int>(base), max_drop,
                     g_pending_start  ? g_pending_why
                     : rate_switch    ? (g_sixty_level ? "60 FPS: its own level for this game"
                                                       : "30 FPS: the level without 60 FPS")
+                    : depth_switch   ? (g_depth_level ? "Layer Depth on: its own level for this game"
+                                                      : "Layer Depth off: the level without it")
                     : g_bfi_level ? "Black Frame Insertion on: its own level for this game"
                                   : "Black Frame Insertion off: the level without it");
         g_pending_start = false;
@@ -817,6 +914,12 @@ void NoteSecond(const Second& s) {
                               BfiRules::kDownAfter, BfiRules::kLine * s.period_ms,
                               BfiRules::kBusyShare * s.period_ms, w.LateReleases(), w.LateLit(),
                               w.SlowSeconds(), w.Size());
+        } else if (g_controller.LastStepFast() == Controller::Fast::Starved) {
+            why = "the headset's frames starved";
+        } else if (g_controller.LastStepFast() == Controller::Fast::Pressed) {
+            why = fmt::format("{} seconds in a row with the GPU the limit, {} of {} game frames late "
+                              "in the last",
+                              FastRules::kPressedSeconds, s.late_releases, s.emu_frames);
         } else if (g_controller.LastStep() > 0) {
             why = fmt::format("{} bad seconds in a row", Controller::kDownAfter);
         } else if (g_controller.LastStep() < 0) {
@@ -849,6 +952,7 @@ void NoteSecond(const Second& s) {
             const char* mode = g_bfi_level && g_sixty_level ? " at 60 FPS with Black Frame Insertion"
                                : g_sixty_level ? " at 60 FPS" // kiuhs3a
                                : g_bfi_level   ? " with Black Frame Insertion" // bfidr
+                               : g_depth_level ? " with Layer Depth"
                                                : "";
             if (stepped_down) {
                 LOG_INFO(Frontend, "xr: Dynamic Resolution: {}x remembered for this game{} (stepped down to it)",

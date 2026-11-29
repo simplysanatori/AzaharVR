@@ -1603,3 +1603,208 @@ TEST_CASE("Dynamic Resolution: 60 FPS on and off", "[frame_xr][kiuhs3a]") {
     factor.SetValue(was_factor);
     V::g_base = 0;
 }
+
+namespace {
+
+// A standalone headset at 72 Hz (its logs): DQIX at 4x with Layer Depth 6 (10-20 frames a second,
+// a few game frames timed), MK7's immersive mode at 4x (51-64 frames, every release late, the GPU
+// timed short), a shader build's hitch (the headset's frames hold), and play that fits.
+constexpr double kQuestPeriod = 1000.0 / 72.0;
+
+Second Starved72() {
+    Second s{1.0, 14, kQuestPeriod, 35, 3, 183.0, true};
+    s.late_releases = 12;
+    return s;
+}
+Second Pressed72() {
+    Second s{1.0, 58, kQuestPeriod, 60, 30, 6.5, true};
+    s.late_releases = 60;
+    return s;
+}
+Second Hitch72() {
+    Second s{1.0, 71, kQuestPeriod, 40, 35, 9.0, true};
+    s.late_releases = 25;
+    return s;
+}
+Second Fits72() {
+    return {1.0, 72, kQuestPeriod, 60, 55, 7.6, true};
+}
+Second Paused72() {
+    return {1.0, 72, kQuestPeriod, 0, 0, 0.0, true};
+}
+
+} // namespace
+
+TEST_CASE("Dynamic Resolution: a standalone headset's starved and pressed seconds", "[frame_xr]") {
+    CHECK(FastRules::Starved(Starved72()));
+    CHECK_FALSE(Controller::Bad(Starved72())); // too few timed: the other products' rule is blind
+    CHECK(FastRules::Pressed(Pressed72()));
+    CHECK_FALSE(FastRules::Starved(Pressed72()));
+    for (const Second& s : {Hitch72(), Fits72(), Paused72()}) {
+        CHECK_FALSE(FastRules::Starved(s));
+        CHECK_FALSE(FastRules::Pressed(s));
+    }
+    // The emulation thread late, the GPU with room: not the GPU's.
+    Second cpu = Pressed72();
+    cpu.gpu_ms = 3.0;
+    CHECK_FALSE(FastRules::Pressed(cpu));
+    // Fast forward: not judged by the headset's frames.
+    Second fast = Starved72();
+    fast.emu_frames = 120;
+    CHECK_FALSE(FastRules::Starved(fast));
+
+    CHECK(HalfFactor(6) == 3);
+    CHECK(HalfFactor(4) == 2);
+    CHECK(HalfFactor(3) == 2);
+    CHECK(HalfFactor(1) == 1);
+    CHECK(DepthStart(6) == 3);
+    CHECK(DepthStart(4) == 2);
+    CHECK(DepthStart(3) == 2);
+    CHECK(DepthStart(2) == 2);
+    CHECK(DepthStart(1) == 1);
+}
+
+TEST_CASE("Dynamic Resolution: fast steps, standalone headsets only", "[frame_xr]") {
+    // Off (the Frame and PC): not one step, as before.
+    Controller off;
+    CHECK(Run(off, Starved72(), 60) == 0);
+    CHECK(Run(off, Pressed72(), 60) == 0);
+
+    Controller c{true};
+    CHECK(c.Judge(Fits72(), 3) == 0);
+    // Far behind: one second, from 4x to 2x.
+    CHECK(c.Judge(Starved72(), 3) == 2);
+    CHECK(c.LastStep() == 1);
+    CHECK(c.LastStepFast() == Controller::Fast::Starved);
+    CHECK(c.Judge(Fits72(), 3) == 2);
+    CHECK(c.LastStepFast() == Controller::Fast::None);
+    // 2x with the headset's frames starved still, after the settle: 1x, and no further.
+    CHECK(Run(c, Starved72(), FastRules::kSettle) == 3);
+    CHECK(Run(c, Starved72(), 20) == 3);
+
+    // With nothing timed, two in a row.
+    Second blind = Starved72();
+    blind.gpu_frames = 0;
+    blind.gpu_ms = 0.0;
+    Controller b{true};
+    CHECK(b.Judge(blind, 3) == 0);
+    CHECK(b.Judge(Fits72(), 3) == 0);
+    CHECK(Run(b, blind, 2) == 2);
+
+    // 6x: half of it.
+    Controller six{true};
+    CHECK(six.Judge(Starved72(), 5) == 3);
+
+    // Pressed: three in a row for one step, a hitch among them none.
+    Controller p{true};
+    CHECK(Run(p, Pressed72(), 2) == 0);
+    CHECK(p.Judge(Hitch72(), 3) == 0);
+    CHECK(Run(p, Pressed72(), 2) == 0);
+    CHECK(p.Judge(Pressed72(), 3) == 1);
+    CHECK(p.LastStepFast() == Controller::Fast::Pressed);
+    CHECK(p.Blocked(0));
+    CHECK(Run(p, Hitch72(), 60) == 1);
+    // The GPU's own line, sooner too.
+    Controller g{true};
+    const Second line{1.0, 72, kQuestPeriod, 60, 50, 13.0, true};
+    CHECK(Run(g, line, FastRules::kPressedSeconds) == 1);
+}
+
+TEST_CASE("Dynamic Resolution: fast steps wait after a start and a pause", "[frame_xr]") {
+    Controller c{true};
+    c.Start(0);
+    CHECK(Run(c, Starved72(), FastRules::kAfterStart) == 0);
+    CHECK(c.Judge(Starved72(), 3) == 2);
+
+    Controller m{true};
+    CHECK(m.Judge(Paused72(), 3) == 0);
+    CHECK(m.Judge(Starved72(), 3) == 0); // the menu just closed
+    CHECK(m.Judge(Starved72(), 3) == 2);
+
+    // So far behind that a second has no game frame: not a pause.
+    Second none = Starved72();
+    none.emu_frames = none.gpu_frames = 0;
+    Second late = Starved72();
+    late.gpu_ms = 0.0;
+    Controller n{true};
+    CHECK(n.Judge(late, 3) == 0);
+    CHECK(n.Judge(none, 3) == 0);
+    CHECK(n.Judge(late, 3) == 2);
+
+    // A stopped game and a new setting keep the rules.
+    Second stopped = Fits72();
+    stopped.live = false;
+    m.Judge(stopped, 3);
+    CHECK(m.Drop() == 0);
+    CHECK(Run(m, Starved72(), FastRules::kAfterStart + 1) == 2);
+    m.Start(0, true);
+    CHECK(Run(m, Starved72(), FastRules::kAfterStart + 1) == 2);
+
+    // The level left waits: room straight after does not bounce it back.
+    Second room = Fits72();
+    room.gpu_ms = 1.0;
+    Controller w{true};
+    w.Judge(Starved72(), 3);
+    REQUIRE(w.Drop() == 2);
+    CHECK(Run(w, room, 60) == 1); // 3x may be tried, 4x waits
+    CHECK(Run(w, room, Controller::kRetryWait) == 0);
+}
+
+TEST_CASE("Dynamic Resolution: Layer Depth has its own level", "[frame_xr]") {
+    namespace V = VideoCore::DynamicResolution;
+    auto& setting = Settings::values.vr_dynamic_resolution;
+    auto& factor = Settings::values.resolution_factor;
+    const bool setting_before = setting.GetValue();
+    const u32 factor_before = factor.GetValue();
+    setting.SetValue(true);
+    factor.SetValue(4);
+    const uint64_t title = 0xD544514560BD0175ULL;
+    std::map<LevelKey, int> disk;
+    LevelStore store;
+    store.load = [&] { return LevelList(disk.begin(), disk.end()); };
+    store.save = [&](LevelList levels) {
+        disk = std::map<LevelKey, int>(levels.begin(), levels.end());
+    };
+    store.title = [&] { return title; };
+    const auto run = [](Second s, int n, bool depth) {
+        s.depth = depth;
+        for (int i = 0; i < n; i++) {
+            NoteSecond(s);
+        }
+    };
+    SetLevelStore(store);
+    V::Apply(6);
+    Install();
+    run(Fine(), 2, false);
+    CHECK(V::Apply(6) == 6);
+    // On: half at once, but not under this product's floor (4x here, 1x on a standalone headset).
+    run(Neutral(), 1, true);
+    CHECK(V::Apply(6) == std::max(FloorFactor(6, 4), DepthStart(6)));
+    // Off: the level without it, at once; what it held with it is its own.
+    run(Neutral(), 1, false);
+    CHECK(V::Apply(6) == 6);
+    CHECK(RememberedFactor(title) == 0);
+    Uninstall();
+
+    // A level of its own is used as it is, over the first level's half.
+    disk = {{{title, kLevelDepth}, 5}};
+    SetLevelStore(store);
+    Install();
+    run(Neutral(), 1, true);
+    CHECK(V::Apply(6) == 5);
+    run(Neutral(), 1, false);
+    CHECK(V::Apply(6) == 6);
+    CHECK(RememberedFactor(title, false, false, true) == 5);
+    Uninstall();
+
+    const LevelList all{{{title, 0}, 4},
+                        {{title, kLevelDepth}, 2},
+                        {{title, kLevelDepth | kLevelBfi}, 3},
+                        {{title, kLevelDepth | kLevelSixty}, 5},
+                        {{title, kLevelDepth | kLevelBfi | kLevelSixty}, 6}};
+    CHECK(ParseStore(FormatStore(all)) == all);
+
+    SetLevelStore({});
+    setting.SetValue(setting_before);
+    factor.SetValue(factor_before);
+}

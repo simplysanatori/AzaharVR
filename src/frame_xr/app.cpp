@@ -694,6 +694,12 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     dr_second.sixty_fps = FileSys::Kiu60::BuildFor(GameTitleId()) != nullptr &&
                           FileSys::Kiu60::g_run.load(std::memory_order_relaxed) ==
                               FileSys::Kiu60::Run::At60;
+    if constexpr (DynamicResolution::kFastSteps) { // standalone headsets
+        const auto kind = GetCoreCapabilities().kind;
+        dr_second.depth = (kind == Common::AltCore::CoreKind::NDS ||
+                           kind == Common::AltCore::CoreKind::DSi) &&
+                          Settings::values.ds_layer_depth.GetValue() > 0;
+    }
     // AzaharFrame bfidr: the perf line's window, from the values taken above.
     const bool flashed = dr_second.bfi;
     const uint32_t late_lit = bfi_second.late_lit;
