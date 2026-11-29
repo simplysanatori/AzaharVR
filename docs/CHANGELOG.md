@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4.3 (November 2026)
+
+Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
+
+### Meta Quest and VIVE XR Elite
+
+- Standalone APKs: 3DS, DS, GBA and GB/GBC games, with no PC.
+- Tested on a Quest 2. The Quest 3, 3S and Pro should work. The XR Elite build is untested.
+- **Passthrough** works as the **Background**.
+- **Internal Resolution** starts at 2x for 3DS and DS games. **Dynamic Resolution** steps down faster.
+- **Angel's Aim** works, with **60 FPS** off by default. On a Quest 2, keep Kid Icarus: Uprising at 2x.
+- Cheats, mods, texture packs and covers download in the app.
+
+### Quest, XR Elite and Index controllers (PC too)
+
+- Left stick click: Hide or Show Secondary Screen. Held on Quest and XR Elite controllers: Circle Pad or D-pad.
+- Right stick click, held: Swap Screens.
+- In **Angel's Aim**: right stick click switches between First Person and Third Person in a battle, and held opens the in-game menu on **Settings**.
+
+### Known issues (Quest and XR Elite)
+
+- Mods and texture packs in `.7z` or `.rar` files don't install.
+- The controllers aren't drawn, only their beams.
+- No check for updates, and no **Send Report**: use **Save Report**.
+
 ## 1.4.2 (November 2026)
 
 Passthrough now works correctly on the Steam Frame. Improved 3D **Layer Depth** with more customization, and quick, accessible side-by-side (SBS) 3D, Half and Full, for flat-screen windows. GBA games get widescreen patches and more Two Screens games.

@@ -1,6 +1,6 @@
 # Azahar VR
 
-3DS, DS, GBA and GB/GBC games in VR: standalone on the Valve Steam Frame, and in PC VR (Windows and Linux x86-64) through OpenXR.
+3DS, DS, GBA and GB/GBC games in VR: standalone on the Valve Steam Frame, Meta Quest and VIVE XR Elite, and in PC VR (Windows and Linux x86-64) through OpenXR.
 It is my unofficial fork of [Azahar](https://github.com/azahar-emu/azahar), with the VR modes of amwatson's [CitraVR](https://github.com/amwatson/CitraVR). DS games run on [melonDS](https://github.com/melonDS-emu/melonDS), GBA and GB/GBC games on [mGBA](https://github.com/mgba-emu/mgba).
 On the Steam Frame it is called **Azahar for Frame**.
 
@@ -81,6 +81,15 @@ A **Verified** chip marks entries known to work in Azahar VR. A check-mark badge
 - SteamOS Stable or Beta
 - About 500 MB of free storage
 
+**Meta Quest** (standalone)
+
+- Quest 2, 3, 3S or Pro (tested on a Quest 2)
+- Developer mode, and a PC with a USB cable to install it
+
+**VIVE XR Elite** (standalone, untested)
+
+- USB debugging, and a PC with a USB cable to install it
+
 **PC**
 
 - Windows (64-bit), or Linux x86-64 (untested, bug reports welcome)
@@ -116,6 +125,36 @@ To update, quit the emulator and install the new tarball the same way. To uninst
 
 Checksums and building: [user guide](docs/USER_GUIDE.md#install-update-and-uninstall).
 
+## Install on a Meta Quest
+
+1. Turn on [developer mode](https://developers.meta.com/horizon/documentation/native/android/mobile-device-setup/) and install [SideQuest](https://sidequestvr.com/setup-howto) on your PC.
+2. Download `azahar-vr-<version>-quest.apk` from [Releases](https://github.com/simplysanatori/AzaharVR/releases).
+3. Connect the Quest by USB and drag the APK onto SideQuest.
+4. On the Quest, start **Azahar VR** from **Unknown Sources** in your apps.
+5. Allow access to all files when asked, then go back.
+6. Copy your games to `AzaharVR/roms` on the Quest.
+
+You can also install the APK with [Meta VR Developer Hub](https://developers.meta.com/horizon/documentation/unity/ts-odh/) (formerly Meta Quest Developer Hub), or with `adb`:
+
+```sh
+adb install -r azahar-vr-<version>-quest.apk
+```
+
+To update, install the new APK the same way. Saves and settings are in the `AzaharVR` folder.
+
+## Install on a VIVE XR Elite
+
+1. Turn on USB debugging and connect the headset to your PC.
+2. Download `azahar-vr-<version>-xr-elite.apk` from [Releases](https://github.com/simplysanatori/AzaharVR/releases) and install it with `adb`:
+
+   ```sh
+   adb install -r azahar-vr-<version>-xr-elite.apk
+   ```
+
+3. Start **Azahar VR**, allow access to your files, and copy your games to `AzaharVR/roms`.
+
+It is untested, bug reports welcome.
+
 ## Install on a PC
 
 **Windows**
@@ -143,6 +182,8 @@ To update, replace the program's files with the new version's. Your settings and
 1. Double-click the empty game list and select the folder with your games.
 2. Double-click a game to start it.
 
+On a standalone Quest or XR Elite, games in `AzaharVR/roms` are listed at start.
+
 Keys and texture packs: [user guide](docs/USER_GUIDE.md#games).
 
 ## Controls
@@ -159,7 +200,7 @@ Keys and texture packs: [user guide](docs/USER_GUIDE.md#games).
 | Both bumpers + **View** + **Menu** | Switch between VR and Flat |
 | Trigger on the Secondary Screen | Touch |
 
-On a PC, with Meta Quest, Valve Index or Vive XR Elite controllers:
+On a PC or standalone, with Meta Quest, Valve Index or Vive XR Elite controllers:
 
 | | Meta Quest, Vive XR Elite | Valve Index |
 |---|---|---|
@@ -170,7 +211,7 @@ On a PC, with Meta Quest, Valve Index or Vive XR Elite controllers:
 | Hide or Show Secondary Screen | Left stick click | Left stick click |
 | Swap Screens | Hold the right stick click for 1 second | Hold the right stick click for 1 second |
 | Select / Start | Right stick click / **Menu** | Right stick click / right trackpad press |
-| In-game menu | Hold **Menu** for 1 second (or both stick clicks) | Hold the right trackpad for 1 second |
+| In-game menu | Hold **Menu** for 1 second (on a PC, or both stick clicks) | Hold the right trackpad for 1 second |
 | Quick Save / Quick Load | Hold **Menu**, then right grip / left grip | Hold the right trackpad, then right / left grip |
 | Fast Forward | Hold **Menu**, then right trigger | Hold the right trackpad, then right trigger |
 | Touch | Trigger on the Secondary Screen | Trigger on the Secondary Screen |
@@ -199,17 +240,18 @@ To change them, use **Edit Controls** on the in-game menu's **Controls** tab, in
 - The screens do not appear: start SteamVR first, then Azahar VR.
 - An encrypted 3DS game does not start: it needs `aes_keys.txt` in the `sysdata` folder of your settings folder (on the Frame, `~/.local/share/AzaharFrame/user/sysdata/`).
 - **Azahar Ran Out of Memory**: turn off **Preload Custom Textures**, or use **Optimize for Frame** on the pack.
+- Standalone Quest or XR Elite: if the games or saves aren't found, allow **All files access** for Azahar VR in the headset's app settings and start it again.
 - Windows: keep 3DS texture packs and mods in folders whose names use only your Windows language's letters.
 - PC, streaming to a Steam Frame: SteamVR uses foveated streaming. If you notice blur, change **Foveated Encoded Video Size** and **Preferred Foveated Sharpness** in SteamVR's **Streaming** settings.
 
-Azahar VR checks GitHub once at start for a newer release, and asks whether to **Open GitHub**.
+On the Frame and PC, Azahar VR checks GitHub once at start for a newer release, and asks whether to **Open GitHub**.
 
 More: [docs/USER_GUIDE.md](docs/USER_GUIDE.md#troubleshooting).
 
 ## Reporting a problem
 
 Use **Report a Problem**: **Settings** > **General** > **Help** in the in-game menu, or **Help** in Azahar's window.
-**See What's Sent** shows the whole report. **Save Report** makes a zip to attach to an [issue](https://github.com/simplysanatori/AzaharVR/issues); check it before sharing. **Send Report** sends it to me. Nothing is sent unless you tap it.
+**See What's Sent** shows the whole report. **Save Report** makes a zip to attach to an [issue](https://github.com/simplysanatori/AzaharVR/issues); check it before sharing. **Send Report** (Frame) sends it to me. Nothing is sent unless you tap it.
 
 ## More
 

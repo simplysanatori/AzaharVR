@@ -132,6 +132,20 @@ The release tarball holds, at its top level and without a folder around them:
 
 Files are packed by name, so settings, saves, keys, logs and game files cannot end up in it.
 
+### Meta Quest and VIVE XR Elite
+
+Needs the Android NDK r28c, SDK platform 34 with build-tools 35.0.0, JDK 17, Qt 6.12.0 for Android arm64-v8a (with Qt Multimedia) and for the host, and Khronos's OpenXR loader for Android 1.1.65, unpacked. `.github/workflows/quest.yml` installs all of them.
+
+```sh
+android/configure.sh
+cmake --build /tmp/azahar-quest-build --target azahar_quest
+AZAHAR_VERSION=1.4.3 android/build-apk.sh
+```
+
+`AZAHAR_ANDROID_FLAVOR=xrelite` builds the XR Elite's (Android 10). `AZAHAR_RELEASE=1` builds it as a release, `AZAHAR_UNSIGNED=1` leaves the APK unsigned. The folders are the `ANDROID_SDK_ROOT`, `ANDROID_NDK_ROOT`, `QT_ANDROID_ROOT`, `QT_HOST_PATH`, `OPENXR_ANDROID_DIR` and `AZAHAR_QUEST_BUILD_DIR` variables. `android/quest-adb.sh install` installs an APK and allows it the `AzaharVR` folder.
+
+The APK is Azahar's Qt program as a library (`src/citra_qt/quest_android_main.cpp`), started by `AzaharVrActivity` with Qt's offscreen platform and shown through the headset's OpenXR runtime.
+
 ## Install and uninstall
 
 `install.sh [--dry-run] [tarball]` copies the program and the helper scripts to `~/Games/AzaharFrame/app`, adds or updates the library entry "Azahar for Frame" through Steam's debugging port (`azahar --frame-steam-shortcut`), sets its art and icon, writes the SteamVR dock icon files (`azahar --frame-dock-icon install`), and sets SteamVR's per-app settings for the entry. Without an argument it installs the folder it is in when that is an unpacked release, else the newest tarball in `steam-frame/release/`, else the build in `build/bin/Release`. It never asks a question and exits 0 when Steam cannot be reached, after installing the files. Running it again updates the same entry, and your games, saves, keys and settings in `~/.local/share/AzaharFrame` are never touched. It refuses to run while the emulator is running.

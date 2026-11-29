@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.azaharvr.quest"
-    android:versionCode="1"
-    android:versionName="0.1.0">
+    package="org.azaharvr.quest">
 
     <uses-sdk android:minSdkVersion="32" android:targetSdkVersion="34" />
 

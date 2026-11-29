@@ -26,6 +26,10 @@ public class AzaharVrActivity extends Activity {
     private Thread mNativeThread;
     private volatile boolean mStarted = false;
     private volatile boolean mDestroyed = false;
+    private long mUpdateTime = 0;
+    private boolean mAskedForFiles = false;   // the system's All Files Access page was opened
+    private boolean mLeftForFiles = false;    // ... and this activity was paused by it
+    private boolean mPermissionsAsked = false; // Android 10: the permission dialog is up
 
     private static native void nativeRun(Activity activity, String nativeLibDir,
                                          String filesDir, String externalDir);
@@ -60,7 +64,8 @@ public class AzaharVrActivity extends Activity {
     }
 
     private void extractAsset(String assetPath, File dstFile) {
-        if (dstFile.exists() && dstFile.length() > 0) {
+        // Kept from the last start, unless the app was updated since (its files may be newer).
+        if (dstFile.exists() && dstFile.length() > 0 && dstFile.lastModified() >= mUpdateTime) {
             return;
         }
         File parent = dstFile.getParentFile();
@@ -108,25 +113,65 @@ public class AzaharVrActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        // Request All Files Access if not already granted (ADB install script grants this via appops).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-            try {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + getPackageName()));
-                startActivity(intent);
-            } catch (Exception e) {
-                Log.w(TAG, "Could not open All Files Access settings: " + e.getMessage());
-            }
+        try {
+            mUpdateTime = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.w(TAG, "No package info: " + e.getMessage());
         }
 
-        // Android 10: the shared folder is an ordinary permission (with the legacy storage model).
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R
-                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        != PackageManager.PERMISSION_GRANTED) {
+        // The games, saves and settings are in the shared AzaharVR folder: the first start waits for
+        // the answer, so that it does not begin in another folder.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                    mAskedForFiles = true;
+                    return; // onResume
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not open All Files Access settings: " + e.getMessage());
+                }
+            }
+        } else if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            // Android 10: an ordinary permission (with the legacy storage model).
             requestPermissions(new String[] {Manifest.permission.READ_EXTERNAL_STORAGE,
                     Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.RECORD_AUDIO}, 1);
+            mPermissionsAsked = true;
+            return; // onRequestPermissionsResult
         }
+        startNative();
+    }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        mLeftForFiles = mAskedForFiles;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Back from the All Files Access page. Without the access, the app's own folder is used.
+        if (mAskedForFiles && (mLeftForFiles || Environment.isExternalStorageManager())) {
+            mAskedForFiles = false;
+            startNative();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (mPermissionsAsked) {
+            mPermissionsAsked = false;
+            startNative();
+        }
+    }
+
+    private void startNative() {
+        if (mStarted) {
+            return;
+        }
         final File filesDir = getFilesDir();
         extractBundledAssets(filesDir);
 

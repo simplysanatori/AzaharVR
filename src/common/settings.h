@@ -594,10 +594,13 @@ static constexpr s32 REGION_VALUE_AUTO_SELECT = -1;
 inline constexpr u32 kDsResolutionDefault = 2;
 inline constexpr u32 k3dsResolutionDefault = 2;
 inline constexpr bool kAsyncShadersDefault = true;
+/// Subtitle Height (Angel's Aim), degrees: higher in the standalone headsets' lower view.
+inline constexpr s32 kKiuSubtitleHeightDefault = -37;
 #else
 inline constexpr u32 kDsResolutionDefault = 4;
 inline constexpr u32 k3dsResolutionDefault = 4;
 inline constexpr bool kAsyncShadersDefault = false;
+inline constexpr s32 kKiuSubtitleHeightDefault = -40;
 #endif
 inline constexpr u32 kGbaResolutionDefault = 4;
 /// Screen Gap at the layout's own place (frame_xr/input/screen_rig.h kScreenGapDefaultDeg).
@@ -1241,7 +1244,8 @@ struct Values {
     SwitchableSetting<s32, true> vr_kiu_hud_across{0, -40, 40, "vr_kiu_hud_across"};
     SwitchableSetting<s32, true> vr_kiu_hud_height{20, -40, 40, "vr_kiu_hud_height"};
     SwitchableSetting<u32, true> vr_kiu_subtitle_size{100, 50, 250, "vr_kiu_subtitle_size"};
-    SwitchableSetting<s32, true> vr_kiu_subtitle_height{-40, -40, 40, "vr_kiu_subtitle_height"};
+    SwitchableSetting<s32, true> vr_kiu_subtitle_height{kKiuSubtitleHeightDefault, -40, 40,
+                                                        "vr_kiu_subtitle_height"};
     SwitchableSetting<s32, true> vr_kiu_bar_across{-20, -40, 40, "vr_kiu_bar_across"};
     SwitchableSetting<s32, true> vr_kiu_bar_height{22, -40, 40, "vr_kiu_bar_height"};
     SwitchableSetting<s32, true> vr_kiu_score_across{20, -40, 40, "vr_kiu_score_across"};

@@ -1,0 +1,102 @@
+# Azahar VR for standalone headsets: the Meta Quest and VIVE XR Elite APKs (android/configure.sh,
+# android/build-apk.sh). The artifacts are not signed: the release key is never on GitHub. Releases
+# publish these APKs, signed.
+name: quest
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the APKs
+        default: '1.4.3'
+  push:
+    branches: ['ci/**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [quest, xrelite]
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+      AZAHAR_ANDROID_FLAVOR: ${{ matrix.flavor }}
+      AZAHAR_RELEASE: '1'
+      AZAHAR_UNSIGNED: '1'
+      QT_VERSION: 6.12.0
+      NDK_VERSION: 28.2.13676358          # r28c
+      OPENXR_VERSION: 1.1.65
+      OPENXR_SHA256: a298c326085b09181c85235fb04d37510939bd30938ed4322c093c09780e8643
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0                # git describe needs the tags
+      - name: Cache the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: quest-${{ matrix.flavor }}-${{ github.sha }}
+          restore-keys: quest-${{ matrix.flavor }}-
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ccache ninja-build zip glslang-tools
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;$NDK_VERSION" "platforms;android-34" "build-tools;35.0.0" > /dev/null
+          pipx install aqtinstall==3.3.0
+      - name: Install Qt, for this machine and for Android
+        run: |
+          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O "$RUNNER_TEMP/qt" -m qtmultimedia
+          aqt install-qt all_os android "$QT_VERSION" android_arm64_v8a -O "$RUNNER_TEMP/qt" -m qtmultimedia
+      - name: Install the OpenXR loader
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/openxr.aar" "https://github.com/KhronosGroup/OpenXR-SDK-Source/releases/download/release-$OPENXR_VERSION/openxr_loader_for_android-$OPENXR_VERSION.aar"
+          echo "$OPENXR_SHA256  $RUNNER_TEMP/openxr.aar" | sha256sum -c
+          mkdir "$RUNNER_TEMP/openxr" && unzip -q "$RUNNER_TEMP/openxr.aar" -d "$RUNNER_TEMP/openxr"
+      - name: Build
+        run: |
+          {
+            echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+            echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION"
+            echo "QT_ANDROID_ROOT=$RUNNER_TEMP/qt/$QT_VERSION/android_arm64_v8a"
+            echo "QT_HOST_PATH=$RUNNER_TEMP/qt/$QT_VERSION/gcc_64"
+            echo "OPENXR_ANDROID_DIR=$RUNNER_TEMP/openxr"
+            echo "AZAHAR_QUEST_BUILD_DIR=$GITHUB_WORKSPACE/build"
+          } | tee -a "$GITHUB_ENV" > "$RUNNER_TEMP/env"
+          set -a; . "$RUNNER_TEMP/env"; set +a
+          android/configure.sh -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --target azahar_quest
+      - name: Pack the APK
+        run: |
+          V="${{ github.event.inputs.version }}"
+          if [ -z "$V" ] && [ "$GITHUB_REF_TYPE" = tag ]; then V="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$V" ]; then V="${GITHUB_REF_NAME#ci/}"; fi
+          echo "$V" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || V=0.0.0
+          mkdir -p artifacts
+          NAME=quest; [ "$AZAHAR_ANDROID_FLAVOR" = quest ] || NAME=xr-elite
+          AZAHAR_VERSION="$V" android/build-apk.sh "$PWD/artifacts/azahar-vr-$V-$NAME-unsigned.apk"
+      - name: Check the APK
+        run: |
+          cd artifacts
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging *.apk | head -5
+          unzip -l *.apk > list.txt
+          if grep -E '\.model$|lib7zz|keystore' list.txt; then echo "::error ::a file that is not for a release"; exit 1; fi
+          rm list.txt
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: azahar-vr-${{ matrix.flavor }}-unsigned
+          path: artifacts/*.apk

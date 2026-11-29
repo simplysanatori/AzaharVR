@@ -64,7 +64,7 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Right stick click, held for 1 second, in Angel's Aim | In-game menu, on its **Settings** tab | |
 | **Menu** (left controller), tap | Start | |
 | **Menu**, held for 1 second | In-game menu | |
-| Both stick clicks together | Same as **Menu** | For when SteamVR keeps the **Menu** button |
+| Both stick clicks together | Same as **Menu** | On a PC, for when SteamVR keeps the **Menu** button. Standalone: held for 1 second, Screen Layout |
 | Hold **Menu**, then the right grip | Quick Save | |
 | Hold **Menu**, then hold the left grip for half a second | Quick Load | |
 | Hold **Menu**, then the right trigger | Fast Forward on or off | |

@@ -141,6 +141,10 @@ replace those libraries with your own build of the same Qt version. A program
 built on the Frame with `steam-frame/build.sh` links the Qt 6 that SteamOS provides
 instead.
 
+The Android APKs carry the Qt Company's own Qt 6.12.0 for Android, as separate
+libraries, unmodified, under the same licence, and the NDK's C++ library (libc++,
+Apache License 2.0 with LLVM exceptions).
+
 ## OpenXR
 
 Azahar for Frame talks to SteamVR through OpenXR (https://www.khronos.org/openxr/).
@@ -152,6 +156,8 @@ Azahar for Frame talks to SteamVR through OpenXR (https://www.khronos.org/openxr
 - The OpenXR loader that runs on the Frame is SteamVR's own
   (`/opt/steamvr/bin/linuxarm64/libopenxr_loader.so`). It is not part of this
   repository or of the release.
+- The Android APKs carry Khronos's own OpenXR loader for Android 1.1.65, from the
+  OpenXR-SDK-Source, unmodified, under the Apache License 2.0.
 
 ## The headset keyboard
 

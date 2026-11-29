@@ -2,6 +2,8 @@
 # Packages libazahar_quest.so + Qt 6 Android arm64-v8a + Khronos OpenXR loader into a signed APK.
 # AZAHAR_ANDROID_FLAVOR: quest (default), or xrelite for the VIVE XR Elite (Android 10 and newer,
 # built with ANDROID_PLATFORM=android-29).
+# AZAHAR_VERSION: the version, as 1.4.3 (default 0.0.0). AZAHAR_UNSIGNED=1: aligned, not signed (CI;
+# the release key is never there). AZAHAR_RELEASE=1: no controller models and no 7-Zip go in.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,8 +20,16 @@ NDK_DIR="${ANDROID_NDK_ROOT:-$HOME/Android/android-ndk-r28c}"
 QT_ANDROID="${QT_ANDROID_ROOT:-$HOME/Android/Qt/6.12.0/android_arm64_v8a}"
 OPENXR_DIR="${OPENXR_ANDROID_DIR:-$HOME/Android/openxr}"
 OUT_APK="${1:-$BUILD_DIR/$APK_NAME}"
+VERSION="${AZAHAR_VERSION:-0.0.0}"
+if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+    echo "error: AZAHAR_VERSION is not a version: $VERSION" >&2
+    exit 1
+fi
+# 1.4.3 is 10403 (0.0.0: 1).
+VERSION_CODE=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+((VERSION_CODE > 0)) || VERSION_CODE=1
 
-BUILD_TOOLS="$SDK_DIR/build-tools/35.0.0"
+BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$SDK_DIR/build-tools/35.0.0}"
 ANDROID_JAR="$SDK_DIR/platforms/android-34/android.jar"
 STAGE="$BUILD_DIR/apk-stage"
 KEYSTORE="${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-debug.keystore"
@@ -63,12 +73,19 @@ if [[ -f "$ROOT_DIR/steam-frame/art/logo.png" ]]; then
     cp "$ROOT_DIR/steam-frame/art/logo.png" "$STAGE/assets/art/"
 fi
 MODELS_CACHE="${AZAHAR_QUEST_MODELS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-models}"
-if [[ -d "$MODELS_CACHE" ]]; then
+if [[ -z "${AZAHAR_RELEASE:-}" && -d "$MODELS_CACHE" ]]; then
     for mf in "$MODELS_CACHE"/*.model; do
         [[ -f "$mf" ]] && cp "$mf" "$STAGE/assets/art/controller-models/"
     done
 fi
 cp "$ROOT_DIR/dist/pcvr/certs/cacert.pem" "$STAGE/assets/certs/"
+mkdir -p "$STAGE/assets/licenses"
+cp "$ROOT_DIR/LICENSE.txt" "$ROOT_DIR/THIRD_PARTY_NOTICES.md" "$STAGE/assets/licenses/"
+cp "$ROOT_DIR"/steam-frame/portable/licenses/*.txt "$STAGE/assets/licenses/"
+cp "$ROOT_DIR/third_party/openxr/LICENSE" "$STAGE/assets/licenses/OpenXR-LICENSE.txt"
+for ofl in "$ROOT_DIR"/dist/pcvr/art/NotoSans-*.txt; do
+    if [[ -f "$ofl" ]]; then cp "$ofl" "$STAGE/assets/licenses/"; fi
+done
 
 LIB_DST="$STAGE/apk/lib/arm64-v8a"
 cp "$BUILD_DIR/src/citra_qt/libazahar_quest.so" "$LIB_DST/"
@@ -101,11 +118,11 @@ done
 # 7-Zip (static arm64, as the Frame build ships) for .7z and .rar mods, named as a library: Android
 # lets an app start programs from its library folder alone.
 SEVEN_ZIP="${AZAHAR_QUEST_7ZZ:-${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-tools/7zz}"
-if [[ -f "$SEVEN_ZIP" ]]; then
+if [[ -z "${AZAHAR_RELEASE:-}" && -f "$SEVEN_ZIP" ]]; then
     cp "$SEVEN_ZIP" "$LIB_DST/lib7zz.so"
     chmod 755 "$LIB_DST/lib7zz.so"
 else
-    echo "note: no 7zz at $SEVEN_ZIP: .7z and .rar mods will not unpack" >&2
+    echo "note: no 7zz: .7z and .rar mods will not unpack" >&2
 fi
 
 # Strip libazahar_quest.so in the APK to keep APK size small (unstripped copy stays in build dir for symbols).
@@ -138,13 +155,21 @@ echo "[4/5] Linking APK resources & packaging..."
     -A "$STAGE/assets" \
     --min-sdk-version "$MIN_SDK" \
     --target-sdk-version 34 \
-    --version-code 1 \
-    --version-name 0.1.0
+    --version-code "$VERSION_CODE" \
+    --version-name "$VERSION" \
+    --replace-version
 
 cp "$STAGE/dex/classes.dex" "$STAGE/apk/"
 (cd "$STAGE/apk" && zip -q -r -u "$STAGE/unaligned.apk" classes.dex lib)
 
 "$BUILD_TOOLS/zipalign" -f -p 4 "$STAGE/unaligned.apk" "$STAGE/aligned.apk"
+
+if [[ -n "${AZAHAR_UNSIGNED:-}" ]]; then
+    cp "$STAGE/aligned.apk" "$OUT_APK"
+    ls -lh "$OUT_APK"
+    echo "Done (not signed): $OUT_APK"
+    exit 0
+fi
 
 echo "[5/5] Signing APK..."
 if [[ ! -f "$KEYSTORE" ]]; then
