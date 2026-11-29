@@ -279,13 +279,16 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
     //   Left hold: Switch Circle Pad / D-Pad (Touch, Focus 3); Cycle Screen Layout (Index, whose
     //   D-pad is its trackpad, as on the Frame)
     //   Right tap: Select; right hold: Swap Screens
+    //   Angel's Aim: right tap in a battle: R3 (First or Third Person); right hold: Settings
     //   Both held: Cycle Screen Layout (standalone), or the Menu role (PC: Normalize)
     if (t.stick_clicks_for_game) {
-        if (tap_[1]) {
+        if (tap_[1] && tap_is_r3_) {
+            out.swap_screens = true;
+        } else if (tap_[1]) {
             select_until_ns_ = now + config_.pulse_ns;
         }
         if (hold_[1]) {
-            out.swap_screens = true;
+            (angels_aim_ ? out.open_settings : out.swap_screens) = true;
         }
         if (t.dpad == DpadSource::LeftStickToggle) {
             if (hold_[0]) {
@@ -323,7 +326,7 @@ void PcScheme::Merge(const PcSchemeOut& pc, MapperOutput& out) {
     c.Set(Control::Menu, c.Get(Control::Menu) || pc.start);
     c.Set(Control::View, c.Get(Control::View) || pc.select);
     PanelCommands& cmd = out.commands;
-    cmd.menu_toggle = cmd.menu_toggle || pc.menu_toggle;
+    cmd.menu_toggle = cmd.menu_toggle || pc.menu_toggle || pc.open_settings;
     cmd.menu_hold_progress = std::max(cmd.menu_hold_progress, pc.menu_hold_progress);
     cmd.quick_save = cmd.quick_save || pc.quick_save;
     cmd.quick_load = cmd.quick_load || pc.quick_load;

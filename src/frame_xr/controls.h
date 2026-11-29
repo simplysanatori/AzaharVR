@@ -227,6 +227,7 @@ private:
     Input::Actions actions;
     Input::InputBridge bridge;
     Kiu::CameraTap::Switch camera_switch; ///< AzaharFrame kiucam, XR thread only
+    bool menu_on_settings = false;        ///< the menu opens on its Settings tab next
     bool in_projection = false;           ///< the top screen goes to the projection layer
     Input::ScreenView screen_view; ///< AzaharFrame screenswap: focus and hiding, XR thread only
     /// AzaharFrame vrsize: grip + D-pad turns the held screen a step (XR thread only).

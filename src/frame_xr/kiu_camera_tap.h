@@ -37,6 +37,12 @@ constexpr bool Switches(const Now& n) {
 constexpr bool Nothing(const Now& n) {
     return n.setting == kSwitchCamera && n.first_person && n.cutscene && !n.swapped;
 }
+/// The PC schemes' tap is R3 here, else Select: where it switches the camera, with Swap Screens
+/// chosen in a battle, and always to swap back.
+constexpr bool IsR3(const Now& n) {
+    return n.first_person &&
+           (n.swapped || Switches(n) || (n.setting == kSwapScreens && n.battle && !n.cutscene));
+}
 /// The next camera (FirstPerson::ViewFor's numbers): First Person and Third Person in turn,
 /// First Person from the Game's Camera.
 constexpr int NextView(int view) {

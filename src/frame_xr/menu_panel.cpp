@@ -729,6 +729,10 @@ void MenuPanel::Open(const XrPosef& at, float width, std::vector<std::pair<std::
     VideoCore::PipelineCacheSave::Request("the VR menu opened");
 }
 
+void MenuPanel::ShowSettings() {
+    view.tab = Menu::Tab::Settings;
+}
+
 void MenuPanel::Resume() {
     open = true;
     press_hand = -1;

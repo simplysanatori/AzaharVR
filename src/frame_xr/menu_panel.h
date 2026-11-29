@@ -83,6 +83,8 @@ public:
     /// XR thread: the menu opens here, this wide (metres); `stats` are the Stats tab's rows.
     void Open(const XrPosef& pose, float width_m,
               std::vector<std::pair<std::string, std::string>> stats);
+    /// XR thread, after Open: on the Settings tab.
+    void ShowSettings();
     /// XR thread: the menu closed (or shows Azahar's window instead).
     void Close();
     /// XR thread: back from Azahar's window, on the tab it was on.

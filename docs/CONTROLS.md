@@ -60,6 +60,8 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Right stick | C-Stick | |
 | Right stick click, tap | Select | |
 | Right stick click, held for 1 second | Swap Screens | |
+| Right stick click, tap, in a Kid Icarus battle in Angel's Aim | Switch between First Person and Third Person | **R3**: **Swap Screens** gives Swap Screens back |
+| Right stick click, held for 1 second, in Angel's Aim | In-game menu, on its **Settings** tab | |
 | **Menu** (left controller), tap | Start | |
 | **Menu**, held for 1 second | In-game menu | |
 | Both stick clicks together | Same as **Menu** | For when SteamVR keeps the **Menu** button |
@@ -86,6 +88,8 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Right stick | C-Stick | |
 | Right stick click, tap | Select | |
 | Right stick click, held for 1 second | Swap Screens | |
+| Right stick click, tap, in a Kid Icarus battle in Angel's Aim | Switch between First Person and Third Person | **R3**: **Swap Screens** gives Swap Screens back |
+| Right stick click, held for 1 second, in Angel's Aim | In-game menu, on its **Settings** tab | |
 | Right trackpad press, tap | Start | |
 | Right trackpad press, held for 1 second | In-game menu | |
 | Hold the right trackpad, then the right grip | Quick Save | |

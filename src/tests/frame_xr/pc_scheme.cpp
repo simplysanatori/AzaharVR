@@ -363,6 +363,29 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     CHECK(count(click_r, 2 * kSecond, swaps) == 1);
     CHECK_FALSE(r.Hold(IdleFrame(), 10, Control::View));
 
+    // Angel's Aim: held, Settings and no Swap Screens; tapped in a battle, R3 and no Select.
+    const auto menus = [](const MapperOutput& o) { return o.commands.menu_toggle; };
+    const auto settings = [&](const MapperOutput&) { return r.last_pc.open_settings; };
+    r.Hold(IdleFrame(), 20, Control::View);
+    r.pc.SetAngelsAim(true, true);
+    r.Hold(IdleFrame(), 5, Control::View);
+    CHECK(count(click_r, 3, swaps) == 0);
+    CHECK(count(IdleFrame(), 1, swaps) == 1);
+    CHECK_FALSE(r.Hold(IdleFrame(), 20, Control::View));
+    r.pc.SetAngelsAim(true, false); // out of battle the tap stays Select
+    r.Hold(click_r, 3, Control::View);
+    CHECK(r.Hold(IdleFrame(), 20, Control::View));
+    CHECK(count(click_r, 2 * kSecond, settings) == 1);
+    CHECK_FALSE(r.Hold(IdleFrame(), 20, Control::View));
+    CHECK(count(click_r, 2 * kSecond, menus) == 1);
+    CHECK(count(IdleFrame(), 20, swaps) == 0);
+    CHECK(count(click_r, 2 * kSecond, swaps) == 0);
+    r.Hold(IdleFrame(), 20, Control::View);
+    r.pc.SetAngelsAim(false, true); // another game: as everywhere
+    CHECK(count(click_r, 2 * kSecond, swaps) == 1);
+    CHECK(count(IdleFrame(), 20, swaps) == 0);
+    r.pc.SetAngelsAim(false, false);
+
     // Left click, tapped: Hide or Show Secondary Screen, as on the Frame.
     InputFrame click_l = IdleFrame();
     click_l.hand[0].stick_click = true;

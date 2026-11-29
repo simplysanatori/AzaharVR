@@ -41,6 +41,25 @@ TEST_CASE("Kid Icarus camera tap: in a battle only, else Swap Screens", "[frame_
     other = scene;
     other.first_person = false;
     CHECK_FALSE(Nothing(other));
+    // The PC schemes' tap: R3 where it switches or swaps back, else Select.
+    CHECK(IsR3(battle));
+    CHECK_FALSE(IsR3({}));
+    CHECK_FALSE(IsR3(scene));
+    for (const auto& change : {+[](Now& n) { n.first_person = false; },
+                               +[](Now& n) { n.battle = false; },
+                               +[](Now& n) { n.game_menu = true; },
+                               +[](Now& n) { n.paused = true; }}) {
+        Now n = battle;
+        change(n);
+        CHECK_FALSE(IsR3(n));
+    }
+    Now chosen = battle;
+    chosen.setting = kSwapScreens;
+    CHECK(IsR3(chosen));
+    chosen.battle = false;
+    CHECK_FALSE(IsR3(chosen));
+    chosen.swapped = true; // it swaps back
+    CHECK(IsR3(chosen));
 }
 
 TEST_CASE("Kid Icarus camera tap: the next camera", "[frame_xr][kiucam]") {

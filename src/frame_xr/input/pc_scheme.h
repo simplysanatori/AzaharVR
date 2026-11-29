@@ -64,6 +64,8 @@ struct PcSchemeOut {
     bool toggle_other_screen = false;
     /// Hold right stick click: swaps Primary and Secondary screens.
     bool swap_screens = false;
+    /// Angel's Aim: hold right stick click: the VR menu on its Settings tab.
+    bool open_settings = false;
     /// Hold both stick clicks (when the Menu button is dedicated): cycles screen layout.
     int cycle_layout = 0;
 };
@@ -87,6 +89,14 @@ public:
 
     /// See above. With the Frame's scheme it returns `in` and `out` stays empty.
     InputFrame Game(const InputFrame& in, PcSchemeOut& out);
+
+    /// Angel's Aim, set before Game each frame: the right stick click's hold opens Settings (no Swap
+    /// Screens), and its tap is R3 (the swap_screens command, which CameraTap makes First or
+    /// Third Person) while `tap_is_r3`; else the tap stays Select.
+    void SetAngelsAim(bool on, bool tap_is_r3) {
+        angels_aim_ = on;
+        tap_is_r3_ = on && tap_is_r3;
+    }
 
     /// Puts the scheme's part (Game's `out`) into the Mapper's output.
     static void Merge(const PcSchemeOut& pc, MapperOutput& out);
@@ -115,6 +125,8 @@ private:
     PcSchemeConfig config_;
     ControllerScheme scheme_ = ControllerScheme::Frame;
     bool dpad_mode_ = false;
+    bool angels_aim_ = false;
+    bool tap_is_r3_ = false;
 
     // Normalize
     bool right_pad_down_ = false;
