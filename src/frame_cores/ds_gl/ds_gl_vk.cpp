@@ -1839,6 +1839,7 @@ public:
         if (!mask) {
             return;
         }
+#ifdef AZAHARVR_QUEST
         // Fast path for tile-based mobile GPUs (Adreno): when starting a new full-screen pass,
         // use VK_ATTACHMENT_LOAD_OP_CLEAR instead of LOAD_OP_LOAD + vkCmdClearAttachments so GMEM
         // does not round-trip the old framebuffer from RAM.
@@ -1889,6 +1890,7 @@ public:
                 }
             }
         }
+#endif
         if (!BeginPass(t)) {
             return;
         }

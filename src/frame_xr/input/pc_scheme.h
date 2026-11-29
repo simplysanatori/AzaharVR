@@ -39,6 +39,9 @@ struct PcSchemeConfig {
     float click_max_deflection = 0.5f;
     int64_t menu_hold_ns = 1'000'000'000; ///< the Menu role held this long: the VR menu
     int64_t menu_tap_max_ns = 300'000'000; ///< only a shorter press is Start (a tap)
+    /// Standalone headsets: both stick clicks held are Cycle Screen Layout (the Menu button is the
+    /// app's there, so they are not the Menu role).
+    bool both_clicks_layout = kStandaloneMenuButton;
     int64_t stick_click_hold_ns = 1'000'000'000; ///< stick click hold duration (matches Frame)
     int64_t pulse_ns = 100'000'000; ///< Start and Select are held this long after a tap
     int64_t quick_load_hold_ns = 500'000'000; ///< Menu + the left grip held this long

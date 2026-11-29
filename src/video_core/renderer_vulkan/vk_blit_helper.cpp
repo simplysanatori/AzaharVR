@@ -635,10 +635,12 @@ bool BlitHelper::Filter(Surface& surface, const VideoCore::TextureBlit& blit) {
     if (filter == Settings::TextureFilter::NoFilter) {
         return false;
     }
+#ifdef AZAHARVR_QUEST
     if (surface.texture_type == VideoCore::TextureType::CubeMap ||
         !surface.traits.attachment_support) {
         return false;
     }
+#endif
     if (blit.src_level != 0) {
         return true;
     }

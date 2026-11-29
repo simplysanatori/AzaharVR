@@ -348,12 +348,31 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     r.Hold(click_r, 5, Control::View);
     CHECK_FALSE(r.Hold(IdleFrame(), 10, Control::View));
 
-    // Left click: the left stick becomes a four-way D-pad, and back.
+    // Held: Swap Screens, once, and no Select when it is let go.
+    click_r.hand[1].stick = {};
+    const auto count = [&](const InputFrame& f, int frames, auto&& of) {
+        int n = 0;
+        for (int i = 0; i < frames; i++) {
+            n += of(r.Step(f)) ? 1 : 0;
+        }
+        return n;
+    };
+    const auto swaps = [](const MapperOutput& o) { return o.commands.swap_screens; };
+    const auto others = [](const MapperOutput& o) { return o.commands.toggle_other_screen; };
+    r.Hold(IdleFrame(), 5, Control::View);
+    CHECK(count(click_r, 2 * kSecond, swaps) == 1);
+    CHECK_FALSE(r.Hold(IdleFrame(), 10, Control::View));
+
+    // Left click, tapped: Hide or Show Secondary Screen, as on the Frame.
     InputFrame click_l = IdleFrame();
     click_l.hand[0].stick_click = true;
-    r.Hold(click_l, 3, Control::View);
-    CHECK_FALSE(r.Step(IdleFrame()).commands.toggle_other_screen);
-    CHECK(r.last_pc.dpad_mode_changed);
+    CHECK(count(click_l, 3, others) == 0);
+    CHECK(count(IdleFrame(), 5, others) == 1);
+    CHECK_FALSE(r.pc.dpad_mode());
+    // Held: the left stick becomes a four-way D-pad, and back.
+    CHECK(count(click_l, kSecond + 5, others) == 0);
+    CHECK(r.pc.dpad_mode());
+    CHECK(count(IdleFrame(), 5, others) == 0);
     CHECK(r.pc.dpad_mode());
     InputFrame up = IdleFrame();
     up.hand[0].stick = {0.1f, 0.9f};
@@ -371,7 +390,7 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     CHECK(r.Step(right).controls.Get(Control::DpadRight));
     right.hand[0].stick = {0.2f, 0.0f};
     CHECK_FALSE(r.Step(right).controls.Get(Control::DpadRight));
-    r.Hold(click_l, 3, Control::View);
+    r.Hold(click_l, kSecond + 5, Control::View);
     r.Step(IdleFrame());
     CHECK_FALSE(r.pc.dpad_mode());
     out = r.Step(up);
@@ -471,6 +490,18 @@ TEST_CASE("AzaharVR Index: trackpads are the D-pad and the Menu role; grips from
     }
     CHECK(other);
     CHECK_FALSE(select);
+    CHECK_FALSE(r.pc.dpad_mode());
+    // Held: Screen Layout, once, as the Frame's.
+    int layouts = 0;
+    other = false;
+    for (int i = 0; i < 2 * kSecond; i++) {
+        const MapperOutput o = r.Step(click_l);
+        layouts += o.commands.cycle_layout != 0 ? 1 : 0;
+        other = other || o.commands.toggle_other_screen;
+    }
+    other = other || r.Step(IdleFrame()).commands.toggle_other_screen;
+    CHECK(layouts == 1);
+    CHECK_FALSE(other);
     CHECK_FALSE(r.pc.dpad_mode());
 }
 

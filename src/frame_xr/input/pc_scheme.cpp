@@ -110,7 +110,7 @@ void PcScheme::Normalize(InputFrame& in) {
             click_hold_fired_[h] = false;
         }
     }
-    if (click[0] && click[1]) {
+    if ((t.both_clicks_menu || config_.both_clicks_layout) && click[0] && click[1]) {
         if (!both_clicks_) {
             both_clicks_ = true;
             both_since_ns_ = in.time_ns;
@@ -275,12 +275,11 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
     }
 
     // ---- Stick clicks ----
-    // On standalone Quest (!both_clicks_menu + LeftStickToggle):
-    //   Left tap = Hide/Show Secondary Screen (same as Frame & Index)
-    //   Left hold = Switch Circle Pad / D-Pad
-    //   Right tap = Select
-    //   Right hold = Swap Screens
-    //   Both hold = Cycle Screen Layout
+    //   Left tap: Hide or Show Secondary Screen (as on the Frame)
+    //   Left hold: Switch Circle Pad / D-Pad (Touch, Focus 3); Cycle Screen Layout (Index, whose
+    //   D-pad is its trackpad, as on the Frame)
+    //   Right tap: Select; right hold: Swap Screens
+    //   Both held: Cycle Screen Layout (standalone), or the Menu role (PC: Normalize)
     if (t.stick_clicks_for_game) {
         if (tap_[1]) {
             select_until_ns_ = now + config_.pulse_ns;
@@ -289,24 +288,18 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
             out.swap_screens = true;
         }
         if (t.dpad == DpadSource::LeftStickToggle) {
-            if (!t.both_clicks_menu) {
-                if (tap_[0]) {
-                    out.toggle_other_screen = true;
-                }
-                if (hold_[0]) {
-                    dpad_mode_ = !dpad_mode_;
-                    stick_dir_ = -1;
-                    out.dpad_mode_changed = true;
-                }
-            } else if (tap_[0]) {
+            if (hold_[0]) {
                 dpad_mode_ = !dpad_mode_;
                 stick_dir_ = -1;
                 out.dpad_mode_changed = true;
             }
-        } else if (tap_[0]) {
-            out.toggle_other_screen = true; // AzaharVR: Index: Hide or Show Secondary Screen
+        } else if (hold_[0]) {
+            out.cycle_layout = 1;
         }
-        if (!t.both_clicks_menu && both_hold_) {
+        if (tap_[0]) {
+            out.toggle_other_screen = true;
+        }
+        if (both_hold_) {
             out.cycle_layout = 1;
         }
     }

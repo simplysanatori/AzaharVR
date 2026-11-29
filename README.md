@@ -166,8 +166,9 @@ On a PC, with Meta Quest, Valve Index or Vive XR Elite controllers:
 | 3DS A, B, X, Y | **A**, **B**, **X**, **Y** | Right **A**, **B**; left **A** is X, left **B** is Y |
 | 3DS L, R / ZL, ZR | Grips / triggers | Grips / triggers |
 | Circle Pad / C-Stick | Left stick / right stick | Left stick / right stick |
-| D-pad | Left stick, after a left stick click | Left trackpad press |
-| Hide or Show Secondary Screen | **Hide Secondary Screen** on the **Position** tab | Left stick click |
+| D-pad | Left stick, after holding its click for 1 second | Left trackpad press |
+| Hide or Show Secondary Screen | Left stick click | Left stick click |
+| Swap Screens | Hold the right stick click for 1 second | Hold the right stick click for 1 second |
 | Select / Start | Right stick click / **Menu** | Right stick click / right trackpad press |
 | In-game menu | Hold **Menu** for 1 second (or both stick clicks) | Hold the right trackpad for 1 second |
 | Quick Save / Quick Load | Hold **Menu**, then right grip / left grip | Hold the right trackpad, then right / left grip |

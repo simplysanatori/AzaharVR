@@ -239,7 +239,12 @@ void Handle::Create(u32 width, u32 height, u32 levels, TextureType type, vk::For
         },
     };
     image_views[ViewType::Sample] = instance.GetDevice().createImageView(view_info);
-    if (levels == 1 && !is_cube_map) {
+#ifdef AZAHARVR_QUEST
+    const bool one_layer = !is_cube_map;
+#else
+    constexpr bool one_layer = true;
+#endif
+    if (levels == 1 && one_layer) {
         image_views[ViewType::Mip0] = image_views[ViewType::Sample];
     }
 
@@ -1390,7 +1395,11 @@ vk::ImageView Surface::ImageView(ViewType view_type, Type type) noexcept {
             .baseMipLevel = 0,
             .levelCount = single_mip_layer ? 1u : VK_REMAINING_MIP_LEVELS,
             .baseArrayLayer = 0,
+#ifdef AZAHARVR_QUEST
             .layerCount = single_mip_layer ? 1u : VK_REMAINING_ARRAY_LAYERS,
+#else
+            .layerCount = VK_REMAINING_ARRAY_LAYERS,
+#endif
         },
     };
     handle.image_views[view_type] = instance.GetDevice().createImageView(view_info);
@@ -1410,16 +1419,22 @@ vk::Framebuffer Surface::Framebuffer(Type type) noexcept {
 
     const auto image_view = ImageView(ViewType::Mip0, type);
     const auto render_pass = runtime.renderpass_cache.GetRenderpass(color_format, depth_format, false);
+#ifdef AZAHARVR_QUEST
     if (!image_view || !render_pass) {
         return VK_NULL_HANDLE;
     }
+#endif
     const vk::FramebufferCreateInfo framebuffer_info = {
         .renderPass = render_pass,
         .attachmentCount = 1u,
         .pAttachments = &image_view,
         .width = handle.width,
         .height = handle.height,
+#ifdef AZAHARVR_QUEST
         .layers = 1u,
+#else
+        .layers = handle.layers,
+#endif
     };
     handle.framebuffer = instance.GetDevice().createFramebuffer(framebuffer_info);
     return handle.framebuffer;
