@@ -193,6 +193,7 @@ struct AltXrRenderer::Impl {
                                 overlay, right)
                 : screens;
         window_target->Draw(*vertex_buffer, screens, overlay, right_screens);
+#ifndef ANDROID
         const auto game = Layout::GetAltScreens();
         if (secondary_window && !sink && game && game->HasBottom() &&
             Settings::values.layout_option.GetValue() == Settings::LayoutOption::SeparateWindows) {
@@ -203,6 +204,7 @@ struct AltXrRenderer::Impl {
             }
             secondary_target->Draw(*vertex_buffer, screens, overlay, right_screens);
         }
+#endif
         window_presented = std::chrono::steady_clock::now();
         if (sink) {
             sink->NoteWindowPresent(static_cast<u32>(

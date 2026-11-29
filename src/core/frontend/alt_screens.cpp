@@ -43,8 +43,11 @@ std::optional<AltScreens> GetAltScreens() {
 FramebufferLayout FitAltScreens(FramebufferLayout layout, const AltScreens& screens,
                                 Settings::LayoutOption option) {
     const auto& v = Settings::values;
-    const bool single = option == Settings::LayoutOption::SingleScreen ||
-                        option == Settings::LayoutOption::SeparateWindows;
+    const bool single = option == Settings::LayoutOption::SingleScreen
+#ifndef ANDROID
+                        || option == Settings::LayoutOption::SeparateWindows
+#endif
+        ;
     const auto fit = [&](Common::Rectangle<u32>& rect, u32 width, u32 height, bool stretch) {
         if (single) {
             // These settings apply to a single screen only, as on the 3DS.

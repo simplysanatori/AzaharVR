@@ -166,7 +166,7 @@ CMAKE_DEPENDENT_OPTION(ENABLE_OPENGL "Enables the OpenGL renderer" ${DEFAULT_ENA
 CMAKE_DEPENDENT_OPTION(ENABLE_VULKAN "Enables the Vulkan renderer" ON "NOT (BSD MATCHES \"NetBSD\")" OFF)
 
 # AzaharFrame: the OpenXR frontend (src/frame_xr, citra_qt --vr). On by default for
-# Linux aarch64 (the Steam Frame); the OpenXR loader is opened at run time.
+# Linux aarch64 (the Steam Frame), Linux x86-64 (PC VR), and Android arm64 (Quest).
 set(DEFAULT_ENABLE_FRAME_XR OFF)
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
     set(DEFAULT_ENABLE_FRAME_XR ON)
@@ -175,27 +175,41 @@ endif()
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     set(DEFAULT_ENABLE_FRAME_XR ON)
 endif()
-CMAKE_DEPENDENT_OPTION(ENABLE_FRAME_XR "Enables the OpenXR frontend (Azahar for Frame)" ${DEFAULT_ENABLE_FRAME_XR} "ENABLE_VULKAN;ENABLE_QT;NOT ANDROID;NOT ENABLE_LIBRETRO" OFF)
+if (ANDROID AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    set(DEFAULT_ENABLE_FRAME_XR ON)
+endif()
+if (ANDROID)
+    CMAKE_DEPENDENT_OPTION(ENABLE_FRAME_XR "Enables the OpenXR frontend (Azahar for Frame)" ${DEFAULT_ENABLE_FRAME_XR} "ENABLE_VULKAN;NOT ENABLE_LIBRETRO" OFF)
+else()
+    CMAKE_DEPENDENT_OPTION(ENABLE_FRAME_XR "Enables the OpenXR frontend (Azahar for Frame)" ${DEFAULT_ENABLE_FRAME_XR} "ENABLE_VULKAN;ENABLE_QT;NOT ENABLE_LIBRETRO" OFF)
+endif()
 # The DS (melonDS) and GBA/GB/GBC (gba-ds, mGBA) cores. They draw through the OpenXR frontend, and
-# only Linux and Windows x86-64 have been built: anything else has them off.
+# only Linux, Android arm64, and Windows x86-64 have been built: anything else has them off.
 if (WIN32)
     # AzaharVR: with MSVC they need clang-cl, see the module. Sets ENABLE_ALT_CORES.
     include(AltCoresCompiler)
     alt_cores_option()
+elseif (ANDROID)
+    CMAKE_DEPENDENT_OPTION(ENABLE_ALT_CORES "Build the DS (melonDS) and GBA/GB (gba-ds, mGBA) cores" ON "ENABLE_FRAME_XR" OFF)
 else()
 CMAKE_DEPENDENT_OPTION(ENABLE_ALT_CORES "Build the DS (melonDS) and GBA/GB (gba-ds, mGBA) cores" ON "ENABLE_FRAME_XR;LINUX" OFF)
 endif()
 # AzaharFrame crashreport: Send Report sends a crash report to Sentry (externals/sentry-native) when
 # the player taps it. The DSN comes from -DAZAHARFRAME_SENTRY_DSN=..., else the environment variable
 # of that name; with none, Send Report is hidden and Save Report stays. Never commit a DSN.
-CMAKE_DEPENDENT_OPTION(AZAHARFRAME_SENTRY "Crash reports can be sent to Sentry (sentry-native)" ON "ENABLE_FRAME_XR" OFF)
+CMAKE_DEPENDENT_OPTION(AZAHARFRAME_SENTRY "Crash reports can be sent to Sentry (sentry-native)" ON "ENABLE_FRAME_XR;NOT ANDROID" OFF)
 set(AZAHARFRAME_SENTRY_DSN "" CACHE STRING "The Sentry DSN Send Report sends to (empty: no Send Report)")
+# AzaharVR: Quest standalone Android build (Quest 2 & Quest 3).
+option(AZAHARVR_QUEST "Build Azahar VR for Meta Quest (Android standalone)" ${ANDROID})
+if (AZAHARVR_QUEST)
+    add_compile_definitions(AZAHARVR_QUEST)
+endif()
 # AzaharVR: the PC VR build ("Azahar VR": Linux x86-64 and Windows). On for anything but the
-# Steam Frame's aarch64 Linux: the product name, the data folder (azahar-vr) and the test-switch
-# folder (AzaharVR). The define is only added when it is on, so the Frame's compile lines stay as
-# they were.
+# Steam Frame's aarch64 Linux (and Quest Android): the product name, the data folder (azahar-vr)
+# and the test-switch folder (AzaharVR). The define is only added when it is on, so the Frame's
+# compile lines stay as they were.
 set(DEFAULT_AZAHARVR_PC ON)
-if (NOT WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+if ((NOT WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$") OR ANDROID)
     set(DEFAULT_AZAHARVR_PC OFF)
 endif()
 option(AZAHARVR_PC "Build Azahar VR (the PC VR product) rather than Azahar for Frame" ${DEFAULT_AZAHARVR_PC})

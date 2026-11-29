@@ -18,7 +18,7 @@
 
 #include <fmt/format.h>
 
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <csignal>
 #include <cxxabi.h>
 #include <execinfo.h>

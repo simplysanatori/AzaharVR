@@ -428,7 +428,7 @@ endif()
 target_compile_options(httplib INTERFACE -DCPPHTTPLIB_OPENSSL_SUPPORT)
 target_link_libraries(httplib INTERFACE ${OPENSSL_LIBRARIES})
 
-if (UNIX AND NOT APPLE)
+if (UNIX AND NOT APPLE AND NOT ANDROID)
     add_subdirectory(gamemode EXCLUDE_FROM_ALL)
 endif()
 
@@ -456,7 +456,7 @@ else()
 endif()
 
 # (xperia64): Only use libyuv on Android b/c of build issues on Windows and mandatory JPEG
-if(ANDROID)
+if(ANDROID AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libyuv/CMakeLists.txt")
     # libyuv
     add_subdirectory(libyuv EXCLUDE_FROM_ALL)
     target_include_directories(yuv INTERFACE ./libyuv/include)
@@ -578,7 +578,7 @@ if (ENABLE_VULKAN)
     endif()
 
     # adrenotools
-    if (ANDROID AND "arm64" IN_LIST ARCHITECTURE)
+    if (ANDROID AND "arm64" IN_LIST ARCHITECTURE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libadrenotools/CMakeLists.txt")
         add_subdirectory(libadrenotools EXCLUDE_FROM_ALL)
     endif()
 endif()
@@ -614,8 +614,8 @@ if (AZAHARFRAME_SENTRY)
     target_disable_warnings(sentry)
 endif()
 
-# OpenXR
-if (ANDROID)
+# OpenXR (AzaharVR Quest loads libopenxr_loader.so at runtime via third_party/openxr headers)
+if (ANDROID AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/openxr-sdk-src/CMakeLists.txt")
     add_subdirectory(openxr-sdk-src)
 endif()
 

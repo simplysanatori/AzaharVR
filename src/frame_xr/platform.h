@@ -33,11 +33,19 @@ namespace FrameXr::Platform {
 
 #ifdef _WIN32
 inline constexpr bool kWindows = true;
+inline constexpr bool kAndroid = false;
 /// Khronos's loader, shipped beside the program (SteamVR's runtime is found through the registry).
 inline constexpr const char* kOpenXrLoaders[] = {"openxr_loader.dll"};
 inline constexpr const char* kVulkanLoaders[] = {"vulkan-1.dll"};
+#elif defined(__ANDROID__)
+inline constexpr bool kWindows = false;
+inline constexpr bool kAndroid = true;
+/// Meta OpenXR Mobile SDK loader bundled in APK jniLibs/arm64-v8a/.
+inline constexpr const char* kOpenXrLoaders[] = {"libopenxr_loader.so"};
+inline constexpr const char* kVulkanLoaders[] = {"libvulkan.so"};
 #else
 inline constexpr bool kWindows = false;
+inline constexpr bool kAndroid = false;
 /// SteamVR's own loader on the Frame first, then the system's (PC Linux: the tarball's or the
 /// distribution's).
 inline constexpr const char* kOpenXrLoaders[] = {"/opt/steamvr/bin/linuxarm64/libopenxr_loader.so",
@@ -45,10 +53,10 @@ inline constexpr const char* kOpenXrLoaders[] = {"/opt/steamvr/bin/linuxarm64/li
 inline constexpr const char* kVulkanLoaders[] = {"libvulkan.so.1", "libvulkan.so"};
 #endif
 
-/// Linux-only parts (see above): false on Windows, where they are stubs.
-inline constexpr bool kHasWatchdog = !kWindows;
-inline constexpr bool kHasEvdev = !kWindows;
-inline constexpr bool kHasMemoryGuard = !kWindows;
+/// Linux-desktop-only parts (see above): false on Windows and Android, where they are stubs.
+inline constexpr bool kHasWatchdog = !kWindows && !kAndroid;
+inline constexpr bool kHasEvdev = !kWindows && !kAndroid;
+inline constexpr bool kHasMemoryGuard = !kWindows && !kAndroid;
 
 /// A shared library, opened now with its symbols kept local; null on failure (LibraryError says why).
 inline void* OpenLibrary(const char* path) {

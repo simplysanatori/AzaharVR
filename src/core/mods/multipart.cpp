@@ -300,7 +300,11 @@ PriorityBackend RealPriorityBackend() {
 #ifdef __linux__
     b.thread_id = [] { return static_cast<int>(::syscall(SYS_gettid)); };
     b.set_priority = [](int which, int who, int priority) {
+#ifdef __ANDROID__
+        return ::setpriority(which, static_cast<id_t>(who), priority);
+#else
         return ::setpriority(static_cast<__priority_which_t>(which), static_cast<id_t>(who), priority);
+#endif
     };
     b.set_io_priority = [](int which, int who, int ioprio) {
         return static_cast<long>(::syscall(SYS_ioprio_set, which, who, ioprio));

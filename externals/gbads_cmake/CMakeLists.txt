@@ -273,6 +273,8 @@ target_compile_definitions(gbads_core PRIVATE
 
 if (WIN32) # AzaharVR
     target_link_libraries(gbads_core PRIVATE win32_posix)
+elseif (ANDROID) # AzaharVR Quest: SDL-free android.h shim (pre-defines GBADS_ANDROID_H)
+    target_compile_options(gbads_core PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/android/android.h")
 endif()
 
 find_library(GBADS_MATH_LIBRARY m)
@@ -301,7 +303,7 @@ endif()
 # and logo.c, whole and unmodified, behind a host interface: README.md.
 # POSIX only (pthread.h, dirent.h, typeof): without it a game has its maps alone.
 # AzaharVR: on Windows win32/ has what they use of POSIX.
-if ((CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32) AND EXISTS "${GBADS_SRC_DIR}/second.c"
+if ((CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32 OR ANDROID) AND EXISTS "${GBADS_SRC_DIR}/second.c"
     AND EXISTS "${GBADS_SRC_DIR}/logo.c")
     add_library(gbads_game STATIC EXCLUDE_FROM_ALL
         "${CMAKE_CURRENT_SOURCE_DIR}/game/gbads_game.c"
@@ -316,6 +318,9 @@ if ((CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32) AND EXISTS "${GBADS_SRC_DIR}/s
         "${GBADS_SRC_DIR}/rgba.c"
     )
     target_include_directories(gbads_game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/game")
+    if (ANDROID)
+        target_compile_options(gbads_game PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/android/android.h")
+    endif()
     target_link_libraries(gbads_game PUBLIC gbads_core PRIVATE Threads::Threads)
     if (GBADS_MATH_LIBRARY)
         target_link_libraries(gbads_game PRIVATE ${GBADS_MATH_LIBRARY})

@@ -4,8 +4,8 @@
 
 #include "frame_xr/watchdog.h"
 
-#ifdef _WIN32
-// AzaharVR: the watchdog reads Linux's /proc/self/task; on Windows it is off (platform.h).
+#if defined(_WIN32) || defined(__ANDROID__)
+// AzaharVR: the watchdog reads Linux's /proc/self/task; on Windows and Android it is off (platform.h).
 namespace FrameXr::Watchdog {
 void Start() {}
 void Stop() {}
