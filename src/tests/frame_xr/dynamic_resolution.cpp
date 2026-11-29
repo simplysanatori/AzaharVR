@@ -1706,8 +1706,14 @@ TEST_CASE("Dynamic Resolution: fast steps, standalone headsets only", "[frame_xr
     CHECK(Run(p, Hitch72(), 60) == 1);
     // The GPU's own line, sooner too.
     Controller g{true};
-    const Second line{1.0, 72, kQuestPeriod, 60, 50, 13.0, true};
+    Second line{1.0, 72, kQuestPeriod, 60, 50, 13.0, true};
+    line.late_releases = 50;
     CHECK(Run(g, line, FastRules::kPressedSeconds) == 1);
+    // A game waiting for the GPU itself, none late: the line's own count.
+    Controller w{true};
+    const Second reads{1.0, 72, kQuestPeriod, 14, 14, 44.0, true};
+    CHECK(Run(w, reads, Controller::kDownAfter - 1) == 0);
+    CHECK(w.Judge(reads, 3) == 1);
 }
 
 TEST_CASE("Dynamic Resolution: fast steps wait after a start and a pause", "[frame_xr]") {

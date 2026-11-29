@@ -226,12 +226,13 @@ bool FastRules::Starved(const Second& s) {
 }
 
 bool FastRules::Pressed(const Second& s) {
-    if (Controller::Bad(s)) {
-        return true;
+    if (FastForward(s) || s.period_ms <= 0.0 || s.emu_frames == 0 || s.gpu_frames == 0 ||
+        s.late_releases < kLateShare * s.emu_frames) {
+        return false;
     }
-    return !FastForward(s) && s.period_ms > 0.0 && s.emu_frames > 0 && s.gpu_frames > 0 &&
-           s.display_frames < kPressedShare * (1000.0 / s.period_ms) * std::max(s.seconds, 0.0) &&
-           s.late_releases >= kLateShare * s.emu_frames && s.gpu_ms >= kPressedGpu * s.period_ms;
+    return Controller::Bad(s) ||
+           (s.display_frames < kPressedShare * (1000.0 / s.period_ms) * std::max(s.seconds, 0.0) &&
+            s.gpu_ms >= kPressedGpu * s.period_ms);
 }
 
 bool Controller::Blocked(int level) const { // AzaharFrame fixd

@@ -149,10 +149,12 @@ struct Second {
 /// Standalone headsets: the seconds that step down without waiting for kDownAfter bad ones.
 ///   - starved: under kStarvedShare of the headset's frames. One steps when the GPU says so too
 ///     (kStarvedGpu periods behind), else kStarvedSeconds in a row; to half the factor.
-///   - pressed: the GPU's line (Controller::Bad), or under kPressedShare of the frames with at least
-///     kLateShare of the game's released late and the GPU busy (kPressedGpu of the period; a picture
-///     waiting behind a headset that stretches its frames is timed too short for the line).
-///     kPressedSeconds in a row step down once.
+///   - pressed: at least kLateShare of the game's frames released late, with the GPU's line
+///     (Controller::Bad) or under kPressedShare of the headset's frames and the GPU busy
+///     (kPressedGpu of the period; a picture waiting behind a headset that stretches its frames is
+///     timed too short for the line). kPressedSeconds in a row step down once. A game that waits
+///     for the GPU itself (a DS game reading its own capture back, 12-16 frames a second with none
+///     late) is not: the line alone steps after Controller::kDownAfter.
 /// Neither in fast forward, nor in kAfterStart judged seconds after a start, a Load or a new
 /// setting, kAfterPause after a pause (the menu), or kSettle after a step. The level left waits
 /// Controller::kRetryWait.
