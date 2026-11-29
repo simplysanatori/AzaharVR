@@ -8991,6 +8991,9 @@ void GMainWindow::OnMenuAboutCitra() {
 }
 
 bool GMainWindow::ConfirmClose() {
+#ifdef AZAHARVR_QUEST
+    return true; // the headset closed the app: no window to ask in (the process would wait forever)
+#endif
     if ((!emu_thread && !AltGameRunning()) || !UISettings::values.confirm_before_closing) {
         return true;
     }

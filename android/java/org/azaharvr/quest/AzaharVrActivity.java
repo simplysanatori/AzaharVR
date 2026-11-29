@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.WindowManager;
@@ -22,6 +23,7 @@ public class AzaharVrActivity extends Activity {
 
     private Thread mNativeThread;
     private volatile boolean mStarted = false;
+    private volatile boolean mDestroyed = false;
 
     private static native void nativeRun(Activity activity, String nativeLibDir,
                                          String filesDir, String externalDir);
@@ -143,6 +145,9 @@ public class AzaharVrActivity extends Activity {
                     Log.e(TAG, "Uncaught exception in native thread", t);
                 }
                 Log.i(TAG, "Azahar VR native thread exited");
+                if (mDestroyed) { // the shutdown took longer than onDestroy waits
+                    Process.killProcess(Process.myPid());
+                }
                 runOnUiThread(() -> {
                     if (!isFinishing()) {
                         finish();
@@ -166,5 +171,10 @@ public class AzaharVrActivity extends Activity {
             }
         }
         super.onDestroy();
+        mDestroyed = true;
+        if (mNativeThread == null || !mNativeThread.isAlive()) {
+            // The native side cannot start twice in a process: the next start gets a fresh one.
+            Process.killProcess(Process.myPid());
+        }
     }
 }
