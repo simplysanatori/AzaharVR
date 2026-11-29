@@ -1,7 +1,9 @@
 package org.azaharvr.quest;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Build;
@@ -115,6 +117,14 @@ public class AzaharVrActivity extends Activity {
             } catch (Exception e) {
                 Log.w(TAG, "Could not open All Files Access settings: " + e.getMessage());
             }
+        }
+
+        // Android 10: the shared folder is an ordinary permission (with the legacy storage model).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.RECORD_AUDIO}, 1);
         }
 
         final File filesDir = getFilesDir();

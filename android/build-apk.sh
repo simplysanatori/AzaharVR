@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 # Packages libazahar_quest.so + Qt 6 Android arm64-v8a + Khronos OpenXR loader into a signed APK.
+# AZAHAR_ANDROID_FLAVOR: quest (default), or xrelite for the VIVE XR Elite (Android 10 and newer,
+# built with ANDROID_PLATFORM=android-29).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 ANDROID_DIR="$ROOT_DIR/android"
-BUILD_DIR="${AZAHAR_QUEST_BUILD_DIR:-/tmp/azahar-quest-build}"
+FLAVOR="${AZAHAR_ANDROID_FLAVOR:-quest}"
+case "$FLAVOR" in
+    quest) MIN_SDK=32; APK_NAME=azahar-vr-quest.apk ;;
+    xrelite) MIN_SDK=29; APK_NAME=azahar-vr-xr-elite.apk ;;
+    *) echo "error: unknown AZAHAR_ANDROID_FLAVOR: $FLAVOR" >&2; exit 1 ;;
+esac
+BUILD_DIR="${AZAHAR_QUEST_BUILD_DIR:-/tmp/azahar-$FLAVOR-build}"
 SDK_DIR="${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"
 NDK_DIR="${ANDROID_NDK_ROOT:-$HOME/Android/android-ndk-r28c}"
 QT_ANDROID="${QT_ANDROID_ROOT:-$HOME/Android/Qt/6.12.0/android_arm64_v8a}"
 OPENXR_DIR="${OPENXR_ANDROID_DIR:-$HOME/Android/openxr}"
-OUT_APK="${1:-$BUILD_DIR/azahar-vr-quest.apk}"
+OUT_APK="${1:-$BUILD_DIR/$APK_NAME}"
 
 BUILD_TOOLS="$SDK_DIR/build-tools/35.0.0"
 ANDROID_JAR="$SDK_DIR/platforms/android-34/android.jar"
@@ -38,7 +46,7 @@ javac --release 17 -cp "$ANDROID_JAR" \
     "$ANDROID_DIR/java/org/azaharvr/quest/AzaharVrActivity.java"
 
 echo "[2/5] Converting classes & Qt Android JARs to DEX..."
-"$BUILD_TOOLS/d8" --min-api 32 --lib "$ANDROID_JAR" \
+"$BUILD_TOOLS/d8" --min-api "$MIN_SDK" --lib "$ANDROID_JAR" \
     --output "$STAGE/dex" \
     "$STAGE/classes/org/azaharvr/quest/"*.class \
     "$QT_ANDROID/jar/Qt6Android.jar" \
@@ -103,13 +111,32 @@ fi
 # Strip libazahar_quest.so in the APK to keep APK size small (unstripped copy stays in build dir for symbols).
 "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$LIB_DST/libazahar_quest.so"
 
+# The XR Elite's manifest: Android 10, the Khronos immersive category, HTC's controllers.
+MANIFEST="$STAGE/AndroidManifest.xml"
+cp "$ANDROID_DIR/AndroidManifest.xml" "$MANIFEST"
+if [[ "$FLAVOR" == xrelite ]]; then
+    sed -i \
+        -e 's/android:minSdkVersion="32"/android:minSdkVersion="29"/' \
+        -e '/android.hardware.vr.headtracking/s/android:required="true"/android:required="false"/' \
+        -e 's#^\( *\)<category android:name="com.oculus.intent.category.VR" />#\1<category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />#' \
+        -e '/com.oculus.supportedDevices/d' \
+        -e 's#^\( *\)<meta-data android:name="com.oculus.vr.focusaware".*#\1<meta-data android:name="com.htc.vr.content.NumDoFHmd" android:value="6DoF" />\n\1<meta-data android:name="com.htc.vr.content.NumDoFController" android:value="6DoF" />\n\1<meta-data android:name="com.htc.vr.content.NumController" android:value="2" />#' \
+        -e 's/Meta Quest Horizon OS metadata/VIVE metadata/' \
+        -e '/com.oculus.feature.PASSTHROUGH/d' \
+        "$MANIFEST"
+    if grep -q 'com\.oculus\|minSdkVersion="32"' "$MANIFEST"; then
+        echo "error: the XR Elite manifest was not made right" >&2
+        exit 1
+    fi
+fi
+
 echo "[4/5] Linking APK resources & packaging..."
 "$BUILD_TOOLS/aapt2" link \
     -o "$STAGE/unaligned.apk" \
     -I "$ANDROID_JAR" \
-    --manifest "$ANDROID_DIR/AndroidManifest.xml" \
+    --manifest "$MANIFEST" \
     -A "$STAGE/assets" \
-    --min-sdk-version 32 \
+    --min-sdk-version "$MIN_SDK" \
     --target-sdk-version 34 \
     --version-code 1 \
     --version-name 0.1.0
