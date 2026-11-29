@@ -480,7 +480,7 @@ if (ENABLE_QT)
 
     find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Concurrent)
 
-    if (UNIX AND NOT APPLE)
+    if (UNIX AND NOT APPLE AND NOT ANDROID)
         find_package(Qt6 REQUIRED COMPONENTS DBus)
     endif()
 

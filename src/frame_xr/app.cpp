@@ -1291,12 +1291,19 @@ void Runtime::FrameLoop() {
         PowerLayers::In powers_in; // AzaharFrame kiupowers
         const bool proj_mode = want_proj && ui && fs.shouldRender; // AzaharFrame projdef
         g_top_projected.store(proj_mode, std::memory_order_relaxed);
+        // Extension passthrough (XR_FB_passthrough on Meta Quest, XR_HTC_passthrough on VIVE XR
+        // Elite) takes precedence over alpha_blend environment mode (Quest advertises alpha_blend
+        // but requires XR_FB_passthrough for actual camera passthrough).
+        const bool ext_passthrough =
+            fs.shouldRender && ExtensionPassthroughAvailable() &&
+            SyncExtensionPassthrough(Settings::values.vr_background.GetValue() == 1);
         // AzaharVR passthrough: See-Through Sky's mode, for the renderer's next pictures and for
         // the top screen's layers here (video_core/vr_see_through.h).
         namespace ST = VideoCore::SeeThrough;
         const ST::Mode see_through =
             ST::ModeFor(Settings::values.vr_see_through_sky.GetValue(),
-                        Settings::values.vr_background.GetValue(), hud.PassthroughActive(*this));
+                        Settings::values.vr_background.GetValue(),
+                        hud.PassthroughActive(*this) || ext_passthrough);
         ST::g_mode.store(static_cast<int>(see_through), std::memory_order_relaxed);
         ST::g_key_color.store(static_cast<int>(Settings::values.vr_chroma_key_color.GetValue()),
                               std::memory_order_relaxed);
@@ -2093,7 +2100,8 @@ void Runtime::FrameLoop() {
             // screens and the one projection layer.
             const std::size_t projection = models_layer || passthrough ? 1 : 0;
             const std::size_t limit = ui ? ui->MaxLayers() : 64;
-            const std::size_t taken = screen_layers + projection + (key_shown ? 1 : 0);
+            const std::size_t taken =
+                screen_layers + projection + (key_shown ? 1 : 0) + (ext_passthrough ? 1 : 0);
             const std::size_t room = limit > taken ? limit - taken : 0;
             layer_slots.End(room, slot_out, [](SlotQuad& s) {
                 s.quad.size = {s.quad.size.width * LayerSlots::kCollapse,
@@ -2123,7 +2131,26 @@ void Runtime::FrameLoop() {
                         : nullptr,
             models_layer, models_at, quad_layers.size(),
             [&](std::size_t i) { return quad_layers[i].Header(); });
-        if (key_shown) { // AzaharVR passthrough: under every other layer
+        XrCompositionLayerPassthroughFB fb_pt_layer{XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_FB};
+        XrCompositionLayerPassthroughHTC htc_pt_layer{XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_HTC};
+        if (ext_passthrough) {
+            if (fb_passthrough_layer) {
+                fb_pt_layer.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+                fb_pt_layer.space = XR_NULL_HANDLE;
+                fb_pt_layer.layerHandle = fb_passthrough_layer;
+                layer_ptrs.insert(
+                    layer_ptrs.begin(),
+                    reinterpret_cast<const XrCompositionLayerBaseHeader*>(&fb_pt_layer));
+            } else if (htc_passthrough) {
+                htc_pt_layer.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+                htc_pt_layer.space = XR_NULL_HANDLE;
+                htc_pt_layer.passthrough = htc_passthrough;
+                htc_pt_layer.color = {XR_TYPE_PASSTHROUGH_COLOR_HTC, nullptr, 1.0f};
+                layer_ptrs.insert(
+                    layer_ptrs.begin(),
+                    reinterpret_cast<const XrCompositionLayerBaseHeader*>(&htc_pt_layer));
+            }
+        } else if (key_shown) { // AzaharVR passthrough: under every other layer
             layer_ptrs.insert(layer_ptrs.begin(),
                               reinterpret_cast<const XrCompositionLayerBaseHeader*>(&key_layer));
         }
@@ -2519,7 +2546,7 @@ void SetFastForwardShown(bool on) {
 
 bool PassthroughSupported() {
     auto* rt = GetRuntime();
-    return rt && rt->alpha_blend_supported;
+    return rt && rt->PassthroughSupported();
 }
 
 void SetFrontendHooks(FrontendHooks hooks) {

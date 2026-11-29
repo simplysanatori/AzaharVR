@@ -13,6 +13,8 @@ namespace Common::FrameProduct {
 #ifdef AZAHARVR_PC
 inline constexpr bool kPc = true;
 inline constexpr bool kQuest = false;
+/// True on products that select a controller scheme from the OpenXR interaction profile.
+inline constexpr bool kHasControllerSchemes = true;
 /// The name players see (window title, --version, the OpenXR application name).
 inline constexpr const char* kName = "Azahar VR";
 /// The test-switch folder under the config dir ($XDG_CONFIG_HOME, %APPDATA% on Windows).
@@ -20,11 +22,13 @@ inline constexpr const char* kSwitchFolder = "AzaharVR";
 #elif defined(AZAHARVR_QUEST)
 inline constexpr bool kPc = false;
 inline constexpr bool kQuest = true;
+inline constexpr bool kHasControllerSchemes = true;
 inline constexpr const char* kName = "Azahar VR";
 inline constexpr const char* kSwitchFolder = "AzaharVR";
 #else
 inline constexpr bool kPc = false;
 inline constexpr bool kQuest = false;
+inline constexpr bool kHasControllerSchemes = false;
 inline constexpr const char* kName = "Azahar for Frame";
 inline constexpr const char* kSwitchFolder = "AzaharFrame";
 #endif

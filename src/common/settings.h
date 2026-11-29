@@ -63,7 +63,7 @@ enum class LayoutOption : u32 { // Shouldn't these have set numbers to prevent l
     SingleScreen,
     LargeScreen,
     SideScreen,
-#ifndef ANDROID
+#if !defined(ANDROID) || defined(AZAHARVR_QUEST)
     SeparateWindows,
 #endif
     HybridScreen,
@@ -590,7 +590,15 @@ static constexpr s32 REGION_VALUE_AUTO_SELECT = -1;
 /// Internal Resolution a console group starts with (the 3DS's is Values::resolution_factor's 4).
 /// The GBA group's 4 shows as what the screen can show, at most (alt_present.h); the DS's follows
 /// what its renderer costs.
+#ifdef AZAHARVR_QUEST
+inline constexpr u32 kDsResolutionDefault = 2;
+inline constexpr u32 k3dsResolutionDefault = 2;
+inline constexpr bool kAsyncShadersDefault = true;
+#else
 inline constexpr u32 kDsResolutionDefault = 4;
+inline constexpr u32 k3dsResolutionDefault = 4;
+inline constexpr bool kAsyncShadersDefault = false;
+#endif
 inline constexpr u32 kGbaResolutionDefault = 4;
 /// Screen Gap at the layout's own place (frame_xr/input/screen_rig.h kScreenGapDefaultDeg).
 inline constexpr u32 kScreenGapDefault = 4;
@@ -664,7 +672,8 @@ struct Values {
     Setting<bool> dump_command_buffers{false, Keys::dump_command_buffers};
     SwitchableSetting<bool> spirv_shader_gen{true, Keys::spirv_shader_gen};
     SwitchableSetting<bool> disable_spirv_optimizer{true, Keys::disable_spirv_optimizer};
-    SwitchableSetting<bool> async_shader_compilation{false, Keys::async_shader_compilation};
+    SwitchableSetting<bool> async_shader_compilation{kAsyncShadersDefault,
+                                                     Keys::async_shader_compilation};
     SwitchableSetting<bool> async_presentation{true, Keys::async_presentation};
     SwitchableSetting<bool> use_hw_shader{true, Keys::use_hw_shader};
     SwitchableSetting<bool> use_disk_shader_cache{true, Keys::use_disk_shader_cache};
@@ -682,7 +691,8 @@ struct Values {
     // AzaharFrame fixa: 4x by default (Auto followed the desktop window, not the headset).
     // Rollback-safe: the global file marks a value never changed with "\default=true", which each
     // build reads as its own default (older builds: Auto); a game's own value is read as written.
-    SwitchableSetting<u32, true> resolution_factor{4, 0, 18, Keys::resolution_factor};
+    SwitchableSetting<u32, true> resolution_factor{k3dsResolutionDefault, 0, 18,
+                                                   Keys::resolution_factor};
     SwitchableSetting<bool> use_integer_scaling{false, Keys::use_integer_scaling};
     SwitchableSetting<double, true> frame_limit{100, 0, 1000, Keys::frame_limit};
     SwitchableSetting<double, true> turbo_limit{200, 0, 1000, Keys::turbo_limit};
@@ -701,7 +711,7 @@ struct Values {
     SwitchableSetting<std::vector<LayoutOption>> layouts_to_cycle{
         {LayoutOption::Default, LayoutOption::SingleScreen, LayoutOption::LargeScreen,
          LayoutOption::SideScreen,
-#ifndef ANDROID
+#if !defined(ANDROID) || defined(AZAHARVR_QUEST)
          LayoutOption::SeparateWindows,
 #endif
          LayoutOption::HybridScreen, LayoutOption::CustomLayout},
@@ -981,7 +991,8 @@ struct Values {
     // 0 = Off, 1 = Low, 2 = Medium, 3 = High (picking a preset sets the four ring controls below).
     // Active only on headsets with eye tracking (Steam Frame) and updates live mid-game.
     // AzaharVR 1.4.1: Low on the Frame (eye tracked), Off on PC.
-    SwitchableSetting<u32, true> vr_foveated_rendering{Common::FrameProduct::kPc ? 0u : 1u, 0, 3,
+    SwitchableSetting<u32, true> vr_foveated_rendering{
+        (Common::FrameProduct::kPc || Common::FrameProduct::kQuest) ? 0u : 1u, 0, 3,
                                                        "vr_foveated_rendering"};
     SwitchableSetting<u32, true> vr_foveation_inner_radius{40, 10, 80, "vr_foveation_inner_radius"};
     SwitchableSetting<u32, true> vr_foveation_middle_radius{70, 20, 100,

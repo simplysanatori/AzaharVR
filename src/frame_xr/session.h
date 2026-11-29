@@ -175,6 +175,17 @@ public:
     /// Everything.
     void Destroy();
     bool HasExtension(const char* name) const;
+    /// True when the runtime offers passthrough via alpha blend, XR_FB_passthrough, or
+    /// XR_HTC_passthrough.
+    bool ExtensionPassthroughAvailable() const {
+        return fb_passthrough_supported || htc_passthrough_supported;
+    }
+    bool PassthroughSupported() const {
+        return alpha_blend_supported || ExtensionPassthroughAvailable();
+    }
+    /// XR thread: starts/pauses extension passthrough (XR_FB_passthrough / XR_HTC_passthrough)
+    /// to match `want`, and returns true when an extension passthrough layer is ready to submit.
+    bool SyncExtensionPassthrough(bool want);
     /// AzaharFrame integ9: AZAHARFRAME_XR_REFRESH_RATE (a test switch, live): asks the runtime
     /// for that refresh rate (XR_FB_display_refresh_rate), or, unset, for the one the session
     /// started with. XR thread, with a session.
@@ -229,6 +240,12 @@ public:
     Hud hud;                  ///< passthrough background and toasts (hud.cpp)
     PowerLayers power_layers; ///< AzaharFrame kiupowers
     bool alpha_blend_supported = false; ///< the runtime offers XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND
+    bool fb_passthrough_supported = false;  ///< XR_FB_passthrough (Meta Quest)
+    bool htc_passthrough_supported = false; ///< XR_HTC_passthrough (HTC VIVE XR Elite)
+    XrPassthroughFB fb_passthrough = XR_NULL_HANDLE;
+    XrPassthroughLayerFB fb_passthrough_layer = XR_NULL_HANDLE;
+    bool fb_passthrough_running = false;
+    XrPassthroughHTC htc_passthrough = XR_NULL_HANDLE;
     std::vector<std::string> enabled_extensions; ///< chosen once, the same for every instance
     StartOptions start_options;                  ///< AzaharFrame flat2: for a new instance
     InstanceSessions instance_sessions;          ///< AzaharFrame flat2 (XR thread once it runs)

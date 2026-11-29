@@ -33,7 +33,7 @@ namespace {
 constexpr uint32_t kToastWidth = ToastFit::kAtlasW;
 constexpr uint32_t kHintWidth = 512;
 constexpr uint32_t kToastHeight = ToastFit::kRowPx;
-constexpr int kToastKinds = 6; // AzaharFrame autosave: Autosaved
+constexpr int kToastKinds = 8; // AzaharFrame autosave + LeftStickDpad / LeftStickCirclePad
 // AzaharFrame vrsize: two rows for ShowToastText, used in turn (the one on view stays as it is
 // while the other is copied).
 constexpr int kTextRows = 2;
@@ -87,6 +87,10 @@ const char* ToastText(int kind) {
         return "Normal Speed";
     case Toast::Autosaved: // AzaharFrame autosave
         return "Autosaved";
+    case Toast::LeftStickDpad:
+        return "Left Stick: D-Pad";
+    case Toast::LeftStickCirclePad:
+        return "Left Stick: Circle Pad";
     }
     return "";
 }
@@ -410,8 +414,11 @@ bool Hud::PassthroughActive(const Runtime& rt) {
     if (Settings::values.vr_background.GetValue() != 1) {
         return false;
     }
+    if (rt.ExtensionPassthroughAvailable()) {
+        return false; // handled via XR_FB_passthrough / XR_HTC_passthrough layer
+    }
     if (!rt.alpha_blend_supported || !toast_chain.HasImage()) {
-        if (!logged_unsupported) {
+        if (!logged_unsupported && !rt.PassthroughSupported()) {
             logged_unsupported = true;
             LOG_WARNING(Frontend,
                         "xr: Background is Passthrough, but the runtime does not offer alpha "

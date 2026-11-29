@@ -59,8 +59,14 @@ void PcScheme::Reset() {
     right_pad_down_ = left_pad_down_ = false;
     click_down_ = {};
     click_ignored_ = {};
+    click_since_ns_ = {};
+    click_hold_fired_ = {};
     both_clicks_ = false;
+    both_since_ns_ = 0;
+    both_hold_fired_ = false;
     tap_ = {};
+    hold_ = {};
+    both_hold_ = false;
     grip_down_ = {};
     swallow_grip_ = {};
     trigger_r_down_ = swallow_trigger_r_ = false;
@@ -77,6 +83,8 @@ void PcScheme::Normalize(InputFrame& in) {
     }
     const ControllerSchemeTable& t = SchemeTable(scheme_);
     tap_ = {};
+    hold_ = {};
+    both_hold_ = false;
     if (t.menu == MenuSource::RightTrackpadPress) {
         right_pad_down_ = Hysteresis(right_pad_down_, in.hand[1].trackpad_force,
                                      config_.trackpad_press, config_.trackpad_release);
@@ -90,30 +98,53 @@ void PcScheme::Normalize(InputFrame& in) {
             PressDpad(in, FourWay(pad));
         }
     }
-    // Stick clicks: a single click is a tap when it is let go; both together are the Menu role
-    // (Touch, Focus 3) and neither is a tap. A click that starts with its stick pushed over is
-    // ignored (the stick clicks by accident while it moves).
+    // Stick clicks: a single click is a tap when let go or a hold after stick_click_hold_ns.
+    // Both together are the Menu role when both_clicks_menu is set (PCVR), or Cycle Layout on
+    // hold when the Menu button is dedicated (standalone Quest). A click that starts with its
+    // stick pushed over is ignored (the stick clicks by accident while it moves).
     const std::array<bool, kNumHands> click{in.hand[0].stick_click, in.hand[1].stick_click};
     for (std::size_t h = 0; h < click.size(); h++) {
         if (click[h] && !click_down_[h]) {
             click_ignored_[h] = Magnitude(in.hand[h].stick) > config_.click_max_deflection;
+            click_since_ns_[h] = in.time_ns;
+            click_hold_fired_[h] = false;
         }
     }
-    if (t.both_clicks_menu && click[0] && click[1]) {
-        both_clicks_ = true;
+    if (click[0] && click[1]) {
+        if (!both_clicks_) {
+            both_clicks_ = true;
+            both_since_ns_ = in.time_ns;
+            both_hold_fired_ = false;
+        } else if (!t.both_clicks_menu && !both_hold_fired_ &&
+                   in.time_ns - both_since_ns_ >= config_.stick_click_hold_ns) {
+            both_hold_ = true;
+            both_hold_fired_ = true;
+        }
     }
     for (std::size_t h = 0; h < click.size(); h++) {
-        if (!click[h] && click_down_[h] && !both_clicks_ && !click_ignored_[h]) {
+        if (click[h] && !both_clicks_ && !click_ignored_[h] && !click_hold_fired_[h] &&
+            in.time_ns - click_since_ns_[h] >= config_.stick_click_hold_ns) {
+            hold_[h] = true;
+            click_hold_fired_[h] = true;
+        }
+        if (!click[h] && click_down_[h] && !both_clicks_ && !click_ignored_[h] &&
+            !click_hold_fired_[h]) {
             tap_[h] = true;
+        }
+        if (!click[h]) {
+            click_hold_fired_[h] = false;
         }
     }
     click_down_ = click;
     if (both_clicks_) {
-        in.menu = in.menu || (click[0] && click[1]);
+        if (t.both_clicks_menu) {
+            in.menu = in.menu || (click[0] && click[1]);
+        }
         in.hand[0].stick_click = false;
         in.hand[1].stick_click = false;
         if (!click[0] && !click[1]) {
             both_clicks_ = false;
+            both_hold_fired_ = false;
         }
     }
 }
@@ -243,17 +274,40 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
         g.hand[1].trigger = 0.0f; // the Fast Forward pull: no ZR, no touch
     }
 
-    // ---- Stick clicks: right Select, left the D-pad mode (Touch, Focus 3) ----
+    // ---- Stick clicks ----
+    // On standalone Quest (!both_clicks_menu + LeftStickToggle):
+    //   Left tap = Hide/Show Secondary Screen (same as Frame & Index)
+    //   Left hold = Switch Circle Pad / D-Pad
+    //   Right tap = Select
+    //   Right hold = Swap Screens
+    //   Both hold = Cycle Screen Layout
     if (t.stick_clicks_for_game) {
         if (tap_[1]) {
             select_until_ns_ = now + config_.pulse_ns;
         }
-        if (tap_[0] && t.dpad == DpadSource::LeftStickToggle) {
-            dpad_mode_ = !dpad_mode_;
-            stick_dir_ = -1;
-            out.dpad_mode_changed = true;
+        if (hold_[1]) {
+            out.swap_screens = true;
+        }
+        if (t.dpad == DpadSource::LeftStickToggle) {
+            if (!t.both_clicks_menu) {
+                if (tap_[0]) {
+                    out.toggle_other_screen = true;
+                }
+                if (hold_[0]) {
+                    dpad_mode_ = !dpad_mode_;
+                    stick_dir_ = -1;
+                    out.dpad_mode_changed = true;
+                }
+            } else if (tap_[0]) {
+                dpad_mode_ = !dpad_mode_;
+                stick_dir_ = -1;
+                out.dpad_mode_changed = true;
+            }
         } else if (tap_[0]) {
             out.toggle_other_screen = true; // AzaharVR: Index: Hide or Show Secondary Screen
+        }
+        if (!t.both_clicks_menu && both_hold_) {
+            out.cycle_layout = 1;
         }
     }
     out.select = select_until_ns_ >= 0 && now < select_until_ns_;
@@ -282,6 +336,10 @@ void PcScheme::Merge(const PcSchemeOut& pc, MapperOutput& out) {
     cmd.quick_load = cmd.quick_load || pc.quick_load;
     cmd.toggle_fast_forward = cmd.toggle_fast_forward || pc.toggle_fast_forward;
     cmd.toggle_other_screen = cmd.toggle_other_screen || pc.toggle_other_screen;
+    cmd.swap_screens = cmd.swap_screens || pc.swap_screens;
+    if (pc.cycle_layout != 0) {
+        cmd.cycle_layout = pc.cycle_layout;
+    }
 }
 
 // AzaharVR: Edit Controls' listening with a PC scheme (pc_scheme.h).

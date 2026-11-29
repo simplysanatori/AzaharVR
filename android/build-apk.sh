@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Packages libazahar_quest.so + Qt 6 Android arm64-v8a + Khronos OpenXR loader into a signed APK.
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ANDROID_DIR="$ROOT_DIR/android"
+BUILD_DIR="${AZAHAR_QUEST_BUILD_DIR:-/tmp/azahar-quest-build}"
+SDK_DIR="${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"
+NDK_DIR="${ANDROID_NDK_ROOT:-$HOME/Android/android-ndk-r28c}"
+QT_ANDROID="${QT_ANDROID_ROOT:-$HOME/Android/Qt/6.12.0/android_arm64_v8a}"
+OPENXR_DIR="${OPENXR_ANDROID_DIR:-$HOME/Android/openxr}"
+OUT_APK="${1:-$BUILD_DIR/azahar-vr-quest.apk}"
+
+BUILD_TOOLS="$SDK_DIR/build-tools/35.0.0"
+ANDROID_JAR="$SDK_DIR/platforms/android-34/android.jar"
+STAGE="$BUILD_DIR/apk-stage"
+KEYSTORE="${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-debug.keystore"
+
+for req in \
+    "$BUILD_DIR/src/citra_qt/libazahar_quest.so" \
+    "$OPENXR_DIR/prefab/modules/openxr_loader/libs/android.arm64-v8a/libopenxr_loader.so" \
+    "$QT_ANDROID/lib/libQt6Core_arm64-v8a.so" \
+    "$QT_ANDROID/plugins/platforms/libplugins_platforms_qoffscreen_arm64-v8a.so" \
+    "$ANDROID_JAR" \
+    "$BUILD_TOOLS/aapt2"; do
+    if [[ ! -f "$req" ]]; then
+        echo "error: missing required file: $req" >&2
+        exit 1
+    fi
+done
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE"/{classes,dex,assets/fonts,assets/art,assets/art/controller-models,assets/certs,apk/lib/arm64-v8a}
+
+echo "[1/5] Compiling Java activity..."
+javac --release 17 -cp "$ANDROID_JAR" \
+    -d "$STAGE/classes" \
+    "$ANDROID_DIR/java/org/azaharvr/quest/AzaharVrActivity.java"
+
+echo "[2/5] Converting classes & Qt Android JARs to DEX..."
+"$BUILD_TOOLS/d8" --min-api 32 --lib "$ANDROID_JAR" \
+    --output "$STAGE/dex" \
+    "$STAGE/classes/org/azaharvr/quest/"*.class \
+    "$QT_ANDROID/jar/Qt6Android.jar" \
+    "$QT_ANDROID/jar/Qt6AndroidNetwork.jar" \
+    "$QT_ANDROID/jar/Qt6AndroidNetworkInformationBackend.jar" \
+    "$QT_ANDROID/jar/Qt6AndroidMultimedia.jar"
+
+echo "[3/5] Staging assets & native libraries (arm64-v8a)..."
+cp "$ROOT_DIR/dist/pcvr/art/NotoSans-Regular.ttf" "$STAGE/assets/fonts/"
+cp "$ROOT_DIR/dist/pcvr/art/NotoSans-Bold.ttf" "$STAGE/assets/fonts/"
+cp "$ROOT_DIR/dist/pcvr/art/NotoSans-Regular.ttf" "$STAGE/assets/art/"
+cp "$ROOT_DIR/dist/pcvr/art/NotoSans-Bold.ttf" "$STAGE/assets/art/"
+if [[ -f "$ROOT_DIR/steam-frame/art/logo.png" ]]; then
+    cp "$ROOT_DIR/steam-frame/art/logo.png" "$STAGE/assets/art/"
+fi
+MODELS_CACHE="${AZAHAR_QUEST_MODELS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-models}"
+if [[ -d "$MODELS_CACHE" ]]; then
+    for mf in "$MODELS_CACHE"/*.model; do
+        [[ -f "$mf" ]] && cp "$mf" "$STAGE/assets/art/controller-models/"
+    done
+fi
+cp "$ROOT_DIR/dist/pcvr/certs/cacert.pem" "$STAGE/assets/certs/"
+
+LIB_DST="$STAGE/apk/lib/arm64-v8a"
+cp "$BUILD_DIR/src/citra_qt/libazahar_quest.so" "$LIB_DST/"
+cp "$OPENXR_DIR/prefab/modules/openxr_loader/libs/android.arm64-v8a/libopenxr_loader.so" "$LIB_DST/"
+cp "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIB_DST/"
+
+for qtlib in \
+    libQt6Core_arm64-v8a.so \
+    libQt6Gui_arm64-v8a.so \
+    libQt6Widgets_arm64-v8a.so \
+    libQt6Network_arm64-v8a.so \
+    libQt6Svg_arm64-v8a.so \
+    libQt6Concurrent_arm64-v8a.so \
+    libQt6Multimedia_arm64-v8a.so; do
+    cp "$QT_ANDROID/lib/$qtlib" "$LIB_DST/"
+done
+
+for qtplug in \
+    plugins/platforms/libplugins_platforms_qoffscreen_arm64-v8a.so \
+    plugins/imageformats/libplugins_imageformats_qjpeg_arm64-v8a.so \
+    plugins/imageformats/libplugins_imageformats_qsvg_arm64-v8a.so \
+    plugins/imageformats/libplugins_imageformats_qgif_arm64-v8a.so \
+    plugins/imageformats/libplugins_imageformats_qico_arm64-v8a.so \
+    plugins/iconengines/libplugins_iconengines_qsvgicon_arm64-v8a.so; do
+    if [[ -f "$QT_ANDROID/$qtplug" ]]; then
+        cp "$QT_ANDROID/$qtplug" "$LIB_DST/"
+    fi
+done
+
+# Strip libazahar_quest.so in the APK to keep APK size small (unstripped copy stays in build dir for symbols).
+"$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$LIB_DST/libazahar_quest.so"
+
+echo "[4/5] Linking APK resources & packaging..."
+"$BUILD_TOOLS/aapt2" link \
+    -o "$STAGE/unaligned.apk" \
+    -I "$ANDROID_JAR" \
+    --manifest "$ANDROID_DIR/AndroidManifest.xml" \
+    -A "$STAGE/assets" \
+    --min-sdk-version 32 \
+    --target-sdk-version 34 \
+    --version-code 1 \
+    --version-name 0.1.0
+
+cp "$STAGE/dex/classes.dex" "$STAGE/apk/"
+(cd "$STAGE/apk" && zip -q -r -u "$STAGE/unaligned.apk" classes.dex lib)
+
+"$BUILD_TOOLS/zipalign" -f -p 4 "$STAGE/unaligned.apk" "$STAGE/aligned.apk"
+
+echo "[5/5] Signing APK..."
+if [[ ! -f "$KEYSTORE" ]]; then
+    mkdir -p "$(dirname "$KEYSTORE")"
+    keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -keypass android \
+        -alias azahar-debug -keyalg RSA -keysize 2048 -validity 10000 \
+        -dname "CN=AzaharVR Debug,O=AzaharVR,C=CA" >/dev/null 2>&1
+fi
+
+"$BUILD_TOOLS/apksigner" sign \
+    --ks "$KEYSTORE" \
+    --ks-key-alias azahar-debug \
+    --ks-pass pass:android \
+    --key-pass pass:android \
+    --out "$OUT_APK" \
+    "$STAGE/aligned.apk"
+
+ls -lh "$OUT_APK"
+echo "Done: $OUT_APK"

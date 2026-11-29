@@ -41,14 +41,14 @@
 #else
 #include <getopt.h>
 #endif
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
 #include <QVariant>
 #include <QtDBus/QDBusInterface>
 #include <QtDBus/QtDBus>
 #include "citra_qt/frame_test_env.h"
 #include "common/linux/gamemode.h"
-#endif
-#ifdef _WIN32 // AzaharVR: the test hooks are read on Windows too (included above for __unix__)
+#elif defined(_WIN32) || defined(__ANDROID__)
+#include <QVariant>
 #include "citra_qt/frame_test_env.h"
 #endif
 #include "citra_meta/common_strings.h"
@@ -244,6 +244,10 @@ namespace {
 // starting flat (no session until the VR / flat chord). Without either, OpenXR is left alone.
 bool g_frame_xr_requested = false;
 bool g_frame_xr_start_flat = false;
+#ifdef __ANDROID__
+void* g_quest_android_vm = nullptr;
+void* g_quest_android_activity = nullptr;
+#endif
 // AzaharVR: PC: why VR could not start in this run (the VR button's tooltip).
 FrameXr::StartProblem g_frame_xr_problem = FrameXr::StartProblem::None;
 // AzaharVR: PC: the arguments to start the app with again once it has closed (RestartOnExit).
@@ -1170,7 +1174,7 @@ GMainWindow::GMainWindow(Core::System& system_)
         }
     }
 
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
     SetGamemodeEnabled(Settings::values.enable_gamemode.GetValue());
 #endif
 
@@ -1339,6 +1343,15 @@ GMainWindow::GMainWindow(Core::System& system_)
         FrameXr::StartOptions xr_options;
         xr_options.window_type = FrameXrWindowSystemType();
         xr_options.vr = !g_frame_xr_start_flat;
+#ifdef __ANDROID__
+        xr_options.android_vm = g_quest_android_vm;
+        xr_options.android_activity = g_quest_android_activity;
+#ifndef ENABLE_OPENGL
+        if (Settings::values.graphics_api.GetValue() != Settings::GraphicsAPI::Vulkan) {
+            Settings::values.graphics_api.SetValue(Settings::GraphicsAPI::Vulkan);
+        }
+#endif
+#endif
         FrameXr::StartProblem problem = FrameXr::StartProblem::None;
         if (Settings::values.graphics_api.GetValue() != Settings::GraphicsAPI::Vulkan) {
             LOG_ERROR(Frontend, "xr: --vr needs the Vulkan renderer; running flat");
@@ -3711,7 +3724,7 @@ void GMainWindow::OnDisplayTitleBars(bool show) {
     }
 }
 
-#if defined(HAVE_SDL2) && defined(__unix__) && !defined(__APPLE__)
+#if defined(HAVE_SDL2) && defined(__unix__) && !defined(__APPLE__) && !defined(__ANDROID__)
 static std::optional<QDBusObjectPath> HoldWakeLockLinux(u32 window_id = 0) {
     if (!QDBusConnection::sessionBus().isConnected()) {
         return {};
@@ -4544,7 +4557,7 @@ void GMainWindow::ShutdownGame() {
 #ifdef ENABLE_DISCORD_RPC
     discord_rpc->Update(false);
 #endif
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
     Common::Linux::StopGamemode();
 #endif
 
@@ -5646,7 +5659,7 @@ void GMainWindow::OnResumeGame(bool first_start) {
 #endif
     }
 
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
     Common::Linux::StartGamemode();
 #endif
 
@@ -5688,7 +5701,7 @@ void GMainWindow::OnPauseGame() {
     UpdateMenuState();
     AllowOSSleep();
 
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
     Common::Linux::StopGamemode();
 #endif
 }
@@ -7763,7 +7776,7 @@ void GMainWindow::OnConfigure() {
 #ifdef ENABLE_DISCORD_RPC
     const bool old_discord_presence = UISettings::values.enable_discord_presence.GetValue();
 #endif
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
     const bool old_gamemode = Settings::values.enable_gamemode.GetValue();
 #endif
     auto result = configureDialog.exec();
@@ -7780,7 +7793,7 @@ void GMainWindow::OnConfigure() {
             discord_rpc->Update(system.IsPoweredOn());
         }
 #endif
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
         if (Settings::values.enable_gamemode.GetValue() != old_gamemode) {
             SetGamemodeEnabled(Settings::values.enable_gamemode.GetValue());
         }
@@ -9557,7 +9570,7 @@ void GMainWindow::SetDiscordEnabled([[maybe_unused]] bool state) {
 }
 #endif
 
-#ifdef __unix__
+#if defined(__unix__) && !defined(__ANDROID__)
 void GMainWindow::SetGamemodeEnabled(bool state) {
     if (emulation_running) {
         Common::Linux::SetGamemodeState(state);
@@ -9651,6 +9664,13 @@ void GMainWindow::SetCustomWindowsScrollbar() {
     } else {
         setStyleSheet(lightCustomScrollbarStyle);
     }
+}
+#endif
+
+#ifdef __ANDROID__
+void SetQuestAndroidContext(void* vm, void* activity) {
+    g_quest_android_vm = vm;
+    g_quest_android_activity = activity;
 }
 #endif
 

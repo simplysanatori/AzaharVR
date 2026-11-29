@@ -224,6 +224,36 @@ bool ReadSchemeModels(ControllerScheme scheme, std::array<ModelFile, 2>& files,
                                 FileUtil::GetUserPath(FileUtil::UserPath::CacheDir) +
                                     "controller-models",
                                 files, error);
+#elif defined(AZAHARVR_QUEST)
+    const SchemeModelFolders& folders = SchemeModels(scheme);
+    const char* names[2] = {folders.left, folders.right};
+    std::vector<std::string> dirs;
+    dirs.push_back(FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "controller-models/");
+    dirs.push_back(FileUtil::GetUserPath(FileUtil::UserPath::CacheDir) + "controller-models/");
+    if (const char* art = std::getenv("AZAHARFRAME_ART"); art && *art) {
+        dirs.push_back(std::string(art) + "/controller-models/");
+    }
+    for (int h = 0; h < 2; h++) {
+        const std::string filename = std::string(names[h]) + ".model";
+        std::string found;
+        for (const std::string& dir : dirs) {
+            const std::string candidate = dir + filename;
+            if (FileUtil::Exists(candidate)) {
+                found = candidate;
+                break;
+            }
+        }
+        if (found.empty()) {
+            error = filename + ": not found in controller-models";
+            return false;
+        }
+        std::string why;
+        if (!LoadModelFile(found, files[h], why)) {
+            error = found + ": " + why;
+            return false;
+        }
+    }
+    return true;
 #else
     error = "only the Steam Frame's controllers are drawn on the Frame";
     return false;
@@ -1038,6 +1068,13 @@ void ControllerModels::NoteHands(const std::array<Hand, 2>& hands, int64_t now_n
 
 void ControllerModels::Frame(Runtime& rt, const ViewPose& views, const std::array<Hand, 2>& hands,
                              ControllersInFront choice, const std::vector<Occluder>& occluders) {
+#ifdef AZAHARVR_QUEST
+    if (!g_frame_controller_models.load(std::memory_order_relaxed) && !screens_mode) {
+        layer_ready = false;
+        muzzle_hand = -1;
+        return;
+    }
+#endif
     // AzaharFrame fixc: the refresh before, as it went out, before anything here changes it.
     {
         const int64_t now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(

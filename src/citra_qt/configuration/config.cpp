@@ -1000,6 +1000,18 @@ void QtConfig::ReadPathValues() {
                 game_dir.deep_scan = UISettings::values.game_dir_deprecated_deepscan;
                 UISettings::values.game_dirs.append(game_dir);
             }
+#ifdef AZAHARVR_QUEST
+            {
+                const std::string roms_dir =
+                    FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "roms";
+                FileUtil::CreateFullPath(roms_dir + "/");
+                UISettings::GameDir quest_roms;
+                quest_roms.path = QString::fromStdString(roms_dir);
+                quest_roms.deep_scan = true;
+                quest_roms.expanded = true;
+                UISettings::values.game_dirs.append(quest_roms);
+            }
+#endif
         }
         UISettings::values.last_artic_base_addr =
             ReadSetting(Settings::QKeys::last_artic_base_addr, QString{}).toString();

@@ -125,8 +125,9 @@ bool PoseActive(XrSession session, XrAction action, XrPath sub) {
 
 using Bindings = std::vector<XrActionSuggestedBinding>;
 
-#ifdef AZAHARVR_PC
-// AzaharVR: the suggested bindings of the PC controllers, as data (docs/PCVR_PLAN.md section 3.3).
+#if defined(AZAHARVR_PC) || defined(AZAHARVR_QUEST)
+// AzaharVR: the suggested bindings of the PC and standalone controllers, as data
+// (docs/PCVR_PLAN.md section 3.3).
 // Which role each action plays is the scheme's (default_bindings.h kControllerSchemes).
 enum class Act : uint8_t {
     Stick, StickClick, Trigger, Squeeze, A, B, X, Y, Menu, Aim, Trackpad, TrackpadForce
@@ -135,6 +136,7 @@ struct SuggestedPath {
     Act act;
     const char* path;
 };
+#ifdef AZAHARVR_PC
 /// Valve Index: left A and B are X and Y (X lower, Y upper, as on Touch); the grips from
 /// squeeze/force (squeeze/value rises from simply holding it); the trackpads, read as the D-pad
 /// (left) and the Menu role (right) by the scheme. The System buttons belong to SteamVR.
@@ -158,6 +160,7 @@ constexpr SuggestedPath kIndexPaths[] = {
     {Act::Aim, "/user/hand/left/input/aim/pose"},
     {Act::Aim, "/user/hand/right/input/aim/pose"},
 };
+#endif
 /// Vive Focus 3 and XR Elite: Touch's layout (X, Y and Menu on the left). squeeze/value came in
 /// the extension's second revision; squeeze/click is the fallback.
 constexpr SuggestedPath kFocus3Paths[] = {
@@ -195,7 +198,8 @@ Actions::~Actions() {
     Destroy();
 }
 
-bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_focus3) {
+bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_focus3,
+                     bool has_touch_plus) {
     Destroy();
     impl_ = new Impl;
     Impl& s = *impl_;
@@ -255,8 +259,9 @@ bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_fo
                             hands, 2);
     s.trackpad_force = MakeAction(action_set_, "trackpad_force", "Trackpad Press",
                                   XR_ACTION_TYPE_FLOAT_INPUT, hands, 2);
-#else
+#elif !defined(AZAHARVR_QUEST)
     (void)has_focus3;
+    (void)has_touch_plus;
 #endif
     const XrAction all[] = {s.trigger, s.squeeze,  s.bumper,   s.stick,    s.stick_click, s.aim_pose,
                             s.a,       s.b,        s.x,        s.y,        s.menu,        s.view,
@@ -383,8 +388,20 @@ bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_fo
     } else {
         Suggest(instance, kTouch, touch_bindings);
     }
-#ifdef AZAHARVR_PC
-    // AzaharVR: Index and Vive Focus 3, from the tables above.
+#if defined(AZAHARVR_PC) || defined(AZAHARVR_QUEST)
+    if (has_touch_plus) {
+        constexpr const char* kTouchPlus = "/interaction_profiles/meta/touch_controller_plus";
+        if (Suggest(instance, kTouchPlus,
+                    with_touch(with_haptic(touch_bindings),
+                               {"trigger", "thumbstick", "thumbrest", "x", "y"},
+                               {"trigger", "thumbstick", "thumbrest", "a", "b"})) ||
+            Suggest(instance, kTouchPlus, with_haptic(touch_bindings))) {
+            s.haptic_bound = s.haptic_bound || !has_frame_controller;
+        } else {
+            Suggest(instance, kTouchPlus, touch_bindings);
+        }
+    }
+    // AzaharVR: Index (PC) and Vive Focus 3 / XR Elite, from the tables above.
     const auto action_of = [&](Act act) {
         switch (act) {
         case Act::Stick:
@@ -431,6 +448,7 @@ bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_fo
         }
         return b;
     };
+#ifdef AZAHARVR_PC
     constexpr const char* kIndex = "/interaction_profiles/valve/index_controller";
     if (!Suggest(instance, kIndex,
                  with_touch(with_haptic(table(kIndexPaths, nullptr, nullptr)),
@@ -439,6 +457,7 @@ bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_fo
         !Suggest(instance, kIndex, with_haptic(table(kIndexPaths, nullptr, nullptr)))) {
         Suggest(instance, kIndex, table(kIndexPaths, nullptr, nullptr));
     }
+#endif
     if (has_focus3) {
         constexpr const char* kFocus3 = "/interaction_profiles/htc/vive_focus3_controller";
         if (!Suggest(instance, kFocus3, with_haptic(table(kFocus3Paths, nullptr, nullptr))) &&

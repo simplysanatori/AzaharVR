@@ -255,7 +255,12 @@ private:
     uint32_t profile_changes_seen = 0;
     /// AzaharVR pchelp: the profile's own scheme, and the Controllers setting last applied over
     /// it (controller_choice.h); controller_scheme is the one chosen.
-    Input::ControllerScheme detected_scheme = Input::ControllerScheme::Frame;
+    Input::ControllerScheme detected_scheme =
+#ifdef AZAHARVR_QUEST
+        Input::ControllerScheme::Touch;
+#else
+        Input::ControllerScheme::Frame;
+#endif
     uint32_t controller_type_seen = ~0u;
     uint64_t dpad_mode_title = 0;
     std::array<float, Input::kNumHands> pc_grips{};

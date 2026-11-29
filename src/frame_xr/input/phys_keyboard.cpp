@@ -7,7 +7,7 @@
 #include <cstring>
 #include <fstream>
 #include <sstream>
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <cerrno>
 #include <fcntl.h>
 #include <linux/input.h>
@@ -322,7 +322,7 @@ bool PhysicalKeyboards::Active() const {
 }
 
 void PhysicalKeyboards::Close() {
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
     for (Node& n : nodes_) {
         if (n.fd >= 0) {
             ::close(n.fd);
@@ -340,6 +340,9 @@ void PhysicalKeyboards::Close() {
 void PhysicalKeyboards::Scan(int64_t now) {
     scanned_ns_ = now;
     rescan_ = false;
+#if !defined(__linux__) || defined(__ANDROID__)
+    return;
+#endif
     std::string text;
     {
         std::ifstream in("/proc/bus/input/devices");
@@ -356,7 +359,7 @@ void PhysicalKeyboards::Scan(int64_t now) {
         if (still) {
             kept.push_back(n);
         } else {
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
             if (n.fd >= 0) {
                 ::close(n.fd);
             }
@@ -368,7 +371,7 @@ void PhysicalKeyboards::Scan(int64_t now) {
                         [&f](const Node& k) { return k.event == f.event; })) {
             continue;
         }
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         const std::string path = "/dev/input/" + f.event;
         const int fd = ::open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) {
@@ -406,7 +409,7 @@ std::vector<KeyAction> PhysicalKeyboards::Poll(int64_t now) {
         open_ = true;
         Scan(now);
     }
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
     for (Node& n : nodes_) {
         if (n.fd < 0) {
             continue;

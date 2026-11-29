@@ -65,7 +65,11 @@ bool ReadControllerModels(std::array<ModelFile, 2>& files, std::string& error);
 
 /// AzaharVR: the Steam Frame's controller models are drawn only for its controllers (the
 /// controls' scheme, XR thread); other controllers draw none. A weapon and Pit's hand still are.
+#ifdef AZAHARVR_QUEST
+inline std::atomic<bool> g_frame_controller_models{false};
+#else
 inline std::atomic<bool> g_frame_controller_models{true};
+#endif
 
 class ControllerModels {
 public:

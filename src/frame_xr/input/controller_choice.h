@@ -86,6 +86,10 @@ inline std::string ChordLogName(ControllerScheme scheme, int hand, bool trigger)
 
 /// The scheme in use (the XR thread sets it; the controls help, Edit Controls' device name and
 /// the in-game menu read it).
+#ifdef AZAHARVR_QUEST
+inline std::atomic<ControllerScheme> g_active_scheme{ControllerScheme::Touch};
+#else
 inline std::atomic<ControllerScheme> g_active_scheme{ControllerScheme::Frame};
+#endif
 
 } // namespace FrameXr::Input

@@ -60,6 +60,12 @@ bool LoadLoader() {
     }
     FRAME_XR_GLOBAL_FUNCTIONS(FRAME_XR_LOAD)
 #undef FRAME_XR_LOAD
+    // Optional pre-instance loader init (required on Android by XR_KHR_loader_init_android).
+    if (XR_FAILED(g_functions.xrGetInstanceProcAddr(
+            XR_NULL_HANDLE, "xrInitializeLoaderKHR",
+            reinterpret_cast<PFN_xrVoidFunction*>(&g_functions.xrInitializeLoaderKHR)))) {
+        g_functions.xrInitializeLoaderKHR = nullptr;
+    }
     return true;
 }
 

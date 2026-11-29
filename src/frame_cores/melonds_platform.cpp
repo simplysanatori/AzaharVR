@@ -13,6 +13,9 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#ifdef __ANDROID__
+#include <dlfcn.h>
+#endif
 
 #include <neaacdec.h>
 
@@ -648,15 +651,40 @@ float Addon_MotionQuery(MotionQueryType /*type*/, void* /*userdata*/) {
     return 0.0f;
 }
 
-// Dynamic library stubs
-DynamicLibrary* DynamicLibrary_Load(const char* /*lib*/) {
+// Dynamic library loader (needed on Android for melonDS ARMJIT_Memory ASharedMemory_create)
+DynamicLibrary* DynamicLibrary_Load(const char* lib) {
+#ifdef __ANDROID__
+    if (!lib) {
+        return nullptr;
+    }
+    return reinterpret_cast<DynamicLibrary*>(dlopen(lib, RTLD_LAZY));
+#else
+    (void)lib;
     return nullptr;
+#endif
 }
 
-void DynamicLibrary_Unload(DynamicLibrary* /*lib*/) {}
+void DynamicLibrary_Unload(DynamicLibrary* lib) {
+#ifdef __ANDROID__
+    if (lib) {
+        dlclose(reinterpret_cast<void*>(lib));
+    }
+#else
+    (void)lib;
+#endif
+}
 
-void* DynamicLibrary_LoadFunction(DynamicLibrary* /*lib*/, const char* /*name*/) {
+void* DynamicLibrary_LoadFunction(DynamicLibrary* lib, const char* name) {
+#ifdef __ANDROID__
+    if (!lib || !name) {
+        return nullptr;
+    }
+    return dlsym(reinterpret_cast<void*>(lib), name);
+#else
+    (void)lib;
+    (void)name;
     return nullptr;
+#endif
 }
 
 } // namespace melonDS::Platform

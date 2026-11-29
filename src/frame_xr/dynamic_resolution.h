@@ -260,7 +260,11 @@ private:
 /// (true, the owner's choice: only the immersive modes' two extra steps come off; outside them it
 /// has nothing to do) or may go down to 1x (false, as in 1.1.1: in the immersive modes it could
 /// go under the setting, e.g. 3x under a 4x setting).
+#ifdef AZAHARVR_QUEST
+inline constexpr bool kFloorAtSetting = false;
+#else
 inline constexpr bool kFloorAtSetting = true;
+#endif
 /// AzaharFrame kiuhs3a: the floor under a higher Internal Resolution setting at 60 FPS.
 inline constexpr int kSixtyFloor = 2;
 

@@ -635,6 +635,10 @@ bool BlitHelper::Filter(Surface& surface, const VideoCore::TextureBlit& blit) {
     if (filter == Settings::TextureFilter::NoFilter) {
         return false;
     }
+    if (surface.texture_type == VideoCore::TextureType::CubeMap ||
+        !surface.traits.attachment_support) {
+        return false;
+    }
     if (blit.src_level != 0) {
         return true;
     }

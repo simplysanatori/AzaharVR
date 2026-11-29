@@ -98,15 +98,21 @@ struct ControllerSchemeTable {
     bool face_buttons_by_label;
 };
 
+#ifdef AZAHARVR_QUEST
+inline constexpr bool kStandaloneMenuButton = true;
+#else
+inline constexpr bool kStandaloneMenuButton = false;
+#endif
+
 inline constexpr std::array<ControllerSchemeTable, 4> kControllerSchemes{{
     {ControllerScheme::Frame, "/interaction_profiles/valve/frame_controller", "Steam Frame",
      MenuSource::MenuButton, DpadSource::FrameDpad, false, false, false, false},
     {ControllerScheme::Touch, "/interaction_profiles/oculus/touch_controller", "Touch",
-     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true},
+     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, !kStandaloneMenuButton, true, true},
     {ControllerScheme::Index, "/interaction_profiles/valve/index_controller", "Index",
      MenuSource::RightTrackpadPress, DpadSource::LeftTrackpadPress, true, false, true, true},
     {ControllerScheme::Focus3, "/interaction_profiles/htc/vive_focus3_controller", "Vive Focus 3",
-     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true},
+     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, !kStandaloneMenuButton, true, true},
 }};
 
 inline const ControllerSchemeTable& SchemeTable(ControllerScheme scheme) {

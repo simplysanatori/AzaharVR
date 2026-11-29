@@ -995,7 +995,11 @@ inline void OnVBlank(RasterizerInterface* rasterizer) {
 /// as the top screen covers much more of the view. Capped at 8x (SteamVR on the Frame scales
 /// down layers wider than 3458 px, see renderer_vulkan_xr.cpp), never below the base.
 inline u32 AdjustResolution(u32 base) {
+#ifdef AZAHARVR_QUEST
+    constexpr u32 kSteps = 0;
+#else
     constexpr u32 kSteps = 2;
+#endif
     constexpr u32 kMaxScale = 8;
     if (!g_xr_active.load(std::memory_order_relaxed) ||
         Settings::values.vr_immersive_mode.GetValue() == 0) {

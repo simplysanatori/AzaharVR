@@ -276,6 +276,7 @@ void ApplyPresetSettings(const ImmersivePreset& preset) {
     if (preset.factor_3d >= 0) {
         fill(v.factor_3d, static_cast<u32>(preset.factor_3d), "3D Depth");
     }
+#ifndef AZAHARVR_QUEST
     if (preset.resolution >= 0) {
         fill(Settings::RunningGraphics().resolution_factor, static_cast<u32>(preset.resolution), "Internal Resolution");
     }
@@ -284,6 +285,7 @@ void ApplyPresetSettings(const ImmersivePreset& preset) {
              static_cast<Settings::TextureFilter>(preset.texture_filter),
              "Texture Filter");
     }
+#endif
     // 1.2.0 RC2 (the owner): Async Shader Compilation, Motion Clarity in the Off and Wide modes,
     // Match Bottom Screen Brightness and Show Controllers, filled the same way.
     if (preset.async_shaders >= 0) {

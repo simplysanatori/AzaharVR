@@ -9,6 +9,10 @@
 
 #include "video_core/renderer_vulkan/vk_common.h"
 
+#ifdef __ANDROID__
+#include <jni.h>
+#define XR_USE_PLATFORM_ANDROID 1
+#endif
 #define XR_NO_PROTOTYPES 1
 #define XR_USE_GRAPHICS_API_VULKAN 1
 #include <openxr/openxr.h>

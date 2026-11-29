@@ -389,7 +389,7 @@ public:
     std::unordered_map<GLuint, Shader> shaders;
     std::unordered_map<GLuint, Program> programs;
 
-    std::map<std::array<u32, 3>, VkRenderPass> render_passes;
+    std::map<std::array<u32, 4>, VkRenderPass> render_passes;
     std::map<std::array<u64, 5>, VkFramebuffer> framebuffers;
     std::map<std::array<u32, 3>, VkSampler> samplers;
     std::unordered_map<std::string, VkPipeline> pipelines;
@@ -1054,10 +1054,10 @@ public:
         return t;
     }
 
-    VkRenderPass RenderPassFor(const Target& t) {
-        const std::array<u32, 3> key{t.tex[0] ? t.tex[0]->format : 0u,
+    VkRenderPass RenderPassFor(const Target& t, u32 clear_mask = 0) {
+        const std::array<u32, 4> key{t.tex[0] ? t.tex[0]->format : 0u,
                                      t.tex[1] ? t.tex[1]->format : 0u,
-                                     t.tex[2] ? t.tex[2]->format : 0u};
+                                     t.tex[2] ? t.tex[2]->format : 0u, clear_mask};
         auto it = render_passes.find(key);
         if (it != render_passes.end()) {
             return it->second;
@@ -1070,12 +1070,17 @@ public:
             if (!key[i]) {
                 continue;
             }
+            const VkAttachmentLoadOp load_op =
+                (clear_mask & (1u << i)) ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
+            const VkAttachmentLoadOp stencil_load_op =
+                (i == 2 && (clear_mask & 8u)) ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                                              : VK_ATTACHMENT_LOAD_OP_LOAD;
             ad[n] = {0,
                      static_cast<VkFormat>(key[i]),
                      VK_SAMPLE_COUNT_1_BIT,
-                     VK_ATTACHMENT_LOAD_OP_LOAD,
+                     load_op,
                      VK_ATTACHMENT_STORE_OP_STORE,
-                     VK_ATTACHMENT_LOAD_OP_LOAD,
+                     stencil_load_op,
                      VK_ATTACHMENT_STORE_OP_STORE,
                      VK_IMAGE_LAYOUT_GENERAL,
                      VK_IMAGE_LAYOUT_GENERAL};
@@ -1100,17 +1105,18 @@ public:
     }
 
     /// The pass on the draw framebuffer, open
-    bool BeginPass(Target& t) {
+    bool BeginPass(Target& t, u32 clear_mask = 0, const VkClearValue* clear_vals = nullptr,
+                   u32 clear_count = 0) {
         t = Resolve(st.draw_fbo);
         if (!t.ok || !healthy) {
             return false;
         }
-        const VkRenderPass rp = RenderPassFor(t);
-        const std::array<u64, 5> key{reinterpret_cast<u64>(rp), reinterpret_cast<u64>(t.view[0]),
+        const VkRenderPass load_rp = RenderPassFor(t, 0);
+        const std::array<u64, 5> key{reinterpret_cast<u64>(load_rp), reinterpret_cast<u64>(t.view[0]),
                                      reinterpret_cast<u64>(t.view[1]),
                                      reinterpret_cast<u64>(t.view[2]),
                                      (static_cast<u64>(t.w) << 32) | t.h};
-        if (pass_open && key == pass_key) {
+        if (clear_mask == 0 && pass_open && key == pass_key) {
             return true;
         }
         EndPass();
@@ -1127,7 +1133,8 @@ public:
                 }
             }
             const VkFramebufferCreateInfo ci{
-                VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, nullptr, 0, rp, n, views, t.w, t.h, 1};
+                VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, nullptr, 0, load_rp, n, views, t.w, t.h,
+                1};
             if (VkResult r = VKD.vkCreateFramebuffer(d.device, &ci, nullptr, &fb);
                 r != VK_SUCCESS) {
                 Fail("vkCreateFramebuffer", r);
@@ -1136,17 +1143,18 @@ public:
             framebuffers[key] = fb;
         }
         Barrier();
+        const VkRenderPass rp = clear_mask ? RenderPassFor(t, clear_mask) : load_rp;
         const VkRenderPassBeginInfo bi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
                                        nullptr,
                                        rp,
                                        fb,
                                        {{0, 0}, {t.w, t.h}},
-                                       0,
-                                       nullptr};
+                                       clear_mask ? clear_count : 0u,
+                                       clear_mask ? clear_vals : nullptr};
         VKD.vkCmdBeginRenderPass(cur->cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
         pass_open = true;
         pass_key = key;
-        pass_rp = rp;
+        pass_rp = load_rp;
         pass_fbo = st.draw_fbo;
         pass_w = t.w;
         pass_h = t.h;
@@ -1828,7 +1836,60 @@ public:
             ClearStencilBits();
             mask &= ~static_cast<GLbitfield>(GL_STENCIL_BUFFER_BIT);
         }
-        if (!mask || !BeginPass(t)) {
+        if (!mask) {
+            return;
+        }
+        // Fast path for tile-based mobile GPUs (Adreno): when starting a new full-screen pass,
+        // use VK_ATTACHMENT_LOAD_OP_CLEAR instead of LOAD_OP_LOAD + vkCmdClearAttachments so GMEM
+        // does not round-trip the old framebuffer from RAM.
+        if (!pass_open || st.draw_fbo != pass_fbo) {
+            const Target probe = Resolve(st.draw_fbo);
+            const bool full =
+                probe.ok &&
+                (!st.scissor_test ||
+                 (st.scissor[0] <= 0 && st.scissor[1] <= 0 &&
+                  st.scissor[0] + st.scissor[2] >= static_cast<int>(probe.w) &&
+                  st.scissor[1] + st.scissor[3] >= static_cast<int>(probe.h)));
+            if (full) {
+                u32 clear_mask = 0;
+                VkClearValue vals[3]{};
+                u32 nvals = 0;
+                for (int i = 0; i < 2; i++) {
+                    if (!probe.tex[i]) {
+                        continue;
+                    }
+                    if (mask & GL_COLOR_BUFFER_BIT) {
+                        clear_mask |= (1u << i);
+                        std::memcpy(vals[nvals].color.float32, st.clear_color, sizeof(float) * 4);
+                    }
+                    nvals++;
+                }
+                if (probe.tex[2]) {
+                    if (mask & GL_DEPTH_BUFFER_BIT) {
+                        clear_mask |= 4u;
+                    }
+                    if ((mask & GL_STENCIL_BUFFER_BIT) && probe.tex[2]->stencil) {
+                        clear_mask |= 8u;
+                    }
+                    vals[nvals].depthStencil = {st.clear_depth, 0};
+                    nvals++;
+                }
+                if (clear_mask != 0 && BeginPass(t, clear_mask, vals, nvals)) {
+                    if (clear_mask & 1u) {
+                        pass_wrote[0] = true;
+                    }
+                    if (clear_mask & 2u) {
+                        pass_wrote[1] = true;
+                    }
+                    if (clear_mask & 12u) {
+                        pass_wrote[2] = true;
+                    }
+                    stats.clears++;
+                    return;
+                }
+            }
+        }
+        if (!BeginPass(t)) {
             return;
         }
         VkClearAttachment at[3];

@@ -68,7 +68,11 @@ QT_END_NAMESPACE
 namespace {
 
 // The image of the panel stays under the size SteamVR on the Frame shows unscaled.
+#ifdef AZAHARVR_QUEST
+constexpr int kMaxPixels = 1920;
+#else
 constexpr int kMaxPixels = 3400;
+#endif
 // Dialogs get a title strip drawn above them (the window manager's is not in the image).
 constexpr int kTitleHeight = 28;
 // AzaharFrame popups: the close button at the right end of that strip.
@@ -82,7 +86,11 @@ constexpr int kCaptureMs = 33; // at most 30 captures a second
 constexpr double kPanelGrowth = 0.6;
 constexpr float kMaxPanelScale = 1.5f;
 constexpr float kMaxPanelHeight = 1.1f;
+#ifdef AZAHARVR_QUEST
+constexpr double kBasePixels = 1440.0;
+#else
 constexpr double kBasePixels = 2904.0;
+#endif
 constexpr QSize kMinWindow{480, 320};
 // AzaharFrame gamelist: how often the game list's rule is checked (ListNavAllowed), and the
 // start-drag distance in VR as a share of the window's width (26 pixels at 1056).
@@ -127,8 +135,8 @@ FrameMirror::FrameMirror(QWidget* main_window) : QObject(main_window), main(main
 
     // The window gets the panel's size (also on the desktop), unless maximised.
     ApplyWindowSize();
-#ifdef _WIN32 // AzaharVR: Windows' own file and colour pickers are windows the panel cannot draw;
-              // in VR, Qt's own (as on the Frame)
+#if defined(_WIN32) || defined(__ANDROID__) // AzaharVR: native pickers are outside the VR panel;
+                                            // in VR, Qt's own (as on the Frame)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, vr_showing);
 #endif
     qApp->installEventFilter(this);

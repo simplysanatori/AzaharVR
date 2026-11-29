@@ -114,7 +114,7 @@ PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& i
       use_present_thread{Settings::values.async_presentation.GetValue()},
       last_render_surface{emu_window.GetWindowInfo().render_surface} {
 
-    const u32 num_images = swapchain.GetImageCount();
+    const u32 num_images = std::max<u32>(swapchain.GetImageCount(), 1u);
     const vk::Device device = instance.GetDevice();
 
     const vk::CommandPoolCreateInfo pool_info = {
@@ -374,6 +374,20 @@ void PresentWindow::NotifySurfaceChanged() {
 }
 
 void PresentWindow::CopyToSwapchain(Frame* frame) {
+    if (!surface) {
+        // Headless VR window (e.g., Quest Qt offscreen): consume render_ready and signal
+        // present_done without touching a desktop swapchain.
+        static constexpr vk::PipelineStageFlags wait_stage =
+            vk::PipelineStageFlagBits::eAllGraphics;
+        const vk::SubmitInfo submit_info = {
+            .waitSemaphoreCount = 1,
+            .pWaitSemaphores = &frame->render_ready,
+            .pWaitDstStageMask = &wait_stage,
+        };
+        std::scoped_lock submit_lock{scheduler.submit_mutex, recreate_surface_mutex};
+        graphics_queue.submit(submit_info, frame->present_done);
+        return;
+    }
     const auto recreate_swapchain = [&] {
 #ifdef ANDROID
         {

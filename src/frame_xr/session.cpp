@@ -149,6 +149,88 @@ bool Runtime::HasExtension(const char* name) const {
            enabled_extensions.end();
 }
 
+bool Runtime::SyncExtensionPassthrough(bool want) {
+    auto& xr = Xr();
+    if (!session) {
+        return false;
+    }
+    if (fb_passthrough_supported) {
+        if (want) {
+            if (!fb_passthrough) {
+                XrPassthroughCreateInfoFB pt_ci{XR_TYPE_PASSTHROUGH_CREATE_INFO_FB};
+                pt_ci.flags = 0;
+                const XrResult r = xr.xrCreatePassthroughFB(session, &pt_ci, &fb_passthrough);
+                if (XR_FAILED(r)) {
+                    LOG_ERROR(Frontend, "xr: xrCreatePassthroughFB: {}", ResultName(r));
+                    fb_passthrough_supported = false;
+                    return false;
+                }
+                XrPassthroughLayerCreateInfoFB l_ci{XR_TYPE_PASSTHROUGH_LAYER_CREATE_INFO_FB};
+                l_ci.passthrough = fb_passthrough;
+                l_ci.flags = 0;
+                l_ci.purpose = XR_PASSTHROUGH_LAYER_PURPOSE_RECONSTRUCTION_FB;
+                const XrResult lr =
+                    xr.xrCreatePassthroughLayerFB(session, &l_ci, &fb_passthrough_layer);
+                if (XR_FAILED(lr)) {
+                    LOG_ERROR(Frontend, "xr: xrCreatePassthroughLayerFB: {}", ResultName(lr));
+                    if (xr.xrDestroyPassthroughFB) {
+                        xr.xrDestroyPassthroughFB(fb_passthrough);
+                    }
+                    fb_passthrough = XR_NULL_HANDLE;
+                    fb_passthrough_supported = false;
+                    return false;
+                }
+            }
+            if (!fb_passthrough_running) {
+                const XrResult sr = xr.xrPassthroughStartFB(fb_passthrough);
+                const XrResult rr = xr.xrPassthroughLayerResumeFB(fb_passthrough_layer);
+                if (XR_FAILED(sr) || XR_FAILED(rr)) {
+                    LOG_ERROR(Frontend, "xr: starting FB passthrough: {} / {}", ResultName(sr),
+                              ResultName(rr));
+                    return false;
+                }
+                fb_passthrough_running = true;
+                LOG_INFO(Frontend, "xr: XR_FB_passthrough started");
+            }
+            return fb_passthrough_layer != XR_NULL_HANDLE;
+        }
+        if (fb_passthrough_running) {
+            if (fb_passthrough_layer && xr.xrPassthroughLayerPauseFB) {
+                xr.xrPassthroughLayerPauseFB(fb_passthrough_layer);
+            }
+            if (fb_passthrough && xr.xrPassthroughPauseFB) {
+                xr.xrPassthroughPauseFB(fb_passthrough);
+            }
+            fb_passthrough_running = false;
+            LOG_INFO(Frontend, "xr: XR_FB_passthrough paused");
+        }
+        return false;
+    }
+    if (htc_passthrough_supported) {
+        if (want) {
+            if (!htc_passthrough) {
+                XrPassthroughCreateInfoHTC ci{XR_TYPE_PASSTHROUGH_CREATE_INFO_HTC};
+                ci.form = XR_PASSTHROUGH_FORM_PLANAR_HTC;
+                const XrResult r = xr.xrCreatePassthroughHTC(session, &ci, &htc_passthrough);
+                if (XR_FAILED(r)) {
+                    LOG_ERROR(Frontend, "xr: xrCreatePassthroughHTC: {}", ResultName(r));
+                    htc_passthrough_supported = false;
+                    return false;
+                }
+                LOG_INFO(Frontend, "xr: XR_HTC_passthrough started");
+            }
+            return htc_passthrough != XR_NULL_HANDLE;
+        }
+        if (htc_passthrough && xr.xrDestroyPassthroughHTC) {
+            xr.xrDestroyPassthroughHTC(htc_passthrough);
+            htc_passthrough = XR_NULL_HANDLE;
+            LOG_INFO(Frontend, "xr: XR_HTC_passthrough stopped");
+        }
+        return false;
+    }
+    return false;
+}
+
 void Runtime::RequestRefreshRate() {
     auto& xr = Xr();
     if (!session || !xr.xrRequestDisplayRefreshRateFB) {
@@ -180,8 +262,31 @@ bool Runtime::CreateInstance(const StartOptions& options) {
         start_problem = StartProblem::NoLoader; // AzaharVR
         return false;
     }
+#ifdef __ANDROID__
+    if (options.android_vm && options.android_activity && Xr().xrInitializeLoaderKHR) {
+        XrLoaderInitInfoAndroidKHR init{XR_TYPE_LOADER_INIT_INFO_ANDROID_KHR};
+        init.applicationVM = options.android_vm;
+        init.applicationContext = options.android_activity;
+        const XrResult init_r = Xr().xrInitializeLoaderKHR(
+            reinterpret_cast<const XrLoaderInitInfoBaseHeaderKHR*>(&init));
+        if (XR_FAILED(init_r)) {
+            LOG_ERROR(Frontend, "xr: xrInitializeLoaderKHR: {}", ResultName(init_r));
+            start_problem = StartProblem::NoRuntime;
+            return false;
+        }
+        LOG_INFO(Frontend, "xr: Android OpenXR loader initialized");
+    }
+#endif
     start_options = options; // AzaharFrame flat2
+#ifdef __ANDROID__
+    // On standalone Android runtimes (Quest / XR Elite), keep one XrInstance for the Activity's
+    // life unless overridden via AZAHARFRAME_XR_INSTANCE.
+    const char* inst_env = std::getenv("AZAHARFRAME_XR_INSTANCE");
+    instance_sessions =
+        InstanceSessions{inst_env ? InstanceModeFrom(inst_env) : InstanceMode::KeepForRun};
+#else
     instance_sessions = InstanceSessions{InstanceModeFrom(std::getenv("AZAHARFRAME_XR_INSTANCE"))};
+#endif
     LOG_INFO(Frontend, "xr: XR instance: {}",
              instance_sessions.Mode() == InstanceMode::PerSession
                  ? "a new one for each VR session"
@@ -239,6 +344,15 @@ bool Runtime::CreateXrInstance(bool renew) {
     }
     if (!renew) {
         enabled_extensions = {XR_KHR_VULKAN_ENABLE2_EXTENSION_NAME};
+#ifdef __ANDROID__
+        if (start_options.android_vm && start_options.android_activity &&
+            offers(XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME)) {
+            enabled_extensions.push_back(XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME);
+        }
+        if (offers(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME)) {
+            enabled_extensions.push_back(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME);
+        }
+#endif
         for (const auto& name : start_options.optional_extensions) {
             if (offers(name) && !HasExtension(name.c_str())) {
                 enabled_extensions.push_back(name);
@@ -279,6 +393,15 @@ bool Runtime::CreateXrInstance(bool renew) {
     }
 
     XrInstanceCreateInfo ci{XR_TYPE_INSTANCE_CREATE_INFO};
+#ifdef __ANDROID__
+    XrInstanceCreateInfoAndroidKHR android_ci{XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR};
+    if (start_options.android_vm && start_options.android_activity &&
+        HasExtension(XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME)) {
+        android_ci.applicationVM = start_options.android_vm;
+        android_ci.applicationActivity = start_options.android_activity;
+        ci.next = &android_ci;
+    }
+#endif
     std::strncpy(ci.applicationInfo.applicationName, Common::FrameProduct::kName, // AzaharVR
                  XR_MAX_APPLICATION_NAME_SIZE - 1);
     ci.applicationInfo.applicationVersion = 1;
@@ -373,7 +496,21 @@ bool Runtime::CreateXrInstance(bool renew) {
     }
 
     XrSystemProperties sys{XR_TYPE_SYSTEM_PROPERTIES};
+    XrSystemPassthroughPropertiesFB fb_pt_props{XR_TYPE_SYSTEM_PASSTHROUGH_PROPERTIES_FB};
+    if (HasExtension(XR_FB_PASSTHROUGH_EXTENSION_NAME)) {
+        sys.next = &fb_pt_props;
+    }
     xr.xrGetSystemProperties(instance, system, &sys);
+    fb_passthrough_supported = HasExtension(XR_FB_PASSTHROUGH_EXTENSION_NAME) &&
+                               fb_pt_props.supportsPassthrough == XR_TRUE &&
+                               xr.xrCreatePassthroughFB && xr.xrCreatePassthroughLayerFB &&
+                               xr.xrPassthroughStartFB && xr.xrPassthroughLayerResumeFB;
+    htc_passthrough_supported = HasExtension(XR_HTC_PASSTHROUGH_EXTENSION_NAME) &&
+                                xr.xrCreatePassthroughHTC && xr.xrDestroyPassthroughHTC;
+    if (fb_passthrough_supported || htc_passthrough_supported) {
+        LOG_INFO(Frontend, "xr: extension passthrough available ({})",
+                 fb_passthrough_supported ? "XR_FB_passthrough" : "XR_HTC_passthrough");
+    }
     LOG_INFO(Frontend, "xr: system {} (max {} layers, {}x{} max swapchain)", sys.systemName,
              sys.graphicsProperties.maxLayerCount, sys.graphicsProperties.maxSwapchainImageWidth,
              sys.graphicsProperties.maxSwapchainImageHeight);
@@ -529,6 +666,18 @@ bool Runtime::CreateSession() {
     LOG_INFO(Frontend, "xr: session made (session {} of this XR instance); screen swapchains in "
                        "VkFormat {}",
              instance_sessions.SessionMade(), static_cast<int>(swapchain_format));
+#ifdef AZAHARVR_QUEST
+    if (xr.xrPerfSettingsSetPerformanceLevelEXT) {
+        const XrResult rc_cpu = xr.xrPerfSettingsSetPerformanceLevelEXT(
+            session, XR_PERF_SETTINGS_DOMAIN_CPU_EXT,
+            XR_PERF_SETTINGS_LEVEL_SUSTAINED_HIGH_EXT);
+        const XrResult rc_gpu = xr.xrPerfSettingsSetPerformanceLevelEXT(
+            session, XR_PERF_SETTINGS_DOMAIN_GPU_EXT,
+            XR_PERF_SETTINGS_LEVEL_SUSTAINED_HIGH_EXT);
+        LOG_INFO(Frontend, "xr: performance settings SUSTAINED_HIGH (cpu={}, gpu={})",
+                 ResultName(rc_cpu), ResultName(rc_gpu));
+    }
+#endif
 
     if (ui) {
         ui->Create(*this);
@@ -576,6 +725,19 @@ void Runtime::DestroySession() {
         }
         generation++;
     }
+    if (fb_passthrough_layer && xr.xrDestroyPassthroughLayerFB) {
+        xr.xrDestroyPassthroughLayerFB(fb_passthrough_layer);
+    }
+    if (fb_passthrough && xr.xrDestroyPassthroughFB) {
+        xr.xrDestroyPassthroughFB(fb_passthrough);
+    }
+    fb_passthrough_layer = XR_NULL_HANDLE;
+    fb_passthrough = XR_NULL_HANDLE;
+    fb_passthrough_running = false;
+    if (htc_passthrough && xr.xrDestroyPassthroughHTC) {
+        xr.xrDestroyPassthroughHTC(htc_passthrough);
+    }
+    htc_passthrough = XR_NULL_HANDLE;
     if (view_space && xr.xrDestroySpace) {
         xr.xrDestroySpace(view_space);
     }

@@ -76,10 +76,22 @@ namespace FrameXr {
     X(xrCreateHandTrackerEXT)                                                                      \
     X(xrDestroyHandTrackerEXT)                                                                     \
     X(xrLocateHandJointsEXT)                                                                       \
-    X(xrGetFoveationEyeTrackedStateMETA) // AzaharVR foveation
+    X(xrGetFoveationEyeTrackedStateMETA)                                                           \
+    X(xrCreatePassthroughFB)                                                                       \
+    X(xrDestroyPassthroughFB)                                                                      \
+    X(xrPassthroughStartFB)                                                                        \
+    X(xrPassthroughPauseFB)                                                                        \
+    X(xrCreatePassthroughLayerFB)                                                                  \
+    X(xrDestroyPassthroughLayerFB)                                                                 \
+    X(xrPassthroughLayerPauseFB)                                                                   \
+    X(xrPassthroughLayerResumeFB)                                                                  \
+    X(xrCreatePassthroughHTC)                                                                      \
+    X(xrDestroyPassthroughHTC)                                                                     \
+    X(xrPerfSettingsSetPerformanceLevelEXT)
 
 struct XrFunctions {
     PFN_xrGetInstanceProcAddr xrGetInstanceProcAddr = nullptr;
+    PFN_xrInitializeLoaderKHR xrInitializeLoaderKHR = nullptr;
 #define FRAME_XR_DECLARE(name) PFN_##name name = nullptr;
     FRAME_XR_GLOBAL_FUNCTIONS(FRAME_XR_DECLARE)
     FRAME_XR_INSTANCE_FUNCTIONS(FRAME_XR_DECLARE)

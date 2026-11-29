@@ -239,7 +239,7 @@ void Handle::Create(u32 width, u32 height, u32 levels, TextureType type, vk::For
         },
     };
     image_views[ViewType::Sample] = instance.GetDevice().createImageView(view_info);
-    if (levels == 1) {
+    if (levels == 1 && !is_cube_map) {
         image_views[ViewType::Mip0] = image_views[ViewType::Sample];
     }
 
@@ -1380,6 +1380,7 @@ vk::ImageView Surface::ImageView(ViewType view_type, Type type) noexcept {
                                               : vk::ImageAspectFlagBits::eStencil;
     }
 
+    const bool single_mip_layer = view_type == ViewType::Mip0 || view_type == ViewType::Storage;
     const vk::ImageViewCreateInfo view_info = {
         .image = handle.image,
         .viewType = vk::ImageViewType::e2D,
@@ -1387,11 +1388,9 @@ vk::ImageView Surface::ImageView(ViewType view_type, Type type) noexcept {
         .subresourceRange{
             .aspectMask = aspect,
             .baseMipLevel = 0,
-            .levelCount = (view_type == ViewType::Mip0 || view_type == ViewType::Storage)
-                              ? 1u
-                              : VK_REMAINING_MIP_LEVELS,
+            .levelCount = single_mip_layer ? 1u : VK_REMAINING_MIP_LEVELS,
             .baseArrayLayer = 0,
-            .layerCount = VK_REMAINING_ARRAY_LAYERS,
+            .layerCount = single_mip_layer ? 1u : VK_REMAINING_ARRAY_LAYERS,
         },
     };
     handle.image_views[view_type] = instance.GetDevice().createImageView(view_info);
@@ -1410,13 +1409,17 @@ vk::Framebuffer Surface::Framebuffer(Type type) noexcept {
     const auto depth_format = is_depth ? pixel_format : PixelFormat::Invalid;
 
     const auto image_view = ImageView(ViewType::Mip0, type);
+    const auto render_pass = runtime.renderpass_cache.GetRenderpass(color_format, depth_format, false);
+    if (!image_view || !render_pass) {
+        return VK_NULL_HANDLE;
+    }
     const vk::FramebufferCreateInfo framebuffer_info = {
-        .renderPass = runtime.renderpass_cache.GetRenderpass(color_format, depth_format, false),
+        .renderPass = render_pass,
         .attachmentCount = 1u,
         .pAttachments = &image_view,
         .width = handle.width,
         .height = handle.height,
-        .layers = handle.layers,
+        .layers = 1u,
     };
     handle.framebuffer = instance.GetDevice().createFramebuffer(framebuffer_info);
     return handle.framebuffer;

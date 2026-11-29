@@ -386,7 +386,7 @@ if (NOT WIN32)
 endif()
 
 # Each console group's own settings through the real QtConfig (tests/frame_xr/console_settings.cpp).
-if (ENABLE_FRAME_XR AND ENABLE_TESTS AND NOT WIN32)
+if (ENABLE_FRAME_XR AND ENABLE_TESTS AND NOT WIN32 AND NOT ANDROID)
     add_executable(frame_qt_config_tests ../tests/frame_xr/console_settings.cpp
                                          configuration/config.cpp configuration/config.h
                                          uisettings.cpp uisettings.h)
@@ -399,7 +399,7 @@ endif()
 
 # AzaharFrame stall: the windows kept off the screen and Qt's modal list, on Qt's offscreen
 # platform (tests/frame_xr/offscreen_modal.cpp).
-if (ENABLE_FRAME_XR AND ENABLE_TESTS AND NOT WIN32)
+if (ENABLE_FRAME_XR AND ENABLE_TESTS AND NOT WIN32 AND NOT ANDROID)
     add_executable(frame_qt_tests ../tests/frame_xr/offscreen_modal.cpp frame_offscreen.cpp
                                   ../tests/frame_xr/update_prompt.cpp update_prompt.cpp # AzaharVR updatecheck
                                   ../tests/frame_xr/open_link.cpp frame_open_link.cpp frame_open_link.h
@@ -435,7 +435,7 @@ endif()
 
 if (APPLE)
     target_link_libraries(citra_qt PRIVATE Qt6::QDarwinCameraPermissionPlugin)
-elseif (UNIX)
+elseif (UNIX AND NOT ANDROID)
     target_link_libraries(citra_qt PUBLIC Qt6::DBus gamemode)
 endif()
 
@@ -489,4 +489,15 @@ endif()
 
 if (CITRA_USE_PRECOMPILED_HEADERS)
     target_precompile_headers(citra_qt PRIVATE precompiled_headers.h)
+endif()
+
+if (ANDROID AND AZAHARVR_QUEST)
+    add_library(azahar_quest SHARED quest_android_main.cpp)
+    target_link_libraries(azahar_quest PRIVATE
+        $<LINK_LIBRARY:WHOLE_ARCHIVE,citra_qt>
+        citra_common
+        android
+        log
+    )
+    target_include_directories(azahar_quest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 endif()

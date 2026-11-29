@@ -1,22 +1,22 @@
-# Azahar VR for Quest: Standalone Android Plan (Quest 2 & Quest 3)
+# Azahar VR for Quest: Standalone Android Plan (Quest 2, Quest 3 & XR Elite)
 
-Standalone Meta Quest 2 and Quest 3 port of Azahar for Frame / Azahar VR, built from this repository as a native Android ARM64 (`arm64-v8a`) OpenXR + Vulkan APK with **no Qt dependency**.
+Standalone Meta Quest 2 and Quest 3 port of Azahar for Frame / Azahar VR, built from this repository as a native Android ARM64 (`arm64-v8a`) OpenXR + Vulkan APK keeping **Qt 6 Android (`QT_QPA_PLATFORM=offscreen` + `FrameMirror`)** so the full desktop/Frame menu and orchestration (`citra_qt`) stays intact. Kept headset-agnostic so **HTC VIVE XR Elite** (`XR_HTC_passthrough` + Focus 3 controllers) works from the same codebase.
 
 - **Based on:** `v1.4.2` (`8a6af50cc`), lane branch `lane/quest` (`~/Games/AzaharVR-quest`).
 - **Evidence labels:** **V** = verified in code on `v1.4.2`; **I** = inferred / to verify on Quest 2 hardware via ADB.
-- **Test hardware:** Meta Quest 2 (Snapdragon XR2 Gen 1, Adreno 650, 6 GB RAM) over ADB first, then Quest 3 (XR2 Gen 2, Adreno 740, 8 GB RAM). If it fits within Quest 2's RAM budget and Adreno 650 Vulkan driver, Quest 3 will have generous headroom.
+- **Test hardware:** Meta Quest 2 (Snapdragon XR2 Gen 1, Adreno 650, 6 GB RAM, Android 14 / API 34) over USB & wireless ADB (`android/quest-adb.sh`), then Quest 3 (XR2 Gen 2, Adreno 740, 8 GB RAM).
 
 ---
 
 ## Decisions
 
-1. **One repository, gated cleanly (`AZAHARVR_QUEST` / `ANDROID`).** Frame (Linux aarch64) and PC (Linux x86-64 + Windows) must not regress. Nothing Frame- or PC-only is removed; Quest-specific host code lives in new directories (`src/frame_android/`, `android/`).
+1. **One repository, gated cleanly (`AZAHARVR_QUEST` / `ANDROID`).** Frame (Linux aarch64) and PC (Linux x86-64 + Windows) must not regress. Nothing Frame- or PC-only is removed; Quest-specific host code lives in `src/citra_qt/quest_android_main.cpp` and `android/`.
 2. **Sideloaded APK distribution first** (GitHub Releases / SideQuest):
-   - Full `/sdcard/AzaharVR/` user folder via `MANAGE_EXTERNAL_STORAGE` (ROMs, saves, states, cheats, texture packs, GBA patches accessible directly over USB/ADB).
+   - Full `/sdcard/AzaharVR/` user folder via `MANAGE_EXTERNAL_STORAGE` with direct POSIX I/O (ROMs, saves, states, cheats, texture packs, GBA patches accessible directly over USB/ADB).
    - Horizon Store SAF storage rules are out of scope for v0.1.
-3. **v0.1 MVP scope:** All four systems playable standalone in VR — **3DS**, **DS/DSi** (including >1× Vulkan + Layer Depth 3D + Widescreen), **GBA** (including `gba-ds` v1.6.5 Two Screens, GBA Widescreen patches, PokeDaisy, Layer Depth 3D), and **GB/GBC** (including PokeDaisy + Layer Depth 3D) — with Games tab picker, full VR in-game menu, Settings, Save States, Virtual Keyboard, Quest Touch controls, Audio (AAudio), and Quest Passthrough (`XR_FB_passthrough`).
-4. **v0.2 follow-ups:** In-process `.zip`/`.7z` Mods & Texture Pack installer, Quest 2/3 controller `.model` meshes (v0.1 starts beams-only), online cheats/mods downloaders, and GitHub Actions APK CI (`.github/workflows/quest.yml`).
-5. **No Qt on Android.** `src/frame_xr/`, `src/frame_cores/`, `src/core/`, `src/common/`, `src/video_core/`, `src/audio_core/`, and `src/input_common/` already have **zero Qt includes** (V). All VR UI renders directly into OpenXR quad swapchains.
+3. **v0.1 MVP scope:** All four systems playable standalone in VR — **3DS**, **DS/DSi** (including >1× Vulkan + Layer Depth 3D + Widescreen), **GBA** (including `gba-ds` v1.6.5 Two Screens, GBA Widescreen patches, PokeDaisy, Layer Depth 3D), and **GB/GBC** (including PokeDaisy + Layer Depth 3D) — with Games tab picker, full VR in-game menu, mirrored Qt 6 window (`FrameMirror`), Settings, Save States, Virtual Keyboard, Quest Touch / Touch Plus / Focus 3 controls, Audio (AAudio), and Passthrough (`XR_FB_passthrough` + `XR_HTC_passthrough`).
+4. **v0.2 follow-ups:** In-process `.zip`/`.7z` Mods & Texture Pack installer, Quest 2/3 controller `.model` meshes (v0.1 starts beams-only), and GitHub Actions APK CI (`.github/workflows/quest.yml`).
+5. **Keep Qt 6 Android (`offscreen` QPA + `FrameMirror`).** Qt 6.12.0 Android `arm64-v8a` ships `libplugins_platforms_qoffscreen_arm64-v8a.so` out of the box (V). Running `citra_qt` under `QT_QPA_PLATFORM=offscreen` inside a minimal Android `Activity` preserves `GMainWindow`, `QSettings`, Install CIA, Cheats/Mods/Games/Homebrew orchestration, and `QFileDialog` in VR with zero `QtActivity` lifecycle conflicts. `FrameMirror` caps mirror images to 1440px base / 1920px max on Quest 2 to keep RAM & CPU light.
 
 ---
 

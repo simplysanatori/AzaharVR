@@ -1264,11 +1264,11 @@ void MenuPanel::BuildModel(const Host& host) {
     // AzaharVR pchelp: Controllers (PC builds only), and on the Controls tab the picture as the
     // help's rows while these controllers have no drawings (counted again when what they say
     // changes).
-    m.controller_type_row = Common::FrameProduct::kPc;
+    m.controller_type_row = Common::FrameProduct::kHasControllerSchemes;
     m.controller_type = static_cast<int>(std::min<u32>(v.vr_controller_type.GetValue(), 4));
     m.controls_scheme = static_cast<uint8_t>(scheme);
     // The Frame's build keeps an empty picture without drawings, as before.
-    const bool art_none = Common::FrameProduct::kPc &&
+    const bool art_none = Common::FrameProduct::kHasControllerSchemes &&
                           shared->art_for.load(std::memory_order_acquire) == static_cast<int>(scheme) &&
                           !shared->art_ok.load(std::memory_order_relaxed);
     if (view.tab == Menu::Tab::Controls && art_none) {
@@ -3997,7 +3997,7 @@ void MenuPanel::Worker() {
         }
         if (art_ok) {
             Vis::DrawMenuDiagram(k, area, diagram, static_cast<Vis::DiagramPageId>(page), art);
-        } else if (Common::FrameProduct::kPc) {
+        } else if (Common::FrameProduct::kHasControllerSchemes) {
             DrawMenuHelpRows(k, area, page == 0 ? text_page.game : text_page.window);
         }
     });

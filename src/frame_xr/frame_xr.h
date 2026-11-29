@@ -47,12 +47,21 @@ struct StartOptions {
                                                  "XR_VALVE_frame_controller_interaction",
                                                  "XR_KHR_composition_layer_cylinder",
                                                  "XR_KHR_composition_layer_color_scale_bias",
-#ifdef AZAHARVR_PC // AzaharVR: the Vive Focus 3 and XR Elite controllers' profile
+#if defined(AZAHARVR_PC) || defined(AZAHARVR_QUEST) // AzaharVR: Vive Focus 3 / XR Elite & Quest 3 Touch Plus
                                                  "XR_HTC_vive_focus3_controller_interaction",
+                                                 "XR_META_touch_controller_plus",
+#endif
+#ifdef AZAHARVR_QUEST // Standalone headset passthrough extensions (Meta Quest, VIVE XR Elite)
+                                                 "XR_FB_passthrough",
+                                                 "XR_HTC_passthrough",
 #endif
     };
     /// True: VR at once (the session too). False: flat first (no session until SetVr(true)).
     bool vr = true;
+    /// Android OpenXR context (JavaVM* and jobject Activity) for xrInitializeLoaderKHR and
+    /// XrInstanceCreateInfoAndroidKHR. Ignored on non-Android platforms.
+    void* android_vm = nullptr;
+    void* android_activity = nullptr;
 };
 
 /// Makes the XR instance, the Vulkan device (through Azahar's own create infos), the
@@ -683,6 +692,8 @@ enum class Toast {
     FastForward = 3,
     NormalSpeed = 4,
     Autosaved = 5, ///< AzaharFrame autosave: where ShowAutosaved's label would not be seen
+    LeftStickDpad = 6,
+    LeftStickCirclePad = 7,
 };
 void ShowToast(Toast kind);
 /// AzaharFrame autosave: "Autosaved" for 1.5 s, world-locked 3 cm over the top screen's top-right

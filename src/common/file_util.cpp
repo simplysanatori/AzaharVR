@@ -82,7 +82,7 @@ typedef struct stat file_stat_t;
 
 #endif
 
-#if defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#if defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
 #include "common/android_utils.h"
 #include "common/string_util.h"
 #endif
@@ -166,7 +166,7 @@ bool Exists(const std::string& filename) {
         copy += DIR_SEP_CHR;
 
     int result = _wstat64(Common::UTF8ToUTF16W(copy).c_str(), &file_info);
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     int result;
     if (AndroidUtils::CanUseRawFS()) {
         struct stat file_info;
@@ -194,7 +194,7 @@ bool IsDirectory(const std::string& filename) {
         copy += DIR_SEP_CHR;
 
     int result = _wstat64(Common::UTF8ToUTF16W(copy).c_str(), &file_info);
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     struct stat file_info;
     int result;
     if (AndroidUtils::CanUseRawFS()) {
@@ -259,7 +259,7 @@ bool Delete(const std::string& filepath) {
               GetLastErrorMsg());
 
     return false;
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         if (unlink(AndroidUtils::TranslateFilePath(filepath).c_str()) == -1) {
             LOG_ERROR(Common_Filesystem, "unlink failed on {}: {}", filepath, GetLastErrorMsg());
@@ -293,7 +293,7 @@ bool CreateDir(const std::string& path) {
     }
     LOG_ERROR(Common_Filesystem, "CreateDirectory failed on {}: {}", path, error);
     return false;
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         if (mkdir(AndroidUtils::TranslateFilePath(path).c_str(), 0755) == 0)
             return true;
@@ -396,7 +396,7 @@ bool DeleteDir(const std::string& filename) {
 #ifdef _WIN32
     if (::RemoveDirectoryW(Common::UTF8ToUTF16W(filename).c_str()))
         return true;
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         if (rmdir(AndroidUtils::TranslateFilePath(filename).c_str()) == 0)
             return true;
@@ -420,7 +420,7 @@ bool Rename(const std::string& srcFullPath, const std::string& destFullPath) {
                     Common::UTF8ToUTF16W(destFullPath).c_str(), MOVEFILE_REPLACE_EXISTING)) {
         return true;
     }
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         if (rename(AndroidUtils::TranslateFilePath(srcFullPath).c_str(),
                    AndroidUtils::TranslateFilePath(destFullPath).c_str()) == 0) {
@@ -495,7 +495,7 @@ bool Copy(const std::string& srcFilename, const std::string& destFilename) {
         return true;
     };
 
-#if defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#if defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         return copy_files(AndroidUtils::TranslateFilePath(srcFilename),
                           AndroidUtils::TranslateFilePath(destFilename));
@@ -525,7 +525,7 @@ u64 GetSize(const std::string& filename) {
 #ifdef _WIN32
     struct _stat64 buf;
     if (_wstat64(Common::UTF8ToUTF16W(filename).c_str(), &buf) == 0)
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         if (stat(AndroidUtils::TranslateFilePath(filename).c_str(), &buf) == 0) {
             return buf.st_size;
@@ -605,7 +605,7 @@ std::optional<std::vector<std::string>> ListDirectoryEntries(const std::string& 
     return entries;
 }
 
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
 
 std::optional<std::vector<std::string>> ListDirectoryEntries(const std::string& directory) {
     if (AndroidUtils::CanUseRawFS()) {
@@ -958,7 +958,7 @@ void SetUserPath(const std::string& path) {
 
         g_paths.emplace(UserPath::ConfigDir, user_path + CONFIG_DIR DIR_SEP);
         g_paths.emplace(UserPath::CacheDir, user_path + CACHE_DIR DIR_SEP);
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
         user_path = "/";
         g_paths.emplace(UserPath::ConfigDir, user_path + CONFIG_DIR DIR_SEP);
         g_paths.emplace(UserPath::CacheDir, user_path + CACHE_DIR DIR_SEP);
@@ -1223,7 +1223,7 @@ std::string_view RemoveTrailingSlash(std::string_view path) {
 
 std::string SanitizePath(std::string_view path_, DirectorySeparator directory_separator) {
     std::string path(path_);
-#if defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#if defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     return std::string(RemoveTrailingSlash(path));
 #endif
     char type1 = directory_separator == DirectorySeparator::BackwardSlash ? '/' : '\\';
@@ -1363,7 +1363,7 @@ bool IOFile::Open() {
     m_file = _fdopen(fd, openmode.c_str());
     m_good = m_file != nullptr;
 
-#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS) && !defined(AZAHARVR_QUEST)
     if (AndroidUtils::CanUseRawFS()) {
         m_file = FOPEN(AndroidUtils::TranslateFilePath(filename).c_str(), openmode.c_str());
     } else {

@@ -1280,7 +1280,7 @@ std::vector<DeviceInfo> GamepadHub::Devices(int64_t now_ns) {
         // AzaharVR pchelp: on PC named after the controllers in use ("Meta Quest Controllers");
         // the id stays kFrameDeviceId.
         frame.name = ControllersDeviceName(g_active_scheme.load(std::memory_order_relaxed),
-                                           Common::FrameProduct::kPc);
+                                           Common::FrameProduct::kHasControllerSchemes);
         out.push_back(frame);
     }
     std::vector<const Pad*> listed;

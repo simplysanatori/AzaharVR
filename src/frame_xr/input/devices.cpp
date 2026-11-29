@@ -9,7 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <sstream>
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <cerrno>
 #include <fcntl.h>
 #include <linux/input.h>
@@ -37,6 +37,7 @@ std::string MappingPath() {
 int64_t NowNs();
 
 std::string ReadInputDevices() {
+#if defined(__linux__) && !defined(__ANDROID__)
     std::ifstream in("/proc/bus/input/devices");
     if (!in) {
         return {};
@@ -44,6 +45,9 @@ std::string ReadInputDevices() {
     std::ostringstream text;
     text << in.rdbuf();
     return text.str();
+#else
+    return {};
+#endif
 }
 
 /// AzaharFrame padsui: the mice, read from their event nodes (not the window's pointer: a
@@ -68,7 +72,7 @@ public:
     MouseRaw Read() {
         const int64_t now = NowNs();
         ScanIfDue(now);
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         bool real_seen = false;
         int64_t relay_dx = 0, relay_dy = 0, relay_up = 0, relay_down = 0;
         for (Node& n : nodes_) {
@@ -186,7 +190,7 @@ private:
     }
 
     static void Close(Node& n) {
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         if (n.fd >= 0) {
             ::close(n.fd);
         }
@@ -196,7 +200,7 @@ private:
     }
 
     static void RefreshButtons(Node& n) {
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         unsigned long keys[(KEY_MAX + 1) / (8 * sizeof(unsigned long)) + 1] = {};
         if (::ioctl(n.fd, EVIOCGKEY(sizeof(keys)), keys) >= 0) {
             for (int b = 0; b < kNumMouseButtons; b++) {
@@ -268,7 +272,7 @@ private:
             if (have) {
                 continue;
             }
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
             const std::string path = "/dev/input/" + w.event;
             w.fd = ::open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
             if (w.fd < 0) {
@@ -319,7 +323,7 @@ public:
 
     KeyboardRaw Read() {
         ScanIfDue(NowNs());
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         for (Node& n : nodes_) {
             if (n.fd < 0) {
                 continue;
@@ -403,7 +407,7 @@ private:
     }
 
     static void Close(Node& n) {
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         if (n.fd >= 0) {
             ::close(n.fd);
         }
@@ -413,7 +417,7 @@ private:
     }
 
     static void RefreshKeys(Node& n) {
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
         unsigned long keys[(KEY_MAX + 1) / (8 * sizeof(unsigned long)) + 1] = {};
         if (::ioctl(n.fd, EVIOCGKEY(sizeof(keys)), keys) >= 0) {
             for (int k = 0; k < kNumKeys; k++) {
@@ -462,7 +466,7 @@ private:
                 continue;
             }
             Node n{k.event, k.name, k.group, k.needs_key};
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
             const std::string path = "/dev/input/" + k.event;
             n.fd = ::open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
             if (n.fd < 0) {

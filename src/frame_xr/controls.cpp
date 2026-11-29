@@ -327,7 +327,8 @@ bool VrUi::Create(Runtime& rt) {
             std::memory_order_relaxed);
     }
     actions_ok = actions.Create(rt.instance, rt.HasExtension(Input::Actions::kFrameControllerExtension),
-                                rt.HasExtension("XR_HTC_vive_focus3_controller_interaction")); // AzaharVR
+                                rt.HasExtension("XR_HTC_vive_focus3_controller_interaction"),
+                                rt.HasExtension(XR_META_TOUCH_CONTROLLER_PLUS_EXTENSION_NAME)); // AzaharVR
     cylinder_ok = rt.HasExtension(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME); // AzaharFrame curve
     if (actions_ok) {
         actions_ok = actions.Attach(rt.session);
@@ -1771,21 +1772,24 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
     if (rt.profile_changes != profile_changes_seen) {
         profile_changes_seen = rt.profile_changes;
         const std::string profile = actions_ok ? actions.CurrentProfile(info.session) : std::string{};
-        detected_scheme = Common::FrameProduct::kPc ? Input::SchemeForProfile(profile)
-                                                    : Input::ControllerScheme::Frame;
+        detected_scheme = Common::FrameProduct::kHasControllerSchemes
+                              ? (profile.empty() && Common::FrameProduct::kQuest
+                                     ? Input::ControllerScheme::Touch
+                                     : Input::SchemeForProfile(profile))
+                              : Input::ControllerScheme::Frame;
         LOG_INFO(Frontend, "xr: controllers: {} -> the {} scheme",
                  profile.empty() ? std::string{"none"} : profile,
                  Input::SchemeTable(detected_scheme).name);
         controller_type_seen = ~0u; // choose again (below)
     }
-    // AzaharVR pchelp: the Controllers setting (PC builds) over the profile's scheme, for the
-    // input, the controls help and Edit Controls.
+    // AzaharVR pchelp: the Controllers setting (PC and Quest builds) over the profile's scheme,
+    // for the input, the controls help and Edit Controls.
     if (const uint32_t type = Settings::values.vr_controller_type.GetValue();
         type != controller_type_seen) {
         controller_type_seen = type;
         const Input::ControllerScheme scheme =
-            Input::ChosenScheme(type, detected_scheme, Common::FrameProduct::kPc);
-        if (Common::FrameProduct::kPc) {
+            Input::ChosenScheme(type, detected_scheme, Common::FrameProduct::kHasControllerSchemes);
+        if (Common::FrameProduct::kHasControllerSchemes) {
             LOG_INFO(Frontend, "xr: controllers: Controllers {}: the {} scheme",
                      Input::ControllerTypeName(type), Input::SchemeTable(scheme).name);
         }
@@ -2690,7 +2694,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     if (bridge.pc_out().dpad_mode_changed) { // AzaharVR: the left stick click (Touch, Focus 3)
         const bool dpad = bridge.pc().dpad_mode();
         SaveDpadMode(dpad_mode_title, dpad);
-        ShowToastText(dpad ? "Left Stick: D-Pad" : "Left Stick: Circle Pad");
+        ShowToast(dpad ? Toast::LeftStickDpad : Toast::LeftStickCirclePad);
         LOG_INFO(Frontend, "xr: the left stick is the {} now", dpad ? "D-pad" : "Circle Pad");
     }
     // AzaharFrame kiuwrist: each touch of the wrist screen, where it lands in the Secondary

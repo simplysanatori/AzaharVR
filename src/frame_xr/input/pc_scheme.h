@@ -39,6 +39,7 @@ struct PcSchemeConfig {
     float click_max_deflection = 0.5f;
     int64_t menu_hold_ns = 1'000'000'000; ///< the Menu role held this long: the VR menu
     int64_t menu_tap_max_ns = 300'000'000; ///< only a shorter press is Start (a tap)
+    int64_t stick_click_hold_ns = 1'000'000'000; ///< stick click hold duration (matches Frame)
     int64_t pulse_ns = 100'000'000; ///< Start and Select are held this long after a tap
     int64_t quick_load_hold_ns = 500'000'000; ///< Menu + the left grip held this long
     int64_t quick_cooldown_ns = 1'000'000'000; ///< between two chord actions
@@ -55,9 +56,13 @@ struct PcSchemeOut {
     bool toggle_fast_forward = false;
     /// The left stick click switched the left stick (dpad_mode() is the new mode).
     bool dpad_mode_changed = false;
-    /// Index: a tap of the left stick click hides or shows the screen not in focus, as on the
-    /// Frame (its D-pad is the trackpad, so the click is free).
+    /// Index / standalone Quest: a tap of the left stick click hides or shows the screen not in
+    /// focus, as on the Frame.
     bool toggle_other_screen = false;
+    /// Hold right stick click: swaps Primary and Secondary screens.
+    bool swap_screens = false;
+    /// Hold both stick clicks (when the Menu button is dedicated): cycles screen layout.
+    int cycle_layout = 0;
 };
 
 class PcScheme {
@@ -113,8 +118,14 @@ private:
     bool left_pad_down_ = false;
     std::array<bool, kNumHands> click_down_{};
     std::array<bool, kNumHands> click_ignored_{}; ///< started with the stick pushed over
+    std::array<int64_t, kNumHands> click_since_ns_{};
+    std::array<bool, kNumHands> click_hold_fired_{};
     bool both_clicks_ = false; ///< both were down together during this press
-    std::array<bool, kNumHands> tap_{}; ///< a single click was let go this frame
+    int64_t both_since_ns_ = 0;
+    bool both_hold_fired_ = false;
+    std::array<bool, kNumHands> tap_{};  ///< a single click was let go this frame
+    std::array<bool, kNumHands> hold_{}; ///< a single click reached hold duration this frame
+    bool both_hold_ = false;             ///< both clicks reached hold duration this frame
 
     // Game
     std::array<bool, kNumHands> grip_down_{};

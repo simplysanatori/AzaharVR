@@ -463,6 +463,9 @@ static Frontend::WindowSystemType GetWindowSystemType() {
         return Frontend::WindowSystemType::Wayland;
     else if (platform_name == QStringLiteral("cocoa") || platform_name == QStringLiteral("ios"))
         return Frontend::WindowSystemType::MacOS;
+    else if (platform_name == QStringLiteral("offscreen") ||
+             platform_name == QStringLiteral("minimal"))
+        return Frontend::WindowSystemType::Headless;
 
     LOG_CRITICAL(Frontend, "Unknown Qt platform!");
     return Frontend::WindowSystemType::Windows;
@@ -471,6 +474,13 @@ static Frontend::WindowSystemType GetWindowSystemType() {
 static Frontend::EmuWindow::WindowSystemInfo GetWindowSystemInfo(QWindow* window) {
     Frontend::EmuWindow::WindowSystemInfo wsi;
     wsi.type = GetWindowSystemType();
+
+    if (wsi.type == Frontend::WindowSystemType::Headless) {
+        wsi.display_connection = nullptr;
+        wsi.render_surface = nullptr;
+        wsi.render_surface_scale = 1.0f;
+        return wsi;
+    }
 
     if (window) {
 #if defined(WIN32)

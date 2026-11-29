@@ -26,7 +26,9 @@ Swapchain::Swapchain(const Instance& instance_, u32 width, u32 height, vk::Surfa
 
 Swapchain::~Swapchain() {
     Destroy();
-    instance.GetInstance().destroySurfaceKHR(surface);
+    if (surface) {
+        instance.GetInstance().destroySurfaceKHR(surface);
+    }
 }
 
 void Swapchain::Create(u32 width_, u32 height_, vk::SurfaceKHR surface_, bool low_refresh_rate_) {
@@ -37,6 +39,13 @@ void Swapchain::Create(u32 width_, u32 height_, vk::SurfaceKHR surface_, bool lo
     needs_recreation = false;
 
     Destroy();
+
+    if (!surface) {
+        extent = vk::Extent2D{std::max(width, 1u), std::max(height, 1u)};
+        image_count = 0;
+        needs_recreation = true;
+        return;
+    }
 
     SetPresentMode();
     if (needs_recreation) {
@@ -146,6 +155,11 @@ void Swapchain::Present() {
 }
 
 void Swapchain::FindPresentFormat() {
+    if (!surface) {
+        surface_format.format = vk::Format::eR8G8B8A8Unorm;
+        surface_format.colorSpace = vk::ColorSpaceKHR::eSrgbNonlinear;
+        return;
+    }
     const auto formats = instance.GetPhysicalDevice().getSurfaceFormatsKHR(surface);
 
     // If there is a single undefined surface format, the device doesn't care, so we'll just use
@@ -172,6 +186,10 @@ void Swapchain::FindPresentFormat() {
 }
 
 void Swapchain::SetPresentMode() {
+    if (!surface) {
+        present_mode = vk::PresentModeKHR::eFifo;
+        return;
+    }
     std::vector<vk::PresentModeKHR> modes;
     try {
         modes = instance.GetPhysicalDevice().getSurfacePresentModesKHR(surface);

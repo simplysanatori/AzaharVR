@@ -358,7 +358,13 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, "Left Stick", OrNothing(StickTo(b, AnalogControl::StickL)));
     if (t.dpad == DpadSource::LeftStickToggle) {
         if (t.stick_clicks_for_game) {
-            Row(g, "Left Stick Click", "Switch Circle Pad / D-Pad");
+            if (!t.both_clicks_menu) {
+                Row(g, "Left Stick Click", "Hide or Show Secondary Screen");
+                Row(g, "Hold Left Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
+                    "Switch Circle Pad / D-Pad");
+            } else {
+                Row(g, "Left Stick Click", "Switch Circle Pad / D-Pad");
+            }
         }
         PcDpadRows(g, b, "Left Stick in D-Pad Mode", [](const char* d) {
             return std::string("Left Stick ") + d + " (D-Pad Mode)";
@@ -373,6 +379,8 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, "Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)));
     if (t.stick_clicks_for_game) {
         Row(g, "Right Stick Click", OrNothing(ThreeDs(b, Control::View))); // Select
+        Row(g, "Hold Right Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
+            "Swap Screens");
     }
     if (t.grips_are_lr) {
         Row(g, "Left Grip", OrNothing(ThreeDs(b, Control::BumperL)));
@@ -383,6 +391,9 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, n.MenuPress(), OrNothing(ThreeDs(b, Control::Menu))); // Start
     if (t.both_clicks_menu) {
         Row(g, "Both Stick Clicks", "Same as Menu");
+    } else if (t.stick_clicks_for_game) {
+        Row(g, "Hold Both Stick Clicks (" + Secs(n.config.stick_click_hold_ns) + ")",
+            "Cycle Screen Layout");
     }
     Row(g, n.MenuHold(), "In-Game Menu");
     Row(g, "Hold " + n.Menu() + " + Right Grip", "Quick Save");
@@ -489,7 +500,13 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
             Title("Left Stick", OrNothing(StickTo(b, AnalogControl::StickL)))};
         if (t.dpad == DpadSource::LeftStickToggle) {
             if (t.stick_clicks_for_game) {
-                stick.push_back(Line("Click", "Switch Circle Pad / D-Pad"));
+                if (!t.both_clicks_menu) {
+                    stick.push_back(Line("Click", "Hide or Show Secondary Screen"));
+                    stick.push_back(Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")",
+                                         "Switch Circle Pad / D-Pad"));
+                } else {
+                    stick.push_back(Line("Click", "Switch Circle Pad / D-Pad"));
+                }
             }
             dpad_lines(stick, "D-Pad Mode", false);
         } else if (t.stick_clicks_for_game) {
@@ -518,6 +535,13 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
             Title("Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)))};
         if (t.stick_clicks_for_game) {
             stick.push_back(Line("Click", OrNothing(ThreeDs(b, Control::View))));
+            stick.push_back(
+                Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")", "Swap Screens"));
+            if (!t.both_clicks_menu) {
+                stick.push_back(Line(
+                    "Hold Both Clicks (" + Secs(n.config.stick_click_hold_ns) + ")",
+                    "Cycle Screen Layout"));
+            }
         }
         Label(g, kRight, {CtrlPart::Stick}, std::move(stick));
     }

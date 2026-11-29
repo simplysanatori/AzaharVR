@@ -35,7 +35,11 @@ inline u32 Apply(u32 base) {
 /// which is `automatic` now): with Dynamic Resolution `on`, two steps over the setting, which then
 /// is its floor, as the 3DS's immersive modes draw (vr_immersive.h). 1x stays 1x.
 constexpr u32 AltBase(u32 setting, u32 automatic, bool on) {
+#ifdef AZAHARVR_QUEST
+    constexpr u32 kSteps = 0;
+#else
     constexpr u32 kSteps = 2;
+#endif
     constexpr u32 kMaxScale = 8;
     if (setting == 0) {
         return std::max(automatic, 1u);

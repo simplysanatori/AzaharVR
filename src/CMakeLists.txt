@@ -225,7 +225,7 @@ if (ENABLE_QT)
     add_subdirectory(citra_qt)
 endif()
 
-if (ENABLE_QT) # Or any other hypothetical future frontends
+if (ENABLE_QT AND NOT ANDROID) # Desktop CLI/launcher wrappers (Android loads citra_qt via JNI .so)
     add_subdirectory(citra_cli)
     add_subdirectory(citra_meta)
 endif()

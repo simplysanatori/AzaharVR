@@ -190,8 +190,12 @@ std::optional<std::string> GetUserDirectory() {
 
 std::string GetBuildFlavor() {
     if (get_build_flavor == nullptr) {
+#ifdef AZAHARVR_QUEST
+        return AndroidBuildFlavors::VANILLA;
+#else
         throw std::runtime_error(
             "Unable get build flavor: Function with ID 'get_build_flavor' is missing");
+#endif
     }
     auto env = GetEnvForThread();
     const auto jflavor =
@@ -200,11 +204,17 @@ std::string GetBuildFlavor() {
 }
 
 bool IsPortraitMode() {
+    if (is_portrait_mode == nullptr) {
+        return false;
+    }
     auto env = GetEnvForThread();
     return (JNI_FALSE != env->CallStaticBooleanMethod(native_library, is_portrait_mode));
 }
 
 bool IsUsingAngleForOpenGL() {
+    if (is_using_angle_for_opengl == nullptr) {
+        return false;
+    }
     auto env = GetEnvForThread();
     return env->CallStaticBooleanMethod(native_library, is_using_angle_for_opengl);
 }
@@ -319,6 +329,12 @@ bool MoveAndRenameFile(const std::string& src_full_path, const std::string& dest
 }
 
 std::string TranslateFilePath(const std::string& filepath) {
+#ifdef AZAHARVR_QUEST
+    if (!filepath.empty() && filepath.front() == '!') {
+        return filepath.substr(1);
+    }
+    return filepath;
+#else
     // "!" at front of path indicates an already-native path.
     // This is hacky, but I don't know how else we can do this without a lot of quite invasive
     // changes to how Android file IO works.
@@ -333,10 +349,15 @@ std::string TranslateFilePath(const std::string& filepath) {
         return translatedPath;
     }
     return "";
+#endif
 }
 
 bool CanUseRawFS() {
+#ifdef AZAHARVR_QUEST
+    return true;
+#else
     return AndroidUtils::GetBuildFlavor() != AndroidBuildFlavors::GOOGLEPLAY;
+#endif
 }
 
 #define FR(FunctionName, ReturnValue, JMethodID, Caller, JMethodName, Signature)                   \

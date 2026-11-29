@@ -101,8 +101,10 @@ std::shared_ptr<Common::DynamicLibrary> OpenLibrary(
     [[maybe_unused]] Frontend::GraphicsContext* context) {
 #ifdef ANDROID
     // Android may override the Vulkan driver from the frontend.
-    if (auto library = context->GetDriverLibrary(); library) {
-        return library;
+    if (context) {
+        if (auto library = context->GetDriverLibrary(); library) {
+            return library;
+        }
     }
 #endif
     auto library = std::make_shared<Common::DynamicLibrary>();
@@ -197,6 +199,10 @@ vk::SurfaceKHR CreateSurface(vk::Instance instance, const Frontend::EmuWindow& e
         }
     }
 #endif
+
+    if (window_info.type == Frontend::WindowSystemType::Headless) {
+        return vk::SurfaceKHR{};
+    }
 
     if (!surface) {
         LOG_CRITICAL(Render_Vulkan, "Presentation not supported on this platform");
