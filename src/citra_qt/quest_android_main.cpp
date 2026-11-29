@@ -10,6 +10,7 @@
 
 #include <android/log.h>
 #include <jni.h>
+#include <sys/stat.h>
 
 #include <QCoreApplication>
 #include <QMetaObject>
@@ -94,6 +95,14 @@ extern "C" JNIEXPORT void JNICALL Java_org_azaharvr_quest_AzaharVrActivity_nativ
     setenv("XDG_CONFIG_HOME", config_dir.c_str(), 1);
     setenv("XDG_DATA_HOME", data_dir.c_str(), 1);
     setenv("XDG_CACHE_HOME", cache_dir.c_str(), 1);
+    // Archives are unpacked in the temporary folder (no /tmp here), by the 7-Zip packed as a library:
+    // an app may only start programs from its library folder.
+    mkdir(cache_dir.c_str(), 0700);
+    const std::string temp_dir = cache_dir + "/tmp";
+    mkdir(temp_dir.c_str(), 0700);
+    setenv("TMPDIR", temp_dir.c_str(), 1);
+    const std::string seven_zip = native_lib_dir + "/lib7zz.so";
+    setenv("AZAHAR_7ZZ", seven_zip.c_str(), 1);
 
     qInstallMessageHandler(QtLogToLogcat);
     FileUtil::SetUserPath(external_dir + "/");

@@ -6,6 +6,7 @@
 
 #include "core/frame_crash_send.h"
 #ifdef _WIN32 // AzaharVR
+#include "common/quest_ca_bundle.h"
 #include "common/windows_ca_bundle.h"
 #endif
 
@@ -113,6 +114,8 @@ bool ParseDsn(const std::string& dsn, Dsn& out) {
 const char* CaBundle() {
 #ifdef _WIN32 // AzaharVR: no such file on Windows (common/windows_ca_bundle.h)
     return Common::WindowsCaBundle();
+#elif defined(AZAHARVR_QUEST) // AzaharVR: nor on Android (common/quest_ca_bundle.h)
+    return Common::QuestCaBundle();
 #else
     static constexpr std::array<const char*, 4> candidates{
         "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",

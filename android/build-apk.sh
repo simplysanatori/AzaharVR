@@ -90,6 +90,16 @@ for qtplug in \
     fi
 done
 
+# 7-Zip (static arm64, as the Frame build ships) for .7z and .rar mods, named as a library: Android
+# lets an app start programs from its library folder alone.
+SEVEN_ZIP="${AZAHAR_QUEST_7ZZ:-${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-tools/7zz}"
+if [[ -f "$SEVEN_ZIP" ]]; then
+    cp "$SEVEN_ZIP" "$LIB_DST/lib7zz.so"
+    chmod 755 "$LIB_DST/lib7zz.so"
+else
+    echo "note: no 7zz at $SEVEN_ZIP: .7z and .rar mods will not unpack" >&2
+fi
+
 # Strip libazahar_quest.so in the APK to keep APK size small (unstripped copy stays in build dir for symbols).
 "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$LIB_DST/libazahar_quest.so"
 

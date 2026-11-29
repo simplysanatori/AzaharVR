@@ -14,6 +14,7 @@
 #include "citra_qt/update_version.h"
 #include "common/file_util.h"
 #include "common/logging/log.h"
+#include "common/quest_ca_bundle.h"
 #ifdef _WIN32
 #include "common/windows_ca_bundle.h"
 #endif
@@ -24,6 +25,8 @@ namespace {
 const char* CaBundle() {
 #ifdef _WIN32
     return Common::WindowsCaBundle();
+#elif defined(AZAHARVR_QUEST) // AzaharVR: nor on Android (common/quest_ca_bundle.h)
+    return Common::QuestCaBundle();
 #else
     static constexpr std::array<const char*, 4> candidates{
         "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
