@@ -1695,6 +1695,23 @@ TEST_CASE("Dynamic Resolution: fast steps, standalone headsets only", "[frame_xr
     Controller six{true};
     CHECK(six.Judge(Starved72(), 5) == 3);
 
+    // The game's own frames done in time (Kid Icarus as its weapon is made): not its resolution's.
+    Second stall{1.0, 18, kQuestPeriod, 60, 56, 0.7, true};
+    stall.late_releases = 4;
+    CHECK(FastRules::Starved(stall));
+    CHECK(FastRules::Easy(stall));
+    CHECK_FALSE(FastRules::Easy(Starved72()));
+    Controller e{true};
+    CHECK(Run(e, stall, 4) == 0);
+    CHECK(e.Judge(Fits72(), 3) == 0);
+    CHECK(Run(e, stall, FastRules::kStalledSeconds - 1) == 0);
+    CHECK(e.Judge(stall, 3) == 2);
+    // A 3DS game stops at 2x.
+    CHECK(FloorDrop(4, 3, true) == 2);
+    CHECK(FloorDrop(2, 1, true) == 0);
+    CHECK(FloorDrop(1, 0, true) == 0);
+    CHECK(FloorDrop(4, 3, false) == 3);
+
     // Pressed: three in a row for one step, a hitch among them none.
     Controller p{true};
     CHECK(Run(p, Pressed72(), 2) == 0);

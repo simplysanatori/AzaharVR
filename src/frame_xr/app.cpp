@@ -696,6 +696,7 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
                               FileSys::Kiu60::Run::At60;
     if constexpr (DynamicResolution::kFastSteps) { // standalone headsets
         const auto kind = GetCoreCapabilities().kind;
+        dr_second.n3ds = kind == Common::AltCore::CoreKind::N3DS;
         dr_second.depth = (kind == Common::AltCore::CoreKind::NDS ||
                            kind == Common::AltCore::CoreKind::DSi) &&
                           Settings::values.ds_layer_depth.GetValue() > 0;

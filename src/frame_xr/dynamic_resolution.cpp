@@ -235,6 +235,11 @@ bool FastRules::Pressed(const Second& s) {
             s.gpu_ms >= kPressedGpu * s.period_ms);
 }
 
+bool FastRules::Easy(const Second& s) {
+    return s.gpu_frames >= Controller::kMinGpuFrames && 2 * s.gpu_frames >= s.emu_frames &&
+           s.gpu_ms < kEasyGpu * s.period_ms && s.late_releases < kLateShare * s.emu_frames;
+}
+
 bool Controller::Blocked(int level) const { // AzaharFrame fixd
     return level >= 0 && level < kMaxSteps && now < blocked_until[level];
 }
@@ -281,6 +286,15 @@ bool Controller::JudgeFast(const Second& s, int factor, int max_drop) {
         fast_hold--;
     }
     const bool is_starved = FastRules::Starved(s);
+    if (is_starved && FastRules::Easy(s)) {
+        bad = good = 0;
+        if (holding || ++stalled < FastRules::kStalledSeconds) {
+            starved = pressed = 0;
+            return true;
+        }
+        starved = FastRules::kStarvedSeconds;
+    }
+    stalled = 0;
     if (!is_starved && !FastRules::Pressed(s)) {
         starved = pressed = 0;
         return false;
@@ -832,7 +846,9 @@ void NoteSecond(const Second& s) {
     const u32 base = VideoCore::DynamicResolution::g_base.load(std::memory_order_relaxed);
     const int setting = static_cast<int>(Settings::RunningGraphics().resolution_factor.GetValue());
     const int max_drop =
-        MaxDrop(static_cast<int>(base), setting, kFloorAtSetting, s.sixty_fps); // kiuhs3a
+        FloorDrop(static_cast<int>(base),
+                  MaxDrop(static_cast<int>(base), setting, kFloorAtSetting, s.sixty_fps), // kiuhs3a
+                  kFastSteps && s.n3ds);
     // AzaharFrame fixd: no game on view (a game starting, stopping or loaded: session 651's
     // Load Anyway at 1818 s was logged as a step up from 0 game frames): from the level
     // remembered for the game, else from the setting; VR started in a game: the same, once the

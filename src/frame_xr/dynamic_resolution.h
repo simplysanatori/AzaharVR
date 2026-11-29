@@ -144,6 +144,8 @@ struct Second {
     bool sixty_fps = false;
     /// Standalone headsets: a DS game drawn with Layer Depth on (its 3D once more for each eye).
     bool depth = false;
+    /// Standalone headsets: a 3DS game (FloorDrop).
+    bool n3ds = false;
 };
 
 /// Standalone headsets: the seconds that step down without waiting for kDownAfter bad ones.
@@ -155,6 +157,9 @@ struct Second {
 ///     timed too short for the line). kPressedSeconds in a row step down once. A game that waits
 ///     for the GPU itself (a DS game reading its own capture back, 12-16 frames a second with none
 ///     late) is not: the line alone steps after Controller::kDownAfter.
+///   - a starved second whose game frames were timed and done well in time (Easy: something else
+///     held the headset, as a weapon's model and shaders being made: 18-23 frames a second for 4 s)
+///     steps only after kStalledSeconds in a row.
 /// Neither in fast forward, nor in kAfterStart judged seconds after a start, a Load or a new
 /// setting, kAfterPause after a pause (the menu), or kSettle after a step. The level left waits
 /// Controller::kRetryWait.
@@ -166,17 +171,26 @@ struct FastRules {
     static constexpr double kLateShare = 0.5;
     static constexpr double kPressedGpu = 0.4;
     static constexpr int kPressedSeconds = 3;
+    static constexpr double kEasyGpu = 0.2;
+    static constexpr int kStalledSeconds = 8;
     static constexpr int kAfterStart = 2;
     static constexpr int kAfterPause = 1;
     static constexpr int kSettle = 2;
     static bool Starved(const Second& s);
     static bool Pressed(const Second& s);
+    static bool Easy(const Second& s);
 };
 #ifdef AZAHARVR_QUEST
 inline constexpr bool kFastSteps = true;
 #else
 inline constexpr bool kFastSteps = false;
 #endif
+/// Standalone headsets: a 3DS game's lowest factor (at 1x its 400 x 240 fill the whole view), and
+/// the most steps off `base` with it (`max_drop` without it).
+inline constexpr int kStandaloneFloor3ds = 2;
+constexpr int FloorDrop(int base, int max_drop, bool n3ds) {
+    return n3ds ? std::min(max_drop, std::max(0, base - kStandaloneFloor3ds)) : max_drop;
+}
 /// Half the factor, rounded up (a starved second's step).
 constexpr int HalfFactor(int factor) {
     return factor > 1 ? (factor + 1) / 2 : 1;
@@ -479,6 +493,7 @@ private:
     bool fast = false;  ///< FastRules apply
     int fast_hold = 0;  ///< FastRules::kAfterStart or kAfterPause left
     int starved = 0;    ///< starved seconds in a row
+    int stalled = 0;    ///< starved seconds in a row with the game done in time
     int pressed = 0;    ///< pressed (or starved) seconds in a row
     Fast last_fast = Fast::None;
     int drop = 0;
