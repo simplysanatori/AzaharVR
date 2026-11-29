@@ -4212,7 +4212,14 @@ void GMainWindow::BootGame(const QString& filename) {
                 FrameXr::ResetAngelsAimToDefaults(*cp);
             }
             // AzaharFrame kiuedge: C-Stick at Edge only with a C-Stick mod installed for the game.
-            FrameXr::ApplyControlsPreset(*cp, FrameXr::CStickModInstalled(title_id));
+            bool direct_aim = FrameXr::CStickModInstalled(title_id);
+#ifdef AZAHARVR_QUEST
+            // Angel's Aim aims with the controller without the mod, and is laid out for it.
+            direct_aim |= FrameXr::Kiu::IsAngelsAimTitle(title_id) &&
+                          Settings::values.vr_immersive_mode.GetValue() ==
+                              FrameXr::Kiu::FirstPerson::kModeAngelsAim;
+#endif
+            FrameXr::ApplyControlsPreset(*cp, direct_aim);
         }
 #endif
     }

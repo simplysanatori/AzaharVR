@@ -15,6 +15,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <utility>
@@ -98,6 +99,21 @@ struct Projection {
     float aspect = 0.0f;     ///< tan of half the horizontal angle over tan_half_y
 };
 
+/// AzaharVR: the shape (width over height) Kid Icarus: Uprising's first person gave the battle
+/// camera, while it is narrower than a top screen camera's (a headset whose view is taller than
+/// wide: 0.9 on a Quest 2); 0 otherwise. A camera of that shape counts as a top screen camera's
+/// too. Set by the hooks (frame_xr/kiu_hooks.cpp).
+inline std::atomic<float> g_narrow_shape{0.0f};
+inline constexpr float kNarrowestShape = 1.2f;
+/// The shape to look for while the camera is given `asked` (0: nothing given).
+constexpr float NarrowShapeFor(float asked) {
+    return asked > 0.0f && asked < kNarrowestShape * 1.01f ? asked : 0.0f;
+}
+inline bool IsNarrowShape(float aspect) {
+    const float narrow = g_narrow_shape.load(std::memory_order_relaxed);
+    return narrow > 0.0f && std::abs(aspect - narrow) < 0.02f * narrow;
+}
+
 /// `r` is the four registers, rows as stored. Nothing when they hold no perspective matrix, or
 /// one a top screen camera would not have: 10 to 150 degrees high, 1.2 to 3 times as wide (4:3
 /// to wider than 21:9; other matrices in the same registers, a shadow's or a reflection's, are
@@ -128,7 +144,8 @@ inline bool ProjectionFromRows(const float r[4][4], Projection& out) {
     const float aspect = sy / sx;
     constexpr float kMinTan = 0.0875f; // 10 degrees high
     constexpr float kMaxTan = 3.732f;  // 150 degrees high
-    if (tan_half_y < kMinTan || tan_half_y > kMaxTan || aspect < 1.2f || aspect > 3.0f) {
+    if (tan_half_y < kMinTan || tan_half_y > kMaxTan || aspect > 3.0f ||
+        (aspect < kNarrowestShape && !IsNarrowShape(aspect))) {
         return false;
     }
     out = {tan_half_y, aspect};

@@ -43,7 +43,8 @@
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/kiu_clear.h" // AzaharFrame kiuhs3
 #include "video_core/kiu_sheets.h" // AzaharFrame kiu140
-#include "video_core/kiu_view_tap.h" // AzaharFrame kiuvr: the view register's tap
+#include "video_core/kiu_view_tap.h"
+#include "video_core/vr_view_matrix.h" // AzaharVR: NarrowShapeFor
 
 // AzaharFrame kiuhook (kiu_hooks.h)
 namespace FrameXr::Kiu::Hooks {
@@ -694,6 +695,7 @@ void CutsceneOff(State& s) {
     Kiu::FirstPerson::SetCutscene(false);
     Kiu::FirstPerson::SetBattle(false);
     VideoCore::Immersive::g_drawn_angle.reg.store(0, std::memory_order_relaxed);
+    VideoCore::Immersive::g_narrow_shape.store(0.0f, std::memory_order_relaxed); // AzaharVR
 }
 
 /// AzaharFrame kiu60 (core/file_sys/kiu_60fps.h): the setting as this run started (the loader made
@@ -1139,6 +1141,12 @@ void Hook(int64_t ticks) {
         drawn.want.store(counted ? std::tan(0.5f * s.wide_angle.Fov()) : 0.0f,
                          std::memory_order_relaxed);
         drawn.reg.store(counted ? Kiu::FirstPerson::kViewRegister : 0u, std::memory_order_relaxed);
+        // AzaharVR: a view taller than wide: its battle camera is still the world's.
+        if (wide_in || !counted) {
+            VideoCore::Immersive::g_narrow_shape.store(
+                VideoCore::Immersive::NarrowShapeFor(wide_in ? mailbox.wide_aspect : 0.0f),
+                std::memory_order_relaxed);
+        }
         // In a cutscene with a camera of its own the view follows the angle that one draws.
         const bool own_camera = s.cutscene_watch.Update(counted, match, other, event_cutscene);
         cutscene = own_camera || event_cutscene;

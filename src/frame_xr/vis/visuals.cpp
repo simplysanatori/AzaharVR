@@ -1157,9 +1157,14 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     // AzaharFrame vis: none in passthrough (layer_plan.h), read every frame so it is live.
     const bool passthrough_shown =
         Settings::values.vr_background.GetValue() == 1 && rt.alpha_blend_supported;
-    if (ControllerModelsWanted(Settings::values.vr_show_controllers.GetValue(),
-                               passthrough_shown) &&
-        info.should_render) {
+#ifdef AZAHARVR_QUEST
+    // Show Controllers is for the controllers: the weapon in hand has its own setting.
+    const bool frame_models = g_frame_controller_models.load(std::memory_order_relaxed);
+    const bool show_controllers = Settings::values.vr_show_controllers.GetValue() || !frame_models;
+#else
+    const bool show_controllers = Settings::values.vr_show_controllers.GetValue();
+#endif
+    if (ControllerModelsWanted(show_controllers, passthrough_shown) && info.should_render) {
         for (int h = 0; h < Input::kNumHands; h++) {
             auto& out = hands[static_cast<std::size_t>(h)];
             out.shown = !m.hide_controllers && m.activity[h].Tracked() &&
@@ -1180,6 +1185,10 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
             // AzaharFrame kiu140
             const Input::HandInput& held = in.hand[static_cast<std::size_t>(h)];
             out.pit_arm = h == m.pit_hand;
+#ifdef AZAHARVR_QUEST
+            // Only the hand with something in it: no pass for a controller that is not drawn.
+            out.shown = out.shown && (frame_models || out.weapon >= 0 || out.pit_arm);
+#endif
             // A pulled trigger or grip is touched, on controllers that do not say so too.
             out.pit = {.trigger_touch = held.trigger_touch || held.trigger > 0.05f,
                        .trigger = held.trigger,
@@ -1201,8 +1210,7 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
                 LogFingers(h, held, joints, out.pit_joints);
             }
         }
-    } else if (ControllerModelsWanted(Settings::values.vr_show_controllers.GetValue(),
-                                      passthrough_shown)) {
+    } else if (ControllerModelsWanted(show_controllers, passthrough_shown)) {
         // AzaharFrame fixc: a refresh the runtime does not draw still carries the shots' signal
         // (nothing is shown): without it the projectiles in flight were cleared and the next
         // shot was taken as already seen.

@@ -1040,6 +1040,31 @@ TEST_CASE("FrameXr immersive: the projection gives the game camera's angle and s
     REQUIRE_FALSE(ProjectionFromRows(portrait, p));
 }
 
+// AzaharVR: the battle camera of a view taller than wide (Quest 2: 100 degrees high, 0.8995).
+TEST_CASE("FrameXr immersive: first person's own camera counts when it is narrow", "[frame_xr]") {
+    using namespace VideoCore::Immersive;
+    const auto rows = [](float shape, float (&m)[4][4]) {
+        const float sy = 1.0f / std::tan(50.005f * 3.14159265f / 180.0f);
+        const float r[4][4] = {{-sy / shape, 0, 0.01f, 0}, {0, sy, 0, 0}, {0, 0, 1, 1}, {0, 0, -1, 0}};
+        std::copy(&r[0][0], &r[0][0] + 16, &m[0][0]);
+    };
+    float ours[4][4], square[4][4], wide[4][4];
+    rows(0.8995f, ours);
+    rows(1.0f, square);
+    rows(1.322f, wide);
+    Projection p;
+    REQUIRE_FALSE(ProjectionFromRows(ours, p)); // nothing asked for
+    g_narrow_shape.store(NarrowShapeFor(0.8995f));
+    REQUIRE(ProjectionFromRows(ours, p));
+    CHECK(p.aspect == Approx(0.8995f).epsilon(0.001));
+    CHECK_FALSE(ProjectionFromRows(square, p)); // a shadow's
+    CHECK(ProjectionFromRows(wide, p));
+    g_narrow_shape.store(NarrowShapeFor(1.322f)); // the Steam Frame's: nothing changes
+    CHECK(g_narrow_shape.load() == 0.0f);
+    CHECK_FALSE(ProjectionFromRows(ours, p));
+    g_narrow_shape.store(0.0f);
+}
+
 TEST_CASE("FrameXr immersive: the projection most draws use wins each window", "[frame_xr]") {
     using VideoCore::Immersive::Projection;
     using VideoCore::Immersive::ProjectionTracker;

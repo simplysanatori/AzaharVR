@@ -1011,6 +1011,22 @@ namespace {
 bool ReadFiles(std::array<ModelFile, 2>& files) {
     std::string error;
     if (!ReadControllerModels(files, error)) {
+#ifdef AZAHARVR_QUEST
+        // No Frame controllers here and none drawn: an empty model each, so the pass can still
+        // draw the weapon in hand.
+        for (ModelFile& f : files) {
+            f = {};
+            f.version = 1;
+            f.flags = kModelFlagAimSpace | kModelFlagFlatSurface;
+            f.vertices.assign(3 * kModelVertexFloats, 0.0f);
+            f.indices = {0, 1, 2};
+            f.tex_width = f.tex_height = 1;
+            f.colour.assign(4, 0);
+            f.surface.assign(4, 0);
+        }
+        LOG_INFO(Frontend, "xr: controller models: none ({}); the weapon in hand only", error);
+        return true;
+#endif
         LOG_WARNING(Frontend, "xr: controller models: {} (only the beams are drawn; "
                               "azahar --frame-controller-models makes them)",
                     error);
@@ -1068,13 +1084,6 @@ void ControllerModels::NoteHands(const std::array<Hand, 2>& hands, int64_t now_n
 
 void ControllerModels::Frame(Runtime& rt, const ViewPose& views, const std::array<Hand, 2>& hands,
                              ControllersInFront choice, const std::vector<Occluder>& occluders) {
-#ifdef AZAHARVR_QUEST
-    if (!g_frame_controller_models.load(std::memory_order_relaxed) && !screens_mode) {
-        layer_ready = false;
-        muzzle_hand = -1;
-        return;
-    }
-#endif
     // AzaharFrame fixc: the refresh before, as it went out, before anything here changes it.
     {
         const int64_t now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -1699,6 +1708,9 @@ void ControllerModels::DrawBlankSecond() {
 }
 
 void ControllerModels::SetScreensMode(bool on, float scale) {
+#ifdef AZAHARVR_QUEST
+    on = false; // the screens stay the compositor's quads
+#endif
     screens_mode = on;
     screens_scale = scale;
 }
