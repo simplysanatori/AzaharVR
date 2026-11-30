@@ -156,7 +156,9 @@ vk::Pipeline KiuHudFade::PipelineFor(const Framebuffer* target) {
     }
     const auto color = target->Format(VideoCore::SurfaceType::Color);
     const auto depth = target->Format(VideoCore::SurfaceType::Depth);
-    vk::Pipeline& made = pipelines[{static_cast<u32>(color), static_cast<u32>(depth)}];
+    const bool density = static_cast<bool>(renderpass_cache.Density(target)); // AzaharVR foveation
+    vk::Pipeline& made = pipelines[{static_cast<u32>(color) | (density ? 1u << 16 : 0u),
+                                    static_cast<u32>(depth)}];
     if (made) {
         return made;
     }
@@ -208,7 +210,7 @@ vk::Pipeline KiuHudFade::PipelineFor(const Framebuffer* target) {
         .pColorBlendState = &blending,
         .pDynamicState = &dynamic,
         .layout = layout,
-        .renderPass = renderpass_cache.GetDrawRenderpass(color, depth), // AzaharVR foveation
+        .renderPass = renderpass_cache.GetDrawRenderpass(color, depth, density), // AzaharVR foveation
     };
     const auto [result, pipeline] = device.createGraphicsPipeline({}, info);
     ASSERT_MSG(result == vk::Result::eSuccess, "Unable to build the HUD's pipeline");

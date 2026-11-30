@@ -228,6 +228,18 @@ inline std::vector<std::uint8_t> MakeRateImage(int level, std::uint32_t width,
                          rect_w, rect_h);
 }
 
+/// The density map (two bytes a texel: across, up and down) of a rate image: 255 is full, 127 a
+/// half, 63 a quarter.
+inline std::vector<std::uint8_t> DensityFromRates(const std::vector<std::uint8_t>& rates) {
+    std::vector<std::uint8_t> out;
+    out.reserve(rates.size() * 2);
+    for (const std::uint8_t r : rates) {
+        out.push_back(static_cast<std::uint8_t>(255u >> ((r >> 2) & 3u)));
+        out.push_back(static_cast<std::uint8_t>(255u >> (r & 3u)));
+    }
+    return out;
+}
+
 /// Is a framebuffer of this size the eye picture (the top screen: 400 x 240, or as stored 240 x
 /// 400, or power-of-two padded 256 x 512 / 512 x 256, at the resolution scale)? Scale 2 and up
 /// only (immersive mode renders higher).

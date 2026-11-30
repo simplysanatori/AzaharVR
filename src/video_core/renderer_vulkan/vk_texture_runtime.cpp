@@ -1587,6 +1587,10 @@ Framebuffer::Framebuffer(TextureRuntime& runtime, const VideoCore::FramebufferPa
             attachments[num_attachments++] = image_views[1];
         }
         render_pass = renderpass_cache.GetDrawRenderpass(formats[0], formats[1]);
+        density_picture =
+            instance.IsFragmentDensityMapSupported() && color && color_level == 0 &&
+            VideoCore::Immersive::g_xr_active.load(std::memory_order_relaxed) &&
+            VideoCore::Foveation::IsEyePicture(width, height, res_scale); // AzaharVR foveation
         // AzaharVR foveation: with the extension supported every pass has a rate image (the
         // pipelines are made for that pass). Eye pictures in XR always attach the dynamic rate
         // image so toggling Immersive Mode or Foveated Rendering live updates without recreating
@@ -1614,7 +1618,37 @@ Framebuffer::Framebuffer(TextureRuntime& runtime, const VideoCore::FramebufferPa
     framebuffer = instance.GetDevice().createFramebuffer(framebuffer_info);
 }
 
+// AzaharVR foveation
+vk::Framebuffer Framebuffer::DensityHandle(vk::ImageView density, vk::RenderPass pass) const {
+    for (const auto& [view, handle] : density_framebuffers) {
+        if (view == density) {
+            return handle;
+        }
+    }
+    u32 count{};
+    std::array<vk::ImageView, 3> attachments;
+    for (const vk::ImageView view : image_views) {
+        if (view) {
+            attachments[count++] = view;
+        }
+    }
+    attachments[count++] = density;
+    const vk::Framebuffer handle = instance.GetDevice().createFramebuffer({
+        .renderPass = pass,
+        .attachmentCount = count,
+        .pAttachments = attachments.data(),
+        .width = width,
+        .height = height,
+        .layers = 1,
+    });
+    density_framebuffers.emplace_back(density, handle);
+    return handle;
+}
+
 Framebuffer::~Framebuffer() {
+    for (const auto& [view, handle] : density_framebuffers) { // AzaharVR foveation
+        instance.GetDevice().destroyFramebuffer(handle);
+    }
     if (framebuffer) {
         instance.GetDevice().destroyFramebuffer(framebuffer);
     }

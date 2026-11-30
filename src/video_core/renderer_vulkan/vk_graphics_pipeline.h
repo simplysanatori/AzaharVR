@@ -285,6 +285,7 @@ struct DynamicPipelineInfo {
  */
 struct PipelineInfo : Common::HashableStruct<StaticPipelineInfo> {
     DynamicPipelineInfo dynamic_info;
+    bool density{}; ///< AzaharVR foveation: for the pass with a density map
 
     [[nodiscard]] bool IsDepthWriteEnabled() const noexcept {
         const bool has_stencil = state.attachments.depth == VideoCore::PixelFormat::D24S8;

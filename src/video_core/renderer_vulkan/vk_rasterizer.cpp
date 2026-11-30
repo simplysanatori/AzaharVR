@@ -841,6 +841,8 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
 
     pipeline_info.state.attachments.color = framebuffer->Format(SurfaceType::Color);
     pipeline_info.state.attachments.depth = framebuffer->Format(SurfaceType::Depth);
+    renderpass_cache.PrepareDensity(framebuffer, draw_rect); // AzaharVR foveation: may submit
+    pipeline_info.density = static_cast<bool>(renderpass_cache.Density(framebuffer));
 
     // Update scissor uniforms
     const auto [scissor_x1, scissor_y2, scissor_x2, scissor_y1] = fb_helper.Scissor();

@@ -101,7 +101,22 @@ public:
     /// switch on, GetRenderpassFsr (a pass with a shading rate attachment is only compatible
     /// with pipelines made for one), else GetRenderpass(color, depth, false). Shadow passes (no
     /// attachment) keep the plain pass.
-    vk::RenderPass GetDrawRenderpass(VideoCore::PixelFormat color, VideoCore::PixelFormat depth);
+    /// density: the pass with a density map instead (GetRenderpassDensity).
+    vk::RenderPass GetDrawRenderpass(VideoCore::PixelFormat color, VideoCore::PixelFormat depth,
+                                     bool density = false);
+
+    /// AzaharVR foveation (the standalone headsets): GetRenderpass(color, depth, false) with a
+    /// fragment density map as its last attachment.
+    vk::RenderPass GetRenderpassDensity(VideoCore::PixelFormat color,
+                                        VideoCore::PixelFormat depth);
+
+    /// AzaharVR foveation: makes the density map of the eye picture's next draws when the setting
+    /// or the picture's area changed. It submits and waits then (the driver may read the map when
+    /// the pass is recorded), so call it before anything of the draw is recorded.
+    void PrepareDensity(const Framebuffer* framebuffer, Common::Rectangle<u32> draw_rect);
+
+    /// AzaharVR foveation: the density map the framebuffer's passes use now, or none.
+    [[nodiscard]] vk::ImageView Density(const Framebuffer* framebuffer) const;
 
     /// AzaharVR foveation: the rate image for a width x height picture (made once, kept).
     vk::ImageView GetShadingRateView(u32 width, u32 height);
@@ -152,6 +167,21 @@ private:
     /// Records the upload of a rate image's rates (first: its layout is undefined).
     void RecordRateUpload(const RateImage& r, std::vector<u8> data, bool first);
     std::vector<RateImage> rate_images;
+    vk::UniqueRenderPass cached_density_renderpasses[NumColorFormats + 1][NumDepthFormats + 1];
+    /// AzaharVR foveation: a density map, never written again once made.
+    struct DensityImage {
+        u32 width{};
+        u32 height{};
+        std::array<u32, 4> rect{}; ///< the picture within width x height: x, y, w, h
+        VideoCore::Foveation::Params params{-1};
+        vk::Image image;
+        vk::ImageView view;
+        VmaAllocation allocation{};
+    };
+    vk::ImageView MakeDensity(u32 width, u32 height, const std::array<u32, 4>& rect,
+                              const VideoCore::Foveation::Params& params);
+    std::vector<DensityImage> density_images;
+    std::vector<DensityImage> density_now; ///< per size: what Density returns (image unused)
     RateImage full_rate; ///< AzaharVR foveation: GetFullRateView's (no staging buffer)
     std::mutex cache_mutex;
     std::array<vk::Image, 2> images;

@@ -324,6 +324,8 @@ public:
           width(std::exchange(other.width, 0)), height(std::exchange(other.height, 0)),
           res_scale(std::exchange(other.res_scale, 1)) {
         fsr_picture = std::exchange(other.fsr_picture, false); // AzaharVR foveation
+        density_picture = std::exchange(other.density_picture, false);
+        density_framebuffers = std::exchange(other.density_framebuffers, {});
     }
 
     Framebuffer& operator=(Framebuffer&& other) noexcept {
@@ -340,6 +342,8 @@ public:
         height = std::exchange(other.height, 0);
         res_scale = std::exchange(other.res_scale, 1);
         fsr_picture = std::exchange(other.fsr_picture, false); // AzaharVR foveation
+        density_picture = std::exchange(other.density_picture, false);
+        density_framebuffers = std::exchange(other.density_framebuffers, {});
 
         return *this;
     }
@@ -374,6 +378,10 @@ public:
 
     // AzaharVR foveation: the eye picture's framebuffer, with the rate image attached.
     bool fsr_picture{};
+    // AzaharVR foveation: the eye picture's framebuffer, for the pass with a density map.
+    bool density_picture{};
+    /// The same images with the density map `density` attached (made once per map).
+    [[nodiscard]] vk::Framebuffer DensityHandle(vk::ImageView density, vk::RenderPass pass) const;
     u32 RateWidth() const noexcept {
         return width;
     }
@@ -387,6 +395,7 @@ private:
     std::array<vk::ImageView, 2> image_views{};
     vk::Framebuffer framebuffer{};
     vk::RenderPass render_pass{};
+    mutable std::vector<std::pair<vk::ImageView, vk::Framebuffer>> density_framebuffers;
     std::vector<vk::UniqueImageView> framebuffer_views;
     std::array<vk::ImageAspectFlags, 2> aspects{};
     std::array<VideoCore::PixelFormat, 2> formats{VideoCore::PixelFormat::Invalid,

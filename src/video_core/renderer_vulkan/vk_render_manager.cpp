@@ -31,6 +31,10 @@ RenderManager::RenderManager(const Instance& instance, Scheduler& scheduler)
       timing{scheduler.PassTimer().Enable()} {} // AzaharFrame gpupasses
 
 RenderManager::~RenderManager() {
+    for (DensityImage& d : density_images) { // AzaharVR foveation
+        instance.GetDevice().destroyImageView(d.view);
+        vmaDestroyImage(instance.GetAllocator(), static_cast<VkImage>(d.image), d.allocation);
+    }
     // AzaharVR foveation
     for (RateImage& r : rate_images) {
         instance.GetDevice().destroyImageView(r.view);
@@ -60,9 +64,15 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
     if (framebuffer->fsr_picture) { // AzaharVR foveation: the gaze moves the full rate area
         RefreshShadingRate(framebuffer->RateWidth(), framebuffer->RateHeight(), draw_rect);
     }
+    const vk::ImageView density = Density(framebuffer); // AzaharVR foveation
+    const vk::RenderPass density_pass =
+        density ? GetRenderpassDensity(framebuffer->Format(SurfaceType::Color),
+                                       framebuffer->Format(SurfaceType::Depth))
+                : vk::RenderPass{};
     const RenderPass new_pass = {
-        .framebuffer = framebuffer->Handle(),
-        .render_pass = framebuffer->RenderPass(),
+        .framebuffer = density ? framebuffer->DensityHandle(density, density_pass)
+                               : framebuffer->Handle(),
+        .render_pass = density ? density_pass : framebuffer->RenderPass(),
         .render_area = render_area,
         .clear = {},
         .do_clear = false,
@@ -269,6 +279,7 @@ void RenderManager::StartPass(const RenderPass& new_pass, const Framebuffer* fra
         p.height = framebuffer->RateHeight();
         p.scaled = scale > 1;
         p.foveated =
+            static_cast<bool>(Density(framebuffer)) ||
             framebuffer->fsr_picture &&
             Settings::values.vr_immersive_mode.GetValue() >= 2 &&
             VideoCore::Foveation::EffectiveLevel(
@@ -408,7 +419,8 @@ VideoCore::Foveation::Params CurrentFoveationParams() {
     }
     return VideoCore::Foveation::EffectiveParams(
         Settings::values.vr_foveated_rendering.GetValue(),
-        VideoCore::Gaze::g_available.load(std::memory_order_relaxed),
+        VideoCore::Gaze::g_available.load(std::memory_order_relaxed) ||
+            VideoCore::Gaze::g_fixed.load(std::memory_order_relaxed),
         Settings::values.vr_foveation_inner_radius.GetValue(),
         Settings::values.vr_foveation_middle_radius.GetValue(),
         Settings::values.vr_foveation_middle_rate.GetValue(),
@@ -417,7 +429,10 @@ VideoCore::Foveation::Params CurrentFoveationParams() {
 } // namespace
 
 vk::RenderPass RenderManager::GetDrawRenderpass(VideoCore::PixelFormat color,
-                                                VideoCore::PixelFormat depth) {
+                                                VideoCore::PixelFormat depth, bool density) {
+    if (density) {
+        return GetRenderpassDensity(color, depth);
+    }
     if (instance.IsFragmentShadingRateSupported() &&
         (color != VideoCore::PixelFormat::Invalid || depth != VideoCore::PixelFormat::Invalid)) {
         return GetRenderpassFsr(color, depth);
@@ -771,6 +786,241 @@ void RenderManager::RefreshShadingRate(u32 width, u32 height, Common::Rectangle<
     data.resize((data.size() + 3) & ~std::size_t{3});
     EndRendering(VideoCore::GpuPasses::Why::Foveation);
     RecordRateUpload(found, std::move(data), false);
+}
+
+// AzaharVR foveation: the fragment density map of the standalone headsets.
+vk::ImageView RenderManager::Density(const Framebuffer* framebuffer) const {
+    if (!framebuffer->density_picture) {
+        return {};
+    }
+    for (const DensityImage& d : density_now) {
+        if (d.width == framebuffer->RateWidth() && d.height == framebuffer->RateHeight()) {
+            return d.view;
+        }
+    }
+    return {};
+}
+
+void RenderManager::PrepareDensity(const Framebuffer* framebuffer,
+                                   Common::Rectangle<u32> draw_rect) {
+    if (!framebuffer->density_picture) {
+        return;
+    }
+    const u32 width = framebuffer->RateWidth();
+    const u32 height = framebuffer->RateHeight();
+    const VideoCore::Foveation::Params params = CurrentFoveationParams();
+    auto now = std::find_if(density_now.begin(), density_now.end(), [&](const DensityImage& d) {
+        return d.width == width && d.height == height;
+    });
+    if (now == density_now.end()) {
+        if (params.level <= 0) {
+            return;
+        }
+        density_now.push_back({.width = width, .height = height, .rect = {0, 0, width, height}});
+        now = std::prev(density_now.end());
+    }
+    // The picture's part of a padded surface: the area of a draw over at least half of it.
+    std::array<u32, 4> rect = now->rect;
+    const u32 rw = draw_rect.GetWidth();
+    const u32 rh = draw_rect.GetHeight();
+    if (rw * 2 >= width && rh * 2 >= height && draw_rect.left + rw <= width &&
+        draw_rect.bottom + rh <= height) {
+        rect = {draw_rect.left, draw_rect.bottom, rw, rh};
+    }
+    if (now->params == params && now->rect == rect) {
+        return;
+    }
+    now->params = params;
+    now->rect = rect;
+    now->view = params.level > 0 ? MakeDensity(width, height, rect, params) : vk::ImageView{};
+}
+
+vk::ImageView RenderManager::MakeDensity(u32 width, u32 height, const std::array<u32, 4>& rect,
+                                         const VideoCore::Foveation::Params& params) {
+    for (const DensityImage& d : density_images) {
+        if (d.width == width && d.height == height && d.rect == rect && d.params == params) {
+            return d.view;
+        }
+    }
+    const u32 texel = instance.DensityTexelSize();
+    const u32 w = (width + texel - 1) / texel;
+    const u32 h = (height + texel - 1) / texel;
+    float cx, cy;
+    CentreFor(rect[2], rect[3], cx, cy);
+    const std::vector<u8> rates = VideoCore::Foveation::MakeRateImage(
+        params, width, height, texel, cy, cx, rect[0], rect[1], rect[2], rect[3]);
+    const std::vector<u8> data = VideoCore::Foveation::DensityFromRates(rates);
+
+    DensityImage made{.width = width, .height = height, .rect = rect, .params = params};
+    const VkImageCreateInfo image_info = static_cast<VkImageCreateInfo>(vk::ImageCreateInfo{
+        .imageType = vk::ImageType::e2D,
+        .format = vk::Format::eR8G8Unorm,
+        .extent = {w, h, 1},
+        .mipLevels = 1,
+        .arrayLayers = 1,
+        .samples = vk::SampleCountFlagBits::e1,
+        .tiling = vk::ImageTiling::eOptimal,
+        .usage = vk::ImageUsageFlagBits::eFragmentDensityMapEXT |
+                 vk::ImageUsageFlagBits::eTransferDst,
+        .initialLayout = vk::ImageLayout::eUndefined,
+    });
+    const VmaAllocationCreateInfo alloc_info = {.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+    VkImage raw_image{};
+    VkResult result = vmaCreateImage(instance.GetAllocator(), &image_info, &alloc_info, &raw_image,
+                                     &made.allocation, nullptr);
+    if (result != VK_SUCCESS) {
+        LOG_ERROR(Render_Vulkan, "foveation: the density map was not made ({})",
+                  static_cast<int>(result));
+        return {};
+    }
+    made.image = vk::Image{raw_image};
+    const VkBufferCreateInfo buffer_info = static_cast<VkBufferCreateInfo>(vk::BufferCreateInfo{
+        .size = data.size(),
+        .usage = vk::BufferUsageFlagBits::eTransferSrc,
+    });
+    const VmaAllocationCreateInfo staging_info = {
+        .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
+                 VMA_ALLOCATION_CREATE_MAPPED_BIT,
+        .usage = VMA_MEMORY_USAGE_AUTO,
+    };
+    VkBuffer staging{};
+    VmaAllocation staging_allocation{};
+    VmaAllocationInfo mapped{};
+    result = vmaCreateBuffer(instance.GetAllocator(), &buffer_info, &staging_info, &staging,
+                             &staging_allocation, &mapped);
+    if (result != VK_SUCCESS) {
+        vmaDestroyImage(instance.GetAllocator(), raw_image, made.allocation);
+        LOG_ERROR(Render_Vulkan, "foveation: the density map's buffer was not made ({})",
+                  static_cast<int>(result));
+        return {};
+    }
+    std::memcpy(mapped.pMappedData, data.data(), data.size());
+    vmaFlushAllocation(instance.GetAllocator(), staging_allocation, 0, VK_WHOLE_SIZE);
+    made.view = instance.GetDevice().createImageView({
+        .image = made.image,
+        .viewType = vk::ImageViewType::e2D,
+        .format = vk::Format::eR8G8Unorm,
+        .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+    });
+
+    EndRendering(VideoCore::GpuPasses::Why::Foveation);
+    scheduler.Record([image = made.image, buffer = vk::Buffer{staging}, w,
+                      h](vk::CommandBuffer cmdbuf) {
+        const vk::ImageSubresourceRange range{vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1};
+        const vk::ImageMemoryBarrier to_copy{
+            .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
+            .oldLayout = vk::ImageLayout::eUndefined,
+            .newLayout = vk::ImageLayout::eTransferDstOptimal,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image,
+            .subresourceRange = range,
+        };
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTopOfPipe,
+                               vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, to_copy);
+        const vk::BufferImageCopy region{
+            .imageSubresource = {vk::ImageAspectFlagBits::eColor, 0, 0, 1},
+            .imageExtent = {w, h, 1},
+        };
+        cmdbuf.copyBufferToImage(buffer, image, vk::ImageLayout::eTransferDstOptimal, region);
+        const vk::ImageMemoryBarrier to_map{
+            .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+            .dstAccessMask = vk::AccessFlagBits::eFragmentDensityMapReadEXT,
+            .oldLayout = vk::ImageLayout::eTransferDstOptimal,
+            .newLayout = vk::ImageLayout::eFragmentDensityMapOptimalEXT,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image,
+            .subresourceRange = range,
+        };
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                               vk::PipelineStageFlagBits::eFragmentDensityProcessEXT, {}, {}, {},
+                               to_map);
+    });
+    scheduler.Finish();
+    vmaDestroyBuffer(instance.GetAllocator(), staging, staging_allocation);
+    LOG_INFO(Render_Vulkan,
+             "foveation: density map {}x{} for {}x{}, the picture at {},{} {}x{}, level {} "
+             "({}%/{}%, rates {}/{})",
+             w, h, width, height, rect[0], rect[1], rect[2], rect[3], params.level,
+             params.inner_pct, params.middle_pct, params.middle_rate, params.outer_rate);
+    density_images.push_back(made);
+    return made.view;
+}
+
+vk::RenderPass RenderManager::GetRenderpassDensity(VideoCore::PixelFormat color,
+                                                   VideoCore::PixelFormat depth) {
+    std::scoped_lock lock{cache_mutex};
+    const u32 color_index =
+        color == VideoCore::PixelFormat::Invalid ? NumColorFormats : static_cast<u32>(color);
+    const u32 depth_index =
+        depth == VideoCore::PixelFormat::Invalid
+            ? NumDepthFormats
+            : (static_cast<u32>(depth - VideoCore::PixelFormat::NumColorFormat));
+    vk::UniqueRenderPass& renderpass = cached_density_renderpasses[color_index][depth_index];
+    if (renderpass) {
+        return *renderpass;
+    }
+    const vk::Format color_format = instance.GetTraits(color).native;
+    const vk::Format depth_format = instance.GetTraits(depth).native;
+    u32 count = 0;
+    std::array<vk::AttachmentDescription, 3> attachments;
+    vk::AttachmentReference color_ref{};
+    vk::AttachmentReference depth_ref{};
+    const bool use_color = color_format != vk::Format::eUndefined;
+    const bool use_depth = depth_format != vk::Format::eUndefined;
+    if (use_color) {
+        attachments[count] = vk::AttachmentDescription{
+            .format = color_format,
+            .loadOp = vk::AttachmentLoadOp::eLoad,
+            .storeOp = vk::AttachmentStoreOp::eStore,
+            .stencilLoadOp = vk::AttachmentLoadOp::eDontCare,
+            .stencilStoreOp = vk::AttachmentStoreOp::eDontCare,
+            .initialLayout = vk::ImageLayout::eGeneral,
+            .finalLayout = vk::ImageLayout::eGeneral,
+        };
+        color_ref = {.attachment = count++, .layout = vk::ImageLayout::eGeneral};
+    }
+    if (use_depth) {
+        attachments[count] = vk::AttachmentDescription{
+            .format = depth_format,
+            .loadOp = vk::AttachmentLoadOp::eLoad,
+            .storeOp = vk::AttachmentStoreOp::eStore,
+            .stencilLoadOp = vk::AttachmentLoadOp::eLoad,
+            .stencilStoreOp = vk::AttachmentStoreOp::eStore,
+            .initialLayout = vk::ImageLayout::eGeneral,
+            .finalLayout = vk::ImageLayout::eGeneral,
+        };
+        depth_ref = {.attachment = count++, .layout = vk::ImageLayout::eGeneral};
+    }
+    attachments[count] = vk::AttachmentDescription{
+        .format = vk::Format::eR8G8Unorm,
+        .loadOp = vk::AttachmentLoadOp::eLoad,
+        .storeOp = vk::AttachmentStoreOp::eDontCare,
+        .stencilLoadOp = vk::AttachmentLoadOp::eDontCare,
+        .stencilStoreOp = vk::AttachmentStoreOp::eDontCare,
+        .initialLayout = vk::ImageLayout::eFragmentDensityMapOptimalEXT,
+        .finalLayout = vk::ImageLayout::eFragmentDensityMapOptimalEXT,
+    };
+    const vk::RenderPassFragmentDensityMapCreateInfoEXT density_info{
+        .fragmentDensityMapAttachment = {.attachment = count++,
+                                         .layout =
+                                             vk::ImageLayout::eFragmentDensityMapOptimalEXT},
+    };
+    const vk::SubpassDescription subpass{
+        .pipelineBindPoint = vk::PipelineBindPoint::eGraphics,
+        .colorAttachmentCount = use_color ? 1u : 0u,
+        .pColorAttachments = &color_ref,
+        .pDepthStencilAttachment = use_depth ? &depth_ref : nullptr,
+    };
+    renderpass = instance.GetDevice().createRenderPassUnique({
+        .pNext = &density_info,
+        .attachmentCount = count,
+        .pAttachments = attachments.data(),
+        .subpassCount = 1,
+        .pSubpasses = &subpass,
+    });
+    return *renderpass;
 }
 
 vk::UniqueRenderPass RenderManager::CreateRenderPass(vk::Format color, vk::Format depth,

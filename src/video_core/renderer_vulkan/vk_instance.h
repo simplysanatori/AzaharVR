@@ -162,6 +162,17 @@ public:
         return fragment_shading_rate;
     }
 
+    /// AzaharVR foveation: true on a standalone headset whose device takes a fragment density map
+    /// on ordinary images (the Quest 2 has no shading rate attachment).
+    bool IsFragmentDensityMapSupported() const {
+        return fragment_density_map;
+    }
+
+    /// AzaharVR foveation: the density map's texel size (square).
+    u32 DensityTexelSize() const {
+        return density_texel;
+    }
+
     /// AzaharVR foveation: 0 (off), 1 or 2.
     int FoveationLevel() const {
         return foveation_level;
@@ -356,6 +367,8 @@ protected:
     bool fragment_shader_barycentric{};
     bool fragment_shading_rate{}; // AzaharVR foveation
     int foveation_level{};
+    bool fragment_density_map{};
+    u32 density_texel{32};
     u32 fsr_texel_min{};
     u32 fsr_texel_max{};
     bool shader_stencil_export{};

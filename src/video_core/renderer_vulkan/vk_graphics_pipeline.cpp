@@ -309,7 +309,8 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
         .pDynamicState = &dynamic_info,
         .layout = pipeline_layout,
         .renderPass = renderpass_cache.GetDrawRenderpass(info.state.attachments.color, // AzaharVR
-                                                         info.state.attachments.depth),
+                                                         info.state.attachments.depth,
+                                                         info.density),
     };
 
     if (instance.IsFragmentShadingRateSupported()) { // AzaharVR foveation

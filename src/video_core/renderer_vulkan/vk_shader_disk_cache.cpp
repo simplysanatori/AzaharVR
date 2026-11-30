@@ -247,6 +247,11 @@ GraphicsPipeline* ShaderDiskCache::GetPipeline(const PipelineInfo& info) {
     u64 hash = info.Hash();
     u64 optimized_hash = info.state.OptimizedHash(parent.instance);
 
+    if (info.density) { // AzaharVR foveation: another pass, so another pipeline (the same entry
+                        // of the disk cache)
+        optimized_hash = Common::HashCombine(optimized_hash, 0x64656E73ull);
+    }
+
     auto [it, new_pipeline] = graphics_pipelines.try_emplace(optimized_hash);
     if (new_pipeline) {
         if (!parent.instance.UseGeometryShaders() ||

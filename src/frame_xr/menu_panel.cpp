@@ -1590,7 +1590,8 @@ void MenuPanel::BuildModel(const Host& host) {
     }
     // AzaharVR passthrough: no lock on Background now: without Passthrough it is Black or
     // Chroma Key (Menu::BackgroundOptions).
-    if (!VideoCore::Gaze::g_available.load(std::memory_order_relaxed)) {
+    if (!VideoCore::Gaze::g_available.load(std::memory_order_relaxed) &&
+        !VideoCore::Gaze::g_fixed.load(std::memory_order_relaxed)) {
         lock(Id::FoveatedRendering, Lock::Unavailable);
         lock(Id::FoveationInnerRadius, Lock::Unavailable);
         lock(Id::FoveationMiddleRadius, Lock::Unavailable);

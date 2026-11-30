@@ -14,6 +14,7 @@
 #include "core/frontend/emu_window.h"
 #include "video_core/custom_textures/custom_format.h"
 #include "video_core/renderer_vulkan/vk_foveation.h" // AzaharVR foveation
+#include "common/frame_product.h" // AzaharVR foveation
 #include "video_core/vr_gaze.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_platform.h"
@@ -495,13 +496,15 @@ bool Instance::CreateDevice() {
         vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT,
         vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT,
         vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR,
-        vk::PhysicalDeviceFragmentShadingRateFeaturesKHR>(); // AzaharVR foveation
+        vk::PhysicalDeviceFragmentShadingRateFeaturesKHR,      // AzaharVR foveation
+        vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
     const vk::StructureChain properties_chain =
         physical_device
             .getProperties2<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceDriverProperties,
                             vk::PhysicalDevicePortabilitySubsetPropertiesKHR,
                             vk::PhysicalDeviceExternalMemoryHostPropertiesEXT,
-                            vk::PhysicalDeviceFragmentShadingRatePropertiesKHR>(); // AzaharVR
+                            vk::PhysicalDeviceFragmentShadingRatePropertiesKHR, // AzaharVR
+                            vk::PhysicalDeviceFragmentDensityMapPropertiesEXT>();
     const vk::PhysicalDeviceDriverProperties driver =
         properties_chain.get<vk::PhysicalDeviceDriverProperties>();
 
@@ -579,8 +582,12 @@ bool Instance::CreateDevice() {
     const int foveation_asked = VideoCore::Foveation::EffectiveLevel(
         Settings::values.vr_foveated_rendering.GetValue(), eye_tracking_available);
     const bool foveation_ready =
-        foveation_asked > 0 ||
-        (eye_tracking_available && !VideoCore::Foveation::EnvOverride().has_value());
+        !Common::FrameProduct::kQuest &&
+        (foveation_asked > 0 ||
+         (eye_tracking_available && !VideoCore::Foveation::EnvOverride().has_value()));
+    // The standalone headsets: a fragment density map, fixed at the picture's middle.
+    const bool has_fdm = Common::FrameProduct::kQuest &&
+                         add_extension(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME);
     bool has_fsr = false;
     if (foveation_ready) {
         const bool has_rp2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
@@ -651,6 +658,7 @@ bool Instance::CreateDevice() {
         vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT{},
         vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR{},
         vk::PhysicalDeviceFragmentShadingRateFeaturesKHR{}, // AzaharVR foveation
+        vk::PhysicalDeviceFragmentDensityMapFeaturesEXT{},
     };
 
 #define PROP_GET(structName, prop, property) property = properties_chain.get<structName>().prop;
@@ -750,6 +758,25 @@ bool Instance::CreateDevice() {
             fragment_shading_rate = fsr_texel_min > 0 && fsr_texel_min <= fsr_texel_max;
         }
     }
+    if (has_fdm) {
+        const auto& f = feature_chain.get<vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
+        const auto& p = properties_chain.get<vk::PhysicalDeviceFragmentDensityMapPropertiesEXT>();
+        if (f.fragmentDensityMap && f.fragmentDensityMapNonSubsampledImages) {
+            auto& wanted = device_chain.get<vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
+            wanted.fragmentDensityMap = true;
+            wanted.fragmentDensityMapNonSubsampledImages = true;
+            density_texel = std::clamp(32u, std::max(p.minFragmentDensityTexelSize.width, 1u),
+                                       std::max(p.maxFragmentDensityTexelSize.width, 1u));
+            fragment_density_map = true;
+        }
+        LOG_INFO(Render_Vulkan, "foveation: density map {} (map {}, plain images {}, texel {})",
+                 fragment_density_map ? "ready" : "not usable", f.fragmentDensityMap,
+                 f.fragmentDensityMapNonSubsampledImages, density_texel);
+    }
+    if (!fragment_density_map) {
+        device_chain.unlink<vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
+    }
+    VideoCore::Gaze::g_fixed.store(fragment_density_map, std::memory_order_relaxed);
     if (!fragment_shading_rate) {
         device_chain.unlink<vk::PhysicalDeviceFragmentShadingRateFeaturesKHR>();
     }
