@@ -13,7 +13,7 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 - **Foveated Rendering** in Immersive Mode, **Low** by default.
 - **Refresh Rate**: 72, 90 or 120 Hz, per game, in **Settings** > **Graphics**. 90 Hz by default.
 - **Optimize for Quest** (**Optimize for XR Elite** there) converts a texture pack to ASTC.
-- **Angel's Aim** works, with **60 FPS** off by default. On a Quest 2, keep Kid Icarus: Uprising at 2x.
+- **Angel's Aim** works, with **60 FPS** off by default. Kid Icarus: Uprising starts at 3x, **Medium** foveation and **Dynamic Resolution**.
 - Cheats, mods, texture packs and covers download in the app.
 - Updates install from the app: **Update** when a new version is out.
 
