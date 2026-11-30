@@ -1440,12 +1440,14 @@ TEST_CASE("Tab menu: Internal Resolution, Dynamic Resolution, Texture Filter and
         CHECK(!LabelFor(id).empty());
         CHECK(!ExplainFor(id).empty());
     }
-    // No volume, frame rate or refresh rate row (owner decision).
+    // No volume or frame rate row (owner decision); Refresh Rate is the standalone headsets'.
     for (int i = 0; i < kIdCount; i++) {
         const std::string label = LabelFor(static_cast<Id>(i));
         CHECK(label.find("Volume") == std::string::npos);
         CHECK(label.find("Frame Rate") == std::string::npos);
-        CHECK(label.find("Refresh") == std::string::npos);
+        if (static_cast<Id>(i) != Id::RefreshRate) {
+            CHECK(label.find("Refresh") == std::string::npos);
+        }
     }
 }
 
