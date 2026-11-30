@@ -554,6 +554,12 @@ inline constexpr float kCStickTakesAimMin = 0.01f; ///< past the mapper's dead z
 constexpr bool CStickTakesAim(Vec2f c_stick) {
     return c_stick.x * c_stick.x + c_stick.y * c_stick.y > kCStickTakesAimMin * kCStickTakesAimMin;
 }
+/// Whether the stick pauses Direct Aim: not while it turns the land camera, and never in Angel's Aim
+/// (`aim_6dof`), whose shots follow the hand whatever the stick does: there a thumb resting on the
+/// stick in the air left the reticle behind while the shots still went where the hand pointed.
+constexpr bool StickPausesAim(Vec2f c_stick, bool turns_land, bool aim_6dof) {
+    return !turns_land && !aim_6dof && CStickTakesAim(c_stick);
+}
 
 /// AzaharFrame kiuaim2: Direct Aim (emulation thread, at each HID pad update, about 234 times a
 /// second of the game's time, and at each VBlank): the pixel to write into the game's reticle

@@ -263,6 +263,11 @@ TEST_CASE("FrameXr Light Gun: the C-Stick wins while pushed", "[frame_xr][kiufix
     CHECK(CStickTakesAim({0.05f, 0.0f}));           // just past the dead zone
     CHECK(CStickTakesAim({0.0f, -1.0f}));
     CHECK(CStickTakesAim({-0.6f, 0.6f}));
+    // In Angel's Aim the shots follow the hand whatever the stick does: so does the reticle.
+    CHECK(StickPausesAim({0.05f, 0.0f}, false, false));
+    CHECK_FALSE(StickPausesAim({0.05f, 0.0f}, false, true));
+    CHECK_FALSE(StickPausesAim({1.0f, 0.0f}, true, false));
+    CHECK_FALSE(StickPausesAim({0.0f, 0.0f}, false, false));
 }
 
 // ---- The mod scan (kiu_scan.h) -------------------------------------------------------------

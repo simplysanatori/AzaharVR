@@ -8,6 +8,7 @@
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/input/devices.h" // AzaharFrame pads
 #include "frame_xr/input/input_bridge.h"
+#include "frame_xr/kiu_first_person.h"
 #include "frame_xr/kiu_probe.h" // AzaharFrame kiugyro
 #include "frame_xr/kiu_turn.h"  // AzaharFrame kiuturn
 #include "frame_xr/session.h"
@@ -119,8 +120,9 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
             lg.clutch = gyro_aim->clutch;
             // AzaharFrame kiufix2: the C-Stick (the right stick, past its dead zone, with the
             // other gamepads') steers while it is pushed; Direct Aim pauses meanwhile.
-            lg.stick = !kiu_turn_land && // AzaharFrame kiuturn: the stick turns instead
-                       CStickTakesAim(last_.controls.GetStick(AnalogControl::StickR));
+            lg.stick = StickPausesAim(last_.controls.GetStick(AnalogControl::StickR),
+                                      kiu_turn_land, // AzaharFrame kiuturn: the stick turns instead
+                                      Kiu::FirstPerson::Aim6DofOn());
             Kiu::Publish(lg);
             light_gun_on_ = true;
         } else if (light_gun_on_) {

@@ -31,6 +31,7 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 ### All versions
 
 - Kid Icarus: Uprising waits less for the GPU.
+- Fixed: in **Angel's Aim**, the reticle stopped in place in the air while the right stick was pushed, even slightly.
 - Fixed: **Layer Depth** tore the maps of third-generation Pokémon games and hacks of them apart.
 
 ### Known issues (Quest and XR Elite)
