@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <cstdlib>
@@ -526,6 +527,29 @@ const char* KindName(ArchiveKind kind) {
     }
 }
 
+// 7-Zip's progress line ("\b\b\b 42% 118 - name"): its last percent. A number cut between two
+// reads is left for the next line.
+void NotePercent(std::string_view text, std::atomic_int& percent) {
+    for (std::size_t at = text.rfind('%'); at != std::string_view::npos && at > 0;
+         at = text.rfind('%', at - 1)) {
+        std::size_t from = at;
+        while (from > 0 && text[from - 1] >= '0' && text[from - 1] <= '9') {
+            from--;
+        }
+        if (from == at || from == 0 || at - from > 3) {
+            continue;
+        }
+        int value = 0;
+        for (std::size_t k = from; k < at; k++) {
+            value = value * 10 + (text[k] - '0');
+        }
+        if (text[from - 1] == ' ' && value <= 100) {
+            percent = std::max(percent.load(), value); // a file name may hold a smaller one
+            return;
+        }
+    }
+}
+
 #ifndef _WIN32
 struct RunResult {
     bool started = false;
@@ -540,7 +564,8 @@ struct RunResult {
 // dynamic loader, so bsdtar resolves libarchive and friends from the system, never from the app
 // folder's lib/ (the launcher already unsets LD_LIBRARY_PATH; this covers other callers).
 RunResult Run(const std::string& tool, const std::vector<std::string>& args, int timeout_seconds,
-              std::size_t max_output, const std::atomic_bool* cancel = nullptr) {
+              std::size_t max_output, const std::atomic_bool* cancel = nullptr,
+              std::atomic_int* percent = nullptr) {
     RunResult r;
     int fds[2];
     if (pipe2(fds, O_CLOEXEC) != 0) {
@@ -612,6 +637,10 @@ RunResult Run(const std::string& tool, const std::vector<std::string>& args, int
             if (n <= 0) {
                 break; // end of output
             }
+            if (percent != nullptr) { // the progress line, not kept
+                NotePercent({buf, static_cast<std::size_t>(n)}, *percent);
+                continue;
+            }
             if (r.output.size() + static_cast<std::size_t>(n) > max_output) {
                 r.too_much_output = true;
                 kill(pid, SIGKILL);
@@ -678,7 +707,8 @@ std::wstring Wide(const std::string& s) {
 }
 
 RunResult Run(const std::string& tool, const std::vector<std::string>& args, int timeout_seconds,
-              std::size_t max_output, const std::atomic_bool* cancel = nullptr) {
+              std::size_t max_output, const std::atomic_bool* cancel = nullptr,
+              std::atomic_int* percent = nullptr) {
     RunResult r;
     SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
     HANDLE read_end = nullptr;
@@ -759,6 +789,10 @@ RunResult Run(const std::string& tool, const std::vector<std::string>& args, int
         DWORD n = 0;
         if (!ReadFile(read_end, buf, std::min<DWORD>(avail, sizeof(buf)), &n, nullptr) || n == 0) {
             break;
+        }
+        if (percent != nullptr) { // the progress line, not kept
+            NotePercent({buf, static_cast<std::size_t>(n)}, *percent);
+            continue;
         }
         if (r.output.size() + n > max_output) {
             stop(r.too_much_output);
@@ -1216,7 +1250,8 @@ static std::string CheckExtracted(const std::string& out_dir, std::uint64_t max_
 
 static std::string ExtractFileToDirSevenZip(const std::string& tool, const std::string& archive_path,
                                             const std::string& out_dir, std::uint64_t max_total,
-                                            int timeout_seconds, const std::atomic_bool* cancel) {
+                                            int timeout_seconds, const std::atomic_bool* cancel,
+                                            std::atomic_int* percent = nullptr) {
     if (auto problem = CheckListing7z(tool, archive_path, max_total, timeout_seconds, cancel); !problem.empty()) {
         return problem;
     }
@@ -1225,8 +1260,9 @@ static std::string ExtractFileToDirSevenZip(const std::string& tool, const std::
     if (ec) {
         return "Cannot make the folder for the pack";
     }
-    const auto ex = Run(tool, {"x", "-y", "-aoa", "-bso0", "-bsp0", "-sccUTF-8", "-o" + out_dir, archive_path},
-                        timeout_seconds, 1024 * 1024, cancel);
+    const auto ex = Run(tool, {"x", "-y", "-aoa", "-bso0", percent != nullptr ? "-bsp1" : "-bsp0", "-sccUTF-8",
+                                "-o" + out_dir, archive_path},
+                        timeout_seconds, 1024 * 1024, cancel, percent);
     OwnerWritable(out_dir);
     if (ex.cancelled) {
         return "Cancelled";
@@ -1245,7 +1281,7 @@ static std::string ExtractFileToDirSevenZip(const std::string& tool, const std::
 // afterwards (no links, no special files, nothing outside, total under max_total).
 std::string ExtractFileToDir(const std::string& archive_path, ArchiveKind kind, const std::string& out_dir,
                              std::uint64_t max_total, int timeout_seconds, const std::atomic_bool* cancel,
-                             const std::string& tool_override) {
+                             const std::string& tool_override, std::atomic_int* percent) {
     // AzaharFrame catalog3: 7zz takes over where bsdtar is missing or cannot read the archive
     // (never for a refusal by the guards: links, unsafe paths, size).
     const std::string tool = tool_override.empty() ? FindBsdtar() : tool_override;
@@ -1256,7 +1292,7 @@ std::string ExtractFileToDir(const std::string& archive_path, ArchiveKind kind, 
         }
         std::error_code rec;
         fs::remove_all(out_dir, rec); // whatever the first tool wrote
-        return ExtractFileToDirSevenZip(seven, archive_path, out_dir, max_total, timeout_seconds, cancel);
+        return ExtractFileToDirSevenZip(seven, archive_path, out_dir, max_total, timeout_seconds, cancel, percent);
     };
     const auto retryable = [](const std::string& e) {
         return e == "The archive is damaged or not readable" || e == "The archive could not be unpacked";

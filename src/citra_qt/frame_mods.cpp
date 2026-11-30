@@ -1807,7 +1807,8 @@ void FrameMods::PollDownload() {
             next.percent = st.phase == Phase::Downloading && st.bytes_total > 0
                                ? static_cast<int>(std::min<u64>(
                                      st.bytes_done * 100 / st.bytes_total, 100))
-                               : -1;
+                           : st.phase == Phase::Extracting ? st.unpack_percent
+                                                           : -1;
             if (st.phase == Phase::Downloading) {
                 // AzaharFrame fixes7: "120 MB of 3.4 GB": a big pack on a slow link moves here long
                 // before the percent leaves 0

@@ -258,6 +258,7 @@ struct State {
     std::string text;
     u64 bytes_done = 0;
     u64 bytes_total = 0; // 0 unknown
+    int unpack_percent = -1; // Extracting: -1 unknown
     std::string error;   // Failed only
     bool unscanned = false; // AzaharFrame catalog3: the file met was not scanned by GameBanana yet
     std::vector<std::string> installed; // Done: the folder names
@@ -348,6 +349,7 @@ private:
     Catalog catalog_;
     State state_;
     std::atomic_bool cancel_{false};
+    std::atomic_int unpack_percent_{-1};
     Mods::Transfer::Stopper stopper_{cancel_}; // AzaharFrame fixes7: Cancel also shuts the socket down
     std::atomic_bool refresh_cancel_{false};   // the catalog fetch's own (it runs beside a download)
     Mods::Transfer::Stopper refresh_stopper_{refresh_cancel_};
@@ -376,7 +378,8 @@ private:
 std::string InstallArchive(const std::string& archive_path, const Entry& entry, u64 title_id,
                            const std::string& load_dir, const std::atomic_bool* cancel,
                            std::vector<std::string>* installed, const std::string& tool_override = {},
-                           const std::string& update_folder = {});
+                           const std::string& update_folder = {},
+                           std::atomic_int* percent = nullptr);
 
 // AzaharFrame zipinstall: the steps of InstallArchive that Install from Zip (core/mods/zip_install.h)
 // shares.
@@ -389,7 +392,8 @@ std::string InstallArchive(const std::string& archive_path, const Entry& entry, 
 std::string UnpackArchive(const std::string& archive_path, const std::string& work,
                           const std::atomic_bool* cancel, std::string* root,
                           const std::string& tool_override = {},
-                          std::uint64_t max_total = 64ull << 30);
+                          std::uint64_t max_total = 64ull << 30,
+                          std::atomic_int* percent = nullptr);
 /// Every regular file under `root`: relative, '/' separated, sorted.
 std::vector<std::string> ListFiles(const std::string& root);
 /// tex1_*.png|dds|ktx, any case.

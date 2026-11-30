@@ -107,6 +107,12 @@ extern "C" JNIEXPORT void JNICALL Java_org_azaharvr_quest_AzaharVrActivity_nativ
 
     qInstallMessageHandler(QtLogToLogcat);
     FileUtil::SetUserPath(external_dir + "/");
+    // Packs unpack several times slower while Android's media indexer reads every texture, and they
+    // would fill its gallery.
+    mkdir((external_dir + "/load").c_str(), 0770);
+    if (std::FILE* marker = std::fopen((external_dir + "/load/.nomedia").c_str(), "a")) {
+        std::fclose(marker);
+    }
     Common::FrameTestSwitches::Load(); // before any thread reads a switch
     SetQuestAndroidContext(vm, activity_ref);
 

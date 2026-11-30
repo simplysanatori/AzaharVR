@@ -10,6 +10,9 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 - Tested on a Quest 2. The Quest 3, 3S and Pro should work. The XR Elite build is untested.
 - **Passthrough** works as the **Background**.
 - **Internal Resolution** starts at 2x for 3DS and DS games.
+- **Foveated Rendering** in Immersive Mode, **Low** by default.
+- Runs at 120 Hz where the headset offers it.
+- **Optimize for Quest** (**Optimize for XR Elite** there) converts a texture pack to ASTC.
 - **Angel's Aim** works, with **60 FPS** off by default. On a Quest 2, keep Kid Icarus: Uprising at 2x.
 - Cheats, mods, texture packs and covers download in the app.
 - Updates install from the app: **Update** when a new version is out.

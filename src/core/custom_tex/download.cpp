@@ -998,7 +998,8 @@ std::string MarkerAspect(const std::string& folder) { // AzaharFrame fixes7
 
 std::string UnpackArchive(const std::string& archive_path, const std::string& work_dir,
                           const std::atomic_bool* cancel, std::string* root_out,
-                          const std::string& tool_override, std::uint64_t max_total) {
+                          const std::string& tool_override, std::uint64_t max_total,
+                          std::atomic_int* percent) {
     std::string head(16, '\0');
     {
         std::ifstream in(archive_path, std::ios::binary);
@@ -1043,7 +1044,7 @@ std::string UnpackArchive(const std::string& archive_path, const std::string& wo
         }
     } else {
         error = Mods::ExtractFileToDir(archive_path, kind, (work / "out").string(), max_total, 7200, cancel,
-                                       tool_override);
+                                       tool_override, percent);
         if (!error.empty()) {
             return error;
         }
@@ -1161,7 +1162,7 @@ Marker MarkerFor(const Entry& entry) {
 std::string InstallArchive(const std::string& archive_path, const Entry& entry, u64 title_id,
                            const std::string& load_dir, const std::atomic_bool* cancel,
                            std::vector<std::string>* installed, const std::string& tool_override,
-                           const std::string& update_folder) {
+                           const std::string& update_folder, std::atomic_int* percent) {
     // AzaharFrame zipinstall: the unpack step is UnpackArchive (Install from Zip shares it).
     const fs::path work = fs::path(load_dir) / "texture-downloads" / (entry.id + ".x");
     struct Cleanup {
@@ -1172,7 +1173,8 @@ std::string InstallArchive(const std::string& archive_path, const Entry& entry, 
         }
     } cleanup{work};
     std::string unpacked;
-    if (std::string error = UnpackArchive(archive_path, work.string(), cancel, &unpacked, tool_override);
+    if (std::string error = UnpackArchive(archive_path, work.string(), cancel, &unpacked, tool_override,
+                                          64ull << 30, percent);
         !error.empty()) {
         return error;
     }
@@ -1663,6 +1665,7 @@ State Downloader::GetState() const {
     State s = state_;
     s.unscanned = hit_unscanned_.load();
     if (s.Busy()) {
+        s.unpack_percent = s.phase == State::Phase::Extracting ? unpack_percent_.load() : -1;
         s.bytes_done = parts_base_.load() + done_.load();
         s.bytes_total = parts_total_.load() != 0 ? parts_total_.load() : total_.load();
         // AzaharFrame fixes7: until the file's bytes start (the folder read, Drive's confirm page,
@@ -2149,10 +2152,12 @@ void Downloader::Run(Entry entry, u64 title_id, const std::string& update_folder
             return Fail("The download does not match the catalog checksum");
         }
     }
+    unpack_percent_ = -1;
     SetState(State::Phase::Extracting, "Unpacking");
     entry.live_updated = live_updated_; // AzaharFrame zipinstall: the source's own date, in the marker
     std::vector<std::string> installed;
-    error = InstallArchive(part, entry, title_id, load_dir_, &cancel_, &installed, {}, update_folder);
+    error = InstallArchive(part, entry, title_id, load_dir_, &cancel_, &installed, {}, update_folder,
+                           &unpack_percent_);
     if (!error.empty()) {
         if (error != "Cancelled") {
             fs::remove(part, ec);
