@@ -7,9 +7,25 @@
 
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
+#include "video_core/rasterizer_cache/spent_fills.h"
 #include "video_core/rasterizer_cache/utils.h"
 
 using VideoCore::TransferOverlaps;
+
+TEST_CASE("A fill drawn over holds nothing where its parts are invalid", "[video_core]") {
+    using namespace VideoCore;
+    const SurfaceInterval fill{0x18300000, 0x18380000}; // Kid Icarus: Uprising's right eye depth
+    SurfaceRegions invalid;
+    const SurfaceInterval glow{0x18320000, 0x18328000};
+    REQUIRE_FALSE(SpentFills::Spent(glow, fill, invalid));
+    invalid += SurfaceInterval{0x1831C000, 0x18380000}; // the world was drawn from here on
+    REQUIRE(SpentFills::Spent(glow, fill, invalid));
+    // partly in what is left of the fill
+    REQUIRE_FALSE(SpentFills::Spent(SurfaceInterval{0x18318000, 0x18320000}, fill, invalid));
+    REQUIRE(SpentFills::IsFor(0x0004000000030200));
+    REQUIRE_FALSE(SpentFills::IsFor(0x0004000000030800));
+    REQUIRE_FALSE(SpentFills::g_on.load()); // standalone headsets only
+}
 
 TEST_CASE("TransferOverlaps finds Fire Emblem's in-place glow downscales", "[video_core]") {
     // Echoes: 128x208 RGBA8 at 0x18108D00 halved to 64x104 at the same address

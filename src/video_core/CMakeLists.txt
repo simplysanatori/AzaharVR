@@ -70,6 +70,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     rasterizer_cache/rasterizer_cache_base.h
     rasterizer_cache/sampler_params.h
     rasterizer_cache/slot_id.h
+    rasterizer_cache/spent_fills.h
     rasterizer_cache/surface_base.cpp
     rasterizer_cache/surface_base.h
     rasterizer_cache/surface_params.cpp

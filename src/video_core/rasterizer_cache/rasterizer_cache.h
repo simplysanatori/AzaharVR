@@ -21,6 +21,7 @@
 #include "video_core/pica/regs_internal.h"
 #include "video_core/rasterizer_cache/rasterizer_cache_base.h"
 #include "video_core/rasterizer_cache/surface_base.h"
+#include "video_core/rasterizer_cache/spent_fills.h"
 #include "video_core/renderer_base.h"
 #include "video_core/texture/texture_decode.h"
 #include "video_core/vr_see_through.h" // AzaharVR passthrough
@@ -1609,6 +1610,11 @@ bool RasterizerCache<T>::ValidateByReinterpretation(Surface& surface, SurfacePar
 
     ForEachSurfaceInRegion(addr, size, [&](auto, auto& cached_surface) {
         if (cached_surface.pixel_format == PixelFormat::Invalid) {
+            if (SpentFills::g_on.load(std::memory_order_relaxed) &&
+                SpentFills::Spent(interval, cached_surface.GetInterval(),
+                                  cached_surface.invalid_regions)) {
+                return false;
+            }
             has_invalid = true;
             return true;
         }

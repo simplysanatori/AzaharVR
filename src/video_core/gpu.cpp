@@ -20,6 +20,7 @@
 #include "video_core/gpu_impl.h"
 #include "video_core/pica/pica_core.h"
 #include "video_core/pica/regs_lcd.h"
+#include "video_core/rasterizer_cache/spent_fills.h"
 #include "video_core/renderer_base.h"
 #include "video_core/renderer_software/sw_blitter.h"
 #include "video_core/right_eye_disabler.h"
@@ -481,6 +482,9 @@ void GPU::ApplyPerProgramSettings(u64 program_ID) {
         }
     }
     impl->rasterizer->SetAccurateMul(use_accurate_mul);
+#ifdef AZAHARVR_QUEST
+    VideoCore::SpentFills::g_on = VideoCore::SpentFills::IsFor(program_ID);
+#endif
 }
 
 void GPU::SubmitCmdList(u32 index) {
