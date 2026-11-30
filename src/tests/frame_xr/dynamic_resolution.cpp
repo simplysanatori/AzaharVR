@@ -1733,6 +1733,40 @@ TEST_CASE("Dynamic Resolution: fast steps, standalone headsets only", "[frame_xr
     CHECK(w.Judge(reads, 3) == 1);
 }
 
+TEST_CASE("Dynamic Resolution: a 30 FPS game's picture has a picture's time, standalone headsets only",
+          "[frame_xr]") {
+    // Kid Icarus on a Quest 2 at 3x, 90 Hz (its log): 30 pictures a second, every one late for a
+    // refresh, 14.1 ms of the GPU's on each.
+    Second kiu{1.0, 90, 1000.0 / 90.0, 60, 31, 14.1, true};
+    kiu.late_releases = 60;
+    CHECK(std::abs(FastRules::BudgetMs(kiu) - 25.0) < 1e-6);
+    Controller held{true};
+    CHECK(Run(held, kiu, 60) == 0);
+    // Every other product: the refresh, as before.
+    Controller other;
+    CHECK(Run(other, kiu, Controller::kDownAfter) == 1);
+    // Too much for a picture's time too.
+    Second heavy = kiu;
+    heavy.gpu_ms = 23.0;
+    Controller h{true};
+    CHECK(Run(h, heavy, FastRules::kPressedSeconds) == 1);
+    // The game slowed, the headset's frames missed, a 60 FPS game, Kid Icarus at 60: the refresh.
+    Second slow = kiu;
+    slow.emu_frames = 48;
+    slow.gpu_frames = 24;
+    Second missed = kiu;
+    missed.display_frames = 80;
+    Second sixty = kiu;
+    sixty.gpu_frames = 55;
+    Second patched = kiu;
+    patched.sixty_fps = true;
+    for (const Second& s : {slow, missed, sixty, patched}) {
+        CHECK(FastRules::BudgetMs(s) == 0.0);
+        Controller c{true};
+        CHECK(Run(c, s, FastRules::kPressedSeconds) == 1);
+    }
+}
+
 TEST_CASE("Dynamic Resolution: fast steps wait after a start and a pause", "[frame_xr]") {
     Controller c{true};
     c.Start(0);

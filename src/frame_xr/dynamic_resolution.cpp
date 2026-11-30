@@ -27,11 +27,17 @@ uint64_t GameTitleId(); // frame_xr.h (AzaharFrame fixd: the remembered level's 
 // AzaharFrame menuux
 namespace FrameXr::DynamicResolution {
 
+namespace {
+double Budget(const Second& s) {
+    return s.budget_ms > 0.0 ? s.budget_ms : s.period_ms;
+}
+} // namespace
+
 bool Controller::Bad(const Second& s) {
     // The GPU is the limit. Missed display frames with the GPU under budget are CPU-bound: a
     // lower resolution does nothing for them.
     return s.period_ms > 0.0 && s.gpu_frames >= kMinGpuFrames &&
-           s.gpu_ms >= kBadBudget * s.period_ms;
+           s.gpu_ms >= kBadBudget * Budget(s);
 }
 
 // AzaharFrame bfidr: the symptoms' window.
@@ -202,7 +208,7 @@ bool Controller::Good(const Second& s, int factor) const {
         return SymptomWindow::Clean(s) && !window.Symptoms() &&
                PredictUp(s.gpu_ms, factor) < kUpBudget * BfiRules::kLine * s.period_ms;
     }
-    return PredictUp(s.gpu_ms, factor) < kUpBudget * kBadBudget * s.period_ms;
+    return PredictUp(s.gpu_ms, factor) < kUpBudget * kBadBudget * Budget(s);
 }
 
 namespace {
@@ -218,6 +224,17 @@ bool Controller::SymptomBad(const Second& s) const { // AzaharFrame bfidr
     }
     return s.gpu_ms >= BfiRules::kLine * s.period_ms ||
            (s.gpu_ms >= BfiRules::kBusyShare * s.period_ms && window.Symptoms());
+}
+
+double FastRules::BudgetMs(const Second& s) {
+    const double seconds = std::max(s.seconds, 0.0);
+    if (s.bfi || s.sixty_fps || s.period_ms <= 0.0 || FastForward(s) ||
+        s.gpu_frames < Controller::kMinGpuFrames || s.emu_frames < kFullSpeed * seconds ||
+        s.gpu_frames > kPictureRate * seconds ||
+        s.display_frames < kPressedShare * (1000.0 / s.period_ms) * seconds) {
+        return 0.0;
+    }
+    return std::max(s.period_ms, kBudgetShare * 1000.0 / 30.0);
 }
 
 bool FastRules::Starved(const Second& s) {
@@ -350,7 +367,7 @@ void Controller::Measure(const Second& s, int factor) {
     const int low = std::min(factor, measure_from);
     const double cost_low = factor == low ? now_cost : measure_cost;
     const double cost_high = factor == low ? measure_cost : now_cost;
-    const double line = kBadBudget * s.period_ms;
+    const double line = kBadBudget * Budget(s);
     measure_from = 0;
     if (cost_low <= 0.0 || cost_low >= line || low < 1 || low > kMaxSteps) {
         return;
@@ -372,7 +389,9 @@ void Controller::Measure(const Second& s, int factor) {
 }
 
 
-int Controller::Judge(const Second& s, int max_drop, int min_drop) {
+int Controller::Judge(const Second& second, int max_drop, int min_drop) {
+    Second s = second;
+    s.budget_ms = fast ? FastRules::BudgetMs(second) : 0.0;
     last_step = 0; // AzaharFrame fixd
     last_symptoms = false; // AzaharFrame bfidr
     last_fast = Fast::None;

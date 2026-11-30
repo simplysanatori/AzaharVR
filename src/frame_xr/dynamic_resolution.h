@@ -146,6 +146,8 @@ struct Second {
     bool depth = false;
     /// Standalone headsets: a 3DS game (FloorDrop).
     bool n3ds = false;
+    /// FastRules::BudgetMs, filled by Controller::Judge (0: the display period).
+    double budget_ms = 0.0;
 };
 
 /// Standalone headsets: the seconds that step down without waiting for kDownAfter bad ones.
@@ -160,6 +162,10 @@ struct Second {
 ///   - a starved second whose game frames were timed and done well in time (Easy: something else
 ///     held the headset, as a weapon's model and shaders being made: 18-23 frames a second for 4 s)
 ///     steps only after kStalledSeconds in a row.
+/// A game whose pictures come at 30 a second (Kid Icarus), at its full speed and with the headset's
+/// frames held, has a picture's time for each, not a refresh's: BudgetMs, kBudgetShare of it, is
+/// what the line and the steps up are measured by then. (At 3x and 90 Hz it stepped down with 30
+/// pictures a second and 14 ms of the GPU's on each of them.)
 /// Neither in fast forward, nor in kAfterStart judged seconds after a start, a Load or a new
 /// setting, kAfterPause after a pause (the menu), or kSettle after a step. The level left waits
 /// Controller::kRetryWait.
@@ -176,6 +182,11 @@ struct FastRules {
     static constexpr int kAfterStart = 2;
     static constexpr int kAfterPause = 1;
     static constexpr int kSettle = 2;
+    static constexpr double kBudgetShare = 0.75;
+    static constexpr double kFullSpeed = 54.0;   ///< game frames a second at the least
+    static constexpr double kPictureRate = 36.0; ///< pictures a second at the most
+    /// 0: the display period.
+    static double BudgetMs(const Second& s);
     static bool Starved(const Second& s);
     static bool Pressed(const Second& s);
     static bool Easy(const Second& s);
