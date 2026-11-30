@@ -106,6 +106,7 @@ struct EyeRenderer {
     Backgrounds drawn_before{}; ///< the line's backgrounds as Draw saw them, for Finish
     std::array<GBAVideoRendererSprite, 128> drawn_sprites{};
     int drawn_oam_max = 0;
+    bool one_map = false; ///< the line's backgrounds 1 to 3 are one surface (IsOneMap)
     int32_t max_seam = 0;       ///< widest interior gap two shifted layers can open
 
     /// `depth`: between the eyes.
@@ -125,9 +126,26 @@ struct EyeRenderer {
         return ends ? std::abs(shifts[priority]) : 0;
     }
 
+    /// The priority a background is as far away as.
+    uint32_t DepthOf(std::size_t background, uint32_t priority) const {
+        return one_map && background != 0 ? kFarthest : priority;
+    }
+
+    static bool OneMap(const GBAVideoSoftwareRenderer& game) {
+        if ((game.dispcnt & 7u) != 0) {
+            return false;
+        }
+        const auto layer = [&game](int i) {
+            const auto& bg = game.bg[i];
+            return GbaMapLayer{bg.charBase, bg.screenBase, static_cast<uint32_t>(bg.size), bg.x, bg.y};
+        };
+        return IsOneMap(layer(1), layer(2), layer(3));
+    }
+
     /// With all the game's renderer has at this line (what a driver hid too), but the line cache
     /// and the pictures.
-    void Draw(const GBAVideoSoftwareRenderer& game, int y) {
+    /// `gen3`: the game's map can be in three backgrounds.
+    void Draw(const GBAVideoSoftwareRenderer& game, int y, bool gen3) {
         std::memcpy(&own, &game, offsetof(GBAVideoSoftwareRenderer, cache));
         own.cache[y] = game.cache[y];
         own.nextY = game.nextY;
@@ -137,9 +155,10 @@ struct EyeRenderer {
         own.outputBuffer = pixels.data();
         own.outputBufferStride = static_cast<int>(kWidth);
         own.scanlineDirty[y >> 5] |= 1u << (y & 31);
-        for (auto& bg : own.bg) {
-            bg.yCache = -1;
-            bg.offsetX = shifts[bg.priority];
+        one_map = gen3 && OneMap(game);
+        for (std::size_t i = 0; i < std::size(own.bg); ++i) {
+            own.bg[i].yCache = -1;
+            own.bg[i].offsetX = shifts[DepthOf(i, own.bg[i].priority)];
         }
         // Shift each OAM sprite by its own hardware priority (0..3), matching DS Layer Depth.
         if (own.oamDirty && own.d.oam) {
@@ -202,7 +221,8 @@ struct EyeRenderer {
         uint32_t* const line = pixels.data() + static_cast<std::size_t>(y) * kWidth;
         uint8_t* const keys = keyed.data() + static_cast<std::size_t>(y) * kWidth;
         const auto pixel_shift = [this](uint32_t v) -> int32_t {
-            return shifts[(v & FLAG_PRIORITY) >> OFFSET_PRIORITY];
+            const uint32_t priority = (v & FLAG_PRIORITY) >> OFFSET_PRIORITY;
+            return shifts[(v & FLAG_IS_BACKGROUND) != 0 ? DepthOf(priority, priority) : priority];
         };
         const auto depth_rank = [](uint32_t v) -> int32_t {
             const int32_t prio = static_cast<int32_t>((v & FLAG_PRIORITY) >> OFFSET_PRIORITY);
@@ -279,7 +299,7 @@ struct EyeRenderer {
         for (std::size_t i = 0; i < before.size(); ++i) {
             if ((kModeBackgrounds[own.dispcnt & 7u] >> i & 1u) != 0 &&
                 before[i].enabled == kShown && own.bg[i].enabled == kShown && !own.d.disableBG[i]) {
-                edges.backgrounds[i] = Columns(before[i].priority);
+                edges.backgrounds[i] = Columns(DepthOf(i, before[i].priority));
                 edges.backdrop = std::max(edges.backdrop, edges.backgrounds[i]);
             }
         }
@@ -399,6 +419,7 @@ struct GbaEyes::Impl {
     static std::mutex slots_mutex;
 
     GBAVideoRenderer* renderer = nullptr;
+    bool gen3 = false; ///< IsGen3Pokemon
     std::array<uint32_t, kWidth * kHeight> game_pixels{}; ///< XBGR8888
     std::bitset<kHeight> redraw; ///< lines the eyes have not, or not with these shifts
     std::array<int32_t, kPriorities> shifts{}; ///< between the eyes
@@ -433,7 +454,7 @@ struct GbaEyes::Impl {
         const bool draw = redraw[line] || LineChanges(game, y);
         if (draw) {
             for (EyeRenderer& eye : eyes) {
-                eye.Draw(game, y);
+                eye.Draw(game, y, gen3);
             }
         }
         SoftwareLine()(&game.d, y);
@@ -507,6 +528,9 @@ bool GbaEyes::Attach(mCore* game) {
             slot.eyes = impl.get();
             slot.renderer.store(renderer, std::memory_order_release);
             impl->renderer = renderer;
+            const auto& rom = static_cast<const GBA*>(game->board)->memory;
+            impl->gen3 = rom.rom && rom.romSize >= 0xB0 &&
+                         IsGen3Pokemon({reinterpret_cast<const char*>(rom.rom) + 0xAC, 4});
             renderer->drawScanline = &Impl::Hook;
             return true;
         }

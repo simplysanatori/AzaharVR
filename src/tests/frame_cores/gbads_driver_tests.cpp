@@ -1212,3 +1212,24 @@ TEST_CASE("GbaDsDriver: its options, from the next pass", "[frame_cores]") {
 
     CHECK_FALSE(driver->SetOption(Option::AutoRun, 1)); // PokeDaisy's
 }
+
+TEST_CASE("Layer Depth: a third-generation Pokemon map's three backgrounds are one surface",
+          "[frame_cores][layer_depth]") {
+    using namespace FrameCores;
+    CHECK(IsGen3Pokemon("BPEE"));
+    CHECK(IsGen3Pokemon("AXVP"));
+    CHECK(IsGen3Pokemon("BPRE"));
+    CHECK_FALSE(IsGen3Pokemon("AGSE"));
+    const GbaMapLayer top{0, 0xE800, 0, 8, 40};
+    GbaMapLayer middle{0, 0xE000, 0, 8, 40};
+    const GbaMapLayer bottom{0, 0xF000, 0, 8, 40};
+    CHECK(IsOneMap(top, middle, bottom));
+    middle.x = 9; // moves on its own
+    CHECK_FALSE(IsOneMap(top, middle, bottom));
+    middle.x = 8;
+    middle.tiles = 0x4000; // a battle's
+    CHECK_FALSE(IsOneMap(top, middle, bottom));
+    middle.tiles = 0;
+    middle.map = 0xE800; // the same picture twice
+    CHECK_FALSE(IsOneMap(top, middle, bottom));
+}

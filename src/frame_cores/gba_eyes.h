@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
 
 #include "common/layer_depth.h"
 #include "frame_cores/frame_driver.h"
@@ -13,6 +14,32 @@
 struct mCore;
 
 namespace FrameCores {
+
+/// Where a background takes its picture from.
+struct GbaMapLayer {
+    uint32_t tiles = 0; ///< character base
+    uint32_t map = 0;   ///< screen base
+    uint32_t size = 0;
+    uint32_t x = 0;
+    uint32_t y = 0;
+};
+
+/// The third-generation Pokemon games, and hacks of them, by the cartridge's code.
+constexpr bool IsGen3Pokemon(std::string_view code) {
+    return code.starts_with("AXV") || code.starts_with("AXP") || code.starts_with("BPR") ||
+           code.starts_with("BPG") || code.starts_with("BPE");
+}
+
+/// Backgrounds 1 to 3 are one map: those games draw a place's 16x16 blocks with two of the three
+/// each, whichever the block has, so the ground and a house are cut up between them. Apart, the
+/// picture tears; they are one surface.
+constexpr bool IsOneMap(const GbaMapLayer& a, const GbaMapLayer& b, const GbaMapLayer& c) {
+    const auto together = [](const GbaMapLayer& l, const GbaMapLayer& r) {
+        return l.tiles == r.tiles && l.size == r.size && l.x == r.x && l.y == r.y &&
+               l.map != r.map;
+    };
+    return together(a, b) && together(b, c) && a.map != c.map;
+}
 
 /// The two eyes' pictures of a GBA game (Layer Depth): a software renderer for each that draws each
 /// line from what the game's has as it draws it, with the layers moved. They sit below whatever a
