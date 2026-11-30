@@ -1006,8 +1006,9 @@ struct Values {
     SwitchableSetting<u32, true> vr_foveation_middle_rate{2, 0, 4, "vr_foveation_middle_rate"};
     SwitchableSetting<u32, true> vr_foveation_outer_rate{4, 0, 4, "vr_foveation_outer_rate"};
     // AzaharVR: standalone headsets, the display's rate in Hz (per game and global): the highest the
-    // headset offers up to it (frame_xr/refresh_rate.h).
-    SwitchableSetting<u32, true> vr_refresh_rate{120, 60, 144, "vr_refresh_rate"};
+    // headset offers up to it (frame_xr/refresh_rate.h). 90: even pictures at 30 FPS, and room for the
+    // game's graphics.
+    SwitchableSetting<u32, true> vr_refresh_rate{90, 60, 144, "vr_refresh_rate"};
     // AzaharFrame hudmove: HUD Spacing (experimental; Full modes only, per game and global, read
     // every frame): the game's flat 2D drawing on the Primary screen (its HUD) at this percent of
     // its own distance from the middle, across (x) and up and down (y), 0 to 150; 100 (the

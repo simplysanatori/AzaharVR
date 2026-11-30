@@ -645,8 +645,8 @@ bool Runtime::CreateSession() {
                  list.empty() ? "none listed" : list, now);
         start_refresh_hz = now;
 #ifdef AZAHARVR_QUEST
-        // Refresh Rate, by default 120 Hz where the headset offers it: every game picture is up for
-        // whole refreshes (at 72 Hz for two or three in turn), and Black Frame Insertion needs it.
+        // Refresh Rate, by default 90 Hz: 30 FPS games' pictures are up for whole refreshes (at 72 Hz
+        // for two or three in turn). 60 FPS games and Black Frame Insertion need 120 Hz.
         RefreshRate::g_offered = RefreshRate::Mask(rates);
         chosen_hz = RefreshRate::Wanted(RefreshRate::g_offered,
                                         static_cast<int>(Settings::values.vr_refresh_rate.GetValue()));
