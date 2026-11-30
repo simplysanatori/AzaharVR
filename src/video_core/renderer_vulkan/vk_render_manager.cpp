@@ -130,21 +130,29 @@ void RenderManager::EndRendering(VideoCore::GpuPasses::Why why) {
                 continue;
             }
             const bool is_color = static_cast<bool>(aspects[i] & vk::ImageAspectFlagBits::eColor);
+            // The next pass may draw into the same image: the render passes have no dependencies of
+            // their own, so without the attachment accesses here it could start from old contents
+            // (Kid Icarus: Uprising's ground, in one eye, once nothing waited for the GPU between).
+            vk::AccessFlags dst_access_flags =
+                vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eTransferRead;
             if (is_color) {
+                dst_access_flags |= vk::AccessFlagBits::eColorAttachmentRead |
+                                    vk::AccessFlagBits::eColorAttachmentWrite;
                 pipeline_flags |= shadow_rendering
                                       ? vk::PipelineStageFlagBits::eFragmentShader
                                       : vk::PipelineStageFlagBits::eColorAttachmentOutput;
                 src_access_flags = shadow_rendering ? vk::AccessFlagBits::eShaderWrite
                                                     : vk::AccessFlagBits::eColorAttachmentWrite;
             } else {
+                dst_access_flags |= vk::AccessFlagBits::eDepthStencilAttachmentRead |
+                                    vk::AccessFlagBits::eDepthStencilAttachmentWrite;
                 pipeline_flags |= vk::PipelineStageFlagBits::eEarlyFragmentTests |
                                   vk::PipelineStageFlagBits::eLateFragmentTests;
                 src_access_flags = vk::AccessFlagBits::eDepthStencilAttachmentWrite;
             }
             barriers[num_barriers++] = vk::ImageMemoryBarrier{
                 .srcAccessMask = src_access_flags,
-                .dstAccessMask =
-                    vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eTransferRead,
+                .dstAccessMask = dst_access_flags,
                 .oldLayout = vk::ImageLayout::eGeneral,
                 .newLayout = vk::ImageLayout::eGeneral,
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -165,7 +173,10 @@ void RenderManager::EndRendering(VideoCore::GpuPasses::Why why) {
         }
         cmdbuf.pipelineBarrier(pipeline_flags,
                                vk::PipelineStageFlagBits::eFragmentShader |
-                                   vk::PipelineStageFlagBits::eTransfer,
+                                   vk::PipelineStageFlagBits::eTransfer |
+                                   vk::PipelineStageFlagBits::eColorAttachmentOutput |
+                                   vk::PipelineStageFlagBits::eEarlyFragmentTests |
+                                   vk::PipelineStageFlagBits::eLateFragmentTests,
                                vk::DependencyFlagBits::eByRegion, 0, nullptr, 0, nullptr,
                                num_barriers, barriers.data());
     });
