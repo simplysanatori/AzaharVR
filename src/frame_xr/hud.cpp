@@ -421,8 +421,8 @@ bool Hud::PassthroughActive(const Runtime& rt) {
         if (!logged_unsupported && !rt.PassthroughSupported()) {
             logged_unsupported = true;
             LOG_WARNING(Frontend,
-                        "xr: Background is Passthrough, but the runtime does not offer alpha "
-                        "blending; the background stays black");
+                        "xr: Background is Passthrough, but the runtime offers neither alpha "
+                        "blending nor a passthrough extension; the background stays black");
         }
         return false;
     }

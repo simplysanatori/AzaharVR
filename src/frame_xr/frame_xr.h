@@ -50,8 +50,8 @@ struct StartOptions {
 #if defined(AZAHARVR_PC) || defined(AZAHARVR_QUEST) // AzaharVR: Vive Focus 3 / XR Elite & Quest 3 Touch Plus
                                                  "XR_HTC_vive_focus3_controller_interaction",
                                                  "XR_META_touch_controller_plus",
-#endif
-#ifdef AZAHARVR_QUEST // Standalone headset passthrough extensions (Meta Quest, VIVE XR Elite)
+                                                 // Passthrough: Meta Quest, VIVE XR Elite, and
+                                                 // PC runtimes without the alpha blend mode
                                                  "XR_FB_passthrough",
                                                  "XR_HTC_passthrough",
 #endif

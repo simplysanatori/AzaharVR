@@ -295,7 +295,7 @@ Global, not per game: **100%**, **150%** (default) or **200%**. It makes Azahar'
 
 ### Background
 
-Global, not per game: **Black** (default), **Passthrough** or **Chroma Key**. Passthrough shows the room behind the screens, through the headset's cameras, when SteamVR offers it to apps. When SteamVR does not offer it, the choice is greyed out and the background stays black. Chroma Key fills the background with **Key Color** (**Green**, **Blue** or **Magenta**), the colour Virtual Desktop or OBS removes to show your room. The in-game menu's **Settings** tab has both.
+Global, not per game: **Black** (default), **Passthrough** or **Chroma Key**. Passthrough shows the room behind the screens, through the headset's cameras, when SteamVR (or your headset's own OpenXR runtime) offers it to apps. When SteamVR does not offer it, the choice is greyed out and the background stays black. Chroma Key fills the background with **Key Color** (**Green**, **Blue** or **Magenta**), the colour Virtual Desktop or OBS removes to show your room. The in-game menu's **Settings** tab has both.
 
 **See-Through Sky**, per game, shows the Background where the game draws only its sky, so its world sits in your room. For 3DS games it is in **Settings** > **Graphics**; it works in games that draw their sky behind everything else. For DS, GBA and Game Boy games it is under **Layer Depth** and shows the Background in place of the backmost layer. It is greyed out while the Background is **Black**.
 

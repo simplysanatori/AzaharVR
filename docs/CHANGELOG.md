@@ -28,6 +28,10 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 - Fixed: **Foveated Rendering** at its default **Low** drew **Medium**.
 - **Optimize for Frame** is faster.
 
+### PC VR
+
+- **Passthrough** also works where the headset's OpenXR runtime has `XR_HTC_passthrough` or `XR_FB_passthrough` (untested).
+
 ### All versions
 
 - Kid Icarus: Uprising waits less for the GPU.

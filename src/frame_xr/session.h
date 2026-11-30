@@ -26,6 +26,7 @@
 #include <thread>
 
 #include "common/frame_log_gate.h" // AzaharFrame bfidr
+#include "common/frame_product.h"
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/hud.h" // AzaharFrame vrqol
 #include "frame_xr/power_layers.h" // AzaharFrame kiupowers
@@ -179,8 +180,11 @@ public:
     bool HasExtension(const char* name) const;
     /// True when the runtime offers passthrough via alpha blend, XR_FB_passthrough, or
     /// XR_HTC_passthrough.
+    /// The PC build takes the alpha blend mode where a runtime has both (SteamVR's for the Frame
+    /// works that way); the standalone Quest offers the mode but shows the room by its extension.
     bool ExtensionPassthroughAvailable() const {
-        return fb_passthrough_supported || htc_passthrough_supported;
+        return (fb_passthrough_supported || htc_passthrough_supported) &&
+               !(Common::FrameProduct::kPc && alpha_blend_supported);
     }
     bool PassthroughSupported() const {
         return alpha_blend_supported || ExtensionPassthroughAvailable();
