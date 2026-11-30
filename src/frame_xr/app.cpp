@@ -38,6 +38,7 @@
 #include "common/stall_telemetry.h"
 #include "common/thread.h"
 #include "core/file_sys/kiu_60fps.h" // AzaharFrame kiuhs3a
+#include "frame_xr/frame_ends.h"
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiuview
 #include "frame_xr/auto_shape.h" // AzaharFrame fixes7
 #include "frame_xr/controls.h"
@@ -2197,6 +2198,7 @@ void Runtime::FrameLoop() {
         mark = Clock::now();
         Watchdog::Beat("xrEndFrame (with the queue lock)");
         r = queue_lock.With([&] { return xr.xrEndFrame(session, &ei); });
+        FrameEnds::Get().Note(); // AzaharVR
         phases.end_lock_ms = QueueLock::LastWaitUs() / 1000.0;
         phases.end_ms = Ms(Clock::now() - mark) - phases.end_lock_ms;
         bfi_second.end_max_ms = std::max(bfi_second.end_max_ms, phases.end_ms); // AzaharFrame bfidr

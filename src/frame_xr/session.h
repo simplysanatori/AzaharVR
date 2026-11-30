@@ -105,6 +105,8 @@ struct ScreenChain {
     bool has_image = false;  ///< released at least once since made (may be shown)
     /// AzaharFrame doubling: the game frame (Runtime::release_serial) of the image released last.
     uint64_t frame_serial = 0;
+    /// AzaharVR: FrameEnds' count when the image shown last was released (frame_ends.h).
+    uint64_t released_at = 0;
     /// AzaharFrame projscreen: the index of the image released last (`index` moves on as soon as
     /// the renderer acquires the next one); under screens_mutex.
     uint32_t shown_index = 0;

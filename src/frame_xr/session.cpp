@@ -24,6 +24,7 @@
 #include "frame_xr/input/hand_joints.h"
 #include "frame_xr/controls.h"
 #include "frame_xr/screen_handover.h" // AzaharFrame flash3
+#include "frame_xr/frame_ends.h"
 #include "frame_xr/session.h"
 #include "frame_xr/xr_loader.h"
 #include "video_core/renderer_vulkan/vk_common.h" // projb: the queue idle before a swapchain goes
@@ -934,6 +935,12 @@ int32_t Runtime::Acquire(VideoCore::XrScreen screen) {
     // Only the renderer acquires and releases (its handoff thread) and recreates (the emu
     // thread, with the handoff thread drained and paused): no screens_mutex here.
     ScreenChain& chain = screens[i];
+#ifdef AZAHARVR_QUEST
+    // Never past the image on view: see frame_ends.h. The frames meanwhile are drawn aside.
+    if (chain.has_image && !chain.acquired) {
+        FrameEnds::Get().WaitAfter(chain.released_at, std::chrono::milliseconds{40});
+    }
+#endif
     std::shared_lock chains_lock{chains_mutex}; // the swapchain stays until this returns
     if (!chain.handle || chain.waited || detaching) {
         return -1;
@@ -1016,6 +1023,7 @@ void Runtime::ReleaseFrame(bool gpu_finished, const VideoCore::XrContentPose& co
                       ResultName(r));
         }
         chain.waited = false;
+        chain.released_at = FrameEnds::Get().Count();
         if (set_release) {
             chain.has_image = true;
             chain.frame_serial = serial;

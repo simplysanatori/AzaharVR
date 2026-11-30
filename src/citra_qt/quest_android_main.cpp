@@ -16,6 +16,7 @@
 #include <QMetaObject>
 #include <QString>
 
+#include "common/frame_test_switches.h"
 #include "common/file_util.h"
 
 int LaunchQtFrontend(int argc, char* argv[]);
@@ -106,6 +107,7 @@ extern "C" JNIEXPORT void JNICALL Java_org_azaharvr_quest_AzaharVrActivity_nativ
 
     qInstallMessageHandler(QtLogToLogcat);
     FileUtil::SetUserPath(external_dir + "/");
+    Common::FrameTestSwitches::Load(); // before any thread reads a switch
     SetQuestAndroidContext(vm, activity_ref);
 
     std::string arg0 = "azahar";
