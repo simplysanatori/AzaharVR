@@ -1991,7 +1991,7 @@ std::string LabelFor(Id id) {
     case Id::HomebrewCheck:
         return "Check for Updates";
     case Id::OptimizePack: // AzaharFrame ui3
-        return std::string("Optimize for ") + Common::FrameProduct::kOptimizeFor;
+        return std::string("Optimize for ") + Common::FrameProduct::kHeadset;
     case Id::OptimizeStop:
         return "Stop";
     case Id::UseOriginal:

@@ -108,6 +108,18 @@ inline constexpr Params PresetParams(int level) {
     return Params{3, 20, 45, 2, 4};
 }
 
+/// Low's own rings for a Low that has Medium's (the settings' defaults), else nothing.
+inline std::optional<Params> LowRings(std::uint32_t level, std::uint32_t inner_pct,
+                                      std::uint32_t middle_pct, std::uint32_t middle_rate,
+                                      std::uint32_t outer_rate) {
+    const Params medium = PresetParams(2);
+    if (level != 1 || inner_pct != medium.inner_pct || middle_pct != medium.middle_pct ||
+        middle_rate != medium.middle_rate || outer_rate != medium.outer_rate) {
+        return std::nullopt;
+    }
+    return PresetParams(1);
+}
+
 /// Parameters for a test-switch override (AZAHARFRAME_XR_FOVEATION=0..3).
 inline constexpr Params EnvParams(int env_level) {
     return PresetParams(env_level);

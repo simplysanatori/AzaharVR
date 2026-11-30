@@ -203,7 +203,8 @@ add_executable(tests
     video_core/transfer_overlap.cpp # AzaharFrame feshimmer
     video_core/rasterizer_cache_clear.cpp # AzaharFrame savemem
     video_core/custom_texture_filter.cpp # AzaharFrame texfilt
-    video_core/custom_texture_astc_decode.cpp # AzaharVR: ASTC decoded for GPUs without it
+    video_core/custom_texture_astc_decode.cpp
+    video_core/foveation_low_rings.cpp # AzaharVR: ASTC decoded for GPUs without it
     video_core/vr_content_repeat.cpp # AzaharFrame bfikit
     video_core/gpu_pass_stats.cpp # AzaharFrame gpupasses
     video_core/alt_picture_scale.cpp # AzaharVR: GBA and Game Boy pictures' scale

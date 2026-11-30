@@ -686,7 +686,7 @@ std::string CountWithCommas(uint64_t n) { // AzaharFrame ui3
 }
 
 std::string OptimizeNudgeText(const std::string& pack) {
-    return "Optimize " + pack + " for " + Common::FrameProduct::kOptimizeFor + "?";
+    return "Optimize " + pack + " for " + Common::FrameProduct::kHeadset + "?";
 }
 
 std::string UpdateNoteText(const std::string& pack) {
@@ -736,7 +736,7 @@ OptimizeRowText OptimizeText(const PackOptimize& o) {
         t.button = 1;
         break;
     case OptimizeState::Optimized:
-        t.title = std::string("Optimized for ") + Common::FrameProduct::kOptimizeFor +
+        t.title = std::string("Optimized for ") + Common::FrameProduct::kHeadset +
                   " \u00b7 ASTC" + size;
         if (o.original_removed) { // AzaharFrame ui3: nothing to go back to
             t.title += " \u00b7 Original Removed";

@@ -228,7 +228,7 @@ inline void Convert(QWidget* parent, u64 program_id, const QString& name) {
                     parent, Tr("Optimize Texture Pack"),
                     Tr("Stopped. Choose Optimize Texture Pack for %1 again to carry on "
                        "where it left off.")
-                        .arg(QString::fromLatin1(Common::FrameProduct::kOptimizeFor)));
+                        .arg(QString::fromLatin1(Common::FrameProduct::kHeadset)));
             } else if (code == 0) {
                 QMessageBox::information(
                     parent, Tr("Optimize Texture Pack"),

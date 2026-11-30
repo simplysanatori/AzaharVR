@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "common/frame_product.h"
 #include "common/common_types.h"
 #include "common/transient_memory.h"
 
@@ -73,8 +74,9 @@ inline constexpr const char* kSaveStateNotLoadedBody =
     "The game and its save data weren't changed.";
 /// AzaharFrame advfix: a save state (a slot or Quick Save) that could not be written.
 inline constexpr const char* kSaveFailedTitle = "Couldn't Save State";
-inline constexpr const char* kSaveFailedBody =
-    "The game is still running. Try another slot, or free up space on the Frame.";
+inline const std::string kSaveFailedBody =
+    std::string("The game is still running. Try another slot, or free up space on the ") +
+    Common::FrameProduct::kHeadset + ".";
 /// Why a state file could not be written, when known.
 enum class SaveFailure : u8 { Unknown, NoSpace, Write };
 /// The notice's body: the reason on a line of its own ("Not Enough Space", "Couldn't Write the

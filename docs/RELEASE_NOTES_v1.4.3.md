@@ -21,6 +21,10 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 - Right stick click, held: Swap Screens.
 - In **Angel's Aim**: right stick click switches between First Person and Third Person in a battle, and held opens the in-game menu on **Settings**.
 
+## Steam Frame
+
+- Fixed: **Foveated Rendering** at its default **Low** drew **Medium**.
+
 ## Known issues (Quest and XR Elite)
 
 - The controllers aren't drawn, only their beams.

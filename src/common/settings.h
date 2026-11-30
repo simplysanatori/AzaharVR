@@ -997,16 +997,14 @@ struct Values {
     SwitchableSetting<u32, true> vr_foveated_rendering{
         Common::FrameProduct::kPc ? 0u : 1u, 0, 3,
                                                        "vr_foveated_rendering"};
-    // Standalone headsets start with Low's own rings (vk_foveation.h PresetParams).
-    SwitchableSetting<u32, true> vr_foveation_inner_radius{
-        Common::FrameProduct::kQuest ? 55u : 40u, 10, 80, "vr_foveation_inner_radius"};
-    SwitchableSetting<u32, true> vr_foveation_middle_radius{
-        Common::FrameProduct::kQuest ? 85u : 70u, 20, 100, "vr_foveation_middle_radius"};
+    // Their defaults are Medium's rings (Foveation::PresetParams); kept, since saved configurations mark
+    // them as default. A Low with those gets Low's own when it is read (QtConfig).
+    SwitchableSetting<u32, true> vr_foveation_inner_radius{40, 10, 80, "vr_foveation_inner_radius"};
+    SwitchableSetting<u32, true> vr_foveation_middle_radius{70, 20, 100,
+                                                            "vr_foveation_middle_radius"};
     // 0 = 1x1, 1 = 1x2, 2 = 2x2, 3 = 2x4, 4 = 4x4
-    SwitchableSetting<u32, true> vr_foveation_middle_rate{
-        Common::FrameProduct::kQuest ? 1u : 2u, 0, 4, "vr_foveation_middle_rate"};
-    SwitchableSetting<u32, true> vr_foveation_outer_rate{
-        Common::FrameProduct::kQuest ? 2u : 4u, 0, 4, "vr_foveation_outer_rate"};
+    SwitchableSetting<u32, true> vr_foveation_middle_rate{2, 0, 4, "vr_foveation_middle_rate"};
+    SwitchableSetting<u32, true> vr_foveation_outer_rate{4, 0, 4, "vr_foveation_outer_rate"};
     // AzaharFrame hudmove: HUD Spacing (experimental; Full modes only, per game and global, read
     // every frame): the game's flat 2D drawing on the Primary screen (its HUD) at this percent of
     // its own distance from the middle, across (x) and up and down (y), 0 to 150; 100 (the

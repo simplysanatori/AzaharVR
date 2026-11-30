@@ -1033,7 +1033,7 @@ void GameList::AddGamePopup(QMenu& context_menu, const QString& path, const QStr
 #endif
         // AzaharFrame texlayers: with several packs on, these act on the top one: named
         const QString top = FrameTexturePack::TopPackName(program_id);
-        const QString optimize_for = QString::fromLatin1(Common::FrameProduct::kOptimizeFor);
+        const QString optimize_for = QString::fromLatin1(Common::FrameProduct::kHeadset);
         auto* texture_pack = new QAction(FrameTexturePack::IsOptimized(program_id)
                                              ? (top.isEmpty() ? tr("Use Original Texture Pack")
                                                               : tr("Use Original %1").arg(top))

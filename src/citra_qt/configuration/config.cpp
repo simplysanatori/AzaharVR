@@ -20,6 +20,7 @@
 #include "input_common/main.h"
 #include "input_common/udp/client.h"
 #include "network/network.h"
+#include "video_core/renderer_vulkan/vk_foveation.h" // LowRings
 #include "citra_qt/configuration/frame_per_game_ini.h" // AzaharFrame useglobal
 #ifdef ENABLE_FRAME_XR
 #include "frame_xr/controls_presets.h" // AzaharFrame kiugyro: the Gyro Aim mirror
@@ -649,6 +650,19 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_foveation_middle_radius);
     ReadGlobalSetting(Settings::values.vr_foveation_middle_rate);
     ReadGlobalSetting(Settings::values.vr_foveation_outer_rate);
+    if (global) { // Low by default came with Medium's rings: its own
+        auto& v = Settings::values;
+        const auto low = VideoCore::Foveation::LowRings(
+            v.vr_foveated_rendering.GetValue(true), v.vr_foveation_inner_radius.GetValue(true),
+            v.vr_foveation_middle_radius.GetValue(true), v.vr_foveation_middle_rate.GetValue(true),
+            v.vr_foveation_outer_rate.GetValue(true));
+        if (low) {
+            v.vr_foveation_inner_radius.SetValue(low->inner_pct);
+            v.vr_foveation_middle_radius.SetValue(low->middle_pct);
+            v.vr_foveation_middle_rate.SetValue(low->middle_rate);
+            v.vr_foveation_outer_rate.SetValue(low->outer_rate);
+        }
+    }
     ReadGlobalSetting(Settings::values.vr_immersive_hud_spacing_x); // AzaharFrame hudmove
     ReadGlobalSetting(Settings::values.vr_immersive_hud_spacing_y);
     // AzaharFrame autosave: a global value and, for a game, its own (Per-Game)
