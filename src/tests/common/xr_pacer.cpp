@@ -214,6 +214,18 @@ TEST_CASE("XrPacer: the auto-off rules", "[xr_pacer]") {
     CHECK(P::EvenCadencePeriod(kPeriodNs));
     CHECK(P::EvenCadencePeriod(8'340'000));
     CHECK_FALSE(P::EvenCadencePeriod(11'111'111));
+    CHECK(P::NinetyPeriod(11'111'111)); // AzaharVR
+    CHECK_FALSE(P::NinetyPeriod(kPeriodNs));
+    CHECK_FALSE(P::NinetyPeriod(13'888'889));
+    {
+        P::Gate gate; // 30 pictures a second at 90 Hz: three frames each
+        gate.Latch(1, 1);
+        CHECK(gate.PictureNeeded(1, true, 2, false, true) == 2);
+        gate.Latch(1, 1);
+        gate.Latch(2, 1);
+        CHECK(gate.PictureNeeded(1, true, 2, false, true) == 0);
+        CHECK(gate.PictureNeeded(1, true, 2) == 1); // 120 Hz: four
+    }
     CHECK_FALSE(P::EvenCadencePeriod(6'944'444)); // 144 Hz
 }
 

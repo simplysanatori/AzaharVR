@@ -64,6 +64,10 @@ inline constexpr const char* kScaleFieldOfViewTip =
     "Shows more or less of the game, cropping when smaller. No warping up to +60%.";
 /// AzaharVR foveation: Settings::values.vr_foveated_rendering (0 Off, 1 Low, 2 Medium, 3 High) and
 /// the four ring controls shown under it while on.
+inline constexpr const char* kRefreshRate = "Refresh Rate";
+inline constexpr const char* kRefreshRateTip =
+    "Lower leaves more power for graphics. 30 FPS games look smoothest at 90 or 120 Hz, 60 FPS games "
+    "at 120 Hz.";
 inline constexpr const char* kFoveatedRendering = "Foveated Rendering";
 inline constexpr const char* kFoveatedRenderingTip =
     "Lowers resolution outside where you look in Immersive Mode to save GPU time.";

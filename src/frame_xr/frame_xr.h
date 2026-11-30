@@ -381,6 +381,7 @@ enum class MenuSetting {
     FoveationMiddleRadius,
     FoveationMiddleRate,
     FoveationOuterRate,
+    RefreshRate, ///< AzaharVR: `value` in Hz (vr_refresh_rate)
     /// AzaharFrame natural: set while the game plays (Immersive::TakeWorldScaleSave), for its own
     /// file: `value` World Scale in hundredths of a percent (below 0: unchanged; `text` "migrated"
     /// sets vr_immersive_world_set too), `text` also "k=<eye per far>" for vr_immersive_eye_per_far.

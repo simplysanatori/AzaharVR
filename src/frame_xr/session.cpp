@@ -14,12 +14,14 @@
 #include <vector>
 #include <utility> // AzaharFrame flash: std::exchange
 #include <fmt/format.h>
+#include "common/settings.h"
 #include "common/frame_product.h" // AzaharVR
 
 #include "common/logging/log.h"
 #include "common/frame_flat.h"
 #include "common/frame_test_switches.h" // AzaharFrame integ9
 #include "common/stall_telemetry.h"     // AzaharFrame bfidr
+#include "frame_xr/refresh_rate.h"
 #include "frame_xr/retired_swapchains.h" // AzaharFrame kiupowers
 #include "frame_xr/input/hand_joints.h"
 #include "frame_xr/controls.h"
@@ -247,6 +249,19 @@ void Runtime::RequestRefreshRate() {
     const XrResult rr = xr.xrRequestDisplayRefreshRateFB(session, hz);
     LOG_INFO(Frontend, "xr: refresh rate: asked for {:.1f} Hz{}: {}", hz,
              want && !want->empty() ? " (AZAHARFRAME_XR_REFRESH_RATE)" : " (the start's)", ResultName(rr));
+}
+
+void Runtime::FollowRefreshRate() {
+#ifdef AZAHARVR_QUEST
+    const int want = RefreshRate::Wanted(
+        RefreshRate::g_offered.load(std::memory_order_relaxed),
+        static_cast<int>(Settings::values.vr_refresh_rate.GetValue()));
+    if (want > 0 && want != chosen_hz) { // another choice, or another game's
+        chosen_hz = want;
+        start_refresh_hz = static_cast<float>(want);
+        RequestRefreshRate();
+    }
+#endif
 }
 
 bool Runtime::CreateInstance(const StartOptions& options) {
@@ -630,12 +645,13 @@ bool Runtime::CreateSession() {
                  list.empty() ? "none listed" : list, now);
         start_refresh_hz = now;
 #ifdef AZAHARVR_QUEST
-        // 120 Hz where the headset offers it: every game picture is up for four whole refreshes (at
-        // 72 Hz for two or three in turn), and Black Frame Insertion and the pacing need it.
-        for (const float hz : rates) {
-            if (hz > 119.0f && hz < 121.0f) {
-                start_refresh_hz = hz;
-            }
+        // Refresh Rate, by default 120 Hz where the headset offers it: every game picture is up for
+        // whole refreshes (at 72 Hz for two or three in turn), and Black Frame Insertion needs it.
+        RefreshRate::g_offered = RefreshRate::Mask(rates);
+        chosen_hz = RefreshRate::Wanted(RefreshRate::g_offered,
+                                        static_cast<int>(Settings::values.vr_refresh_rate.GetValue()));
+        if (chosen_hz > 0) {
+            start_refresh_hz = static_cast<float>(chosen_hz);
         }
         if (start_refresh_hz != now) {
             RequestRefreshRate();
@@ -1143,6 +1159,7 @@ void Runtime::NoteLateRelease(VideoCore::XrScreen screen) {
 }
 
 void Runtime::NoteEmuFrame() {
+    pacing.NoteEmuFrame(Common::XrPacer::Get().game_swaps.load(std::memory_order_relaxed));
     // Once per emulated frame: its period for the per-second summary.
     const auto now = std::chrono::steady_clock::now();
     const auto us =

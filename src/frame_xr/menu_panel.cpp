@@ -18,6 +18,7 @@
 #include "common/param_package.h"
 #include "common/settings.h"
 #include "common/stall_telemetry.h"     // AzaharFrame bfidr: the display's rate
+#include "frame_xr/refresh_rate.h"
 #include "frame_xr/bfi_helpers.h"        // AzaharFrame bfidr
 #include "frame_xr/dynamic_resolution.h" // AzaharFrame menuux
 #include "video_core/renderer_vulkan/vk_foveation.h" // AzaharVR foveation
@@ -301,6 +302,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::MatchBottom;
     case Id::ScreenAsPanel: // AzaharFrame projdef
         return MenuSetting::ScreensInProjection;
+    case Id::RefreshRate: // AzaharVR
+        return MenuSetting::RefreshRate;
     case Id::FoveatedRendering: // AzaharVR foveation
         return MenuSetting::FoveatedRendering;
     case Id::FoveationInnerRadius:
@@ -1555,6 +1558,8 @@ void MenuPanel::BuildModel(const Host& host) {
     m.bfi_uneven_hz = MotionClarity::UnevenHz( // AzaharFrame bfidr
         Common::StallTelemetry::Get().display_period_ns.load(std::memory_order_relaxed));
     m.screen_as_panel = !v.vr_screens_in_projection.GetValue();            // AzaharFrame projdef
+    m.refresh_rates = RefreshRate::g_offered.load(std::memory_order_relaxed); // AzaharVR
+    m.refresh_rate = RefreshRate::IndexOf(m.refresh_rates, static_cast<int>(v.vr_refresh_rate.GetValue()));
     m.foveated_rendering =
         static_cast<int>(std::min<u32>(v.vr_foveated_rendering.GetValue(), 3)); // AzaharVR foveation
     m.foveation_inner_radius =
@@ -2325,6 +2330,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = in_projection ? 1 : 0;
         break;
     }
+    case Id::RefreshRate: // AzaharVR: an index of RefreshRateOptions (live: the frame loop)
+        r.value = RefreshRate::HzOf(model.refresh_rates, value);
+        Apply(v.vr_refresh_rate, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::RefreshRate;
+        break;
     case Id::FoveatedRendering: { // AzaharVR foveation: 0 Off, 1 Low, 2 Medium, 3 High (live)
         r.value = static_cast<int>(std::min<u32>(u, 3));
         Apply(v.vr_foveated_rendering, static_cast<u32>(r.value), per_game);
@@ -3325,6 +3335,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::WindowScale:
     case Id::MatchCamera: // AzaharFrame fovonce: Off | Set Once | Always
     case Id::ScaleMode:   // AzaharFrame fovscale: Stretch | Field of View
+    case Id::RefreshRate:         // AzaharVR
     case Id::FoveatedRendering:   // AzaharVR foveation: Off | Low | Medium | High
     case Id::FoveationMiddleRate: // Full | 1/2 | 1/4 | 1/8 | 1/16
     case Id::FoveationOuterRate:

@@ -8,11 +8,13 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <set>
 #include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
+#include "frame_xr/refresh_rate.h"
 #include "frame_xr/menu/md3.h"
 #include "frame_xr/menu/md3_fonts.h"
 #include "frame_xr/menu/tab_menu.h"
@@ -4898,6 +4900,50 @@ TEST_CASE("Tab menu: Primary Screen as Panel", "[frame_xr][tabmenu][projdef]") {
           "Experimental. Draws the Primary screen as a separate panel in the Full modes. It may "
           "double on fast head turns.");
     CHECK_FALSE(MenuModel{}.screen_as_panel);
+    // AzaharVR: Refresh Rate, only where the headset offers two or more
+    {
+        namespace RR = ::FrameXr::RefreshRate;
+        CHECK(PerGameSetting(Id::RefreshRate));
+        CHECK(SectionOf(Id::RefreshRate) == SettingsSection::Graphics);
+        CHECK(LabelFor(Id::RefreshRate) == "Refresh Rate");
+        const unsigned quest2 = RR::Mask(std::vector<float>{60.0f, 72.0f, 80.0f, 90.0f, 120.0f});
+        const unsigned pro = RR::Mask(std::vector<float>{72.0f, 90.0f});
+        CHECK(quest2 == 7u);
+        CHECK(RefreshRateOptions(quest2) == std::vector<std::string>{"72 Hz", "90 Hz", "120 Hz"});
+        CHECK(RefreshRateOptions(pro) == std::vector<std::string>{"72 Hz", "90 Hz"});
+        CHECK(RR::Wanted(quest2, 120) == 120);
+        CHECK(RR::Wanted(pro, 120) == 90);
+        CHECK(RR::Wanted(RR::Mask(std::vector<float>{90.0f}), 72) == 90);
+        CHECK(RR::Wanted(0, 120) == 0);
+        CHECK(RR::HzOf(quest2, RR::IndexOf(quest2, 90)) == 90);
+        CHECK_FALSE(RR::Shown(RR::Mask(std::vector<float>{90.0f})));
+        MenuModel m = Sample();
+        const auto has = [&] {
+            const auto ids = RowIds(Tab::Settings, m, SettingsSection::Graphics);
+            return std::find(ids.begin(), ids.end(), Id::RefreshRate) != ids.end();
+        };
+        CHECK_FALSE(has());
+        m.refresh_rates = quest2;
+        CHECK(has());
+        m.refresh_rate = 2;
+        {
+            Drawn d;
+            MenuView view;
+            view.tab = Tab::Settings;
+            view.section = SettingsSection::Graphics;
+            d.Draw(m, view);
+            std::set<int> choices;
+            for (const auto& h : d.menu.Hits()) {
+                if (h.t.id == Id::RefreshRate && h.t.index >= 0) {
+                    choices.insert(h.t.index);
+                }
+            }
+            CHECK(choices == std::set<int>{0, 1, 2});
+        }
+        Kit kit{1.0f};
+        CHECK(kit.TextWidth(Type::Tooltip, ExplainFor(Id::RefreshRate)) + 28.0f <=
+              2.0f * kPanelW * 0.7f);
+    }
     // AzaharVR foveation: Foveated Rendering row under Experimental, with ring controls while on
     CHECK(PerGameSetting(Id::FoveatedRendering));
     CHECK(SectionOf(Id::FoveatedRendering) == SettingsSection::Immersive);

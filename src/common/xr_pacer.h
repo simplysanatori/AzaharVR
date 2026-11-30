@@ -43,6 +43,12 @@ constexpr bool EvenCadencePeriod(int64_t period_ns) {
     return period_ns >= 8'166'000 && period_ns <= 8'500'000;
 }
 
+/// AzaharVR: 90 Hz (11.11 ms) give or take 2 %: a game at 30 pictures a second has three refreshes
+/// each (the standalone headsets' gate).
+constexpr bool NinetyPeriod(int64_t period_ns) {
+    return period_ns >= 10'889'000 && period_ns <= 11'333'000;
+}
+
 /// `x` wrapped to [-P/2, P/2).
 inline double WrapUs(double x, double period_us) {
     if (period_us <= 0) {
@@ -231,12 +237,14 @@ struct Gate {
     /// picture on view stays) or once the picture released last (`released_picture`) has been on
     /// view in 2 x `cadence` of them; all of them while it is not on view yet.
     /// AzaharFrame cheaprender: `realign` (Realign): max(2, `cadence`) of them this once.
+    /// AzaharVR: `ninety`: at 90 Hz 1.5 refreshes a VBlank, 3 at 30 pictures a second.
     uint32_t PictureNeeded(uint64_t released_picture, bool next_new, uint32_t cadence,
-                           bool realign = false) const {
+                           bool realign = false, bool ninety = false) const {
         if (!next_new || released_picture == 0 || released_picture < shown_picture) {
             return 0;
         }
         const uint32_t want = realign ? std::max<uint32_t>(cadence, 2)
+                             : ninety ? 3 * std::max<uint32_t>(cadence, 1) / 2
                                       : 2 * std::max<uint32_t>(cadence, 1);
         if (released_picture == shown_picture) {
             return want - std::min(picture_count, want);

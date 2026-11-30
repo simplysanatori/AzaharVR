@@ -188,6 +188,9 @@ enum class Id : int {
     FoveationMiddleRadius,
     FoveationMiddleRate,
     FoveationOuterRate,
+    /// AzaharVR: Refresh Rate (vr_refresh_rate), per game, standalone headsets that offer two or more
+    /// of 72, 90 and 120 Hz: an index of RefreshRateOptions
+    RefreshRate,
     MoreSettings,
     HelpHeader,    ///< AzaharFrame crashreport: General's "Help" subheader (no action)
     ReportProblem, ///< AzaharFrame crashreport: Report a Problem (a dialog in Azahar's window)
@@ -672,6 +675,8 @@ struct MenuModel {
     int foveation_middle_radius = 70; ///< percent, 20 to 100
     int foveation_middle_rate = 2;   ///< 0 Full, 1 1/2, 2 1/4, 3 1/8, 4 1/16
     int foveation_outer_rate = 4;    ///< 0 Full, 1 1/2, 2 1/4, 3 1/8, 4 1/16
+    unsigned refresh_rates = 0; ///< AzaharVR: RefreshRate::Mask of the rates offered (0: no row)
+    int refresh_rate = 0;       ///< an index of RefreshRateOptions(refresh_rates)
     // AzaharFrame autosave: the running game's values (Per-Game, else Global)
     bool autosave = false;
     int autosave_every = 2; ///< index into kAutosaveEvery
@@ -856,6 +861,8 @@ std::vector<std::string> ResolutionOptions(const CoreCaps& core);
 std::vector<std::string> SecondScreenOptions(const CoreCaps& core);
 /// Depth On's, with Depth Follows.
 const std::vector<std::string>& DepthOnOptions(bool by_slot);
+/// AzaharVR: the rates offered (RefreshRate::Mask), lowest first.
+std::vector<std::string> RefreshRateOptions(unsigned rates);
 int SecondScreenValue(const CoreCaps& core, int index);
 int SecondScreenIndex(const CoreCaps& core, int value);
 /// AzaharVR passthrough: Background's choices: Black, Passthrough (when the runtime offers it),

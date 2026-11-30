@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include "frame_xr/refresh_rate.h"
 #include "frame_xr/menu/tab_menu.h"
 
 #include <algorithm>
@@ -583,6 +584,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 dynamic.lock = Lock::AtLowest;
             }
             rows.push_back(dynamic);
+            if (RefreshRate::Shown(m.refresh_rates)) { // AzaharVR
+                rows.push_back(row(Id::RefreshRate, RowKind::Segmented, m.refresh_rate));
+            }
             rows.push_back(row(Id::TextureFilter, RowKind::Segmented, m.texture_filter));
             rows.push_back(row(Id::AsyncShaders, RowKind::Switch, 0, m.async_shaders));
             rows.push_back(row(Id::AccurateImageCopies, RowKind::Segmented, // accxfer, xfergpu
@@ -846,6 +850,7 @@ SettingsSection SectionOf(Id id) {
     case Id::MotionClarityNormal: // AzaharFrame fixa
     case Id::MatchBottomNormal:
     case Id::SeeThroughSky: // AzaharVR passthrough
+    case Id::RefreshRate:
         return SettingsSection::Graphics;
     case Id::ImmersiveMode:
     case Id::AngelsAimLink: // AzaharFrame kiuaim
@@ -948,6 +953,7 @@ bool PerGameSetting(Id id) {
     case Id::MatchBottom:
     case Id::MatchBottomNormal:
     case Id::ScreenAsPanel:
+    case Id::RefreshRate: // AzaharVR
     case Id::FoveatedRendering: // AzaharVR foveation
     case Id::FoveationInnerRadius:
     case Id::FoveationMiddleRadius:
@@ -1562,6 +1568,16 @@ std::vector<std::string> ResolutionOptions(const CoreCaps& core) {
     return out;
 }
 
+std::vector<std::string> RefreshRateOptions(unsigned rates) {
+    std::vector<std::string> out;
+    for (std::size_t i = 0; i < RefreshRate::kHz.size(); i++) {
+        if ((rates & (1u << i)) != 0) {
+            out.push_back(std::to_string(RefreshRate::kHz[i]) + " Hz");
+        }
+    }
+    return out;
+}
+
 const std::vector<std::string>& DepthOnOptions(bool by_slot) {
     return by_slot ? kDepthOnSlotChoices : OptionsFor(Id::DepthOn);
 }
@@ -1896,6 +1912,8 @@ std::string LabelFor(Id id) {
         return Immersive::Names::kMatchBottom;
     case Id::ScreenAsPanel: // AzaharFrame projdef
         return Immersive::Names::kScreenAsPanel;
+    case Id::RefreshRate: // AzaharVR
+        return Immersive::Names::kRefreshRate;
     case Id::FoveatedRendering: // AzaharVR foveation
         return Immersive::Names::kFoveatedRendering;
     case Id::FoveationInnerRadius:
@@ -2335,6 +2353,8 @@ std::string ExplainFor(Id id) {
         return Immersive::Names::kMatchBottomTip;
     case Id::ScreenAsPanel: // AzaharFrame projdef
         return Immersive::Names::kScreenAsPanelTip;
+    case Id::RefreshRate: // AzaharVR
+        return Immersive::Names::kRefreshRateTip;
     case Id::FoveatedRendering: // AzaharVR foveation
         return Immersive::Names::kFoveatedRenderingTip;
     case Id::FoveationInnerRadius:
@@ -4249,11 +4269,14 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
             break;
         case RowKind::Segmented: {
             const std::vector<std::string> own_opts =
-                r.id == Id::SecondScreen ? SecondScreenOptions(model.core)
+                r.id == Id::RefreshRate    ? RefreshRateOptions(model.refresh_rates)
+                : r.id == Id::SecondScreen ? SecondScreenOptions(model.core)
                 : r.id == Id::Background // AzaharVR passthrough
                     ? BackgroundOptions(model.passthrough_ok)
                     : std::vector<std::string>();
-            const auto& opts = r.id == Id::SecondScreen || r.id == Id::Background ? own_opts
+            const auto& opts = r.id == Id::SecondScreen || r.id == Id::Background ||
+                                       r.id == Id::RefreshRate
+                                   ? own_opts
                                : r.id == Id::DepthOn    ? DepthOnOptions(model.depth_by_slot)
                                                         : OptionsFor(r.id);
             const float w = kit.SegmentedWidth(opts, ctl.x1 - own_x0);

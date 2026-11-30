@@ -192,6 +192,8 @@ public:
     /// for that refresh rate (XR_FB_display_refresh_rate), or, unset, for the one the session
     /// started with. XR thread, with a session.
     void RequestRefreshRate();
+    /// AzaharVR: standalone headsets: Refresh Rate as it is now (per game, live). XR thread, each frame.
+    void FollowRefreshRate();
 
     // XrScreenSink (emu thread / renderer release thread)
     bool IsActive() const override;
@@ -350,6 +352,7 @@ public:
     PerfLine::Window perf_window;
     Common::FrameLog::ChangeGate perf_gate;
     float start_refresh_hz = 0.0f; ///< AzaharFrame integ9: the session's rate at its start
+    int chosen_hz = 0;             ///< AzaharVR: Refresh Rate, as asked for last
 
     // Session state (XR thread writes, others read).
     std::atomic<XrSessionState> state{XR_SESSION_STATE_UNKNOWN};

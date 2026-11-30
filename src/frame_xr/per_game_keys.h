@@ -56,6 +56,7 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_foveation_middle_radius);
     f(v.vr_foveation_middle_rate);
     f(v.vr_foveation_outer_rate);
+    f(v.vr_refresh_rate);
     f(v.vr_immersive_hud_spacing_x); // AzaharFrame hudmove
     f(v.vr_immersive_hud_spacing_y);
     f(v.vr_motion_clarity_immersive); // AzaharFrame projdef, fixa: Immersive's Motion Clarity

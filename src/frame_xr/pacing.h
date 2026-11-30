@@ -50,6 +50,10 @@ public:
     /// 2 ms at 60, the frames still needed and 2 ms at 30 or 20. The same picture again goes at
     /// once. Only at 120 Hz with set releases, while the game's screens are shown.
     void WaitSlot(uint64_t released, uint64_t game_swaps);
+    /// AzaharVR: emulation thread, each VBlank drawn. The cadence is counted here on the standalone
+    /// headsets: with the GPU busy a repeat is not released (the next picture replaces it), and a 30 fps
+    /// game looked like 60.
+    void NoteEmuFrame(uint64_t game_swaps);
 
 private:
     bool GateActive(int64_t now_ns) const; ///< under `mutex`
@@ -80,6 +84,7 @@ private:
     static constexpr std::size_t kPictureRing = 256;
     std::array<PictureEntry, kPictureRing> pictures{};
     Common::XrPacer::PictureCadence cadence;
+    uint64_t emu_frames = 0, emu_swaps = 0; ///< NoteEmuFrame
     bool have_swaps = false;
     uint64_t last_swaps = 0;
     uint64_t picture_seq = 0;

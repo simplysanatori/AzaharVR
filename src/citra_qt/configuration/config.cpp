@@ -650,6 +650,7 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_foveation_middle_radius);
     ReadGlobalSetting(Settings::values.vr_foveation_middle_rate);
     ReadGlobalSetting(Settings::values.vr_foveation_outer_rate);
+    ReadGlobalSetting(Settings::values.vr_refresh_rate);
     if (global) { // Low by default came with Medium's rings: its own
         auto& v = Settings::values;
         const auto low = VideoCore::Foveation::LowRings(
@@ -1493,6 +1494,7 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_foveation_middle_radius);
     WriteGlobalSetting(Settings::values.vr_foveation_middle_rate);
     WriteGlobalSetting(Settings::values.vr_foveation_outer_rate);
+    WriteGlobalSetting(Settings::values.vr_refresh_rate);
     WriteGlobalSetting(Settings::values.vr_immersive_hud_spacing_x); // AzaharFrame hudmove
     WriteGlobalSetting(Settings::values.vr_immersive_hud_spacing_y);
     // Narrow Screen and Narrow Height, read once into the scales above

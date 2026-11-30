@@ -492,6 +492,7 @@ TEST_CASE("Per-Game: a moved row keeps its key", "[frame_xr][tabmenu]") {
         {Id::MotionClarity, {"vr_motion_clarity_immersive"}},
         {Id::MatchBottom, {"vr_motion_clarity_match_bottom"}},
         {Id::ScreenAsPanel, {"vr_screens_in_projection"}},
+        {Id::RefreshRate, {"vr_refresh_rate"}},
         {Id::FoveatedRendering, {"vr_foveated_rendering"}},
         {Id::FoveationInnerRadius, {"vr_foveation_inner_radius"}},
         {Id::FoveationMiddleRadius, {"vr_foveation_middle_radius"}},

@@ -9,6 +9,7 @@
 #include <utility>
 #include <fmt/format.h>
 #include "common/file_util.h"
+#include "common/frame_product.h"
 #include "common/frame_test_switches.h" // AzaharFrame cheaprender
 #include "common/logging/log.h"
 #include "frame_xr/pacing.h"
@@ -94,7 +95,11 @@ void Pacing::NoteLatch(uint64_t shown_serial, int64_t period, bool shown_now) {
 }
 
 bool Pacing::GateActive(int64_t now_ns) const {
-    return gate_switch && set_release && !file_off && shown && P::EvenCadencePeriod(period_ns) &&
+    // AzaharVR: at 90 Hz 30 pictures a second are even (3 refreshes each), 60 are not.
+    const bool even = P::EvenCadencePeriod(period_ns) ||
+                      (Common::FrameProduct::kQuest && pictures_switch &&
+                       P::NinetyPeriod(period_ns) && cadence.Cadence() == 2);
+    return gate_switch && set_release && !file_off && shown && even &&
            now_ns - last_latch_ns < 3 * period_ns;
 }
 
@@ -109,7 +114,8 @@ uint64_t Pacing::PictureOf(uint64_t serial) const {
 uint32_t Pacing::Needed(uint64_t released, uint64_t released_picture, bool is_new,
                         uint32_t cadence_now, bool realign) const {
     if (pictures_switch) {
-        return gate.PictureNeeded(released_picture, is_new, cadence_now, realign);
+        return gate.PictureNeeded(released_picture, is_new, cadence_now, realign,
+                                  P::NinetyPeriod(period_ns));
     }
     // By release (AZAHARFRAME_XR_PACE_PICTURES=0, the gate before pacing2): every release waits
     // for two ended frames of the one before.
@@ -117,6 +123,15 @@ uint32_t Pacing::Needed(uint64_t released, uint64_t released_picture, bool is_ne
         return 0;
     }
     return released == gate.shown ? 2 - std::min<uint32_t>(gate.count, 2) : 2;
+}
+
+void Pacing::NoteEmuFrame(uint64_t game_swaps) {
+    if (!Common::FrameProduct::kQuest) {
+        return;
+    }
+    std::scoped_lock lock{mutex};
+    cadence.Note(emu_frames++ != 0 && game_swaps != emu_swaps);
+    emu_swaps = game_swaps;
 }
 
 void Pacing::WaitSlot(uint64_t released, uint64_t game_swaps) {
@@ -128,7 +143,9 @@ void Pacing::WaitSlot(uint64_t released, uint64_t game_swaps) {
     const bool swapped = !first && game_swaps != last_swaps;
     have_swaps = true;
     last_swaps = game_swaps;
-    cadence.Note(swapped);
+    if (!Common::FrameProduct::kQuest) {
+        cadence.Note(swapped);
+    } // else NoteEmuFrame
     const bool is_new = first || swapped || !cadence.Swapping() || picture_seq == 0;
     if (is_new) {
         picture_seq++;

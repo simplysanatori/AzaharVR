@@ -1118,6 +1118,7 @@ void Runtime::FrameLoop() {
         }
         last_wait = now;
         phases = {};
+        FollowRefreshRate(); // AzaharVR
         display_period_ns = fs.predictedDisplayPeriod; // AzaharFrame menuux
         // AzaharFrame bfidr: the display's rate for Black Frame Insertion's rows ("Needs 120 Hz").
         Common::StallTelemetry::Get().display_period_ns.store(fs.predictedDisplayPeriod,

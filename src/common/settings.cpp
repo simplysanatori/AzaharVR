@@ -323,6 +323,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_foveation_middle_radius.SetGlobal(true);
     values.vr_foveation_middle_rate.SetGlobal(true);
     values.vr_foveation_outer_rate.SetGlobal(true);
+    values.vr_refresh_rate.SetGlobal(true);
     values.vr_immersive_hud_spacing_x.SetGlobal(true); // AzaharFrame hudmove
     values.vr_immersive_hud_spacing_y.SetGlobal(true);
     values.vr_face_buttons.SetGlobal(true); // AzaharFrame
