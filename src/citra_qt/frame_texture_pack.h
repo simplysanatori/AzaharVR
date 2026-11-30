@@ -27,6 +27,7 @@
 #include <QTimer>
 #include <QWidget>
 #include <fmt/format.h>
+#include "common/frame_product.h"
 #include "common/common_types.h"
 #include "common/file_util.h"
 #include "core/custom_tex/convert.h"
@@ -225,8 +226,9 @@ inline void Convert(QWidget* parent, u64 program_id, const QString& name) {
             if (stopped) {
                 QMessageBox::information(
                     parent, Tr("Optimize Texture Pack"),
-                    Tr("Stopped. Choose Optimize Texture Pack for Frame again to carry on "
-                       "where it left off."));
+                    Tr("Stopped. Choose Optimize Texture Pack for %1 again to carry on "
+                       "where it left off.")
+                        .arg(QString::fromLatin1(Common::FrameProduct::kOptimizeFor)));
             } else if (code == 0) {
                 QMessageBox::information(
                     parent, Tr("Optimize Texture Pack"),

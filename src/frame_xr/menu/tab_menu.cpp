@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "common/frame_product.h"
 #include "common/cover_strings.h"
 #include "common/layer_depth.h"
 #include "frame_xr/immersive_names.h" // AzaharFrame kiu
@@ -1990,7 +1991,7 @@ std::string LabelFor(Id id) {
     case Id::HomebrewCheck:
         return "Check for Updates";
     case Id::OptimizePack: // AzaharFrame ui3
-        return "Optimize for Frame";
+        return std::string("Optimize for ") + Common::FrameProduct::kOptimizeFor;
     case Id::OptimizeStop:
         return "Stop";
     case Id::UseOriginal:

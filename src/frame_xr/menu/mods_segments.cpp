@@ -29,6 +29,7 @@
 // No sections and no subheaders. A question (a conflict, deleting your own files) is a Material
 // basic dialog over the whole panel.
 
+#include "common/frame_product.h"
 #include "frame_xr/menu/mods_segments.h"
 
 #include <algorithm>
@@ -685,7 +686,7 @@ std::string CountWithCommas(uint64_t n) { // AzaharFrame ui3
 }
 
 std::string OptimizeNudgeText(const std::string& pack) {
-    return "Optimize " + pack + " for Frame?";
+    return "Optimize " + pack + " for " + Common::FrameProduct::kOptimizeFor + "?";
 }
 
 std::string UpdateNoteText(const std::string& pack) {
@@ -735,7 +736,8 @@ OptimizeRowText OptimizeText(const PackOptimize& o) {
         t.button = 1;
         break;
     case OptimizeState::Optimized:
-        t.title = "Optimized for Frame \u00b7 ASTC" + size;
+        t.title = std::string("Optimized for ") + Common::FrameProduct::kOptimizeFor +
+                  " \u00b7 ASTC" + size;
         if (o.original_removed) { // AzaharFrame ui3: nothing to go back to
             t.title += " \u00b7 Original Removed";
             break;

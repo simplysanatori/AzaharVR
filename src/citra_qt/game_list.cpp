@@ -39,6 +39,7 @@
 #include "citra_qt/game_list_p.h"
 #include "citra_qt/game_list_worker.h"
 #include "citra_qt/uisettings.h"
+#include "common/frame_product.h"
 #include "common/alt_core_types.h"
 #include "common/common_paths.h"
 #include "common/file_util.h"
@@ -1032,11 +1033,12 @@ void GameList::AddGamePopup(QMenu& context_menu, const QString& path, const QStr
 #endif
         // AzaharFrame texlayers: with several packs on, these act on the top one: named
         const QString top = FrameTexturePack::TopPackName(program_id);
+        const QString optimize_for = QString::fromLatin1(Common::FrameProduct::kOptimizeFor);
         auto* texture_pack = new QAction(FrameTexturePack::IsOptimized(program_id)
                                              ? (top.isEmpty() ? tr("Use Original Texture Pack")
                                                               : tr("Use Original %1").arg(top))
-                                             : (top.isEmpty() ? tr("Optimize Texture Pack for Frame...")
-                                                              : tr("Optimize %1 for Frame...").arg(top)),
+                                             : (top.isEmpty() ? tr("Optimize Texture Pack for %1...").arg(optimize_for)
+                                                              : tr("Optimize %1 for %2...").arg(top, optimize_for)),
                                          &context_menu);
         context_menu.insertAction(shader_menu->menuAction(), texture_pack);
         connect(texture_pack, &QAction::triggered, this,

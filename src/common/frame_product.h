@@ -19,7 +19,14 @@ inline constexpr bool kHasControllerSchemes = true;
 inline constexpr const char* kName = "Azahar VR";
 /// The test-switch folder under the config dir ($XDG_CONFIG_HOME, %APPDATA% on Windows).
 inline constexpr const char* kSwitchFolder = "AzaharVR";
+/// What texture packs are optimized for (the menu's Optimize rows).
+inline constexpr const char* kOptimizeFor = "Frame";
 #elif defined(AZAHARVR_QUEST)
+#if defined(__ANDROID_API__) && __ANDROID_API__ < 32 // the XR Elite's APK (android/configure.sh)
+inline constexpr const char* kOptimizeFor = "XR Elite";
+#else
+inline constexpr const char* kOptimizeFor = "Quest";
+#endif
 inline constexpr bool kPc = false;
 inline constexpr bool kQuest = true;
 inline constexpr bool kHasControllerSchemes = true;
@@ -29,6 +36,7 @@ inline constexpr const char* kSwitchFolder = "AzaharVR";
 inline constexpr bool kPc = false;
 inline constexpr bool kQuest = false;
 inline constexpr bool kHasControllerSchemes = false;
+inline constexpr const char* kOptimizeFor = "Frame";
 inline constexpr const char* kName = "Azahar for Frame";
 inline constexpr const char* kSwitchFolder = "AzaharFrame";
 #endif
