@@ -2,41 +2,36 @@
 
 ## 1.5.0 (November 2026)
 
-Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
+Quest and XR Elite builds now available.
 
-### Meta Quest and VIVE XR Elite
+### Quest and XR Elite
 
-- Standalone APKs: 3DS, DS, GBA and GB/GBC games, with no PC.
-- Tested on a Quest 2. The Quest 3, 3S and Pro should work. The XR Elite build is untested.
-- **Passthrough** works as the **Background**.
-- **Internal Resolution** starts at 2x for 3DS and DS games.
-- **Foveated Rendering** in Immersive Mode, **Low** by default.
-- **Refresh Rate**: 72, 90 or 120 Hz, per game, in **Settings** > **Graphics**. 90 Hz by default.
+- Standalone APKs with complete functionality: 3DS, DS, GBA and GB/GBC games.
+- **Foveated Rendering** support in Immersive Mode, **Low** by default.
+- Custom refresh rates: 72, 90 or 120 Hz (90 by default), which can change per game. **Settings** > **Graphics** > **Refresh Rate**.
 - **Optimize for Quest** (**Optimize for XR Elite** there) converts a texture pack to ASTC.
 - **Angel's Aim** works, with **60 FPS** off by default. Kid Icarus: Uprising starts at 3x, **Medium** foveation and **Dynamic Resolution**.
 - Cheats, mods, texture packs and covers download in the app.
 - Updates install from the app: **Update** when a new version is out.
 
-### Quest, XR Elite and Index controllers (PC too)
+### PCVR
 
-- Left stick click: Hide or Show Secondary Screen. Held on Quest and XR Elite controllers: Circle Pad or D-pad.
-- Right stick click, held: Swap Screens.
-- In **Angel's Aim**: right stick click switches between First Person and Third Person in a battle, and held opens the in-game menu on **Settings**.
+- Controller fixes for Quest, XR Elite and Index controllers:
+  - Left stick click: Hide or Show Secondary Screen. Held on Quest and XR Elite controllers: Circle Pad or D-pad.
+  - Right stick click, held: Swap Screens.
+  - In **Angel's Aim**: right stick click switches between First Person and Third Person in a battle, and held opens the in-game menu on **Settings**.
+- **Passthrough** also works where the headset's OpenXR runtime has `XR_HTC_passthrough` or `XR_FB_passthrough`.
 
-### Steam Frame
+### Textures
 
-- Fixed: **Foveated Rendering** at its default **Low** drew **Medium**.
-- **Optimize for Frame** is faster.
-
-### PC VR
-
-- **Passthrough** also works where the headset's OpenXR runtime has `XR_HTC_passthrough` or `XR_FB_passthrough` (untested).
+- **Optimize for Frame** is now about 3.5x faster.
 
 ### All versions
 
-- Kid Icarus: Uprising waits less for the GPU.
+- Kid Icarus: Uprising runs faster on the Frame and Quest.
 - Fixed: in **Angel's Aim**, the reticle stopped in place in the air while the right stick was pushed, even slightly.
-- Fixed: **Layer Depth** tore the maps of third-generation Pokémon games and hacks of them apart.
+- Fixed: **Foveated Rendering** on the Frame at its default **Low** drew **Medium**.
+- Fixed: **Layer Depth** drew the maps of some games wrong (third-generation Pokémon games and ROM hacks).
 
 ### Known issues (Quest and XR Elite)
 

@@ -66,8 +66,8 @@ inline constexpr const char* kScaleFieldOfViewTip =
 /// the four ring controls shown under it while on.
 inline constexpr const char* kRefreshRate = "Refresh Rate";
 inline constexpr const char* kRefreshRateTip =
-    "Lower leaves more power for graphics. 30 FPS games look smoothest at 90 or 120 Hz, 60 FPS games "
-    "at 120 Hz.";
+    "Lower rates leave more power for the GPU. 30 FPS games look smoothest at 90 or 120 Hz, 60 FPS "
+    "games at 120 Hz.";
 inline constexpr const char* kFoveatedRendering = "Foveated Rendering";
 inline constexpr const char* kFoveatedRenderingTip =
     "Lowers resolution outside where you look in Immersive Mode to save GPU time.";
