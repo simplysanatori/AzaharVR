@@ -14,7 +14,7 @@
 /// time, to be drawn over: half of a second's time at 2x on a Quest 2, 85 % at 3x.
 namespace VideoCore::SpentFills {
 
-/// ApplyPerProgramSettings: standalone headsets, that game.
+/// ApplyPerProgramSettings: that game.
 inline std::atomic_bool g_on{false};
 
 inline bool IsFor(u64 title_id) {

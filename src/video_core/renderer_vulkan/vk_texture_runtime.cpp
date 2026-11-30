@@ -1174,12 +1174,10 @@ void Surface::ScaleUp(u32 new_scale) {
     }
 
     auto usage = traits.usage;
-#ifdef AZAHARVR_QUEST
     // As in the constructor: a texture filter draws into it (Adreno's driver crashes without it)
     if (traits.aspect & vk::ImageAspectFlagBits::eColor) {
         usage |= vk::ImageUsageFlagBits::eColorAttachment;
     }
-#endif
 
     handles[Type::Scaled].Create(GetScaledWidth(), GetScaledHeight(), levels, texture_type,
                                  traits.native, usage, flags, traits.aspect, false,

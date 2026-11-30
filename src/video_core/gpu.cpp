@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <cstdlib>
 #include <utility>
 #include "common/archives.h"
 #include "common/debug_stall.h" // AzaharFrame pacing2 (test only)
@@ -482,9 +483,10 @@ void GPU::ApplyPerProgramSettings(u64 program_ID) {
         }
     }
     impl->rasterizer->SetAccurateMul(use_accurate_mul);
-#ifdef AZAHARVR_QUEST
-    VideoCore::SpentFills::g_on = VideoCore::SpentFills::IsFor(program_ID);
-#endif
+    // AZAHARFRAME_SPENT_FILLS=0 (from a start): as without it, to compare
+    const char* spent = std::getenv("AZAHARFRAME_SPENT_FILLS");
+    VideoCore::SpentFills::g_on =
+        VideoCore::SpentFills::IsFor(program_ID) && !(spent && *spent == '0');
 }
 
 void GPU::SubmitCmdList(u32 index) {

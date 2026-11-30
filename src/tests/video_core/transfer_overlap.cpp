@@ -24,7 +24,7 @@ TEST_CASE("A fill drawn over holds nothing where its parts are invalid", "[video
     REQUIRE_FALSE(SpentFills::Spent(SurfaceInterval{0x18318000, 0x18320000}, fill, invalid));
     REQUIRE(SpentFills::IsFor(0x0004000000030200));
     REQUIRE_FALSE(SpentFills::IsFor(0x0004000000030800));
-    REQUIRE_FALSE(SpentFills::g_on.load()); // standalone headsets only
+    REQUIRE_FALSE(SpentFills::g_on.load());
 }
 
 TEST_CASE("TransferOverlaps finds Fire Emblem's in-place glow downscales", "[video_core]") {
