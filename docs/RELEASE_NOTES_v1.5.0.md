@@ -39,11 +39,11 @@ Quest and XR Elite builds now available.
 ## Download
 
 - `azahar-vr-1.5.0-quest.apk`: Meta Quest.
-- `azahar-vr-1.5.0-xr-elite.apk`: VIVE XR Elite (untested).
+- `azahar-vr-1.5.0-xr-elite.apk`: VIVE XR Elite.
 - `azaharframe-1.5.0-linux-arm64.tar.gz`: Azahar for Frame, for `install.sh` and Frametanium.
 - `azaharframe-1.5.0-framedrop-linux-arm64.zip` and `azaharframe.framedrop.json`: the same, for FrameDrop.
 - `azahar-vr-1.5.0-windows-x86_64.zip`: Azahar VR for Windows.
-- `azahar-vr-1.5.0-linux-x86_64.tar.gz`: Azahar VR for Linux (untested).
+- `azahar-vr-1.5.0-linux-x86_64.tar.gz`: Azahar VR for Linux.
 
 ## Install
 
