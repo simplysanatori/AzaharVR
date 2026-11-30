@@ -594,13 +594,16 @@ static constexpr s32 REGION_VALUE_AUTO_SELECT = -1;
 inline constexpr u32 kDsResolutionDefault = 2;
 inline constexpr u32 k3dsResolutionDefault = 2;
 inline constexpr bool kAsyncShadersDefault = true;
-/// Subtitle Height (Angel's Aim), degrees: higher in the standalone headsets' lower view.
-inline constexpr s32 kKiuSubtitleHeightDefault = -37;
+/// Subtitle and Character Portraits Height (Angel's Aim), degrees: higher in the standalone
+/// headsets' lower view (the owner's Quest).
+inline constexpr s32 kKiuSubtitleHeightDefault = -28;
+inline constexpr s32 kKiuPortraitsHeightDefault = -10;
 #else
 inline constexpr u32 kDsResolutionDefault = 4;
 inline constexpr u32 k3dsResolutionDefault = 4;
 inline constexpr bool kAsyncShadersDefault = false;
 inline constexpr s32 kKiuSubtitleHeightDefault = -40;
+inline constexpr s32 kKiuPortraitsHeightDefault = -25;
 #endif
 inline constexpr u32 kGbaResolutionDefault = 4;
 /// Screen Gap at the layout's own place (frame_xr/input/screen_rig.h kScreenGapDefaultDeg).
@@ -1229,7 +1232,8 @@ struct Values {
     // degrees to the right and up from their own place.
     SwitchableSetting<bool> vr_kiu_portraits_linked{false, "vr_kiu_portraits_linked"};
     SwitchableSetting<s32, true> vr_kiu_portraits_across{12, -40, 40, "vr_kiu_portraits_across"};
-    SwitchableSetting<s32, true> vr_kiu_portraits_height{-25, -40, 40, "vr_kiu_portraits_height"};
+    SwitchableSetting<s32, true> vr_kiu_portraits_height{kKiuPortraitsHeightDefault, -40, 40,
+                                                         "vr_kiu_portraits_height"};
     // AzaharFrame kiupowers: the powers (on land) and the special attack's dots (in the air) in
     // Angel's Aim: 0 off, 1 over the off hand, 2 under the health bar, 3 between the bar and the
     // score, 4 under the score; their opacity in percent; with the HUD (2 to 4), degrees to the

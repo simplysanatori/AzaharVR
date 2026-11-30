@@ -491,6 +491,37 @@ void CheckAimTuningGiven() {
 }
 } // namespace
 
+TEST_CASE("FrameXr presets: Kid Icarus: Uprising on a standalone headset", "[frame_xr]") {
+    for (const u64 title : {0x0004000000030100ull, 0x0004000000030200ull}) { // the USA, Europe
+        ResetPresetSettings();
+        auto& v = Settings::values;
+        const ImmersivePreset* p = FindImmersivePreset(title);
+        REQUIRE(p != nullptr);
+        CHECK(p->mode == 4);
+        ApplyStandalonePreset(*p);
+        CHECK(Settings::RunningGraphics().resolution_factor.GetValue() == 3);
+        CHECK(v.vr_dynamic_resolution.GetValue());
+        CHECK(v.vr_foveated_rendering.GetValue() == 2);
+        CHECK(v.vr_foveation_inner_radius.GetValue() == 40);
+        CHECK(v.vr_foveation_outer_rate.GetValue() == 4);
+        CHECK_FALSE(v.vr_show_controllers.GetValue());
+        // Direct Aim, as with the mod (BootGame, in Angel's Aim).
+        const ControlsPreset* c = FindControlsPreset(title);
+        REQUIRE(c != nullptr);
+        ApplyControlsPreset(*c, true);
+        CHECK(v.vr_motion_controls.GetValue() == 1);
+        CHECK(v.vr_gyro_aim.GetValue() == 2);
+        CHECK(v.vr_bottom_screen_reticle.GetValue() == 0);
+        // The player's own stay.
+        ResetPresetSettings();
+        Settings::RunningGraphics().resolution_factor.SetGlobal(false);
+        Settings::RunningGraphics().resolution_factor.SetValue(2);
+        ApplyStandalonePreset(*p);
+        CHECK(Settings::RunningGraphics().resolution_factor.GetValue() == 2);
+    }
+    ResetPresetSettings();
+}
+
 TEST_CASE("FrameXr Controls preset: starting values only", "[frame_xr][kiu][kiugyro]") {
     auto& v = Settings::values;
     // Every region, Japan's 0004000000030000 too: the same starting-values path.

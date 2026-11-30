@@ -8,6 +8,7 @@
 #include "common/logging/log.h"
 #include "common/settings.h"
 #include "frame_xr/presets.h"
+#include "video_core/renderer_vulkan/vk_foveation.h"
 
 namespace FrameXr {
 
@@ -141,7 +142,11 @@ constexpr ImmersivePreset kKidIcarusUprising{.name = "Kid Icarus: Uprising",
                                              .async_shaders = 1,
                                              .motion_clarity_normal = 1,
                                              .motion_clarity_match_bottom = 1,
-                                             .show_controllers = 1};
+                                             .show_controllers = 1,
+                                             .standalone_resolution = 3,
+                                             .standalone_foveation = 2,
+                                             .standalone_dynamic = 1,
+                                             .standalone_show_controllers = 0};
 
 // AzaharFrame kiufix2: Angel's Aim is mapped for the European game only, so the other regions
 // keep the preset they had before it (the same starting values, Immersive Mode left alone).
@@ -190,6 +195,48 @@ constexpr ImmersivePresetTitle kTitles[] = {
 
 } // namespace
 
+namespace {
+/// AzaharFrame presets: a value of the preset's own, where this game has none and the global one
+/// is the default.
+bool Fill(const ImmersivePreset& preset, auto& setting, auto value, const char* what) {
+    if (setting.UsingGlobal() && setting.GetValue() == setting.GetDefault()) {
+        setting.SetGlobal(false);
+        setting.SetValue(value);
+        LOG_INFO(Frontend, "xr: {}: {} preset applied", preset.name, what);
+        return true;
+    }
+    return false;
+}
+} // namespace
+
+void ApplyStandalonePreset(const ImmersivePreset& preset) {
+    auto& v = Settings::values;
+    if (preset.standalone_resolution >= 0) {
+        Fill(preset, Settings::RunningGraphics().resolution_factor,
+             static_cast<u32>(preset.standalone_resolution), "Internal Resolution");
+    }
+    if (preset.standalone_dynamic >= 0) {
+        Fill(preset, v.vr_dynamic_resolution, preset.standalone_dynamic != 0, "Dynamic Resolution");
+    }
+    if (preset.standalone_foveation >= 0 &&
+        Fill(preset, v.vr_foveated_rendering, static_cast<u32>(preset.standalone_foveation),
+             "Foveated Rendering")) {
+        const auto p = VideoCore::Foveation::PresetParams(preset.standalone_foveation);
+        const auto ring = [](auto& setting, u32 value) { // with the level, as the menu sets them
+            setting.SetGlobal(false);
+            setting.SetValue(value);
+        };
+        ring(v.vr_foveation_inner_radius, p.inner_pct);
+        ring(v.vr_foveation_middle_radius, p.middle_pct);
+        ring(v.vr_foveation_middle_rate, p.middle_rate);
+        ring(v.vr_foveation_outer_rate, p.outer_rate);
+    }
+    if (preset.standalone_show_controllers >= 0) {
+        Fill(preset, v.vr_show_controllers, preset.standalone_show_controllers != 0,
+             "Show Controllers");
+    }
+}
+
 void ApplyPresetSettings(const ImmersivePreset& preset) {
     auto& v = Settings::values;
     auto& mode = v.vr_immersive_mode;
@@ -209,16 +256,8 @@ void ApplyPresetSettings(const ImmersivePreset& preset) {
     // AzaharFrame kiurec: and a mode 4 preset fits whatever draws as it does (4 and 3).
     const bool fits = preset.mode == 0 || Settings::ImmersiveRenderModeOf(mode.GetValue()) ==
                                               Settings::ImmersiveRenderModeOf(preset.mode);
-    // AzaharFrame presets: a value of the preset's own, where this game has none and the global
-    // one is the default.
     const auto fill = [&](auto& setting, auto value, const char* what) {
-        if (setting.UsingGlobal() && setting.GetValue() == setting.GetDefault()) {
-            setting.SetGlobal(false);
-            setting.SetValue(value);
-            LOG_INFO(Frontend, "xr: {}: {} preset applied", preset.name, what);
-            return true;
-        }
-        return false;
+        return Fill(preset, setting, value, what);
     };
     if (preset.register_offset != -1 && fits && offset.UsingGlobal() &&
         offset.GetValue() == -1) {
@@ -276,7 +315,9 @@ void ApplyPresetSettings(const ImmersivePreset& preset) {
     if (preset.factor_3d >= 0) {
         fill(v.factor_3d, static_cast<u32>(preset.factor_3d), "3D Depth");
     }
-#ifndef AZAHARVR_QUEST
+#ifdef AZAHARVR_QUEST
+    ApplyStandalonePreset(preset); // first: Show Controllers
+#else
     if (preset.resolution >= 0) {
         fill(Settings::RunningGraphics().resolution_factor, static_cast<u32>(preset.resolution), "Internal Resolution");
     }
@@ -285,15 +326,15 @@ void ApplyPresetSettings(const ImmersivePreset& preset) {
              static_cast<Settings::TextureFilter>(preset.texture_filter),
              "Texture Filter");
     }
+    if (preset.motion_clarity_normal >= 0) {
+        fill(v.vr_motion_clarity_normal, preset.motion_clarity_normal != 0,
+             "Motion Clarity (Off and Wide)");
+    }
 #endif
     // 1.2.0 RC2 (the owner): Async Shader Compilation, Motion Clarity in the Off and Wide modes,
     // Match Bottom Screen Brightness and Show Controllers, filled the same way.
     if (preset.async_shaders >= 0) {
         fill(v.async_shader_compilation, preset.async_shaders != 0, "Async Shader Compilation");
-    }
-    if (preset.motion_clarity_normal >= 0) {
-        fill(v.vr_motion_clarity_normal, preset.motion_clarity_normal != 0,
-             "Motion Clarity (Off and Wide)");
     }
     if (preset.motion_clarity_match_bottom >= 0) {
         fill(v.vr_motion_clarity_match_bottom, preset.motion_clarity_match_bottom != 0,

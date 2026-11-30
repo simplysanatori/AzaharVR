@@ -85,6 +85,12 @@ struct ImmersivePreset {
     /// 1.2.0 RC2 (the owner): Settings::values.vr_show_controllers, per game since RC2 (-1 =
     /// keep). Builds before RC2 read it from the global file only.
     int32_t show_controllers = -1;
+    /// Standalone headsets (ApplyStandalonePreset; -1 = keep): Internal Resolution, Foveated
+    /// Rendering's level with its rings, Dynamic Resolution and Show Controllers.
+    int32_t standalone_resolution = -1;
+    int32_t standalone_foveation = -1;
+    int32_t standalone_dynamic = -1;
+    int32_t standalone_show_controllers = -1;
     /// AzaharFrame hudmove: the game draws its HUD at the far plane (clip z = w) instead of
     /// with w = 1, so HUD Spacing also scales vertices there (video_core/vr_hud_spacing.h).
     bool hud_far_plane = false;
@@ -98,6 +104,9 @@ const ImmersivePreset* FindImmersivePreset(uint64_t title_id);
 /// the player set, even Off, is left alone). Called by citra_qt BootGame after the per-game
 /// config is loaded.
 void ApplyPresetSettings(const ImmersivePreset& preset);
+
+/// The preset's values for standalone headsets, the same way (ApplyPresetSettings does it there).
+void ApplyStandalonePreset(const ImmersivePreset& preset);
 
 /// Every title id with a preset, for tests and documentation.
 struct ImmersivePresetTitle {
