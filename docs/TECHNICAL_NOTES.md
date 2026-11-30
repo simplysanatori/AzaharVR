@@ -139,7 +139,7 @@ Needs the Android NDK r28c, SDK platform 34 with build-tools 35.0.0, JDK 17, Qt 
 ```sh
 android/configure.sh
 cmake --build /tmp/azahar-quest-build --target azahar_quest
-AZAHAR_VERSION=1.4.3 android/build-apk.sh
+AZAHAR_VERSION=1.5.0 android/build-apk.sh
 ```
 
 `AZAHAR_ANDROID_FLAVOR=xrelite` builds the XR Elite's (Android 10). `AZAHAR_RELEASE=1` builds it as a release, `AZAHAR_UNSIGNED=1` leaves the APK unsigned. The folders are the `ANDROID_SDK_ROOT`, `ANDROID_NDK_ROOT`, `QT_ANDROID_ROOT`, `QT_HOST_PATH`, `OPENXR_ANDROID_DIR` and `AZAHAR_QUEST_BUILD_DIR` variables. `android/quest-adb.sh install` installs an APK and allows it the `AzaharVR` folder.

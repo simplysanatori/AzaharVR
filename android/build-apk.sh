@@ -2,7 +2,7 @@
 # Packages libazahar_quest.so + Qt 6 Android arm64-v8a + Khronos OpenXR loader into a signed APK.
 # AZAHAR_ANDROID_FLAVOR: quest (default), or xrelite for the VIVE XR Elite (Android 10 and newer,
 # built with ANDROID_PLATFORM=android-29).
-# AZAHAR_VERSION: the version, as 1.4.3 (default 0.0.0). AZAHAR_UNSIGNED=1: aligned, not signed (CI;
+# AZAHAR_VERSION: the version, as 1.5.0 (default 0.0.0). AZAHAR_UNSIGNED=1: aligned, not signed (CI;
 # the release key is never there). AZAHAR_RELEASE=1: no controller models go in.
 set -euo pipefail
 
@@ -25,7 +25,7 @@ if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
     echo "error: AZAHAR_VERSION is not a version: $VERSION" >&2
     exit 1
 fi
-# 1.4.3 is 10403 (0.0.0: 1).
+# 1.5.0 is 10500 (0.0.0: 1).
 VERSION_CODE=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
 ((VERSION_CODE > 0)) || VERSION_CODE=1
 

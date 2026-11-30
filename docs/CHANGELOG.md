@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.3 (November 2026)
+## 1.5.0 (November 2026)
 
 Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 
@@ -11,8 +11,7 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 - **Passthrough** works as the **Background**.
 - **Internal Resolution** starts at 2x for 3DS and DS games.
 - **Foveated Rendering** in Immersive Mode, **Low** by default.
-- Runs at 120 Hz where the headset offers it.
-- **Refresh Rate**: 72, 90 or 120 Hz, per game, in **Settings** > **Graphics**.
+- **Refresh Rate**: 72, 90 or 120 Hz, per game, in **Settings** > **Graphics**. 90 Hz by default.
 - **Optimize for Quest** (**Optimize for XR Elite** there) converts a texture pack to ASTC.
 - **Angel's Aim** works, with **60 FPS** off by default. On a Quest 2, keep Kid Icarus: Uprising at 2x.
 - Cheats, mods, texture packs and covers download in the app.
@@ -28,6 +27,11 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 
 - Fixed: **Foveated Rendering** at its default **Low** drew **Medium**.
 - **Optimize for Frame** is faster.
+
+### All versions
+
+- Kid Icarus: Uprising waits less for the GPU.
+- Fixed: **Layer Depth** tore the maps of third-generation Pokémon games and hacks of them apart.
 
 ### Known issues (Quest and XR Elite)
 
