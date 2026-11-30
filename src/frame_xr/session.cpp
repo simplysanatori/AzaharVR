@@ -245,8 +245,8 @@ void Runtime::RequestRefreshRate() {
         return;
     }
     const XrResult rr = xr.xrRequestDisplayRefreshRateFB(session, hz);
-    LOG_INFO(Frontend, "xr: AZAHARFRAME_XR_REFRESH_RATE: asked for {:.1f} Hz{}: {}", hz,
-             want && !want->empty() ? "" : " (the start's)", ResultName(rr));
+    LOG_INFO(Frontend, "xr: refresh rate: asked for {:.1f} Hz{}: {}", hz,
+             want && !want->empty() ? " (AZAHARFRAME_XR_REFRESH_RATE)" : " (the start's)", ResultName(rr));
 }
 
 bool Runtime::CreateInstance(const StartOptions& options) {
@@ -629,6 +629,18 @@ bool Runtime::CreateSession() {
         LOG_INFO(Frontend, "xr: display refresh rates offered: {} Hz (now {:.1f} Hz)",
                  list.empty() ? "none listed" : list, now);
         start_refresh_hz = now;
+#ifdef AZAHARVR_QUEST
+        // 120 Hz where the headset offers it: every game picture is up for four whole refreshes (at
+        // 72 Hz for two or three in turn), and Black Frame Insertion and the pacing need it.
+        for (const float hz : rates) {
+            if (hz > 119.0f && hz < 121.0f) {
+                start_refresh_hz = hz;
+            }
+        }
+        if (start_refresh_hz != now) {
+            RequestRefreshRate();
+        } else
+#endif
         if (Common::FrameTestSwitches::Value("AZAHARFRAME_XR_REFRESH_RATE")) {
             RequestRefreshRate();
         }

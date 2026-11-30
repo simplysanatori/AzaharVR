@@ -115,10 +115,9 @@ for qtplug in \
     fi
 done
 
-# 7-Zip (static arm64, as the Frame build ships) for .7z and .rar mods, named as a library: Android
-# lets an app start programs from its library folder alone.
-"$ROOT_DIR/steam-frame/tools/fetch-7zip.sh" "$STAGE/tools" "$STAGE/assets/licenses"
-install -m 755 "$STAGE/tools/7zz" "$LIB_DST/lib7zz.so"
+# 7-Zip, built for Android, for mods and texture packs, named as a library: Android lets an app start
+# programs from its library folder alone.
+ANDROID_NDK_ROOT="$NDK_DIR" "$ANDROID_DIR/build-7zip.sh" "$LIB_DST/lib7zz.so" "$STAGE/assets/licenses"
 
 # Strip libazahar_quest.so in the APK to keep APK size small (unstripped copy stays in build dir for symbols).
 "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$LIB_DST/libazahar_quest.so"
