@@ -28,6 +28,7 @@
 #include <sys/syscall.h>
 #endif
 #include "core/custom_tex/optimize.h"
+#include "common/frame_product.h"
 #include "common/folder_link.h" // AzaharVR: junctions on Windows
 
 namespace CustomTex::Convert {
@@ -408,6 +409,9 @@ int UsableCpus() {
 }
 
 int JobsFor(int cpus, bool game_running, bool menu_open) {
+    if (Common::FrameProduct::kQuest && (!game_running || menu_open)) {
+        return cpus; // an app gets three of the cores there, its own threads before these
+    }
     if (!game_running) {
         return std::max(1, cpus - 1);
     }

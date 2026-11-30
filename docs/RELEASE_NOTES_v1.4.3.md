@@ -24,6 +24,7 @@ Azahar VR now runs standalone on the Meta Quest, with a VIVE XR Elite build too.
 ## Steam Frame
 
 - Fixed: **Foveated Rendering** at its default **Low** drew **Medium**.
+- **Optimize for Frame** is faster.
 
 ## Known issues (Quest and XR Elite)
 

@@ -69,7 +69,8 @@ struct Request {
     std::string pack;   ///< the pack folder (pack.json at its root); a link is followed
     std::string output; ///< where the copy goes; "" = DefaultOutput
     std::string block = "4x4";
-    std::string quality = "medium"; ///< fast, medium, thorough, or 0-100
+    /// fast, medium, thorough, or 0-100. Medium takes 3.6 times as long for 0.7 dB more (45.6, 46.3).
+    std::string quality = "fast";
     int jobs = 0;                   ///< textures at a time at first; <= 0: one less than the CPUs
     int max_jobs = 0;               ///< the most SetJobs can raise it to; 0: `jobs`
     bool low_priority = true;       ///< the workers run at nice 19 and idle I/O (Linux)
