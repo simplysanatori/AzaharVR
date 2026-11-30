@@ -1587,8 +1587,10 @@ Framebuffer::Framebuffer(TextureRuntime& runtime, const VideoCore::FramebufferPa
             attachments[num_attachments++] = image_views[1];
         }
         render_pass = renderpass_cache.GetDrawRenderpass(formats[0], formats[1]);
+        // The world's passes only: the ones without a depth buffer (2D, effects) are too small to
+        // gain what the map costs.
         density_picture =
-            instance.IsFragmentDensityMapSupported() && color && color_level == 0 &&
+            instance.IsFragmentDensityMapSupported() && color && depth && color_level == 0 &&
             VideoCore::Immersive::g_xr_active.load(std::memory_order_relaxed) &&
             VideoCore::Foveation::IsEyePicture(width, height, res_scale); // AzaharVR foveation
         // AzaharVR foveation: with the extension supported every pass has a rate image (the
