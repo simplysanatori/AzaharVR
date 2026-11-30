@@ -85,4 +85,12 @@ inline std::filesystem::path TexturePlace(const std::filesystem::path& load_dir,
     return link;
 }
 
+/// The folder with texture-packs and texture-downloads: <load>. Standalone headsets: the app's own
+/// folder on the shared storage ($AZAHARVR_PACK_DIR, AzaharVrActivity: Android/data/<app>/files), where
+/// a file takes a fiftieth of the time, as Android indexes all others.
+inline std::filesystem::path PackRoot(const std::filesystem::path& load_dir) {
+    const char* dir = std::getenv("AZAHARVR_PACK_DIR");
+    return dir && *dir ? std::filesystem::path(dir) : load_dir;
+}
+
 } // namespace Common::FS

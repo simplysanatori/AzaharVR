@@ -15,6 +15,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <json.hpp>
+#include "common/folder_link.h"
 #include "common/atomic_file.h"
 #include "common/logging/log.h"
 #include "core/custom_tex/download.h"
@@ -516,7 +517,7 @@ State Resolve(const std::optional<State>& saved, const std::string& linked,
 // ---- File system ----
 
 std::string StatePath(const std::string& load_dir, u64 title_id) {
-    return (fs::path(load_dir) / "texture-packs" / TitleFolder(title_id) / kStateFile).string();
+    return (Common::FS::PackRoot(load_dir) / "texture-packs" / TitleFolder(title_id) / kStateFile).string();
 }
 
 std::optional<State> ReadSaved(const std::string& load_dir, u64 title_id) {

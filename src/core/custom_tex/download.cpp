@@ -947,7 +947,7 @@ std::optional<u64> FreeSpace(const std::string& dir) {
 namespace {
 
 std::string PacksRoot(const std::string& load_dir, u64 title_id) {
-    return (fs::path(load_dir) / "texture-packs" / CustomTex::TitleFolder(title_id)).string();
+    return (Common::FS::PackRoot(load_dir) / "texture-packs" / CustomTex::TitleFolder(title_id)).string();
 }
 
 bool HasMarker(const fs::path& folder, std::string* id = nullptr) {
@@ -1164,7 +1164,7 @@ std::string InstallArchive(const std::string& archive_path, const Entry& entry, 
                            std::vector<std::string>* installed, const std::string& tool_override,
                            const std::string& update_folder, std::atomic_int* percent) {
     // AzaharFrame zipinstall: the unpack step is UnpackArchive (Install from Zip shares it).
-    const fs::path work = fs::path(load_dir) / "texture-downloads" / (entry.id + ".x");
+    const fs::path work = Common::FS::PackRoot(load_dir) / "texture-downloads" / (entry.id + ".x");
     struct Cleanup {
         fs::path p;
         ~Cleanup() {
@@ -1426,7 +1426,7 @@ std::string TextSha256(const std::string& text) {
 }
 
 fs::path KeptPath(const std::string& load_dir) {
-    return fs::path(load_dir) / "texture-packs" / ".azaharvr-list.json";
+    return Common::FS::PackRoot(load_dir) / "texture-packs" / ".azaharvr-list.json";
 }
 
 } // namespace
@@ -1585,9 +1585,9 @@ std::vector<PackInfo> Downloader::ListForTitle(u64 title_id, const Mods::Compat:
         info.notes = e.notes;
         info.size = e.size;
         info.size_text = SizeText(e.size);
-        info.partial = fs::exists(fs::path(load_dir_) / "texture-downloads" / (e.id + ".part"), ec);
+        info.partial = fs::exists(Common::FS::PackRoot(load_dir_) / "texture-downloads" / (e.id + ".part"), ec);
         if (info.partial) { // AzaharFrame fixes7: Resume says how much is there
-            const auto size = fs::file_size(fs::path(load_dir_) / "texture-downloads" / (e.id + ".part"), ec);
+            const auto size = fs::file_size(Common::FS::PackRoot(load_dir_) / "texture-downloads" / (e.id + ".part"), ec);
             info.partial_bytes = ec ? 0 : static_cast<u64>(size);
             info.partial = info.partial_bytes > 0;
         }
@@ -1706,8 +1706,8 @@ void Downloader::DiscardPartial(const std::string& pack_id) {
         return;
     }
     std::error_code ec;
-    fs::remove(fs::path(load_dir_) / "texture-downloads" / (pack_id + ".part"), ec);
-    fs::remove(fs::path(load_dir_) / "texture-downloads" / (pack_id + ".part.version"), ec);
+    fs::remove(Common::FS::PackRoot(load_dir_) / "texture-downloads" / (pack_id + ".part"), ec);
+    fs::remove(Common::FS::PackRoot(load_dir_) / "texture-downloads" / (pack_id + ".part.version"), ec);
 }
 
 bool Downloader::Start(const std::string& pack_id, u64 title_id, bool allow_unscanned,
@@ -2042,7 +2042,7 @@ void Downloader::Run(Entry entry, u64 title_id, const std::string& update_folder
     Mods::Multipart::LowerThisThreadPriority(); // AzaharFrame catalog3: nice 19, idle I/O; bsdtar inherits
     std::error_code ec;
     live_updated_.clear();
-    const fs::path dl_dir = fs::path(load_dir_) / "texture-downloads";
+    const fs::path dl_dir = Common::FS::PackRoot(load_dir_) / "texture-downloads";
     fs::create_directories(dl_dir, ec);
     if (ec) {
         return Fail("Cannot make the download folder");

@@ -78,7 +78,7 @@ std::string GoodPack(const fs::path& p) {
 
 /// The title's library when no link is on the way from the load folder to it.
 fs::path Library(const Paths& paths, u64 title_id) {
-    const fs::path library = Canon(paths.load_dir) / "texture-packs" / TitleFolder(title_id);
+    const fs::path library = Canon(Common::FS::PackRoot(paths.load_dir)) / "texture-packs" / TitleFolder(title_id);
     return RealFolder(library) && Canon(library) == library ? library : fs::path{};
 }
 
@@ -404,7 +404,7 @@ void Finish(const Paths& paths, u64 title_id) {
 std::vector<u64> Waiting(const Paths& paths) {
     std::vector<u64> out;
     std::error_code ec;
-    for (fs::directory_iterator it(fs::path(paths.load_dir) / "texture-packs", ec), end;
+    for (fs::directory_iterator it(Common::FS::PackRoot(paths.load_dir) / "texture-packs", ec), end;
          !ec && it != end; it.increment(ec)) {
         const std::string name = it->path().filename().string();
         u64 title = 0;

@@ -13,6 +13,7 @@
 #include <system_error>
 #include <json.hpp>
 #include <fmt/format.h>
+#include "common/folder_link.h"
 #include "common/atomic_file.h"
 #include "core/custom_tex/download.h"
 #include "core/custom_tex/packs.h"
@@ -269,7 +270,7 @@ std::string Open(const std::string& archive_path, const std::string& load_dir, J
     job = {};
     job.archive = archive_path;
     job.name = NameFromArchive(archive_path);
-    const fs::path base = fs::path(load_dir) / "zip-install";
+    const fs::path base = Common::FS::PackRoot(load_dir) / "zip-install";
     std::error_code ec;
     static std::atomic_flag swept = ATOMIC_FLAG_INIT;
     if (!swept.test_and_set()) {
@@ -420,7 +421,7 @@ Outcome InstallTextures(Job& job, u64 title_id, const std::string& load_dir, boo
     if (folder.empty()) {
         folder = "Texture Pack";
     }
-    const fs::path root = fs::path(load_dir) / "texture-packs" / CustomTex::TitleFolder(title_id);
+    const fs::path root = Common::FS::PackRoot(load_dir) / "texture-packs" / CustomTex::TitleFolder(title_id);
     std::error_code ec;
     fs::create_directories(root, ec);
     if (ec) {

@@ -176,7 +176,8 @@ bool FromCatalog(const std::string& pack) {
 }
 
 std::vector<std::string> ManagedRoots(const std::string& load_dir) {
-    return {(fs::path(load_dir) / "textures").string(), (fs::path(load_dir) / "texture-packs").string()};
+    return {(fs::path(load_dir) / "textures").string(), (fs::path(load_dir) / "texture-packs").string(),
+            (Common::FS::PackRoot(load_dir) / "texture-packs").string()};
 }
 
 RemoveCheck CheckRemoveOriginal(const std::string& optimized, const std::vector<std::string>& roots,

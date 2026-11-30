@@ -13,6 +13,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.provider.Settings;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 import android.view.WindowManager;
 
@@ -207,6 +209,15 @@ public class AzaharVrActivity extends Activity {
             return;
         }
         final File filesDir = getFilesDir();
+        // Downloaded texture packs: Android indexes every file of the other shared folders.
+        final File packs = getExternalFilesDir(null);
+        if (packs != null) {
+            try {
+                Os.setenv("AZAHARVR_PACK_DIR", packs.getAbsolutePath(), true);
+            } catch (ErrnoException e) {
+                Log.w(TAG, "No pack folder", e);
+            }
+        }
         extractBundledAssets(filesDir);
 
         File externalBase = new File(Environment.getExternalStorageDirectory(), "AzaharVR");

@@ -39,6 +39,7 @@ struct Place {
     }
     ~Place() {
         unsetenv("AZAHARVR_TEXTURE_LINKS");
+        unsetenv("AZAHARVR_PACK_DIR");
         fs::remove_all(root);
     }
     fs::path Pack(const std::string& name) const {
@@ -103,5 +104,33 @@ TEST_CASE("Quest texture links: a deleted pack is out of sight at once", "[custo
         std::this_thread::sleep_for(std::chrono::milliseconds{10});
     }
     CHECK(gone());
+}
+
+TEST_CASE("Quest pack folder: packs of both libraries are listed, turned on and deleted", "[custom_tex]") {
+    Place place;
+    const fs::path own = place.root / "app" / "texture-packs/0004000000030200/C";
+    setenv("AZAHARVR_PACK_DIR", (place.root / "app").string().c_str(), 1);
+    fs::create_directories(own / "stage");
+    std::ofstream(own / "stage/tex1_8x8_2123456789ABCDEF_13.png") << "C";
+    REQUIRE(ListPacks(place.paths, kTitle).size() == 3);
+    for (const fs::path& pack : {own, place.Pack("A")}) {
+        const std::string id = fs::canonical(pack).string();
+        REQUIRE(Layers::TurnOn(place.paths, kTitle, id).ok);
+        CHECK(Layers::Has(Layers::Current(place.paths, kTitle), id));
+        const auto out = Deletion::Delete(place.paths, kTitle, {id});
+        CHECK(out.error == "");
+        REQUIRE(out.ok);
+        CHECK_FALSE(fs::exists(pack));
+        CHECK_FALSE(Layers::Has(Layers::Current(place.paths, kTitle), id));
+    }
+    CHECK(ListPacks(place.paths, kTitle).size() == 1);
+    // a real folder of textures moves beside the player's own packs
+    fs::create_directories(place.Shared());
+    std::ofstream(place.Shared() / "tex1_8x8_1123456789ABCDEF_13.png") << "own";
+    Pack b;
+    b.path = fs::canonical(place.Pack("B")).string();
+    const Result r = Activate(place.paths, kTitle, b);
+    REQUIRE(r.ok);
+    CHECK(fs::path(r.backed_up).parent_path() == place.Pack("B").parent_path());
 }
 #endif

@@ -53,8 +53,13 @@ bool SameFolder(const fs::path& a, const fs::path& b) {
     return a == b || fs::equivalent(a, b, ec);
 }
 
-fs::path LibraryRoot(const Paths& paths, u64 title_id) {
+fs::path SharedRoot(const Paths& paths, u64 title_id) {
     return fs::path(paths.load_dir) / "texture-packs" / TitleFolder(title_id);
+}
+
+/// SharedRoot too but on a standalone headset (Common::FS::PackRoot).
+fs::path LibraryRoot(const Paths& paths, u64 title_id) {
+    return Common::FS::PackRoot(paths.load_dir) / "texture-packs" / TitleFolder(title_id);
 }
 
 /// The folders packs are in elsewhere.
@@ -78,7 +83,13 @@ bool AzaharLayout(const fs::path& root) {
 /// The folders that are never a pack, nor inside one.
 std::vector<fs::path> Roots(const Paths& paths, u64 title_id) {
     const fs::path load = paths.load_dir;
-    std::vector<fs::path> roots{Canon(load), Canon(load / "textures"), Canon(load / "texture-packs"),
+    const fs::path own = Common::FS::PackRoot(load);
+    std::vector<fs::path> roots{Canon(load),
+                                Canon(load / "textures"),
+                                Canon(load / "texture-packs"),
+                                Canon(own),
+                                Canon(own / "texture-packs"),
+                                Canon(SharedRoot(paths, title_id)),
                                 Canon(LibraryRoot(paths, title_id))};
     for (const std::string& root : OutsideRoots(paths)) {
         roots.push_back(Canon(root));
@@ -92,9 +103,11 @@ std::vector<fs::path> Roots(const Paths& paths, u64 title_id) {
 /// The titles with a folder in <load>/textures or <load>/texture-packs.
 std::set<u64> Titles(const Paths& paths) {
     std::set<u64> out;
-    for (const char* sub : {"textures", "texture-packs"}) {
+    const fs::path load = paths.load_dir;
+    for (const fs::path& sub : {load / "textures", load / "texture-packs",
+                                Common::FS::PackRoot(load) / "texture-packs"}) {
         std::error_code ec;
-        for (fs::directory_iterator it(fs::path(paths.load_dir) / sub, ec), end; !ec && it != end;
+        for (fs::directory_iterator it(sub, ec), end; !ec && it != end;
              it.increment(ec)) {
             const std::string name = it->path().filename().generic_string();
             u64 title = 0;
@@ -205,7 +218,11 @@ Target Check(const Paths& paths, u64 title_id, const std::vector<Pack>& packs,
     }
     const std::string tid = TitleFolder(title_id);
     const fs::path load = Canon(paths.load_dir);
-    const fs::path library = Canon(LibraryRoot(paths, title_id));
+    // the one of the two the pack is in
+    const bool shared = Canon(id).parent_path() == Canon(SharedRoot(paths, title_id));
+    const fs::path library = Canon(shared ? SharedRoot(paths, title_id) : LibraryRoot(paths, title_id));
+    const fs::path place =
+        (shared ? load : Canon(Common::FS::PackRoot(paths.load_dir))) / "texture-packs" / tid;
     std::error_code ec;
 
     // A link in the library: the link goes
@@ -216,7 +233,7 @@ Target Check(const Paths& paths, u64 title_id, const std::vector<Pack>& packs,
     }
     if (Common::FS::IsLink(listed, ec)) {
         const fs::path parent = Canon(listed.parent_path());
-        if (parent == library && library == load / "texture-packs" / tid) {
+        if (parent == library && library == place) {
             t.path = (parent / name).generic_string();
             t.link = true;
             t.place = Place::Library;
@@ -245,7 +262,7 @@ Target Check(const Paths& paths, u64 title_id, const std::vector<Pack>& packs,
     } else if (real.parent_path() == library) {
         // The library itself reached through a link (texture-packs or the title's folder in it):
         // only what the app put there
-        if (library != load / "texture-packs" / tid && !Download::MarkerId(id)) {
+        if (library != place && !Download::MarkerId(id)) {
             return refuse("The library is a link");
         }
         t.place = Place::Library;
@@ -355,7 +372,7 @@ Result Delete(const Paths& paths, u64 title_id, const std::vector<std::string>& 
             // A real folder where the game reads was moved into the library
             const fs::path moved = Canon(r.backed_up);
             if (r.backed_up.empty() ||
-                moved.parent_path() != Canon(LibraryRoot(paths, title_id))) {
+                moved.parent_path() != Canon(SharedRoot(paths, title_id))) {
                 return fail("Still in use");
             }
             t.path = moved.generic_string();
@@ -388,13 +405,20 @@ Result Delete(const Paths& paths, u64 title_id, const std::vector<std::string>& 
 
 void FinishDeletes(const std::string& load_dir) {
     std::error_code ec;
-    for (fs::directory_iterator title(fs::path(load_dir) / "texture-packs", ec), end;
-         !ec && title != end; title.increment(ec)) {
+    std::vector<fs::path> titles;
+    for (const fs::path& root : {fs::path(load_dir), Common::FS::PackRoot(load_dir)}) {
+        ec.clear();
+        for (fs::directory_iterator it(root / "texture-packs", ec), end; !ec && it != end;
+             it.increment(ec)) {
+            titles.push_back(it->path());
+        }
+    }
+    for (const fs::path& title : titles) {
         std::error_code e2;
-        if (!fs::is_directory(title->symlink_status(e2))) {
+        if (!fs::is_directory(fs::symlink_status(title, e2))) {
             continue;
         }
-        for (fs::directory_iterator it(title->path(), e2), last; !e2 && it != last;
+        for (fs::directory_iterator it(title, e2), last; !e2 && it != last;
              it.increment(e2)) {
             std::error_code e3;
             if (it->path().filename().string().starts_with(kAway) &&

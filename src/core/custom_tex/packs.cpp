@@ -64,6 +64,11 @@ std::string ReadFile(const fs::path& p) {
 }
 
 fs::path ManagedDir(const Paths& paths, u64 title_id) {
+    return Common::FS::PackRoot(paths.load_dir) / "texture-packs" / TitleFolder(title_id);
+}
+
+/// The player's own: <load>/texture-packs, ManagedDir too but on a standalone headset.
+fs::path SharedDir(const Paths& paths, u64 title_id) {
     return fs::path(paths.load_dir) / "texture-packs" / TitleFolder(title_id);
 }
 
@@ -167,7 +172,7 @@ Result BackUpRealFolder(const Paths& paths, u64 title_id, const fs::path& load_p
     if (base.empty()) {
         base = "Original";
     }
-    const fs::path dir = ManagedDir(paths, title_id);
+    const fs::path dir = SharedDir(paths, title_id); // the file system the folder is on
     fs::create_directories(dir, ec);
     if (ec) {
         r.error = "Could not create " + dir.generic_string() + ": " + ec.message();
@@ -533,7 +538,9 @@ std::optional<Pack> ActivePack(const Paths& paths, u64 title_id) {
         if (ec) {
             return std::nullopt;
         }
-        const bool managed = target.parent_path() == fs::weakly_canonical(ManagedDir(paths, title_id), ec);
+        const bool managed =
+            target.parent_path() == fs::weakly_canonical(ManagedDir(paths, title_id), ec) ||
+            target.parent_path() == fs::weakly_canonical(SharedDir(paths, title_id), ec);
         Pack pack = MakePack(target, tid, managed);
         pack.active = true;
         return pack;
@@ -555,10 +562,12 @@ std::vector<Pack> ListPacks(const Paths& paths, u64 title_id) {
     std::error_code ec;
 
     // managed
-    const fs::path managed = ManagedDir(paths, title_id);
-    for (fs::directory_iterator it(managed, ec), end; !ec && it != end; it.increment(ec)) {
-        if (IsDir(it->path()) && !it->path().filename().string().starts_with('.')) {
-            add(MakePack(it->path(), tid, true));
+    for (const fs::path& managed : {ManagedDir(paths, title_id), SharedDir(paths, title_id)}) {
+        ec.clear();
+        for (fs::directory_iterator it(managed, ec), end; !ec && it != end; it.increment(ec)) {
+            if (IsDir(it->path()) && !it->path().filename().string().starts_with('.')) {
+                add(MakePack(it->path(), tid, true)); // (once where the two are one: by id)
+            }
         }
     }
     // extra roots
