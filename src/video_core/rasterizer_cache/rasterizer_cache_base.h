@@ -168,7 +168,8 @@ private:
                         std::optional<SurfaceInterval> validate_interval = std::nullopt);
 
     /// Unregisters sentenced surfaces that have surpassed the destruction threshold.
-    void RunGarbageCollector();
+    /// `free_all`: all of them now, else for a few milliseconds.
+    void RunGarbageCollector(bool free_all = false);
 
     /// Removes any framebuffers that reference the provided surface_id.
     void RemoveFramebuffers(SurfaceId surface_id);

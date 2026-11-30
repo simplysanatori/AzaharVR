@@ -143,7 +143,13 @@ void RasterizerCache<T>::TickFrame() {
 }
 
 template <class T>
-void RasterizerCache<T>::RunGarbageCollector() {
+void RasterizerCache<T>::RunGarbageCollector(bool free_all) {
+    // Many at once take long (25 to 50 ms on a Quest 2, after Kid Icarus's scene changes): a few
+    // milliseconds a frame, the rest in the next ones, unless they pile up.
+    constexpr auto kBudget = std::chrono::milliseconds{2};
+    constexpr std::size_t kMost = 4096;
+    const bool all = sentenced.size() > kMost || free_all;
+    const auto start = std::chrono::steady_clock::now();
     const u64 resource_free_tick = runtime.GetResourceFreeTick();
     for (auto it = sentenced.begin(); it != sentenced.end();) {
         const auto [surface_id, resource_last_used_tick] = *it;
@@ -158,6 +164,9 @@ void RasterizerCache<T>::RunGarbageCollector() {
         RemoveFramebuffers(surface_id);
         slot_surfaces.erase(surface_id);
         it = sentenced.erase(it);
+        if (!all && std::chrono::steady_clock::now() - start >= kBudget) {
+            break;
+        }
     }
 }
 
@@ -1867,7 +1876,7 @@ void RasterizerCache<T>::UnregisterAll() {
         }
     }
     runtime.Finish();
-    RunGarbageCollector();
+    RunGarbageCollector(true);
 }
 
 template <class T>
