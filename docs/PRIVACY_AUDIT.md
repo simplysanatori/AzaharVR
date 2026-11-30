@@ -39,7 +39,7 @@ The emulator makes no network connection of its own (web service, telemetry and 
 
 | Host | Request | Why |
 |---|---|---|
-| `api.github.com` | `GET /repos/simplysanatori/AzaharVR/releases/latest` (`src/citra_qt/update_checker.cpp`). Once at start, on a thread of its own, when the window opens with no game on the command line (VR and flat alike). No body, cookie or header beyond the HTTP client's own; certificate checked against the system's store; a 5 s connect and a 10 s read; no retry. A failure (offline, rate limit, bad reply) is silent | Whether a newer release than this build is out. Only the tag is read, never a pre-release; the alert shows over the window only when it is on screen and no game runs, and its **Yes** opens the release page in the browser (nothing is downloaded by the program). Nothing about the player, the games or the system is sent (GitHub sees the address, as for any request). Off: **Check for updates** under Settings, General, Updates (`check_for_update_on_start`; on by default) |
+| `api.github.com` | `GET /repos/simplysanatori/AzaharVR/releases/latest` (`src/citra_qt/update_checker.cpp`; on the standalone headsets too). Once at start, on a thread of its own, when the window opens with no game on the command line (VR and flat alike). No body, cookie or header beyond the HTTP client's own; certificate checked against the system's store; a 5 s connect and a 10 s read; no retry. A failure (offline, rate limit, bad reply) is silent | Whether a newer release than this build is out. Only the tag is read, never a pre-release; the alert shows over the window only when it is on screen and no game runs, and its **Yes** opens the release page in the browser (nothing is downloaded by the program). Nothing about the player, the games or the system is sent (GitHub sees the address, as for any request). Off: **Check for updates** under Settings, General, Updates (`check_for_update_on_start`; on by default) |
 | `api.github.com` | `GET /repos/simplysanatori/3ds-game-fixes/git/trees/main?recursive=1` (once per download) | Finds the game's Developer cheat file and code patch in the file list |
 | `raw.githubusercontent.com` | `GET /simplysanatori/3ds-game-fixes/main/games/<slug>/cheats/<title id>.txt` and `.../patch/<title id>/code.ips` | The Developer cheats and fix |
 | `raw.githubusercontent.com` | `GET /FlagBrew/Sharkive/master/3ds/<title id>.txt` | The Sharkive cheats |
@@ -125,12 +125,13 @@ Sentry (sentry-native 0.17.6, `externals/sentry-native`) is started for that req
 
 ### The Meta Quest and VIVE XR Elite APKs
 
-The APKs make the connections of the tables above that the player asks for (cheats, mods, texture packs, homebrew, covers), with the certificates in the APK (`dist/pcvr/certs/cacert.pem`). The update check and Send Report are compiled out (`ENABLE_QT_UPDATE_CHECKER=OFF`; `AZAHARFRAME_SENTRY` is off on Android). There is no Meta or HTC platform SDK, account or analytics in them.
+The APKs make the connections of the tables above that the player asks for (cheats, mods, texture packs, homebrew, covers), with the certificates in the APK (`dist/pcvr/certs/cacert.pem`). Send Report is compiled out (`AZAHARFRAME_SENTRY` is off on Android). The update check is the one of the table above. Only when the player taps **Update**, the app downloads that release's APK (`GET` of `github.com/simplysanatori/AzaharVR/releases/download/<tag>/azahar-vr-<version>-<headset>.apk`; redirects only to `github.com` and `*.githubusercontent.com`, over HTTPS) and opens the system's install page (`UpdateInstaller.java`). Android installs only an APK signed with the key of the one installed. Nothing of the player, the games or the headset is sent. There is no Meta or HTC platform SDK, account or analytics in them.
 
 | Permission | Why |
 |---|---|
 | `MANAGE_EXTERNAL_STORAGE`, and `READ_`/`WRITE_EXTERNAL_STORAGE` on Android 10 | The `AzaharVR` folder in shared storage: games, saves, settings and the log. The system asks the player. Nothing else is read unless the player adds a folder |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | The downloads above |
+| `REQUEST_INSTALL_PACKAGES` | **Update**. The system asks the player, for the permission and for each update |
 | `RECORD_AUDIO` | A game's microphone. Not asked for by the app on Android 11 and newer, so off there unless the player allows it |
 | `OPENXR`, `OPENXR_SYSTEM` | The headset's OpenXR runtime |
 

@@ -142,6 +142,25 @@ TEST_CASE("Update check: the release page", "[update]") {
           "https://github.com/simplysanatori/AzaharVR/releases/latest");
 }
 
+TEST_CASE("Update check: a standalone headset's APK", "[update]") {
+    CHECK(ApkName("v1.4.4", "quest") == "azahar-vr-1.4.4-quest.apk");
+    CHECK(ApkName("1.4.4", "xr-elite") == "azahar-vr-1.4.4-xr-elite.apk");
+    CHECK(ApkUrl("v1.4.4", "quest") == "https://github.com/simplysanatori/AzaharVR/releases/"
+                                       "download/v1.4.4/azahar-vr-1.4.4-quest.apk");
+    for (const char* bad : {"", "v", "v1.4.4-rc1", "../x", "v1.4.4/../..", "v1.4.4?x"}) {
+        CHECK(ApkName(bad, "quest").empty());
+        CHECK(ApkUrl(bad, "quest").empty());
+    }
+    const std::string reply =
+        R"({"tag_name":"v1.4.4","assets":[{"name":"a.zip"},{"name":"azahar-vr-1.4.4-quest.apk"}]})";
+    CHECK(ReleaseHasFile(reply, ApkName("v1.4.4", "quest")));
+    CHECK_FALSE(ReleaseHasFile(reply, ApkName("v1.4.4", "xr-elite")));
+    CHECK_FALSE(ReleaseHasFile(reply, ""));
+    for (const char* bad : {"", "[]", "{}", "{\"assets\":3}", "{\"assets\":[1,{\"name\":2}]}", "{"}) {
+        CHECK_FALSE(ReleaseHasFile(bad, "azahar-vr-1.4.4-quest.apk"));
+    }
+}
+
 TEST_CASE("Update check: a stopped check uses no network", "[update]") {
     std::atomic_bool flag{false};
     Mods::Transfer::Stopper stopper{flag};

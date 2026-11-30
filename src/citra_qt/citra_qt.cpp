@@ -120,6 +120,9 @@
 #include "citra_qt/update_checker.h"
 #include "citra_qt/frame_open_link.h" // AzaharVR updatecheck
 #include "citra_qt/update_prompt.h" // AzaharVR updatecheck
+#ifdef AZAHARVR_QUEST
+#include "citra_qt/quest_update.h"
+#endif
 #include "citra_qt/update_version.h" // AzaharVR updatecheck
 #endif
 #include "citra_qt/util/clickable_label.h"
@@ -9333,6 +9336,22 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
         UpdatePrompt::Make(this, version_string, QString::fromStdString(current.value_or(std::string{})),
                            QString::fromUtf8(Common::FrameProduct::kName));
     QMessageBox& update_prompt = *prompt_box;
+#ifdef AZAHARVR_QUEST
+    // The standalone headsets install it from here.
+    update_prompt.button(QMessageBox::Yes)->setText(tr("Update"));
+    update_prompt.exec();
+    if (update_prompt.button(QMessageBox::Yes) == update_prompt.clickedButton()) {
+        const QuestUpdate::Result result = QuestUpdate::Run(
+            this, g_quest_android_vm, g_quest_android_activity,
+            UpdateChecker::ApkUrl(version_string.toStdString(), UpdateChecker::kApkFlavor));
+        if (result == QuestUpdate::Result::NotDownloaded) {
+            FrameXr::ShowToastText("Update Not Downloaded", FrameXr::ToastTime::Long);
+        } else if (result == QuestUpdate::Result::NotInstalled) {
+            FrameXr::ShowToastText("Update Not Installed", FrameXr::ToastTime::Long);
+        }
+    }
+    return;
+#endif
     update_prompt.exec();
     if (update_prompt.button(QMessageBox::Yes) == update_prompt.clickedButton()) {
         // Only this project's release page (it was built from a tag that parsed); opened as the

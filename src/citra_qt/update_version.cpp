@@ -145,6 +145,38 @@ std::string ReleasePageUrl(std::string_view tag) {
     return "https://github.com/simplysanatori/AzaharVR/releases/tag/" + std::string(tag);
 }
 
+std::string ApkName(std::string_view tag, std::string_view flavor) {
+    if (!ParseTag(tag)) {
+        return {};
+    }
+    if (tag.front() == 'v') {
+        tag.remove_prefix(1);
+    }
+    return "azahar-vr-" + std::string(tag) + "-" + std::string(flavor) + ".apk";
+}
+
+std::string ApkUrl(std::string_view tag, std::string_view flavor) {
+    const std::string name = ApkName(tag, flavor);
+    return name.empty() ? name
+                        : "https://github.com/simplysanatori/AzaharVR/releases/download/" +
+                              std::string(tag) + "/" + name;
+}
+
+bool ReleaseHasFile(std::string_view body, std::string_view name) {
+    const auto reply = nlohmann::json::parse(body, nullptr, false);
+    if (name.empty() || !reply.is_object() || !reply.contains("assets") ||
+        !reply["assets"].is_array()) {
+        return false;
+    }
+    for (const auto& file : reply["assets"]) {
+        if (file.is_object() && file.contains("name") && file["name"].is_string() &&
+            file["name"].get_ref<const std::string&>() == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool IsReleasePageUrl(std::string_view url) {
     constexpr std::string_view base = "https://github.com/simplysanatori/AzaharVR/releases/";
     if (url.substr(0, base.size()) != base) {

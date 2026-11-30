@@ -93,7 +93,8 @@ jobs:
           cd artifacts
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging *.apk | head -5
           unzip -l *.apk > list.txt
-          if grep -E '\.model$|lib7zz|keystore' list.txt; then echo "::error ::a file that is not for a release"; exit 1; fi
+          if grep -E '\.model$|keystore' list.txt; then echo "::error ::a file that is not for a release"; exit 1; fi
+          grep -q 'lib/arm64-v8a/lib7zz.so' list.txt || { echo "::error ::no 7-Zip"; exit 1; }
           rm list.txt
       - name: Upload
         uses: actions/upload-artifact@v4

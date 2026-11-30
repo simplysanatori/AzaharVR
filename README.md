@@ -140,7 +140,7 @@ You can also install the APK with [Meta VR Developer Hub](https://developers.met
 adb install -r azahar-vr-<version>-quest.apk
 ```
 
-To update, install the new APK the same way. Saves and settings are in the `AzaharVR` folder.
+To update, choose **Update** when Azahar VR says a new version is out, or install the new APK the same way. Saves and settings are in the `AzaharVR` folder.
 
 ## Install on a VIVE XR Elite
 
@@ -244,7 +244,7 @@ To change them, use **Edit Controls** on the in-game menu's **Controls** tab, in
 - Windows: keep 3DS texture packs and mods in folders whose names use only your Windows language's letters.
 - PC, streaming to a Steam Frame: SteamVR uses foveated streaming. If you notice blur, change **Foveated Encoded Video Size** and **Preferred Foveated Sharpness** in SteamVR's **Streaming** settings.
 
-On the Frame and PC, Azahar VR checks GitHub once at start for a newer release, and asks whether to **Open GitHub**.
+Azahar VR checks GitHub once at start for a newer release, and asks whether to **Open GitHub** (on a standalone Quest or XR Elite, **Update**).
 
 More: [docs/USER_GUIDE.md](docs/USER_GUIDE.md#troubleshooting).
 

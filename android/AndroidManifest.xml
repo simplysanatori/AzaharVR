@@ -11,6 +11,7 @@
     <!-- Network (covers, cheats, mods, multiplayer), microphone (3DS/DS mic), storage (/sdcard/AzaharVR) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -43,6 +44,10 @@
         <!-- Meta Quest Horizon OS metadata -->
         <meta-data android:name="com.oculus.supportedDevices" android:value="quest2|questpro|quest3|quest3s" />
         <meta-data android:name="com.oculus.vr.focusaware" android:value="true" />
+
+        <receiver
+            android:name=".UpdateInstaller$Result"
+            android:exported="false" />
 
         <activity
             android:name=".AzaharVrActivity"

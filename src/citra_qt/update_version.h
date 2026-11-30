@@ -16,6 +16,11 @@
 
 namespace UpdateChecker {
 
+#ifdef __ANDROID__
+/// Which APK this is (android/configure.sh: the XR Elite's is built for Android 10, API 29).
+inline constexpr std::string_view kApkFlavor = __ANDROID_API__ < 32 ? "xr-elite" : "quest";
+#endif
+
 struct Version {
     std::uint32_t major = 0;
     std::uint32_t minor = 0;
@@ -44,6 +49,16 @@ std::optional<std::string> TagFromReleaseJson(std::string_view body);
 
 /// The release's page in this project's repository, for a tag that parses.
 std::string ReleasePageUrl(std::string_view tag);
+
+/// The APK of a release for a standalone headset (`flavor`: quest or xr-elite), as releases name it:
+/// azahar-vr-1.4.3-quest.apk; "" for a tag that does not parse.
+std::string ApkName(std::string_view tag, std::string_view flavor);
+
+/// Its address in this project's repository; "" for a tag that does not parse.
+std::string ApkUrl(std::string_view tag, std::string_view flavor);
+
+/// A GitHub release reply has a file of this name.
+bool ReleaseHasFile(std::string_view body, std::string_view name);
 
 /// True only for a page ReleasePageUrl makes: https://github.com/simplysanatori/AzaharVR/releases/
 /// latest or .../releases/tag/<a tag that parses>, with nothing else in it (no query, fragment,

@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
@@ -29,6 +31,22 @@ public class AzaharVrActivity extends Activity {
     private long mUpdateTime = 0;
     private boolean mAskedForFiles = false;   // the system's All Files Access page was opened
     private boolean mLeftForFiles = false;    // ... and this activity was paused by it
+    // Some headsets keep this activity running behind the page: no pause and no resume to go by.
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (!mAskedForFiles || mDestroyed) {
+                return;
+            }
+            if (Environment.isExternalStorageManager()) {
+                mAskedForFiles = false;
+                startNative();
+                return;
+            }
+            mHandler.postDelayed(this, 500);
+        }
+    };
     private boolean mPermissionsAsked = false; // Android 10: the permission dialog is up
 
     private static native void nativeRun(Activity activity, String nativeLibDir,
@@ -127,7 +145,8 @@ public class AzaharVrActivity extends Activity {
                     startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                             Uri.parse("package:" + getPackageName())));
                     mAskedForFiles = true;
-                    return; // onResume
+                    mHandler.postDelayed(mPoll, 500);
+                    return; // onResume, or mPoll
                 } catch (Exception e) {
                     Log.w(TAG, "Could not open All Files Access settings: " + e.getMessage());
                 }
@@ -147,6 +166,7 @@ public class AzaharVrActivity extends Activity {
     protected void onPause() {
         super.onPause();
         mLeftForFiles = mAskedForFiles;
+        UpdateInstaller.onPause();
     }
 
     @Override
@@ -157,6 +177,20 @@ public class AzaharVrActivity extends Activity {
             mAskedForFiles = false;
             startNative();
         }
+        UpdateInstaller.onResume(this);
+    }
+
+    // The update check's Update button (citra_qt/quest_update.cpp).
+    void startUpdate(String url) {
+        UpdateInstaller.start(this, url);
+    }
+
+    int updateState() {
+        return UpdateInstaller.state();
+    }
+
+    void cancelUpdate() {
+        UpdateInstaller.cancel();
     }
 
     @Override
@@ -227,6 +261,7 @@ public class AzaharVrActivity extends Activity {
         }
         super.onDestroy();
         mDestroyed = true;
+        mHandler.removeCallbacksAndMessages(null);
         if (mNativeThread == null || !mNativeThread.isAlive()) {
             // The native side cannot start twice in a process: the next start gets a fresh one.
             Process.killProcess(Process.myPid());

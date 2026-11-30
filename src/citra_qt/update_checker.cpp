@@ -112,7 +112,15 @@ std::optional<std::string> UpdateChecker::GetLatestRelease(Mods::Transfer::Stopp
             LOG_INFO(Frontend, "Update check: status {}", res->status);
             return std::nullopt;
         }
-        return TagFromReleaseJson(body);
+        auto tag = TagFromReleaseJson(body);
+#ifdef AZAHARVR_QUEST
+        // Only a release with this headset's APK is an update here.
+        if (tag && !ReleaseHasFile(body, ApkName(*tag, kApkFlavor))) {
+            LOG_INFO(Frontend, "Update check: {} has no APK for this headset", *tag);
+            return std::nullopt;
+        }
+#endif
+        return tag;
     } catch (...) {
         return std::nullopt;
     }

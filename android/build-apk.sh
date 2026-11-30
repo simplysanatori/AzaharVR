@@ -3,7 +3,7 @@
 # AZAHAR_ANDROID_FLAVOR: quest (default), or xrelite for the VIVE XR Elite (Android 10 and newer,
 # built with ANDROID_PLATFORM=android-29).
 # AZAHAR_VERSION: the version, as 1.4.3 (default 0.0.0). AZAHAR_UNSIGNED=1: aligned, not signed (CI;
-# the release key is never there). AZAHAR_RELEASE=1: no controller models and no 7-Zip go in.
+# the release key is never there). AZAHAR_RELEASE=1: no controller models go in.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -53,7 +53,7 @@ mkdir -p "$STAGE"/{classes,dex,assets/fonts,assets/art,assets/art/controller-mod
 echo "[1/5] Compiling Java activity..."
 javac --release 17 -cp "$ANDROID_JAR" \
     -d "$STAGE/classes" \
-    "$ANDROID_DIR/java/org/azaharvr/quest/AzaharVrActivity.java"
+    "$ANDROID_DIR/java/org/azaharvr/quest/"*.java
 
 echo "[2/5] Converting classes & Qt Android JARs to DEX..."
 "$BUILD_TOOLS/d8" --min-api "$MIN_SDK" --lib "$ANDROID_JAR" \
@@ -117,13 +117,8 @@ done
 
 # 7-Zip (static arm64, as the Frame build ships) for .7z and .rar mods, named as a library: Android
 # lets an app start programs from its library folder alone.
-SEVEN_ZIP="${AZAHAR_QUEST_7ZZ:-${XDG_CACHE_HOME:-$HOME/.cache}/azahar-quest-tools/7zz}"
-if [[ -z "${AZAHAR_RELEASE:-}" && -f "$SEVEN_ZIP" ]]; then
-    cp "$SEVEN_ZIP" "$LIB_DST/lib7zz.so"
-    chmod 755 "$LIB_DST/lib7zz.so"
-else
-    echo "note: no 7zz: .7z and .rar mods will not unpack" >&2
-fi
+"$ROOT_DIR/steam-frame/tools/fetch-7zip.sh" "$STAGE/tools" "$STAGE/assets/licenses"
+install -m 755 "$STAGE/tools/7zz" "$LIB_DST/lib7zz.so"
 
 # Strip libazahar_quest.so in the APK to keep APK size small (unstripped copy stays in build dir for symbols).
 "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$LIB_DST/libazahar_quest.so"
