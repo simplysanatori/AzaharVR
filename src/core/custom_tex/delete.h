@@ -76,4 +76,8 @@ struct Result {
 Result Delete(const Paths& paths, u64 title_id, const std::vector<std::string>& ids,
               const Options& options = {});
 
+/// Standalone headsets: a deleted pack is moved out of sight (".deleted-..." beside it) and its files,
+/// minutes of work there, go in the background. This goes on with those of an earlier run.
+void FinishDeletes(const std::string& load_dir);
+
 } // namespace CustomTex::Deletion

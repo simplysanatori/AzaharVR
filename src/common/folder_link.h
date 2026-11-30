@@ -11,7 +11,9 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <filesystem>
+#include <string>
 #include <system_error>
 
 namespace Common::FS {
@@ -55,6 +57,32 @@ inline void CreateFolderLink(const std::filesystem::path& target,
 #else
     std::filesystem::create_directory_symlink(target, link, ec);
 #endif
+}
+
+/// The folder the links to texture packs are in, "" for <load>/textures itself. Standalone headsets:
+/// the app's own storage ($AZAHARVR_TEXTURE_LINKS, quest_android_main.cpp): Android's shared
+/// storage, where the packs are, holds no links.
+inline std::string TextureLinks() {
+    const char* dir = std::getenv("AZAHARVR_TEXTURE_LINKS");
+    return dir ? dir : "";
+}
+
+/// Where the link to the title's (its 16 digits) texture pack is made.
+inline std::filesystem::path TextureLink(const std::filesystem::path& load_dir,
+                                         const std::string& title) {
+    const std::string links = TextureLinks();
+    return links.empty() ? load_dir / "textures" / title : std::filesystem::path(links) / title;
+}
+
+/// Where the game's textures are read: the link to its pack, else <load>/textures/<title>.
+inline std::filesystem::path TexturePlace(const std::filesystem::path& load_dir,
+                                          const std::string& title) {
+    const std::filesystem::path link = TextureLink(load_dir, title);
+    std::error_code ec;
+    if (!TextureLinks().empty() && !(IsLink(link, ec) && std::filesystem::is_directory(link, ec))) {
+        return load_dir / "textures" / title;
+    }
+    return link;
 }
 
 } // namespace Common::FS

@@ -14,6 +14,7 @@
 #include <malloc.h> // AzaharFrame memwarn: malloc_trim
 #endif
 #include <json.hpp>
+#include "common/folder_link.h"
 #include "common/test_hooks.h"
 #include "common/file_util.h"
 #include "common/hash.h" // AzaharFrame kiuguns
@@ -39,6 +40,14 @@
 namespace VideoCore {
 
 namespace {
+
+/// Where the game's textures are read, with a '/' at the end.
+std::string TexturePlace(u64 title_id) {
+    return Common::FS::TexturePlace(FileUtil::GetUserPath(FileUtil::UserPath::LoadDir),
+                                    fmt::format("{:016X}", title_id))
+               .generic_string() +
+           '/';
+}
 
 MICROPROFILE_DEFINE(CustomTexManager_TickFrame, "CustomTexManager", "TickFrame",
                     MP_RGB(54, 16, 32));
@@ -331,7 +340,7 @@ void CustomTexManager::PrepareDumping(u64 title_id) {
     // If a pack exists in the load folder that uses the old hash, dump textures using the old hash.
     // This occurs either if a configuration file doesn't exist or that file sets the old hash.
     const std::string load_path =
-        fmt::format("{}textures/{:016X}/", GetUserPath(FileUtil::UserPath::LoadDir), title_id);
+        TexturePlace(title_id);
     if (FileUtil::Exists(load_path) && !ReadConfig(title_id, true)) {
         use_new_hash = false;
     }
@@ -684,7 +693,7 @@ bool CustomTexManager::Decode(Material* material, std::function<bool()>&& upload
 
 bool CustomTexManager::ReadConfig(u64 title_id, bool options_only) {
     const std::string load_path =
-        fmt::format("{}textures/{:016X}/", GetUserPath(FileUtil::UserPath::LoadDir), title_id);
+        TexturePlace(title_id);
     if (!FileUtil::Exists(load_path)) {
         FileUtil::CreateFullPath(load_path);
     }
@@ -743,7 +752,7 @@ bool CustomTexManager::ReadConfig(u64 title_id, bool options_only) {
 
 std::vector<FileUtil::FSTEntry> CustomTexManager::GetTextures(u64 title_id) {
     const std::string load_path =
-        fmt::format("{}textures/{:016X}/", GetUserPath(FileUtil::UserPath::LoadDir), title_id);
+        TexturePlace(title_id);
     if (!FileUtil::Exists(load_path)) {
         FileUtil::CreateFullPath(load_path);
     }

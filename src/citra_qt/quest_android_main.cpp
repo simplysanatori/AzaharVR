@@ -18,6 +18,7 @@
 
 #include "common/frame_test_switches.h"
 #include "common/file_util.h"
+#include "core/custom_tex/delete.h"
 
 int LaunchQtFrontend(int argc, char* argv[]);
 void SetQuestAndroidContext(void* vm, void* activity);
@@ -113,6 +114,9 @@ extern "C" JNIEXPORT void JNICALL Java_org_azaharvr_quest_AzaharVrActivity_nativ
     if (std::FILE* marker = std::fopen((external_dir + "/load/.nomedia").c_str(), "a")) {
         std::fclose(marker);
     }
+    const std::string texture_links = files_dir + "/textures";
+    setenv("AZAHARVR_TEXTURE_LINKS", texture_links.c_str(), 1);
+    CustomTex::Deletion::FinishDeletes(external_dir + "/load"); // what an earlier run had no time for
     Common::FrameTestSwitches::Load(); // before any thread reads a switch
     SetQuestAndroidContext(vm, activity_ref);
 

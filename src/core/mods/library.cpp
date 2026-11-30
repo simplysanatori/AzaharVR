@@ -12,6 +12,7 @@
 #include <thread>
 #include <json.hpp>
 #include <fmt/format.h>
+#include "common/folder_link.h"
 #include "common/atomic_file.h"
 #include "common/file_util.h"
 #include "common/logging/log.h"
@@ -1872,7 +1873,7 @@ RemoveOutcome Library::RemoveFilesOf(u64 title_id, const std::vector<std::string
 }
 
 std::string Library::TexturesDir(u64 title_id, const std::string& mod_id) const {
-    return fmt::format("{}textures/{}/{}/", load_dir_, TitleIdText(title_id), mod_id);
+    return Common::FS::TexturePlace(load_dir_, TitleIdText(title_id)).generic_string() + '/' + mod_id + '/';
 }
 
 // AzaharFrame catalog3: takes a mod's textures part out of load/textures/<TID>/<id>/ (only the files it
@@ -1883,7 +1884,8 @@ RemoveOutcome Library::RemoveTextureFiles(u64 title_id, const std::string& mod_i
         return {};
     }
     const std::string dir = TexturesDir(title_id, mod_id);
-    const std::string stop = fmt::format("{}textures/{}/", load_dir_, TitleIdText(title_id));
+    const std::string stop =
+        Common::FS::TexturePlace(load_dir_, TitleIdText(title_id)).generic_string() + '/';
     std::error_code ec;
     for (const auto& rel : files) {
         fs::remove(dir + rel, ec);

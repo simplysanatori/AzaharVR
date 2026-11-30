@@ -157,6 +157,7 @@ add_executable(tests
     core/pack_config_json.cpp # AzaharFrame jsoncrash
     core/frame_weapon_models.cpp # AzaharFrame kiuguns
     core/custom_tex_delete.cpp
+    core/custom_tex_quest_links.cpp
     core/custom_tex_update.cpp
     core/custom_tex_optimize.cpp # AzaharFrame ui3
     core/custom_tex_convert.cpp # AzaharFrame cppconv

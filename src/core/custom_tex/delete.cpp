@@ -12,6 +12,7 @@
 #include <fstream>
 #include <set>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include "common/folder_link.h"
 #include "common/logging/log.h"
@@ -20,6 +21,7 @@
 #include "core/custom_tex/layers.h"
 #include "core/custom_tex/optimize.h"
 #include "core/custom_tex/update.h"
+#include "core/mods/multipart.h"
 
 namespace fs = std::filesystem;
 
@@ -116,6 +118,34 @@ std::set<std::string> Uses(const Paths& paths, u64 title_id, const std::string& 
     return out;
 }
 
+constexpr const char* kAway = ".deleted-";
+
+/// A name beside it that no list shows and no other deleted pack has.
+fs::path Away(const fs::path& path) {
+    std::error_code ec;
+    for (int n = 0;; n++) {
+        const fs::path away =
+            path.parent_path() / (kAway + std::to_string(n) + "-" + path.filename().string());
+        if (!fs::exists(fs::symlink_status(away, ec))) {
+            return away;
+        }
+    }
+}
+
+void InBackground(const fs::path& folder) {
+    std::thread([folder] {
+        Mods::Multipart::LowerThisThreadPriority(); // never against the game
+        std::error_code ec;
+        fs::remove_all(folder, ec); // links inside are removed, never followed
+        if (ec) {
+            LOG_WARNING(Render, "texture packs: {} not removed: {}", folder.generic_string(),
+                        ec.message());
+        } else {
+            LOG_INFO(Render, "texture packs: {} removed", folder.generic_string());
+        }
+    }).detach();
+}
+
 /// "" when it is gone.
 std::string Remove(const fs::path& path, bool link) {
     std::error_code ec;
@@ -128,6 +158,15 @@ std::string Remove(const fs::path& path, bool link) {
     } else {
         if (Common::FS::IsLink(st) || !fs::is_directory(st) || Canon(path) != path) {
             return "Not a folder any more";
+        }
+        if (!Common::FS::TextureLinks().empty()) { // AzaharVR: see FinishDeletes
+            const fs::path away = Away(path);
+            fs::rename(path, away, ec);
+            if (!ec) {
+                InBackground(away);
+                return {};
+            }
+            ec.clear();
         }
         fs::remove_all(path, ec); // links inside are removed, never followed
     }
@@ -345,6 +384,25 @@ Result Delete(const Paths& paths, u64 title_id, const std::vector<std::string>& 
     }
     result.ok = true;
     return result;
+}
+
+void FinishDeletes(const std::string& load_dir) {
+    std::error_code ec;
+    for (fs::directory_iterator title(fs::path(load_dir) / "texture-packs", ec), end;
+         !ec && title != end; title.increment(ec)) {
+        std::error_code e2;
+        if (!fs::is_directory(title->symlink_status(e2))) {
+            continue;
+        }
+        for (fs::directory_iterator it(title->path(), e2), last; !e2 && it != last;
+             it.increment(e2)) {
+            std::error_code e3;
+            if (it->path().filename().string().starts_with(kAway) &&
+                fs::is_directory(it->symlink_status(e3))) {
+                InBackground(it->path());
+            }
+        }
+    }
 }
 
 } // namespace CustomTex::Deletion

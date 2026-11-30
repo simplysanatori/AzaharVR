@@ -68,7 +68,7 @@ fs::path ManagedDir(const Paths& paths, u64 title_id) {
 }
 
 fs::path LoadPath(const Paths& paths, u64 title_id) {
-    return fs::path(paths.load_dir) / "textures" / TitleFolder(title_id);
+    return Common::FS::TexturePlace(paths.load_dir, TitleFolder(title_id));
 }
 
 /// Matches `name` against a pattern with at most one '*'-wildcard-bearing last component
@@ -601,9 +601,11 @@ Result Activate(const Paths& paths, u64 title_id, const Pack& pack) {
         r.ok = true;
         return r;
     }
-    fs::create_directories(load.parent_path(), ec);
+    // AzaharVR: on a standalone headset the link is not where a real folder of textures is
+    const fs::path link = Common::FS::TextureLink(paths.load_dir, TitleFolder(title_id));
+    fs::create_directories(link.parent_path(), ec);
     if (ec) {
-        r.error = "Could not create " + load.parent_path().generic_string() + ": " + ec.message();
+        r.error = "Could not create " + link.parent_path().generic_string() + ": " + ec.message();
         return r;
     }
 #ifdef _WIN32 // AzaharVR: find out that a link can be made before anything is moved away
@@ -631,7 +633,7 @@ Result Activate(const Paths& paths, u64 title_id, const Pack& pack) {
     if (!clear.backed_up.empty() && Canonical(load) == target) {
         link_target = Canonical(clear.backed_up);
     }
-    const fs::path tmp = load.parent_path() / ("." + TitleFolder(title_id) + ".tmp");
+    const fs::path tmp = link.parent_path() / ("." + TitleFolder(title_id) + ".tmp");
     fs::remove(tmp, ec);
     ec.clear();
 #ifdef _WIN32 // AzaharVR: a junction (no Developer Mode); Windows renames nothing over a link
@@ -641,17 +643,17 @@ Result Activate(const Paths& paths, u64 title_id, const Pack& pack) {
         return r;
     }
     fs::path old_target;
-    if (Common::FS::IsLink(load, ec)) {
-        old_target = fs::read_symlink(load, ec);
-        fs::remove(load, ec);
+    if (Common::FS::IsLink(link, ec)) {
+        old_target = fs::read_symlink(link, ec);
+        fs::remove(link, ec);
     }
     ec.clear();
-    fs::rename(tmp, load, ec);
+    fs::rename(tmp, link, ec);
     if (ec) { // the pack in use stays in use
         std::error_code ignore;
         fs::remove(tmp, ignore);
         if (!old_target.empty()) {
-            Common::FS::CreateFolderLink(old_target, load, ignore);
+            Common::FS::CreateFolderLink(old_target, link, ignore);
         }
         r.error = "Could not switch the pack: " + ec.message();
         return r;
@@ -664,7 +666,7 @@ Result Activate(const Paths& paths, u64 title_id, const Pack& pack) {
         r.error = "Could not create the link: " + ec.message();
         return r;
     }
-    fs::rename(tmp, load, ec); // atomic: replaces an existing link
+    fs::rename(tmp, link, ec); // atomic: replaces an existing link
     if (ec) {
         std::error_code ignore;
         fs::remove(tmp, ignore);
@@ -677,8 +679,16 @@ Result Activate(const Paths& paths, u64 title_id, const Pack& pack) {
 }
 
 Result Deactivate(const Paths& paths, u64 title_id) {
-    const fs::path load = LoadPath(paths, title_id);
     std::error_code ec;
+    if (!Common::FS::TextureLinks().empty()) { // a link that points at nothing too
+        const fs::path link = Common::FS::TextureLink(paths.load_dir, TitleFolder(title_id));
+        if (Common::FS::IsLink(link, ec)) {
+            fs::remove(link, ec);
+            return ec ? Result{false, "Could not remove the link: " + ec.message(), {}}
+                      : Result{true, {}, {}};
+        }
+    }
+    const fs::path load = LoadPath(paths, title_id);
     const fs::file_status st = fs::symlink_status(load, ec);
     if (!fs::exists(st)) {
         return {true, {}, {}};

@@ -527,7 +527,7 @@ std::string FrameMods::PackSizeText(const std::string& path) const {
 }
 
 std::string FrameMods::ActiveLink() const {
-    return (std::filesystem::path(LoadDir()) / "textures" / CustomTex::TitleFolder(title_id)).string();
+    return CustomTex::LoadFolder(CustomTex::DefaultPaths(), title_id);
 }
 
 void FrameMods::RemoveOriginalAsk(const std::string& pack_id) { // AzaharFrame ui3
