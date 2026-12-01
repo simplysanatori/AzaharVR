@@ -447,7 +447,7 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     CHECK_FALSE(r.pc.dpad_mode());
 }
 
-TEST_CASE("AzaharVR Touch and Focus 3: Menu held + left stick click is Screen Layout",
+TEST_CASE("AzaharVR Touch and Focus 3: Menu held + right stick click is Screen Layout",
           "[frame_xr][pcvr]") {
     for (const ControllerScheme scheme : {ControllerScheme::Touch, ControllerScheme::Focus3}) {
         CHECK(SchemeTable(scheme).both_clicks_menu); // standalone and PC alike
@@ -455,31 +455,34 @@ TEST_CASE("AzaharVR Touch and Focus 3: Menu held + left stick click is Screen La
         InputFrame f = IdleFrame();
         f.menu = true;
         r.Step(f);
-        f.hand[0].stick_click = true;
+        f.hand[1].stick_click = true;
         int layouts = 0;
-        bool others = false, toggled = false, start = false;
+        bool swaps = false, toggled = false, start = false, select = false;
         for (int i = 0; i < kSecond * 2; i++) { // past the click's hold and the menu's
             const MapperOutput out = r.Step(f);
             layouts += out.commands.cycle_layout != 0 ? 1 : 0;
-            others = others || out.commands.toggle_other_screen;
+            swaps = swaps || out.commands.swap_screens;
             toggled = toggled || out.commands.menu_toggle;
+            select = select || out.controls.Get(Control::View);
         }
-        f.hand[0].stick_click = false;
-        others = others || r.Step(f).commands.toggle_other_screen;
+        f.hand[1].stick_click = false;
+        for (int i = 0; i < 10; i++) {
+            select = select || r.Step(f).controls.Get(Control::View);
+        }
         f.menu = false;
         for (int i = 0; i < 10; i++) {
             start = start || r.Step(f).controls.Get(Control::Menu);
         }
         CHECK(layouts == 1);
-        CHECK_FALSE(others);
+        CHECK_FALSE(swaps);
         CHECK_FALSE(toggled);
         CHECK_FALSE(start);
-        CHECK_FALSE(r.pc.dpad_mode());
-        // Afterwards a tap is Hide or Show Secondary Screen again.
-        InputFrame click_l = IdleFrame();
-        click_l.hand[0].stick_click = true;
-        r.Step(click_l);
-        CHECK(r.Step(IdleFrame()).commands.toggle_other_screen);
+        CHECK_FALSE(select);
+        // Afterwards a tap is Select again.
+        InputFrame click_r = IdleFrame();
+        click_r.hand[1].stick_click = true;
+        r.Step(click_r);
+        CHECK(r.Hold(IdleFrame(), 10, Control::View));
     }
 }
 

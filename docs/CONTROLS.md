@@ -65,7 +65,7 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | **Menu** (left controller), tap | Start | |
 | **Menu**, held for 1 second | In-game menu | |
 | Both stick clicks together | Same as **Menu** | For when the **Menu** button doesn't reach the game |
-| Hold **Menu**, then click the left stick | Screen Layout | **Stacked**, **Side by Side**, **Wrist**, and round again |
+| Hold **Menu**, then click the right stick | Screen Layout | **Stacked**, **Side by Side**, **Wrist**, and round again |
 | Hold **Menu**, then the right grip | Quick Save | |
 | Hold **Menu**, then hold the left grip for half a second | Quick Load | |
 | Hold **Menu**, then the right trigger | Fast Forward on or off | |
@@ -192,7 +192,7 @@ The screens have two places. The main place is where the Primary Screen starts. 
 
 ## Screen layouts
 
-Hold the left stick click for 1 second to change the layout. With Meta Quest and Vive XR Elite controllers that hold switches the Circle Pad and the D-pad, so hold **Menu** and click the left stick instead. In Flat, a grip held with D-pad right or left also goes to the next or the previous layout. The stick clicks work in every layout.
+Hold the left stick click for 1 second to change the layout. With Meta Quest and Vive XR Elite controllers that hold switches the Circle Pad and the D-pad, so hold **Menu** and click the right stick instead. In Flat, a grip held with D-pad right or left also goes to the next or the previous layout. The stick clicks work in every layout.
 
 | Control | VR | Flat |
 |---|---|---|

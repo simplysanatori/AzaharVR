@@ -395,7 +395,7 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, "Hold " + n.Menu() + " + " + n.QuickLoadHold(), "Quick Load");
     Row(g, "Hold " + n.Menu() + " + Right Trigger", "Fast Forward On / Off");
     if (t.stick_clicks_for_game) {
-        Row(g, "Hold " + n.Menu() + " + Left Stick Click", "Screen Layout");
+        Row(g, "Hold " + n.Menu() + " + Right Stick Click", "Screen Layout");
     }
 
     // ---- Move Screens (the Position tab's button; MoveScreensInput) ----
@@ -545,7 +545,7 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
                                       Sub(n.QuickLoadHold(), "Quick Load"),
                                       Sub("Right Trigger", "Fast Forward On / Off")};
         if (t.stick_clicks_for_game) {
-            menu.push_back(Sub("Left Stick Click", "Screen Layout"));
+            menu.push_back(Sub("Right Stick Click", "Screen Layout"));
         }
         if (t.both_clicks_menu) {
             menu.push_back(Line("Both Stick Clicks", "Same as Menu"));

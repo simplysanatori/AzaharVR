@@ -212,7 +212,7 @@ On a PC or standalone, with Meta Quest, Valve Index or Vive XR Elite controllers
 | Swap Screens | Hold the right stick click for 1 second | Hold the right stick click for 1 second |
 | Select / Start | Right stick click / **Menu** | Right stick click / right trackpad press |
 | In-game menu | Hold **Menu** for 1 second, or both stick clicks | Hold the right trackpad for 1 second |
-| Screen Layout | Hold **Menu**, then click the left stick | Hold the left stick click for 1 second |
+| Screen Layout | Hold **Menu**, then click the right stick | Hold the left stick click for 1 second |
 | Quick Save / Quick Load | Hold **Menu**, then right grip / left grip | Hold the right trackpad, then right / left grip |
 | Fast Forward | Hold **Menu**, then right trigger | Hold the right trackpad, then right trigger |
 | Touch | Trigger on the Secondary Screen | Trigger on the Secondary Screen |
