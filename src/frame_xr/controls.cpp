@@ -1195,6 +1195,8 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
         PlaceWristScreen(info, in);
     } else if (have_input && info.screens_live && !Kiu::FirstPerson::AngelsAim()) {
         PlaceWristScreen(info, in); // AzaharVR: Screen Layout: Wrist, while its rows change it
+    } else {
+        Immersive::SetWristLayout(false); // AzaharVR: no hands to place it by: Stacked's place
     }
     MenuPanel::Host host;
     host.curve_ok = cylinder_ok;
@@ -2139,6 +2141,7 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
 void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame& in,
                      bool have_input, std::vector<Quad>& layers) {
     if (!have_input || !info.screens_live) {
+        Immersive::SetWristLayout(false); // AzaharVR: Screen Layout: Wrist: Stacked's place
         if (bridge_live) {
             bridge.Release();
             bridge_live = false;
@@ -3014,7 +3017,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         }
         Immersive::SetBottomFocused(screen_view.bottom_focus());
     }
-    if (cmd.cycle_layout) {
+    if (cmd.cycle_layout && GetCoreCapabilities().screens.has_bottom) { // AzaharVR: two screens
         CycleScreenLayout(); // AzaharFrame layout: left stick click held 1 s
     }
     // AzaharFrame move: the slot the grip holds this frame, and whether it moves freely.

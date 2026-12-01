@@ -2348,6 +2348,7 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
         out.bottom_pointable = true; // AzaharFrame kiupanel: over the talk panel
         out.bottom_pose = g.wrist_pose;
         out.bottom_size = g.wrist_size;
+        out.bottom_curve = 0.0f; // AzaharVR: flat on the wrist, whatever Screen Curve and Gap are
         out.bottom_persistent = false;
         out.bottom_alpha = bottom.alpha; // AzaharFrame kiu131: Bottom Screen Opacity
     };
