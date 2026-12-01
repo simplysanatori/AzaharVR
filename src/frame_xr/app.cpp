@@ -703,6 +703,14 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     dr_second.screen_factor =
         bfi_second.screen_n ? bfi_second.screen_sum / bfi_second.screen_n : 0.0;
     dr_second.bfi_asked = frames > 0 && bfi_second.asked * 2 >= frames;
+    // AzaharFrame frameblack: the XR side (DynamicResolution::XrRules): the projection screens'
+    // refreshes drawn and shown again, the emulator's GPU time a game frame (AZAHARFRAME_GPU_BUSY=1
+    // only) and the pass's a draw.
+    dr_second.xr_draws = telemetry.xr_pass_draws.exchange(0);
+    dr_second.xr_repeats = telemetry.xr_pass_repeats.exchange(0);
+    dr_second.emu_gpu_ms =
+        emu_n > 0 && emu_frames > 0 ? static_cast<double>(emu_ns) / 1e6 / emu_frames : 0.0;
+    dr_second.xr_pass_ms = pass_n > 0 ? static_cast<double>(pass_ns) / 1e6 / pass_n : 0.0;
     // AzaharFrame kiuhs3a: its floor (g_run is Kid Icarus's, as its last run had it).
     dr_second.sixty_fps = FileSys::Kiu60::BuildFor(GameTitleId()) != nullptr &&
                           FileSys::Kiu60::g_run.load(std::memory_order_relaxed) ==

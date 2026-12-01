@@ -203,6 +203,9 @@ bool Controller::Good(const Second& s, int factor) const {
     if (s.period_ms <= 0.0 || s.gpu_frames < kMinGpuFrames) {
         return false;
     }
+    if (!XrRules::Room(s, factor)) { // AzaharFrame frameblack: the XR side's
+        return false;
+    }
     if (s.bfi) {
         // AzaharFrame bfidr: under the stricter line, in a second without symptoms.
         return SymptomWindow::Clean(s) && !window.Symptoms() &&
@@ -224,6 +227,33 @@ bool Controller::SymptomBad(const Second& s) const { // AzaharFrame bfidr
     }
     return s.gpu_ms >= BfiRules::kLine * s.period_ms ||
            (s.gpu_ms >= BfiRules::kBusyShare * s.period_ms && window.Symptoms());
+}
+
+// AzaharFrame frameblack
+double XrRules::RepeatShare(const Second& s) {
+    const uint32_t n = s.xr_draws + s.xr_repeats;
+    return n > 0 ? static_cast<double>(s.xr_repeats) / n : 0.0;
+}
+
+bool XrRules::Pressed(const Second& s) {
+    if (FastForward(s) || s.period_ms <= 0.0) {
+        return false;
+    }
+    const bool repeats =
+        s.xr_draws + s.xr_repeats >= kMinRefreshes && RepeatShare(s) >= kRepeatShare;
+    const bool load = s.emu_gpu_ms > 0.0 && s.emu_gpu_ms + s.xr_pass_ms >= kLoadLine * s.period_ms;
+    return repeats || load;
+}
+
+double XrRules::PredictLoad(const Second& s, int factor) {
+    return s.emu_gpu_ms > 0.0 ? s.emu_gpu_ms * Controller::PixelRatio(factor) + s.xr_pass_ms : 0.0;
+}
+
+bool XrRules::Room(const Second& s, int factor) {
+    if (s.xr_draws + s.xr_repeats > 0 && RepeatShare(s) > kUpRepeatShare) {
+        return false;
+    }
+    return s.emu_gpu_ms <= 0.0 || PredictLoad(s, factor) < kLoadLine * s.period_ms;
 }
 
 double FastRules::BudgetMs(const Second& s) {
@@ -270,6 +300,7 @@ void Controller::StepDone(bool down, int from_factor, double from_cost) {
         step_window = window;
     }
     window.Clear();
+    XrClear(); // AzaharFrame frameblack
     symptom_bad = 0;
     run_sum = 0.0;
     run_n = 0;
@@ -395,6 +426,7 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
     last_step = 0; // AzaharFrame fixd
     last_symptoms = false; // AzaharFrame bfidr
     last_fast = Fast::None;
+    last_xr = false; // AzaharFrame frameblack
     now += std::max(0.0, s.seconds);
     max_drop = std::clamp(max_drop, 0, kMaxSteps - 1);
     drop = std::min(drop, max_drop);
@@ -412,6 +444,7 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
         measure_from = 0;
         bad = good = symptom_bad = 0;
         window.Clear();
+        XrClear(); // AzaharFrame frameblack
         starved = pressed = 0;
         settle = SettleSeconds();
     }
@@ -420,6 +453,7 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
         symptom_bad = 0; // AzaharFrame bfidr: and the return's relock is not judged
         symptom_hold = std::max(symptom_hold, BfiRules::kAfterPause);
         window.Clear();
+        XrClear(); // AzaharFrame frameblack
         if (fast && s.seconds > 0.0 && s.period_ms > 0.0 &&
             s.display_frames < FastRules::kStarvedShare * 1000.0 / s.period_ms * s.seconds) {
             return Drop(); // so far behind that no game frame came out: no pause (its frames hold)
@@ -439,6 +473,24 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
     }
     // AzaharFrame flash3: the factor drawn now (without one, the steps down to 1x).
     const int factor = s.factor > 0 ? s.factor : max_drop + 1 - Drop();
+    // AzaharFrame frameblack: the XR side (XrRules), on every product, before the other rules.
+    xr_window[xr_next] = XrRules::Pressed(s);
+    xr_next = (xr_next + 1) % XrRules::kWindow;
+    xr_n = std::min(xr_n + 1, XrRules::kWindow);
+    if (XrPressed() >= XrRules::kDownSeconds && Drop() < max_drop) {
+        const int level = Drop();
+        if (!FailedUp(level)) {
+            blocked_until[level] = std::max(blocked_until[level], now + kRetryWait);
+        }
+        drop = level + 1;
+        bad = good = 0;
+        starved = pressed = 0;
+        settle = SettleSeconds();
+        hold = kHoldAfterDown;
+        StepDone(true, factor, 0.0); // the GPU behind is not what it stepped for: nothing to measure
+        last_xr = true;
+        return Drop();
+    }
     if (fast && JudgeFast(s, factor, max_drop)) {
         return Drop();
     }
@@ -536,6 +588,7 @@ void Controller::Resume() { // AzaharFrame ui2
     bad = good = 0;
     symptom_bad = 0; // AzaharFrame bfidr
     window.Clear();
+    XrClear(); // AzaharFrame frameblack
     starved = pressed = 0;
     fast_hold = FastRules::kAfterStart;
     settle = drop > 0 ? SettleSeconds() : 0; // the step back down is a hitch of its own
@@ -950,6 +1003,18 @@ void NoteSecond(const Second& s) {
                               BfiRules::kDownAfter, BfiRules::kLine * s.period_ms,
                               BfiRules::kBusyShare * s.period_ms, w.LateReleases(), w.LateLit(),
                               w.SlowSeconds(), w.Size());
+        } else if (g_controller.LastStep() > 0 && g_controller.LastStepXr()) {
+            // AzaharFrame frameblack
+            why = fmt::format("{} of the last {} seconds with the XR side pressed ({} refreshes "
+                              "shown again of {}{}){}",
+                              XrRules::kDownSeconds, XrRules::kWindow, s.xr_repeats,
+                              s.xr_draws + s.xr_repeats,
+                              s.emu_gpu_ms > 0.0
+                                  ? fmt::format(", emulator GPU {:.1f} ms a game frame, XR pass "
+                                                "{:.1f} ms",
+                                                s.emu_gpu_ms, s.xr_pass_ms)
+                                  : std::string{},
+                              s.emu_gpu_ms > 0.0 ? "" : "; emulator GPU not measured");
         } else if (g_controller.LastStepFast() == Controller::Fast::Starved) {
             why = "the headset's frames starved";
         } else if (g_controller.LastStepFast() == Controller::Fast::Pressed) {
