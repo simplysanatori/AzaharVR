@@ -121,7 +121,8 @@ void DrawArt(Menu::Kit& kit, const MenuDiagramArt& art, const FX& X, const FY& Y
 
 // Draws the controller pictures and places the labels of `page` (as DrawMenuDiagram did).
 Placed PlaceDiagram(Menu::Kit& kit, const Rect& area, const DiagramPage& page,
-                    const MenuDiagramArt& art) {
+                    const MenuDiagramArt& art, bool draw = true,
+                    DiagramAnchors* anchors = nullptr) {
     Placed out;
     // Help panel pixels (x 0..kDiagramPanelW, y kDiagramTop..kDiagramBottom) into the area.
     const float span_h = kDiagramBottom - kDiagramTop;
@@ -133,7 +134,12 @@ Placed PlaceDiagram(Menu::Kit& kit, const Rect& area, const DiagramPage& page,
     const auto Y = [&](float y) { return out.Y(y); };
 
     const DiagramAnchors an = ArtAnchors(art);
-    DrawArt(kit, art, X, Y);
+    if (draw) {
+        DrawArt(kit, art, X, Y);
+    }
+    if (anchors != nullptr) {
+        *anchors = an;
+    }
     // Label text in help panel pixels for the layout; drawn at sc dp a pixel.
     const auto measure = [&](float size, bool bold, const std::string& text) {
         return kit.TextWidthSized(size * sc, bold, text) / sc;
@@ -158,6 +164,17 @@ void DrawLeaders(Menu::Kit& kit, const Placed& pl) {
 }
 
 } // namespace
+
+DiagramFaults CheckMenuDiagram(Menu::Kit& kit, const Rect& area, const HelpDiagram& d,
+                               DiagramPageId page, const MenuDiagramArt& art) {
+    if (art.top[0].width == 0) {
+        return {};
+    }
+    DiagramAnchors an;
+    const Placed pl =
+        PlaceDiagram(kit, area, d.pages[static_cast<std::size_t>(page)], art, false, &an);
+    return CheckHelpDiagram(pl.labels, an);
+}
 
 void DrawMenuDiagram(Menu::Kit& kit, const Rect& area, const HelpDiagram& d, DiagramPageId page,
                      const MenuDiagramArt& art) {
