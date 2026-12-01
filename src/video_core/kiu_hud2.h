@@ -124,9 +124,9 @@ struct Layout {
 inline constexpr float kScale = 0.7f, kHeldScale = 1.0f;
 /// The most each piece covers on the bottom screen (its room in the part).
 inline constexpr std::array<Box, kPieces> kMost{{
-    {0.0f, 0.0f, 120.0f, 44.0f},  // hearts: the strip's right part
-    {0.0f, 0.0f, 140.0f, 82.0f},  // item box
-    {0.0f, 0.0f, 48.0f, 48.0f},   // power icon
+    {0.0f, 0.0f, 120.0f, 56.0f},  // hearts: the strip (215..320 x 0..50 in census c1)
+    {0.0f, 0.0f, 140.0f, 82.0f},  // item box: on land the powers' panel (0..136 x 176..240)
+    {0.0f, 0.0f, 100.0f, 52.0f},  // power icon: in the air the special attack (5..93 x 192..240)
     {0.0f, 0.0f, 40.0f, 40.0f},   // item held
     {0.0f, 0.0f, 290.0f, 80.0f},  // pop-up
 }};
