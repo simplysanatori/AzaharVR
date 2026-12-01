@@ -9,6 +9,7 @@
 #include "video_core/renderer_vulkan/vk_kiu_sky.h"
 #include "video_core/renderer_vulkan/vk_render_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/renderer_vulkan/vk_texture_runtime.h"
 
 #include <vk_mem_alloc.h>
 
@@ -199,6 +200,153 @@ std::optional<std::array<u8, 4>> KiuSkySampler::Take() {
     vmaInvalidateAllocation(instance.GetAllocator(), buffer_allocation, 0, VK_WHOLE_SIZE);
     const u8* p = mapped + static_cast<u32>(best) * 4;
     return std::array<u8, 4>{p[0], p[1], p[2], p[3]};
+}
+
+KiuSkyTextures::KiuSkyTextures(const Instance& instance_, Scheduler& scheduler_,
+                               RenderManager& renderpass_cache_)
+    : instance{instance_}, scheduler{scheduler_}, renderpass_cache{renderpass_cache_} {}
+
+KiuSkyTextures::~KiuSkyTextures() = default; // the device waits idle before the rasterizer goes
+
+void KiuSkyTextures::Retire(std::unique_ptr<Handle> handle) {
+    if (handle) {
+        retired.emplace_back(scheduler.CurrentTick(), std::move(handle));
+    }
+}
+
+void KiuSkyTextures::Reset() {
+    for (Copy& c : copies) {
+        Retire(std::move(c.handle));
+        c = Copy{};
+    }
+}
+
+vk::ImageView KiuSkyTextures::View(s32 copy) const {
+    if (copy < 0 || copy >= static_cast<s32>(kCopies) || !copies[copy].handle) {
+        return {};
+    }
+    return copies[copy].handle->image_views[ViewType::Sample];
+}
+
+s32 KiuSkyTextures::Get(Surface& surface, const std::array<bool, kCopies>& in_use) {
+    // The images the GPU is done with.
+    std::erase_if(retired, [this](const auto& r) { return scheduler.IsFree(r.first); });
+    const Handle& from = surface.handles[surface.current];
+    const vk::Image source = surface.Image();
+    if (!source || from.levels == 0 || from.layers != 1 ||
+        !(surface.Aspect() & vk::ImageAspectFlagBits::eColor)) {
+        return -1;
+    }
+    const vk::Format format = surface.traits.native;
+    for (u32 i = 0; i < kCopies; ++i) {
+        const Copy& c = copies[i];
+        if (c.handle && c.source == source && c.tick == surface.ModificationTick() &&
+            c.width == from.width && c.height == from.height && c.levels == from.levels &&
+            c.format == format) {
+            copies[i].used = ++serial;
+            return static_cast<s32>(i);
+        }
+    }
+    // A free one, else the least used one no kept draw names.
+    s32 to = -1;
+    for (u32 i = 0; i < kCopies; ++i) {
+        if (in_use[i]) {
+            continue;
+        }
+        if (to < 0 || !copies[i].handle ||
+            (copies[to].handle && copies[i].used < copies[to].used)) {
+            to = static_cast<s32>(i);
+        }
+        if (!copies[i].handle) {
+            break;
+        }
+    }
+    if (to < 0) {
+        return -1;
+    }
+    Copy& c = copies[to];
+    Retire(std::move(c.handle));
+    c = Copy{};
+    c.handle = std::make_unique<Handle>(instance);
+    c.handle->Create(from.width, from.height, from.levels, VideoCore::TextureType::Texture2D,
+                     format,
+                     vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled, {},
+                     vk::ImageAspectFlagBits::eColor, false, "kiu sky copy");
+    c.source = source;
+    c.tick = surface.ModificationTick();
+    c.width = from.width;
+    c.height = from.height;
+    c.levels = from.levels;
+    c.format = format;
+    c.used = ++serial;
+
+    renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Copy);
+    scheduler.Record([source, dest = c.handle->image, width = from.width, height = from.height,
+                      levels = from.levels, src_access = surface.AccessFlags(),
+                      src_stages = surface.PipelineStageFlags()](vk::CommandBuffer cmdbuf) {
+        const vk::ImageSubresourceRange all{vk::ImageAspectFlagBits::eColor, 0,
+                                            VK_REMAINING_MIP_LEVELS, 0, 1};
+        const std::array pre = {
+            vk::ImageMemoryBarrier{
+                .srcAccessMask = src_access,
+                .dstAccessMask = vk::AccessFlagBits::eTransferRead,
+                .oldLayout = vk::ImageLayout::eGeneral,
+                .newLayout = vk::ImageLayout::eTransferSrcOptimal,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = source,
+                .subresourceRange = all,
+            },
+            vk::ImageMemoryBarrier{
+                .srcAccessMask = {},
+                .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
+                .oldLayout = vk::ImageLayout::eUndefined,
+                .newLayout = vk::ImageLayout::eTransferDstOptimal,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = dest,
+                .subresourceRange = all,
+            },
+        };
+        cmdbuf.pipelineBarrier(src_stages | vk::PipelineStageFlagBits::eTopOfPipe,
+                               vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, pre);
+        std::vector<vk::ImageCopy> regions;
+        for (u32 l = 0; l < levels; ++l) {
+            regions.push_back(vk::ImageCopy{
+                .srcSubresource = {vk::ImageAspectFlagBits::eColor, l, 0, 1},
+                .dstSubresource = {vk::ImageAspectFlagBits::eColor, l, 0, 1},
+                .extent = {std::max(width >> l, 1u), std::max(height >> l, 1u), 1},
+            });
+        }
+        cmdbuf.copyImage(source, vk::ImageLayout::eTransferSrcOptimal, dest,
+                         vk::ImageLayout::eTransferDstOptimal, regions);
+        const std::array post = {
+            vk::ImageMemoryBarrier{
+                .srcAccessMask = vk::AccessFlagBits::eTransferRead,
+                .dstAccessMask = src_access,
+                .oldLayout = vk::ImageLayout::eTransferSrcOptimal,
+                .newLayout = vk::ImageLayout::eGeneral,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = source,
+                .subresourceRange = all,
+            },
+            vk::ImageMemoryBarrier{
+                .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+                .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+                .oldLayout = vk::ImageLayout::eTransferDstOptimal,
+                .newLayout = vk::ImageLayout::eGeneral,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = dest,
+                .subresourceRange = all,
+            },
+        };
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                               src_stages | vk::PipelineStageFlagBits::eFragmentShader, {}, {},
+                               {}, post);
+    });
+    return to;
 }
 
 } // namespace Vulkan

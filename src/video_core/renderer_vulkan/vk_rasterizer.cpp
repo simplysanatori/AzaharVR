@@ -82,7 +82,8 @@ RasterizerVulkan::RasterizerVulkan(Memory::MemorySystem& memory, Pica::PicaCore&
                         TextureBufferSize(instance)},
       async_shaders{Settings::values.async_shader_compilation.GetValue()},
       kiu_hud_fade{instance, scheduler, renderpass_cache, update_queue}, // AzaharFrame kiuhs3a
-      kiu_sky_sampler{instance, scheduler, renderpass_cache} { // AzaharVR
+      kiu_sky_sampler{instance, scheduler, renderpass_cache}, // AzaharVR
+      kiu_sky_textures{instance, scheduler, renderpass_cache} { // AzaharVR
 
     vertex_buffers.fill(stream_buffer.Handle());
 
@@ -363,6 +364,7 @@ void RasterizerVulkan::SetupVertexArray() {
         binding.byte_count.Assign(loader.byte_count);
 
         // Keep track of the binding offsets so we can bind the vertex buffer later
+        binding_sizes[layout.binding_count] = aligned_stride * vertex_num; // AzaharVR: kiu_sky.h
         binding_offsets[layout.binding_count++] = static_cast<u32>(array_offset + buffer_offset);
         buffer_offset += Common::AlignUp(aligned_stride * vertex_num, 4);
     }
@@ -426,6 +428,7 @@ void RasterizerVulkan::SetupFixedAttribs() {
     }
 
     // Define the fixed+default binding
+    binding_sizes[layout.binding_count] = offset; // AzaharVR: kiu_sky.h
     VertexBinding& binding = layout.bindings[layout.binding_count];
     binding.binding.Assign(layout.binding_count++);
     binding.fixed.Assign(1);
@@ -503,6 +506,7 @@ bool RasterizerVulkan::AccelerateDrawBatch(bool is_indexed) {
 }
 
 bool RasterizerVulkan::AccelerateDrawBatchInternal(bool is_indexed) {
+    draw_recorded = false; // AzaharVR: kiu_sky.h
     if (is_indexed) {
         SetupIndexArray();
     }
@@ -522,6 +526,7 @@ bool RasterizerVulkan::AccelerateDrawBatchInternal(bool is_indexed) {
         .is_indexed = is_indexed,
     };
 
+    draw_recorded = true; // AzaharVR: kiu_sky.h
     scheduler.Record([this, params](vk::CommandBuffer cmdbuf) {
         std::array<vk::DeviceSize, 16> offsets;
         std::transform(params.bindings.begin(), params.bindings.end(), offsets.begin(),
@@ -559,6 +564,9 @@ void RasterizerVulkan::SetupIndexArray() {
     }
 
     stream_buffer.Commit(index_buffer_size);
+    index_offset_now = index_offset; // AzaharVR: kiu_sky.h
+    index_size_now = index_buffer_size;
+    index_type_now = index_type;
 
     scheduler.Record(
         [this, index_offset = index_offset, index_type = index_type](vk::CommandBuffer cmdbuf) {
@@ -740,12 +748,12 @@ bool RasterizerVulkan::KiuSkyDraw() const {
     const auto& om = regs.framebuffer.output_merger;
     const bool opaque = !om.alphablend_enable || (om.alpha_blending.factor_source_rgb == F::One &&
                                                   om.alpha_blending.factor_dest_rgb == F::Zero);
-    return VideoCore::KiuSky::SkyDraw(vr_world_uniforms, regs.pipeline.num_vertices,
-                                      regs.texturing.main_config.texture0_enable != 0, opaque,
-                                      om.depth_write_enable != 0);
+    return VideoCore::KiuSky::Candidate(vr_world_uniforms, regs.pipeline.num_vertices,
+                                        regs.texturing.main_config.texture0_enable != 0, opaque,
+                                        om.depth_write_enable != 0);
 }
 
-void RasterizerVulkan::NoteKiuSky(bool sky, const Framebuffer* framebuffer,
+void RasterizerVulkan::NoteKiuSky(bool sky, bool kept, const Framebuffer* framebuffer,
                                   const Common::Rectangle<u32>& rect) {
     if (vr_immersive_mode != 3 ||
         Pica::f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f != 240.0f ||
@@ -757,7 +765,7 @@ void RasterizerVulkan::NoteKiuSky(bool sky, const Framebuffer* framebuffer,
         return;
     }
     kiu_sky.SkyDrawn();
-    if (!kiu_sky_only || !framebuffer->color_id || framebuffer->color_level != 0 ||
+    if (kept || !kiu_sky_only || !framebuffer->color_id || framebuffer->color_level != 0 ||
         !kiu_sky.SampleDue(static_cast<s64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                std::chrono::steady_clock::now().time_since_epoch())
                                .count()))) {
@@ -767,6 +775,276 @@ void RasterizerVulkan::NoteKiuSky(bool sky, const Framebuffer* framebuffer,
     if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) { // test aid
         LOG_INFO(Render, "kiu sky: sampled {}x{}", rect.GetWidth(), rect.GetHeight());
     }
+}
+
+void RasterizerVulkan::KiuSkyDrop() {
+    kiu_sky_ages.Reset();
+    kiu_sky_kept = {};
+    kiu_sky_replays = {};
+    kiu_sky_textures.Reset();
+}
+
+VideoCore::KiuSky::Step RasterizerVulkan::KiuSkyBefore(bool is_indexed, PAddr colour,
+                                                       PAddr depth) {
+    namespace KS = VideoCore::KiuSky;
+    if (Pica::f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f != 240.0f ||
+        Pica::f24::FromRaw(regs.rasterizer.viewport_size_y).ToFloat32() * 2.0f != 400.0f ||
+        !kiu_pictures.Peek(depth, true)) {
+        return KS::Step::None;
+    }
+    const bool log = VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed);
+    const u32 slot = kiu_sky_ages.Begin(colour);
+    kiu_sky_slot = slot;
+    // A sky: a candidate whose shape round the game's eye is one (its vertices on the CPU).
+    const int vm = vr_world_view_index;
+    bool sky = false;
+    if (KiuSkyDraw() && vm >= 4 && vm + 2 < 96 && regs.pipeline.use_gs == Pica::PipelineRegs::UseGS::No) {
+        std::array<std::array<float, 4>, KS::kSamples> clip{};
+        const u32 n = pica.SampleClip(is_indexed, clip.data(), KS::kSamples);
+        float p[4][4];
+        const auto& f = pica.vs_setup.uniforms.f;
+        for (int i = 0; i < 4; ++i) {
+            p[i][0] = f[vm - 4 + i].x.ToFloat32();
+            p[i][1] = f[vm - 4 + i].y.ToFloat32();
+            p[i][2] = f[vm - 4 + i].z.ToFloat32();
+            p[i][3] = f[vm - 4 + i].w.ToFloat32();
+        }
+        const KS::Shape shape = KS::ShapeOf(p, clip.data(), n);
+        const float near = KS::NearOf(p);
+        sky = KS::LooksLikeSky(shape, near);
+        if (log) { // test aid
+            LOG_INFO(Render,
+                     "kiu sky: shape tex {:08X} verts {} colour {:08X} | n {} near {:.1f}..{:.1f} "
+                     "(near plane {:.2f}) behind {:.2f} gap {:.0f} | sky {}",
+                     regs.texturing.texture0.GetPhysicalAddress(), regs.pipeline.num_vertices,
+                     colour, shape.n, shape.near, shape.far, near, shape.behind, shape.gap, sky);
+        }
+    } else if (log) {
+        LOG_INFO(Render, "kiu sky: first draw tex {:08X} verts {} colour {:08X}: no candidate",
+                 regs.texturing.main_config.texture0_enable
+                     ? regs.texturing.texture0.GetPhysicalAddress()
+                     : 0u,
+                 regs.pipeline.num_vertices, colour);
+    }
+    KS::Step step = KS::Decide(sky, kiu_sky_ages.Fresh(slot));
+    if (step == KS::Step::Keep) {
+        // Kept only as the GPU can draw it again: plain textures (copied now), no texture of
+        // the picture itself, no procedural texture.
+        bool ok = !kiu_sky_unit3 && !regs.texturing.main_config.texture3_enable &&
+                  !regs.framebuffer.IsShadowRendering();
+        std::array<bool, KiuSkyTextures::kCopies> in_use{};
+        for (u32 i = 0; i < kiu_sky_kept.size(); ++i) {
+            if (i == slot || !kiu_sky_ages.Fresh(i)) {
+                continue;
+            }
+            for (const s32 t : kiu_sky_kept[i].textures) {
+                if (t >= 0) {
+                    in_use[t] = true;
+                }
+            }
+        }
+        kiu_sky_copies = {-1, -1, -1};
+        for (u32 u = 0; u < kiu_sky_units.size() && ok; ++u) {
+            const KiuSkyUnit& unit = kiu_sky_units[u];
+            if (unit.kind == KiuSkyUnit::Kind::Other) {
+                ok = false;
+            } else if (unit.kind == KiuSkyUnit::Kind::Plain) {
+                Surface& surface = res_cache.GetTextureSurface(regs.texturing.GetTextures()[u]);
+                kiu_sky_copies[u] = kiu_sky_textures.Get(surface, in_use);
+                ok = kiu_sky_copies[u] >= 0;
+                if (ok) {
+                    in_use[kiu_sky_copies[u]] = true;
+                }
+            }
+        }
+        if (!ok) {
+            if (log) {
+                LOG_INFO(Render, "kiu sky: not kept (its textures or state)");
+            }
+            step = KS::Step::None;
+            sky = false;
+        }
+    } else if (step == KS::Step::Replay && !KiuSkyPrepare(slot)) {
+        step = KS::Step::None;
+    }
+    if (step != KS::Step::Replay && kiu_sky_replays[slot] != 0) {
+        LOG_INFO(Render, "kiu sky: the sky kept drawn in {} pictures of {:08X}, then {}",
+                 kiu_sky_replays[slot], colour,
+                 step == KS::Step::Keep ? "the game's again" : "none kept");
+        kiu_sky_replays[slot] = 0;
+    }
+    return step;
+}
+
+bool RasterizerVulkan::KiuSkyPrepare(u32 slot) {
+    using namespace Pica::Shader::Generator;
+    const KiuSkyKept& k = kiu_sky_kept[slot];
+    const int vm = k.view_index;
+    if (vm != vr_world_view_index || vm < 4 || vm + 2 >= 96 || k.bindings == 0 || k.count == 0 ||
+        k.vertices.empty()) {
+        return false;
+    }
+    for (u32 u = 0; u < 3; ++u) {
+        if (k.textures[u] >= 0 && !kiu_sky_textures.View(k.textures[u])) {
+            return false;
+        }
+    }
+    auto& r = kiu_sky_replay;
+    // This draw's camera (the rows as patched for this eye now) and the live values that follow
+    // the picture's size, read before anything else is mapped.
+    VSPicaUniformData vs_pica = k.vs_pica;
+    {
+        const auto* now = reinterpret_cast<const VSPicaUniformData*>(
+            uniform_buffer.MappedAt(pipeline_cache.Offsets()[0]));
+        VideoCore::KiuSky::SpliceRows(reinterpret_cast<float(*)[4]>(vs_pica.f.data()),
+                                      reinterpret_cast<const float(*)[4]>(now->f.data()), vm - 4,
+                                      7);
+    }
+    VSUniformData vs = k.vs;
+    vs.vr_immersive_mode_factor = vs_data.vr_immersive_mode_factor;
+    vs.vr_immersive_mode_factor_y = vs_data.vr_immersive_mode_factor_y;
+    FSUniformData fs = k.fs;
+    fs.framebuffer_scale = fs_data.framebuffer_scale;
+    fs.scissor_x1 = fs_data.scissor_x1;
+    fs.scissor_y1 = fs_data.scissor_y1;
+    fs.scissor_x2 = fs_data.scissor_x2;
+    fs.scissor_y2 = fs_data.scissor_y2;
+    fs.fog_lut_offset = fs_data.fog_lut_offset;
+    std::memcpy(fs.lighting_lut_offset, fs_data.lighting_lut_offset, sizeof(fs.lighting_lut_offset));
+
+    // The vertices, each binding 16-aligned.
+    u32 total = 0;
+    for (u32 b = 0; b < k.bindings; ++b) {
+        total += Common::AlignUp(k.sizes[b], 16u);
+    }
+    {
+        auto [ptr, offset, _] = stream_buffer.Map(total, 16);
+        u32 at = 0;
+        for (u32 b = 0; b < k.bindings; ++b) {
+            std::memcpy(ptr + at, k.vertices.data() + k.starts[b], k.sizes[b]);
+            r.bindings[b] = offset + at;
+            at += Common::AlignUp(k.sizes[b], 16u);
+        }
+        stream_buffer.Commit(total);
+    }
+    r.binding_count = k.bindings;
+    if (k.indexed) {
+        const u32 size = static_cast<u32>(k.indices.size());
+        auto [ptr, offset, _] = stream_buffer.Map(size, 4);
+        std::memcpy(ptr, k.indices.data(), size);
+        stream_buffer.Commit(size);
+        r.index_offset = offset;
+    }
+    {
+        const u32 size =
+            uniform_size_aligned_vs_pica + uniform_size_aligned_vs + uniform_size_aligned_fs;
+        auto [ptr, offset, _] = uniform_buffer.Map(size, uniform_buffer_alignment);
+        std::memcpy(ptr, &vs_pica, sizeof(vs_pica));
+        std::memcpy(ptr + uniform_size_aligned_vs_pica, &vs, sizeof(vs));
+        std::memcpy(ptr + uniform_size_aligned_vs_pica + uniform_size_aligned_vs, &fs, sizeof(fs));
+        uniform_buffer.Commit(size);
+        r.offsets = {offset, offset + uniform_size_aligned_vs_pica,
+                     offset + uniform_size_aligned_vs_pica + uniform_size_aligned_vs};
+    }
+    // Its textures' copies, in a set of its own (this draw's stays bound).
+    const vk::DescriptorSet set = pipeline_cache.CommitUnbound(DescriptorHeapType::Texture);
+    for (u32 u = 0; u < 3; ++u) {
+        if (k.textures[u] >= 0) {
+            update_queue.AddImageSampler(set, u, 0, kiu_sky_textures.View(k.textures[u]),
+                                         k.samplers[u]);
+            continue;
+        }
+        const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
+        if (instance.IsNullDescriptorSupported()) {
+            update_queue.AddImageSampler(set, u, 0, vk::ImageView{}, null_sampler.Handle());
+        } else {
+            Surface& null_surface = res_cache.GetSurface(VideoCore::NULL_SURFACE_ID);
+            update_queue.AddImageSampler(set, u, 0, null_surface.ImageView(),
+                                         null_sampler.Handle());
+        }
+    }
+    const auto& bound = pipeline_cache.BoundSets();
+    r.sets = {bound[0], set, bound[2]};
+    // Its pipeline for this picture's attachments and foveation.
+    r.info = k.info;
+    r.info.state.attachments = pipeline_info.state.attachments;
+    r.info.density = pipeline_info.density;
+    return true;
+}
+
+void RasterizerVulkan::KiuSkyReplay(const Common::Rectangle<s32>& viewport,
+                                    const Common::Rectangle<u32>& scissor) {
+    auto& r = kiu_sky_replay;
+    const KiuSkyKept& k = kiu_sky_kept[kiu_sky_slot];
+    r.info.dynamic_info.viewport = viewport;
+    r.info.dynamic_info.scissor = scissor;
+    const bool log = VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed);
+    if (!pipeline_cache.BindKept(r.info, r.sets, r.offsets)) {
+        if (log || kiu_sky_replays[kiu_sky_slot] == 0) {
+            LOG_INFO(Render, "kiu sky: the kept sky's pipeline is not there for this picture");
+        }
+        return;
+    }
+    ++kiu_sky_replays[kiu_sky_slot];
+    if (log) { // test aid
+        LOG_INFO(Render, "kiu sky: the kept sky drawn first in {:08X} (kept {} pictures ago)",
+                 regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress(),
+                 kiu_sky_ages.Since(kiu_sky_slot));
+    }
+    scheduler.Record([buffer = stream_buffer.Handle(), bindings = r.bindings,
+                      binding_count = r.binding_count, indexed = k.indexed,
+                      index_offset = r.index_offset, index_type = k.index_type, count = k.count,
+                      vertex_offset = k.vertex_offset](vk::CommandBuffer cmdbuf) {
+        std::array<vk::Buffer, 16> buffers;
+        buffers.fill(buffer);
+        std::array<vk::DeviceSize, 16> offsets{};
+        for (u32 b = 0; b < binding_count; ++b) {
+            offsets[b] = bindings[b];
+        }
+        cmdbuf.bindVertexBuffers(0, binding_count, buffers.data(), offsets.data());
+        if (indexed) {
+            cmdbuf.bindIndexBuffer(buffer, index_offset, index_type);
+            cmdbuf.drawIndexed(count, 1, 0, vertex_offset, 0);
+        } else {
+            cmdbuf.draw(count, 1, 0, 0);
+        }
+    });
+}
+
+void RasterizerVulkan::KiuSkyKeep(bool is_indexed) {
+    using namespace Pica::Shader::Generator;
+    KiuSkyKept& k = kiu_sky_kept[kiu_sky_slot];
+    k.info = pipeline_info; // its shaders' ids set by BindPipeline
+    k.bindings = pipeline_info.state.vertex_layout.binding_count;
+    u32 total = 0;
+    for (u32 b = 0; b < k.bindings; ++b) {
+        k.starts[b] = total;
+        k.sizes[b] = binding_sizes[b];
+        total += binding_sizes[b];
+    }
+    k.vertices.resize(total);
+    for (u32 b = 0; b < k.bindings; ++b) {
+        std::memcpy(k.vertices.data() + k.starts[b], stream_buffer.MappedAt(binding_offsets[b]),
+                    k.sizes[b]);
+    }
+    k.indexed = is_indexed;
+    if (is_indexed) {
+        const u8* const indices = stream_buffer.MappedAt(index_offset_now);
+        k.indices.assign(indices, indices + index_size_now);
+        k.index_type = index_type_now;
+    }
+    k.count = regs.pipeline.num_vertices;
+    k.vertex_offset = -static_cast<s32>(vertex_info.vs_input_index_min);
+    const auto& offsets = pipeline_cache.Offsets();
+    std::memcpy(&k.vs_pica, uniform_buffer.MappedAt(offsets[0]), sizeof(VSPicaUniformData));
+    std::memcpy(&k.vs, uniform_buffer.MappedAt(offsets[1]), sizeof(VSUniformData));
+    std::memcpy(&k.fs, uniform_buffer.MappedAt(offsets[2]), sizeof(FSUniformData));
+    k.view_index = vr_world_view_index;
+    k.textures = kiu_sky_copies;
+    for (u32 u = 0; u < 3; ++u) {
+        k.samplers[u] = kiu_sky_units[u].sampler;
+    }
+    kiu_sky_ages.Kept(kiu_sky_slot);
 }
 
 bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
@@ -814,7 +1092,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         LOG_INFO(Render,
                  "kiu draw: tex0 {} {:08X} {}x{} fmt {} | verts {} {} attr0 {:08X} idx {:08X} | "
                  "blend {} src {} dst {} | depth test {} write {} | colour {:08X} | view {}x{} | "
-                 "scissor {} {},{}..{},{} | cull {} | sky {}",
+                 "scissor {} {},{}..{},{} | cull {}",
                  regs.texturing.main_config.texture0_enable.Value(),
                  regs.texturing.texture0.GetPhysicalAddress(),
                  regs.texturing.texture0.width.Value(), regs.texturing.texture0.height.Value(),
@@ -832,8 +1110,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
                  static_cast<u32>(regs.rasterizer.scissor_test.mode.Value()), // AzaharFrame kiuheart
                  regs.rasterizer.scissor_test.x1.Value(), regs.rasterizer.scissor_test.y1.Value(),
                  regs.rasterizer.scissor_test.x2.Value(), regs.rasterizer.scissor_test.y2.Value(),
-                 static_cast<u32>(regs.rasterizer.cull_mode.Value()),
-                 accelerate && KiuSkyDraw()); // AzaharVR: kiu_sky.h
+                 static_cast<u32>(regs.rasterizer.cull_mode.Value()));
     }
 
     const bool shadow_rendering = regs.framebuffer.IsShadowRendering();
@@ -983,6 +1260,17 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         }
     }
 
+    // AzaharVR: the sky kept, or the one kept drawn first where the game leaves it out (kiu_sky.h).
+    kiu_sky_step = VideoCore::KiuSky::Step::None;
+    if (!VideoCore::KiuSky::g_on.load(std::memory_order_relaxed)) {
+        if (kiu_sky_ages.AnyKept()) {
+            KiuSkyDrop();
+        }
+    } else if (accelerate && vr_world_uniforms && using_color_fb && vr_immersive_mode == 3 &&
+               VideoCore::KiuClear::g_on.load(std::memory_order_relaxed)) {
+        kiu_sky_step = KiuSkyBefore(is_indexed, fb_color_addr, fb_depth_addr);
+    }
+
     // Begin rendering
     renderpass_cache.Sampling({sampled.data(), num_sampled}); // AzaharFrame gpumerge
     renderpass_cache.BeginRendering(framebuffer, draw_rect);
@@ -1019,15 +1307,24 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         viewport.y + viewport.height,
     };
     pipeline_info.dynamic_info.scissor = draw_rect;
+    if (kiu_sky_step == VideoCore::KiuSky::Step::Replay) { // AzaharVR: kiu_sky.h
+        KiuSkyReplay(pipeline_info.dynamic_info.viewport, draw_rect);
+    }
 
     // Draw the vertex batch
     bool succeeded = true;
     if (accelerate) {
         succeeded = AccelerateDrawBatchInternal(is_indexed);
-        // AzaharVR: the sky's colour sampled now and then, just after the picture's sky (kiu_sky.h).
+        // AzaharVR: the sky kept (kiu_sky.h); its colour sampled now and then only if it was not.
+        bool kept = false;
+        if (kiu_sky_step == VideoCore::KiuSky::Step::Keep && draw_recorded) {
+            KiuSkyKeep(is_indexed);
+            kept = true;
+        }
         if (using_color_fb && VideoCore::KiuSky::g_on.load(std::memory_order_relaxed) &&
             VideoCore::KiuClear::g_on.load(std::memory_order_relaxed)) {
-            NoteKiuSky(KiuSkyDraw(), framebuffer, draw_rect);
+            NoteKiuSky(kiu_sky_step == VideoCore::KiuSky::Step::Keep, kept, framebuffer,
+                       draw_rect);
         }
     } else {
         if (using_color_fb) {
@@ -1061,6 +1358,8 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
     const auto texture_set = pipeline_cache.Acquire(use_cube_heap ? DescriptorHeapType::Texture
                                                                   : DescriptorHeapType::Texture);
 
+    kiu_sky_units = {}; // AzaharVR: kiu_sky.h
+    kiu_sky_unit3 = false;
     for (u32 texture_index = 0; texture_index < pica_textures.size(); ++texture_index) {
         const auto& texture = pica_textures[texture_index];
 
@@ -1103,6 +1402,9 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
 
         // Handle special tex0 configurations
         if (texture_index == 0) {
+            if (texture.config.type.Value() != TextureType::Texture2D) { // AzaharVR: kiu_sky.h
+                kiu_sky_units[0].kind = KiuSkyUnit::Kind::Other;
+            }
             switch (texture.config.type.Value()) {
             case TextureType::Shadow2D: {
                 Surface& surface = res_cache.GetTextureSurface(texture);
@@ -1135,6 +1437,11 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         const vk::ImageView texture_view =
             is_feedback_loop ? surface.CopyImageView() : surface.ImageView();
         update_queue.AddImageSampler(texture_set, texture_index, 0, texture_view, sampler.Handle());
+        if (texture_index < kiu_sky_units.size()) { // AzaharVR: kiu_sky.h
+            kiu_sky_units[texture_index] = {
+                is_feedback_loop ? KiuSkyUnit::Kind::Other : KiuSkyUnit::Kind::Plain,
+                sampler.Handle()};
+        }
     }
 
     if ((pipeline_info.state.blending.rgb_blend_emulation ||
@@ -1144,6 +1451,7 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         Surface& color_surface = res_cache.GetSurface(framebuffer->color_id);
         update_queue.AddImageSampler(texture_set, 3, 0, color_surface.CopyImageView(),
                                      null_sampler.Handle());
+        kiu_sky_unit3 = true; // AzaharVR: kiu_sky.h
     }
 }
 
@@ -1250,6 +1558,7 @@ void RasterizerVulkan::FlushAndInvalidateRegion(PAddr addr, u32 size) {
 
 void RasterizerVulkan::ClearAll(bool flush) {
     kiu_hud_fade.Finish(); // AzaharFrame kiuhs3a
+    KiuSkyDrop();          // AzaharVR: kiu_sky.h
     res_cache.ClearAll(flush);
 }
 

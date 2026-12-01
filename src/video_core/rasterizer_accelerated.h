@@ -122,6 +122,7 @@ protected:
     /// AzaharFrame oot: the uniforms uploaded last are the game's world camera, patched
     /// (each draw with them is noted: vr_immersive.h OnWorldDraw), and its projection (trace).
     bool vr_world_uniforms = false;
+    int vr_world_view_index = -1; ///< AzaharVR: the patched camera's register (kiu_sky.h)
     float vr_world_tan_half_y = 0.0f;
     float vr_world_aspect = 0.0f;
     bool vr_world_far_valid = false; ///< AzaharFrame stereo: vr_world_far_ndc read

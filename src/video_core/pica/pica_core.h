@@ -148,6 +148,10 @@ private:
     void ProbeDraw(bool is_indexed);
 
 public:
+    /// AzaharVR: up to `count` of the draw's vertices, spread over its indices, shaded on the CPU:
+    /// their clip positions (video_core/kiu_sky.h). Returns how many.
+    u32 SampleClip(bool is_indexed, std::array<float, 4>* out, u32 count);
+
     union Regs {
         static constexpr std::size_t NUM_REGS = 0x732;
 

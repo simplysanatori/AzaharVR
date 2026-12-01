@@ -52,6 +52,16 @@ public:
         return false;
     }
 
+    /// What First would tell, nothing changed (AzaharVR: kiu_sky.h decides before the pass).
+    bool Peek(u32 depth, bool world) const {
+        for (const Slot& s : slots) {
+            if (s.armed && depth >= s.start && depth < s.end) {
+                return world;
+            }
+        }
+        return false;
+    }
+
 private:
     struct Slot {
         u32 start = 0, end = 0, serial = 0;
