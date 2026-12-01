@@ -44,6 +44,12 @@ public:
         return buffer;
     }
 
+    /// AzaharVR: what was written at `at` (a Map's offset), on the CPU (kiu sky keeps a draw's
+    /// data right after it).
+    const u8* MappedAt(u32 at) const noexcept {
+        return mapped + at;
+    }
+
 private:
     struct Watch {
         u64 tick{};

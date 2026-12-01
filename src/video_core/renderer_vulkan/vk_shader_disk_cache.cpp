@@ -281,6 +281,15 @@ GraphicsPipeline* ShaderDiskCache::GetPipeline(const PipelineInfo& info) {
     return it.value().get();
 }
 
+GraphicsPipeline* ShaderDiskCache::FindPipeline(const PipelineInfo& info) const {
+    u64 optimized_hash = info.state.OptimizedHash(parent.instance);
+    if (info.density) { // as GetPipeline
+        optimized_hash = Common::HashCombine(optimized_hash, 0x64656E73ull);
+    }
+    const auto it = graphics_pipelines.find(optimized_hash);
+    return it == graphics_pipelines.end() ? nullptr : it->second.get();
+}
+
 void ShaderDiskCache::WaitLoadCachedPipelines() {
     for (GraphicsPipeline* const pipeline : loaded_cached_pipelines) {
         pipeline->WaitDone();

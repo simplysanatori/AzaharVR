@@ -39,6 +39,9 @@ public:
         const Pica::RegsInternal& regs);
 
     GraphicsPipeline* GetPipeline(const PipelineInfo& info);
+    /// AzaharVR: the pipeline already made for `info`, or null (kiu sky's replay: a new one would
+    /// take the shaders in use now).
+    GraphicsPipeline* FindPipeline(const PipelineInfo& info) const;
 
     /// Waits until the pipelines queued while loading the cache are built
     void WaitLoadCachedPipelines();
