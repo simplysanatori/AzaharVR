@@ -224,6 +224,10 @@ public:
     bool DragActive() const {
         return drag_active_;
     }
+    /// AzaharVR ds-follow3d: a touch of the bottom screen is down (after the last Update).
+    bool TouchActive() const {
+        return touch_active_;
+    }
     /// AzaharFrame move: the screen a grip holds, as drawn (after the last Update).
     Panel DragPanel() const {
         return drag_active_ ? drag_panel_ : Panel::None;

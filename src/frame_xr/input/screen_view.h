@@ -61,6 +61,12 @@ public:
 
     /// Right stick click, tap.
     Effect Swap(bool managed);
+    /// AzaharVR ds-follow3d: a focus change the game asks for (DS Primary Screen: 3D Screen,
+    /// ds_follow.h). As Swap, but the Secondary slot stays hidden or shown as it was, so Hide
+    /// Secondary Screen keeps the other screen out of view (a peek a Swap began still ends as
+    /// Swap ends it: the bottom screen hidden again). Nothing changes when `bottom` is the focus
+    /// already.
+    Effect Follow(bool bottom, bool managed);
     /// Left stick click, tap: hides or shows the screen that is not in focus.
     Effect ToggleOther(bool managed);
     /// Left Bumper + Right Bumper + View (managed games only): shows or hides the bottom screen.

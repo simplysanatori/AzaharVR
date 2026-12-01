@@ -123,6 +123,7 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     input/screen_rig.h
     input/screen_view.cpp
     input/screen_view.h
+    input/ds_follow.h
     input/touchpad_touch.cpp # AzaharFrame touchpad
     input/touchpad_touch.h
     input/types.h
