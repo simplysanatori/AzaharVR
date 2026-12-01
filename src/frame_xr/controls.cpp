@@ -2059,9 +2059,19 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
     // Wrist Side chosen, at Bottom Screen Size.
     const Kiu::FirstPerson::BottomNow bottom = Kiu::FirstPerson::BottomScreenNow();
     // AzaharVR: Screen Layout: Wrist, for any game; Angel's Aim has its own.
+    // No tracked hand for 2 s (a gamepad, or the controller put down): Stacked's place until
+    // it is back.
+    const Input::Hand hand =
+        Vis::WristScreenHand(Settings::values.vr_motion_controls.GetValue());
+    const Input::HandInput& off = in.hand[static_cast<std::size_t>(Input::HandIndex(hand))];
+    if (off.active) {
+        wrist_hand_seen = info.display_time;
+    }
+    constexpr int64_t kNoHandNs = 2'000'000'000;
     const bool layout_wrist =
         !Kiu::FirstPerson::AngelsAim() && !screen_view.bottom_focus() &&
-        Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist;
+        Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist &&
+        wrist_hand_seen != 0 && info.display_time - wrist_hand_seen < kNoHandNs;
     Immersive::SetWristLayout(layout_wrist);
     const bool wanted =
         head_view.valid &&
@@ -2080,9 +2090,6 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
     const Vis::WristSide side = start.side;
     const float wrist_w = Vis::kWristScreenWidth * scale;
     const float wrist_h = Vis::kWristScreenHeight * scale;
-    const Input::Hand hand =
-        Vis::WristScreenHand(Settings::values.vr_motion_controls.GetValue());
-    const Input::HandInput& off = in.hand[static_cast<std::size_t>(Input::HandIndex(hand))];
     const bool beside_stats = hand == Input::Hand::Left && visuals.StatsOnWrist();
     // AzaharFrame kiu140: past Pit's Arm, where it was drawn on that hand last frame.
     Vis::WristAt at =
