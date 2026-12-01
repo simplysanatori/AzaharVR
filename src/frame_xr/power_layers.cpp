@@ -8,7 +8,9 @@
 #include <cmath>
 
 #include "common/logging/log.h"
+#include "common/settings.h"            // AzaharFrame kiuhud2: HUD Opacity
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiuhs3a
+#include "frame_xr/kiu_hud2.h"         // AzaharFrame kiuhud2
 #include "frame_xr/kiu_powers_live.h"
 #include "frame_xr/power_layers.h"
 #include "frame_xr/session.h"
@@ -196,6 +198,22 @@ std::vector<Quad> PowerLayers::Update(Runtime& rt, const In& in) {
         aimed_ |= settings.at == P::At::Hand && hands.aiming &&
                   P::AngleTo(hands.aim, p) < P::kAimedDeg;
     };
+    // AzaharFrame kiuhud2: where the strip is with the HUD, up or not (the pieces keep clear of it).
+    powers_at_hud_ = settings.powers && settings.at != P::At::Hand;
+    if (powers_at_hud_) {
+        const Screen s = powers_up || dots_up ? screen : ScreenFrom(in);
+        VideoCore::KiuHud::Place h = hud_now;
+        if (!h.on || h.page) {
+            VideoCore::KiuHud::Wanted wanted;
+            wanted.link_gap = P::HudGap(settings);
+            h = VideoCore::KiuHud::PlaceFor(wanted, s.tan_x, s.tan_y, 0.0f);
+        }
+        powers_at_ = P::Moved(P::WithHud(settings.at, h, s.tan_x, s.tan_y,
+                                         static_cast<float>(KP::kWide),
+                                         static_cast<float>(KP::kHigh),
+                                         static_cast<float>(KP::kRowHigh)),
+                              s.tan_x, s.tan_y, settings.across_deg, settings.height_deg);
+    }
     if (powers_up) {
         constexpr float kAspect = static_cast<float>(KP::kWide) / static_cast<float>(KP::kHigh);
         if (settings.at == P::At::Hand) {
@@ -283,6 +301,69 @@ std::vector<Quad> PowerLayers::Update(Runtime& rt, const In& in) {
         if (q->swapchain != XR_NULL_HANDLE) {
             quads.push_back(*q);
         }
+    }
+    return quads;
+}
+
+std::vector<Quad> PowerLayers::UpdateHud2(const In& in) {
+    namespace K2 = VideoCore::KiuHud2;
+    std::vector<Quad> quads;
+    const bool wanted = Kiu::Hud2::Wanted();
+    const bool per_eye = Kiu::FirstPerson::WordsPlane();
+    const int eyes = per_eye ? 2 : 1;
+    // The part of the bottom screen's image the pieces are in (it may lack it for a few frames).
+    const K2::PixelRect part = wanted && in.bottom != XR_NULL_HANDLE
+                                   ? K2::PartIn(in.bottom_width, in.bottom_height)
+                                   : K2::PixelRect{};
+    // In a battle's view, the Secondary Screen not whole on view (Bottom Screen Off, the wrist
+    // screen down); what of it is drawn the emulation thread says (kiu_hud2.h).
+    const bool up = part.width != 0 && in.playing && in.head.valid &&
+                    Kiu::FirstPerson::Battle() && !in.bottom_whole;
+    if (up != logged_hud2_) {
+        logged_hud2_ = up;
+        LOG_INFO(Frontend, "xr: Angel's Aim: the bottom screen's HUD {}", up ? "in view" : "away");
+    }
+    K2::g_live.shown.store(up, std::memory_order_relaxed);
+    if (part.width == 0) {
+        return quads;
+    }
+    Quad q;
+    q.swapchain = in.bottom;
+    q.image_rect = {{static_cast<int32_t>(part.x), static_cast<int32_t>(part.y)},
+                    {static_cast<int32_t>(part.width), static_cast<int32_t>(part.height)}};
+    q.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+    q.visible = false;
+    for (int e = 0; e < eyes; ++e) {
+        q.eye = !per_eye ? XR_EYE_VISIBILITY_BOTH
+                : e == 0 ? XR_EYE_VISIBILITY_LEFT
+                         : XR_EYE_VISIBILITY_RIGHT;
+        quads.push_back(q);
+    }
+    if (!up) {
+        return quads;
+    }
+    const Screen screen = ScreenFrom(in);
+    VideoCore::KiuHud::Place hud = VideoCore::KiuHud::g_live.Get();
+    if (!hud.on || hud.page) { // the HUD is not in the view: where it would be
+        hud = VideoCore::KiuHud::PlaceFor({}, screen.tan_x, screen.tan_y, 0.0f);
+    }
+    const K2::ScreenRect powers =
+        powers_at_hud_ ? K2::ScreenRect{powers_at_.left, powers_at_.right, powers_at_.down,
+                                        powers_at_.up}
+                       : K2::ScreenRect{};
+    const K2::Layout layout = K2::LayoutFor(
+        hud, powers,
+        static_cast<float>(Settings::values.vr_kiu_hud_opacity.GetValue()) / 100.0f);
+    K2::g_live.SetLayout(layout);
+    if (!layout.on) {
+        return quads;
+    }
+    const P::Rect r{layout.part.left, layout.part.right, layout.part.down, layout.part.up};
+    for (int e = 0; e < eyes; ++e) {
+        const P::Place p = per_eye ? screen.In(r, e) : screen.At(r);
+        quads[e].pose = ToXr(p.pose);
+        quads[e].size = {p.width, p.height};
+        quads[e].visible = true;
     }
     return quads;
 }

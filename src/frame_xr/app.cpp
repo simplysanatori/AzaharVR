@@ -1777,6 +1777,9 @@ void Runtime::FrameLoop() {
                 powers_in.bottom_shown =
                     shown.show_bottom && draw.bottom_visible && !shown.bottom_talk;
                 powers_in.bottom_persistent = shown.bottom_persistent;
+                // AzaharFrame kiuhud2: the Secondary Screen whole on view (not the portraits' card)
+                powers_in.bottom_whole =
+                    shown.show_bottom && draw.bottom_visible && shown.bottom_cut.Whole();
                 powers_in.top_pose[0] = shown.top_pose[0];
                 powers_in.top_pose[1] = shown.top_pose[1];
                 powers_in.top_size[0] = shown.top_size[0];
@@ -2013,6 +2016,20 @@ void Runtime::FrameLoop() {
                 const uint64_t chain = reinterpret_cast<uint64_t>(q.swapchain);
                 // AzaharFrame kiuhs3a: with the HUD a quad an eye, the right's a place of its own.
                 const int32_t kind = q.eye == XR_EYE_VISIBILITY_RIGHT ? 1 : 0;
+                Quad stand_in = q;
+                stand_in.visible = true;
+                layer_slots.Reserve(LayerSlots::Group::Extra, chain, kind, 0,
+                                    SlotQuad{local_space, stand_in});
+                if (q.visible) {
+                    layer_slots.Add(LayerSlots::Group::Extra, chain, kind, 0,
+                                    SlotQuad{local_space, q});
+                }
+            }
+            // AzaharFrame kiuhud2: the bottom screen's HUD pieces, one quad (an eye's in the words'
+            // plane) of the bottom screen's image, its place in the list kept as the powers' are.
+            for (const Quad& q : power_layers.UpdateHud2(powers_in)) {
+                const uint64_t chain = reinterpret_cast<uint64_t>(q.swapchain);
+                const int32_t kind = q.eye == XR_EYE_VISIBILITY_RIGHT ? 3 : 2;
                 Quad stand_in = q;
                 stand_in.visible = true;
                 layer_slots.Reserve(LayerSlots::Group::Extra, chain, kind, 0,
