@@ -109,11 +109,11 @@ inline bool ReticleScaled(u32 texture0) {
 /// and a bright one) is not drawn: from behind, in VR, it is a grid of streaks to a point. Set
 /// by the hooks.
 inline std::atomic<bool> g_hide_camera_cone{false};
-/// Whether the cone is hidden this VBlank: in Angel's Aim, unless the test switch
-/// AZAHARFRAME_KIU_HIDE_TRAILS is 0 (the game's own draws, an A/B). `text`: the switch, null when
-/// it is not set.
-inline bool CameraConeHidden(bool angels_aim, const char* text) {
-    return angels_aim && !(text && text[0] == '0' && text[1] == '\0');
+/// Whether the cone is hidden this VBlank: in Angel's Aim's First Person (not Third Person or the
+/// Game's Camera: `outside_view`), unless the test switch AZAHARFRAME_KIU_HIDE_TRAILS is 0 (the
+/// game's own draws, an A/B). `text`: the switch, null when it is not set.
+inline bool CameraConeHidden(bool angels_aim, bool outside_view, const char* text) {
+    return angels_aim && !outside_view && !(text && text[0] == '0' && text[1] == '\0');
 }
 /// The cone's draws: the texture (address, size, format), 36 vertices, no depth test.
 inline bool CameraConeDraw(u32 address, u32 width, u32 height, u32 format, u32 vertices,
