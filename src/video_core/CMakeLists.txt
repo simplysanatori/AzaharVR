@@ -23,6 +23,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     vr_view_matrix.h # AzaharFrame
     kiu_clear.h # AzaharFrame kiuhs3
     gpu_merge.h # AzaharFrame gpumerge
+    surface_sync.h # AzaharFrame eyeshaders
     kiu_sky.h # AzaharVR
     gpu_pass_stats.cpp # AzaharFrame gpupasses
     gpu_pass_stats.h
