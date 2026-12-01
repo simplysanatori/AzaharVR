@@ -40,6 +40,22 @@ ScreenView::Effect ScreenView::Swap(bool managed) {
     return effect;
 }
 
+ScreenView::Effect ScreenView::Follow(bool bottom, bool managed) {
+    if (bottom == bottom_focus_) {
+        return {};
+    }
+    const bool secondary_hidden = bottom_focus_ ? top_hidden_ : !BottomShown(managed);
+    Effect effect = Swap(managed);
+    if (bottom_focus_) {
+        top_hidden_ = secondary_hidden; // the bottom screen was shown by Swap (a peek)
+    } else if (secondary_hidden && BottomShown(managed)) {
+        // The top screen had been hidden in bottom focus: the bottom screen is hidden now. Swap
+        // changed nothing for it (no peek), so this is the only toggle.
+        effect = SetBottomShown(managed, false);
+    }
+    return effect;
+}
+
 ScreenView::Effect ScreenView::ToggleBottom(bool managed) {
     if (bottom_focus_) {
         // The focused screen cannot be hidden: hiding it hands the focus back to the top screen.
