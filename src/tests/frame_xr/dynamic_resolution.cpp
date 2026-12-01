@@ -638,7 +638,7 @@ TEST_CASE("Dynamic Resolution: up on the medians per factor", "[frame_xr][fixd]"
 // AzaharFrame fixd: a failed level waits longer each time (no oscillation): kRetryWait, then
 // kRetryGrowth times that, then the rest of the game.
 TEST_CASE("Dynamic Resolution: a failed level waits longer each time", "[frame_xr][fixd]") {
-    CHECK(Controller::kRetryWait == 180);
+    CHECK(Controller::kRetryWait == 60);
     CHECK(Controller::kFailWindow == 60);
     // 5x is over the line in this scene, 4x at 2.5 ms; the measured ratio is kept at 1.25 times
     // the pixels' (2.5 ms predicts 4.9 ms: room by the rule), so only the waits keep it from
@@ -656,7 +656,7 @@ TEST_CASE("Dynamic Resolution: a failed level waits longer each time", "[frame_x
         }
     }
     REQUIRE(ups_at.size() == 3);
-    // the waits between the tries grow: 180 s, then 540 s; after the third failure none
+    // the waits between the tries grow: 60 s, then 180 s; after the third failure none
     const int gap1 = ups_at[1] - ups_at[0], gap2 = ups_at[2] - ups_at[1];
     CHECK(gap1 >= Controller::kRetryWait);
     CHECK(gap2 >= Controller::kRetryWait * Controller::kRetryGrowth);
@@ -1085,7 +1085,7 @@ TEST_CASE("Dynamic Resolution: with Black Frame Insertion, up only well under th
 TEST_CASE("Dynamic Resolution: with Black Frame Insertion, no oscillation", "[frame_xr][bfidr]") {
     // A heavy and a light stretch every 40 s. Heavy: 6x is far behind with late pictures, 5x
     // holds (6 ms, clean). Light: 5x at 3.4 ms predicts room for 6x, where 5.0 ms is fine until
-    // the next heavy stretch. A failed step up waits 180 s, then 540 s, then not again.
+    // the next heavy stretch. A failed step up waits 60 s, then 180 s, then not again.
     Controller c;
     int changes = 0, last_change = 0;
     for (int t = 0; t < 1800; t++) {
@@ -1803,7 +1803,7 @@ TEST_CASE("Dynamic Resolution: fast steps wait after a start and a pause", "[fra
     Controller w{true};
     w.Judge(Starved72(), 3);
     REQUIRE(w.Drop() == 2);
-    CHECK(Run(w, room, 60) == 1); // 3x may be tried, 4x waits
+    CHECK(Run(w, room, Controller::kRetryWait - 15) == 1); // 3x may be tried, 4x waits
     CHECK(Run(w, room, Controller::kRetryWait) == 0);
 }
 
@@ -1910,20 +1910,23 @@ constexpr Row106 kRows106[] = {
     {95, 121, 61, 60, 1.2, 5, 0, 113, 8, 9.62, 1.00}, {96, 120, 59, 59, 1.3, 5, 0, 120, 1, 9.93, 1.01},
 };
 
-enum class Xr106 { None, Repeats, All };
+enum class Xr106 { None, Repeats, All, Quads };
 
 Second From106(const Row106& r, Xr106 xr) {
     Second s{1.0, r.frames, kPeriod, r.game, r.timed, r.behind, true};
     s.factor = r.factor;
     s.late_releases = r.late;
     s.sixty_fps = true;
-    if (xr != Xr106::None) {
+    if (xr == Xr106::Repeats || xr == Xr106::All) {
         s.xr_draws = r.draws;
         s.xr_repeats = r.repeats;
     }
     if (xr == Xr106::All) {
         s.emu_gpu_ms = r.emu;
         s.xr_pass_ms = r.pass;
+    }
+    if (xr == Xr106::Quads) { // the screens as quads: no pass, the GPU timer on
+        s.emu_gpu_ms = r.emu;
     }
     return s;
 }
@@ -2031,7 +2034,7 @@ TEST_CASE("Dynamic Resolution: the XR side's hysteresis", "[frame_xr][frameblack
     clean.emu_gpu_ms = 3.0;
     clean.xr_pass_ms = 1.0;
     CHECK(XrRules::Room(clean, 3));
-    int up = 0; // seconds until the step back up: after Controller::kRetryWait
+    int up = 0; // seconds until the step back up: after Controller::kRetryWait (60 s)
     for (int i = 1; i <= 400 && up == 0; i++) {
         if (c.Judge(clean, kMax106) == 2) {
             up = i;
@@ -2039,6 +2042,17 @@ TEST_CASE("Dynamic Resolution: the XR side's hysteresis", "[frame_xr][frameblack
     }
     CHECK(up >= Controller::kRetryWait - 10);
     CHECK(up <= Controller::kRetryWait + Controller::kUpAfter + 5);
+    // Pressed again at 4x within a minute of that step up (a failed step up): it waits
+    // kRetryGrowth times as long.
+    Run(c, clean, Controller::kSettle, kMax106); // the step's own settle
+    for (const Row106& r : kRows106) {
+        if (r.t >= 66 && r.t <= 70) {
+            c.Judge(From106(r, Xr106::Repeats), kMax106);
+        }
+    }
+    REQUIRE(c.Drop() == 3);
+    CHECK(c.Blocked(2));
+    CHECK(Run(c, clean, 40, kMax106) == 3);
     // Two or three refreshes shown again in a second: no step up from there.
     Second some = clean;
     some.xr_draws = 118;
@@ -2077,14 +2091,46 @@ TEST_CASE("Dynamic Resolution: the XR side on every product", "[frame_xr][frameb
         }
     }
     CHECK(t == 68);
-    // Without the pass (quads), measured or not: nothing changes.
+    // Without the pass and nothing measured: nothing changes.
     Second none = From106(kRows106[30], Xr106::None);
     CHECK_FALSE(XrRules::Pressed(none));
     CHECK(XrRules::Room(none, 4));
-    none.emu_gpu_ms = 12.0;
-    none.xr_pass_ms = 1.0;
-    CHECK_FALSE(XrRules::Pressed(none));
-    CHECK(XrRules::Room(none, 4));
+}
+
+TEST_CASE("Dynamic Resolution: report 106 as quads", "[frame_xr][frameblack]") {
+    // The same seconds with the screens as quads (no pass) and the GPU timer on: the game frame's
+    // GPU time against the refresh alone. Both products' controllers.
+    for (const bool fast : {false, true}) {
+        const auto at = [fast](int factor) {
+            Controller c{fast};
+            c.Start(6 - factor);
+            Second quiet{1.0, 120, kPeriod, 60, 0, 0.0, true};
+            quiet.factor = factor;
+            quiet.sixty_fps = true;
+            for (int i = 0; i < kQuiet106; i++) {
+                c.Judge(quiet, kMax106);
+            }
+            return c;
+        };
+        Controller three = at(3);
+        CHECK(Replay106(three, 46, 64, Xr106::Quads) == std::pair<int, int>{0, 3}); // holds 3x
+        Controller four = at(4);
+        // 66 is 7.46 ms alone (with the pass's 1.03 ms it was pressed): a second later.
+        CHECK(Replay106(four, 66, 83, Xr106::Quads) == std::pair<int, int>{69, 3});
+        CHECK(four.LastStepXr());
+        Controller five = at(5);
+        CHECK(Replay106(five, 85, 96, Xr106::Quads) == std::pair<int, int>{87, 2});
+    }
+    // The 3x seconds' load predicted at 4x: no step up as quads either.
+    CHECK_FALSE(XrRules::Room(From106(kRows106[4], Xr106::Quads), 3));
+    // Late releases alone (quads, no timer): left to FastRules and BfiRules.
+    Second late = From106(kRows106[30], Xr106::None);
+    late.late_releases = 40;
+    CHECK_FALSE(XrRules::Pressed(late));
+    // Too few game frames (a stall, a load): not judged by the load.
+    Second few = From106(kRows106[30], Xr106::Quads);
+    few.emu_frames = 10;
+    CHECK_FALSE(XrRules::Pressed(few));
 }
 
 TEST_CASE("Dynamic Resolution: the XR side waits after a start", "[frame_xr][frameblack]") {
