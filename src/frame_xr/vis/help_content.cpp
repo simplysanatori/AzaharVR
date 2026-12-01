@@ -198,12 +198,13 @@ struct Face {
     const char* frame;
     Control pad;
 };
-std::array<Face, 4> Faces(bool by_position) {
+std::array<Face, 4> Faces(bool by_position, bool alternate = false) {
+    // AzaharVR: Alternate (Quest, XR Elite, Index): B and Y swapped, by label otherwise.
     return {{
         {"A", by_position ? Control::B : Control::A},
-        {"B", by_position ? Control::A : Control::B},
+        {"B", by_position ? Control::A : alternate ? Control::Y : Control::B},
         {"X", by_position ? Control::Y : Control::X},
-        {"Y", by_position ? Control::X : Control::Y},
+        {"Y", by_position ? Control::X : alternate ? Control::B : Control::Y},
     }};
 }
 
@@ -352,7 +353,7 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     // ---- In Game (PcScheme::Game) ----
     auto& g = page.game;
     Heading(g, "In Game", ctx.game_running && !ctx.in_menu);
-    for (const Face& f : Faces(!t.face_buttons_by_label)) {
+    for (const Face& f : Faces(ctx.pc_faces == 1, ctx.pc_faces == 2)) {
         Row(g, n.Face(f.frame), OrNothing(ThreeDs(b, f.pad)));
     }
     Row(g, "Left Stick", OrNothing(StickTo(b, AnalogControl::StickL)));
@@ -376,9 +377,9 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     }
     Row(g, "Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)));
     if (t.stick_clicks_for_game) {
-        Row(g, "Right Stick Click", OrNothing(ThreeDs(b, Control::View))); // Select
+        Row(g, "Right Stick Click", "Swap Screens"); // as on the Frame
         Row(g, "Hold Right Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
-            "Swap Screens");
+            OrNothing(ThreeDs(b, Control::View))); // Select
     }
     if (t.grips_are_lr) {
         Row(g, "Left Grip", OrNothing(ThreeDs(b, Control::BumperL)));
@@ -387,16 +388,14 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, "Left Trigger", With("Touch on Secondary Screen", ThreeDs(b, Control::TriggerL)));
     Row(g, "Right Trigger", With("Touch on Secondary Screen", ThreeDs(b, Control::TriggerR)));
     Row(g, n.MenuPress(), OrNothing(ThreeDs(b, Control::Menu))); // Start
-    if (t.both_clicks_menu) {
-        Row(g, "Both Stick Clicks", "Same as Menu");
-    }
     Row(g, n.MenuHold(), "In-Game Menu");
+    if (t.both_clicks) {
+        Row(g, "Both Stick Clicks", "Screen Layout");
+        Row(g, "Hold Both Stick Clicks (" + Secs(n.config.menu_hold_ns) + ")", "In-Game Menu");
+    }
     Row(g, "Hold " + n.Menu() + " + Right Grip", "Quick Save");
     Row(g, "Hold " + n.Menu() + " + " + n.QuickLoadHold(), "Quick Load");
     Row(g, "Hold " + n.Menu() + " + Right Trigger", "Fast Forward On / Off");
-    if (t.stick_clicks_for_game) {
-        Row(g, "Hold " + n.Menu() + " + Right Stick Click", "Screen Layout");
-    }
 
     // ---- Move Screens (the Position tab's button; MoveScreensInput) ----
     Heading(g, "Move Screens", false);
@@ -518,7 +517,7 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
     {
         std::vector<DiagramLine> right;
         std::vector<DiagramLine> left;
-        for (const Face& f : Faces(!t.face_buttons_by_label)) {
+        for (const Face& f : Faces(ctx.pc_faces == 1, ctx.pc_faces == 2)) {
             const std::string frame{f.frame};
             auto& to = frame == "A" || frame == "B" ? right : left;
             to.push_back(Title(face_key(f.frame), OrNothing(ThreeDs(b, f.pad))));
@@ -530,9 +529,14 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
         std::vector<DiagramLine> stick{
             Title("Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)))};
         if (t.stick_clicks_for_game) {
-            stick.push_back(Line("Click", OrNothing(ThreeDs(b, Control::View))));
-            stick.push_back(
-                Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")", "Swap Screens"));
+            stick.push_back(Line("Click", "Swap Screens"));
+            stick.push_back(Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")",
+                                 OrNothing(ThreeDs(b, Control::View))));
+            if (t.both_clicks) {
+                stick.push_back(Line("Both Clicks", "Screen Layout"));
+                stick.push_back(Line("Hold Both Clicks (" + Secs(n.config.menu_hold_ns) + ")",
+                                     "In-Game Menu"));
+            }
         }
         Label(g, kRight, {CtrlPart::Stick}, std::move(stick));
     }
@@ -544,12 +548,6 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
                                       Sub("Right Grip", "Quick Save"),
                                       Sub(n.QuickLoadHold(), "Quick Load"),
                                       Sub("Right Trigger", "Fast Forward On / Off")};
-        if (t.stick_clicks_for_game) {
-            menu.push_back(Sub("Right Stick Click", "Screen Layout"));
-        }
-        if (t.both_clicks_menu) {
-            menu.push_back(Line("Both Stick Clicks", "Same as Menu"));
-        }
         Label(g, menu_hand, {menu_part}, std::move(menu));
     }
 

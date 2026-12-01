@@ -64,11 +64,23 @@ TEST_CASE("PC help: Touch and Focus 3 rows follow the scheme's table", "[vishelp
         INFO("scheme " << static_cast<int>(scheme));
         const HelpPage page = BuildHelp(DefaultHelpBindings(), Ctx(scheme));
         const auto& g = page.game;
-        // By label: A is A (Face Buttons does not apply).
+        // By label: A is A (their Face Buttons' default).
         CHECK(ActionFor(g, "A") == "3DS A");
         CHECK(ActionFor(g, "B") == "3DS B");
         CHECK(ActionFor(g, "X") == "3DS X");
         CHECK(ActionFor(g, "Y") == "3DS Y");
+        { // Alternate: B and Y swapped; By Position: as on the 3DS.
+            HelpContext alt = Ctx(scheme);
+            alt.pc_faces = 2;
+            const HelpPage a = BuildHelp(DefaultHelpBindings(), alt);
+            CHECK(ActionFor(a.game, "A") == "3DS A");
+            CHECK(ActionFor(a.game, "B") == "3DS Y");
+            CHECK(ActionFor(a.game, "Y") == "3DS B");
+            alt.pc_faces = 1;
+            const HelpPage pos = BuildHelp(DefaultHelpBindings(), alt);
+            CHECK(ActionFor(pos.game, "A") == "3DS B");
+            CHECK(ActionFor(pos.game, "X") == "3DS Y");
+        }
         CHECK(ActionFor(g, "Left Grip") == "3DS L");
         CHECK(ActionFor(g, "Right Grip") == "3DS R");
         CHECK(ActionFor(g, "Left Trigger") == "3DS ZL, Touch on Secondary Screen");
@@ -78,15 +90,15 @@ TEST_CASE("PC help: Touch and Focus 3 rows follow the scheme's table", "[vishelp
         CHECK(ActionFor(g, "Left Stick Click") == "Hide or Show Secondary Screen");
         CHECK(ActionFor(g, "Hold Left Stick Click (1 s)") == "Switch Circle Pad / D-Pad");
         CHECK(ActionFor(g, "Left Stick in D-Pad Mode") == "3DS D-Pad");
-        CHECK(ActionFor(g, "Right Stick Click") == "3DS Select");
-        CHECK(ActionFor(g, "Hold Right Stick Click (1 s)") == "Swap Screens");
+        CHECK(ActionFor(g, "Right Stick Click") == "Swap Screens"); // as on the Frame
+        CHECK(ActionFor(g, "Hold Right Stick Click (1 s)") == "3DS Select");
         CHECK(ActionFor(g, "Menu") == "3DS Start");
-        CHECK(ActionFor(g, "Both Stick Clicks") == "Same as Menu");
+        CHECK(ActionFor(g, "Both Stick Clicks") == "Screen Layout");
+        CHECK(ActionFor(g, "Hold Both Stick Clicks (1 s)") == "In-Game Menu");
         CHECK(ActionFor(g, "Hold Menu (1 s)") == "In-Game Menu");
         CHECK(ActionFor(g, "Hold Menu + Right Grip") == "Quick Save");
         CHECK(ActionFor(g, "Hold Menu + Left Grip (0.5 s)") == "Quick Load");
         CHECK(ActionFor(g, "Hold Menu + Right Trigger") == "Fast Forward On / Off");
-        CHECK(ActionFor(g, "Hold Menu + Right Stick Click") == "Screen Layout");
         // Move Screens
         CHECK(ActionFor(g, "Grip on a Screen") == "Move Screen");
         CHECK(ActionFor(g, "Hold Grip + Other Stick Up or Down") == "Screen Curve");
@@ -94,7 +106,7 @@ TEST_CASE("PC help: Touch and Focus 3 rows follow the scheme's table", "[vishelp
         // Nothing the PC controllers do not have.
         CHECK(ActionFor(g, "View") == "(missing)");
         for (const char* frame_only :
-             {"Bumper", "Hold View", "+ View", "D-Pad Up", "Hold Both Stick Clicks"}) {
+             {"Bumper", "Hold View", "+ View", "D-Pad Up"}) {
             INFO(frame_only);
             CHECK_FALSE(AnyControlHas(g, frame_only));
             CHECK_FALSE(AnyControlHas(page.window, frame_only));
@@ -116,13 +128,13 @@ TEST_CASE("PC help: Index's trackpads and left-hand A and B", "[vishelp][pchelp]
     CHECK(ActionFor(g, "Right Trackpad Press") == "3DS Start");
     CHECK(ActionFor(g, "Hold Right Trackpad (1 s)") == "In-Game Menu");
     CHECK(ActionFor(g, "Hold Right Trackpad + Left Grip (0.5 s)") == "Quick Load");
-    CHECK(ActionFor(g, "Right Stick Click") == "3DS Select");
+    CHECK(ActionFor(g, "Right Stick Click") == "Swap Screens");
     CHECK(ActionFor(g, "Right B or Right Trackpad Press") == "Finish");
-    // No D-pad mode, no both-clicks Menu on Index; the left click is the screens', as the Frame's.
+    // No D-pad mode on Index; the left click is the screens', as the Frame's.
     CHECK(ActionFor(g, "Left Stick Click") == "Hide or Show Secondary Screen");
     CHECK(ActionFor(g, "Hold Left Stick Click (1 s)") == "Screen Layout");
-    CHECK(ActionFor(g, "Hold Right Stick Click (1 s)") == "Swap Screens");
-    CHECK_FALSE(AnyControlHas(g, "Both Stick Clicks"));
+    CHECK(ActionFor(g, "Hold Right Stick Click (1 s)") == "3DS Select");
+    CHECK(ActionFor(g, "Both Stick Clicks") == "Screen Layout");
     CHECK(ActionFor(page.window, "Left B") == "Keyboard");
     CHECK(ActionFor(page.window, "Trigger or Right A") == "Click");
 }

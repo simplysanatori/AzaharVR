@@ -118,6 +118,7 @@ enum class Id : int {
     /// is Chroma Key
     KeyColor,
     FaceButtons,
+    PcFaceButtons, ///< AzaharVR: Face Buttons for Quest, XR Elite and Index controllers (per game)
     MotionControls,
     GyroAim,         ///< AzaharFrame kiugyro: Aiming, index: 0 Off, 1 Direct Aim, 2 Gyro Aim
     GyroSensitivity, ///< AzaharFrame kiugyro: a slider, 2 to 40 (tenths of 1x)
@@ -575,6 +576,7 @@ struct MenuModel {
     int key_color = 0;          ///< AzaharVR passthrough: vr_chroma_key_color
     bool see_through_sky = false; ///< AzaharVR passthrough: vr_see_through_sky
     int face_buttons = 0;
+    int pc_face_buttons = 0; ///< AzaharVR: 0 By Label, 1 By Position, 2 Alternate
     int motion_controls = 1;
     int gyro_aim = 0;          ///< AzaharFrame kiugyro: the stored value: 0 Off, 1 Gyro, 2 Light Gun
     int gyro_sensitivity = 10; ///< tenths of 1x (2 to 40)

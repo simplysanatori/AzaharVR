@@ -33,6 +33,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::ScreenLayout:
         f(Settings::RunningGraphics().screen_layout);
         return true;
+    case Id::PcFaceButtons: // AzaharVR
+        f(Settings::values.vr_pc_face_buttons);
+        return true;
     case Id::ScreenCurve:
         f(Settings::RunningGraphics().screen_curve);
         return true;

@@ -111,6 +111,7 @@ constexpr Rule kRules[] = {
     {Id::MatchBottomNormal, Need::Bfi},
     // Controls
     {Id::FaceButtons, Need::Any},
+    {Id::PcFaceButtons, Need::Any}, // AzaharVR
     {Id::ControllerType, Need::Any}, // AzaharVR pchelp (PC builds: MenuModel::controller_type_row)
     {Id::ShowControllers, Need::Any},
     {Id::ControllersInFront, Need::Any},

@@ -346,6 +346,7 @@ enum class MenuSetting {
     Background, ///< `value` 0 Black, 1 Passthrough, 2 Chroma Key (vr_background)
     MenuPausesGame, ///< AzaharVR: `value` 0 Off, 1 On (vr_menu_pauses_game, global)
     FaceButtons,
+    PcFaceButtons, ///< AzaharVR: `value` 0 By Label, 1 By Position, 2 Alternate (vr_pc_face_buttons)
     MotionControls,
     ShowControllers,
     ControllerType, ///< AzaharVR pchelp: `value` vr_controller_type (0 Automatic to 4)

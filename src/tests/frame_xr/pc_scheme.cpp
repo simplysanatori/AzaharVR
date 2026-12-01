@@ -91,7 +91,7 @@ TEST_CASE("AzaharVR schemes: profiles pick their table; the Frame's row is the F
     CHECK(frame.menu == MenuSource::MenuButton);
     CHECK(frame.dpad == DpadSource::FrameDpad);
     CHECK_FALSE(frame.grips_are_lr);
-    CHECK_FALSE(frame.both_clicks_menu);
+    CHECK_FALSE(frame.both_clicks);
     CHECK_FALSE(frame.stick_clicks_for_game);
     CHECK_FALSE(frame.face_buttons_by_label);
     // Focus 3 plays as Touch.
@@ -100,7 +100,7 @@ TEST_CASE("AzaharVR schemes: profiles pick their table; the Frame's row is the F
     CHECK(focus3.menu == touch.menu);
     CHECK(focus3.dpad == touch.dpad);
     CHECK(focus3.grips_are_lr == touch.grips_are_lr);
-    CHECK(focus3.both_clicks_menu == touch.both_clicks_menu);
+    CHECK(focus3.both_clicks == touch.both_clicks);
     CHECK(focus3.stick_clicks_for_game == touch.stick_clicks_for_game);
     CHECK(focus3.face_buttons_by_label == touch.face_buttons_by_label);
 }
@@ -333,23 +333,9 @@ TEST_CASE("AzaharVR Touch: the Menu chords never reach the game", "[frame_xr][pc
     }
 }
 
-TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu",
+TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and both clicks",
           "[frame_xr][pcvr]") {
     Runner r(ControllerScheme::Touch);
-    InputFrame click_r = IdleFrame();
-    click_r.hand[1].stick_click = true;
-    CHECK_FALSE(r.Hold(click_r, 5, Control::View));
-    MapperOutput out = r.Step(IdleFrame());
-    CHECK(out.controls.Get(Control::View)); // Select
-    CHECK_FALSE(out.commands.swap_screens);
-    r.Hold(IdleFrame(), 20, Control::View);
-    // A click with the stick pushed over is ignored.
-    click_r.hand[1].stick = {0.0f, 0.9f};
-    r.Hold(click_r, 5, Control::View);
-    CHECK_FALSE(r.Hold(IdleFrame(), 10, Control::View));
-
-    // Held: Swap Screens, once, and no Select when it is let go.
-    click_r.hand[1].stick = {};
     const auto count = [&](const InputFrame& f, int frames, auto&& of) {
         int n = 0;
         for (int i = 0; i < frames; i++) {
@@ -359,32 +345,38 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     };
     const auto swaps = [](const MapperOutput& o) { return o.commands.swap_screens; };
     const auto others = [](const MapperOutput& o) { return o.commands.toggle_other_screen; };
-    r.Hold(IdleFrame(), 5, Control::View);
-    CHECK(count(click_r, 2 * kSecond, swaps) == 1);
+    const auto menus = [](const MapperOutput& o) { return o.commands.menu_toggle; };
+    const auto layouts = [](const MapperOutput& o) { return o.commands.cycle_layout != 0; };
+    const auto settings = [&](const MapperOutput&) { return r.last_pc.open_settings; };
+    MapperOutput out;
+    // Right click, tapped: Swap Screens, as on the Frame; no Select.
+    InputFrame click_r = IdleFrame();
+    click_r.hand[1].stick_click = true;
+    CHECK(count(click_r, 5, swaps) == 0);
+    CHECK(count(IdleFrame(), 3, swaps) == 1);
+    CHECK_FALSE(r.Hold(IdleFrame(), 20, Control::View));
+    // A click with the stick pushed over is ignored.
+    click_r.hand[1].stick = {0.0f, 0.9f};
+    CHECK(count(click_r, 5, swaps) == 0);
+    CHECK(count(IdleFrame(), 10, swaps) == 0);
+    click_r.hand[1].stick = {};
+    // Held: Select, once, and no Swap Screens when it is let go.
+    CHECK(r.Hold(click_r, 2 * kSecond, Control::View));
+    CHECK(count(IdleFrame(), 20, swaps) == 0);
     CHECK_FALSE(r.Hold(IdleFrame(), 10, Control::View));
 
-    // Angel's Aim: held, Settings and no Swap Screens; tapped in a battle, R3 and no Select.
-    const auto menus = [](const MapperOutput& o) { return o.commands.menu_toggle; };
-    const auto settings = [&](const MapperOutput&) { return r.last_pc.open_settings; };
-    r.Hold(IdleFrame(), 20, Control::View);
+    // Angel's Aim: tapped, the Swap Screens command (R3 in a battle); held, Settings, no Select.
     r.pc.SetAngelsAim(true, true);
     r.Hold(IdleFrame(), 5, Control::View);
     CHECK(count(click_r, 3, swaps) == 0);
     CHECK(count(IdleFrame(), 1, swaps) == 1);
     CHECK_FALSE(r.Hold(IdleFrame(), 20, Control::View));
-    r.pc.SetAngelsAim(true, false); // out of battle the tap stays Select
-    r.Hold(click_r, 3, Control::View);
-    CHECK(r.Hold(IdleFrame(), 20, Control::View));
     CHECK(count(click_r, 2 * kSecond, settings) == 1);
     CHECK_FALSE(r.Hold(IdleFrame(), 20, Control::View));
     CHECK(count(click_r, 2 * kSecond, menus) == 1);
     CHECK(count(IdleFrame(), 20, swaps) == 0);
-    CHECK(count(click_r, 2 * kSecond, swaps) == 0);
-    r.Hold(IdleFrame(), 20, Control::View);
-    r.pc.SetAngelsAim(false, true); // another game: as everywhere
-    CHECK(count(click_r, 2 * kSecond, swaps) == 1);
-    CHECK(count(IdleFrame(), 20, swaps) == 0);
     r.pc.SetAngelsAim(false, false);
+    r.Hold(IdleFrame(), 20, Control::View);
 
     // Left click, tapped: Hide or Show Secondary Screen, as on the Frame.
     InputFrame click_l = IdleFrame();
@@ -420,25 +412,26 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     CHECK_FALSE(out.controls.Get(Control::DpadUp));
     CHECK(out.controls.GetStick(AnalogControl::StickL).y > 0.5f); // the Circle Pad again
 
-    // Both clicks: Menu's job. A tap is Start (no Select, no mode switch); held, the VR menu.
+    // Both clicks: a tap is Screen Layout (no Start, no Select, no mode switch); held 1 s, the
+    // in-game menu, once, and no Screen Layout.
     InputFrame both = IdleFrame();
     both.hand[0].stick_click = both.hand[1].stick_click = true;
-    CHECK_FALSE(r.Hold(both, 10, Control::Menu));
+    CHECK(count(both, 10, layouts) == 0);
     bool select = false;
     bool start = false;
+    int laid = 0;
     for (int i = 0; i < 10; i++) {
         out = r.Step(IdleFrame());
         select = select || out.controls.Get(Control::View);
         start = start || out.controls.Get(Control::Menu);
+        laid += out.commands.cycle_layout != 0 ? 1 : 0;
     }
-    CHECK(start);
+    CHECK(laid == 1);
+    CHECK_FALSE(start);
     CHECK_FALSE(select);
     CHECK_FALSE(r.pc.dpad_mode());
-    bool toggled = false;
-    for (int i = 0; i < kSecond + 5; i++) {
-        toggled = toggled || r.Step(both).commands.menu_toggle;
-    }
-    CHECK(toggled);
+    CHECK(count(both, kSecond + 5, menus) == 1);
+    CHECK(count(IdleFrame(), 10, layouts) == 0);
     // One click let go first, then the other: still no Select.
     InputFrame left_only = IdleFrame();
     left_only.hand[0].stick_click = true;
@@ -447,42 +440,15 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     CHECK_FALSE(r.pc.dpad_mode());
 }
 
-TEST_CASE("AzaharVR Touch and Focus 3: Menu held + right stick click is Screen Layout",
+TEST_CASE("AzaharVR Touch and Focus 3: both clicks are Screen Layout and the menu, everywhere",
           "[frame_xr][pcvr]") {
     for (const ControllerScheme scheme : {ControllerScheme::Touch, ControllerScheme::Focus3}) {
-        CHECK(SchemeTable(scheme).both_clicks_menu); // standalone and PC alike
+        CHECK(SchemeTable(scheme).both_clicks); // standalone and PC alike
         Runner r(scheme);
-        InputFrame f = IdleFrame();
-        f.menu = true;
-        r.Step(f);
-        f.hand[1].stick_click = true;
-        int layouts = 0;
-        bool swaps = false, toggled = false, start = false, select = false;
-        for (int i = 0; i < kSecond * 2; i++) { // past the click's hold and the menu's
-            const MapperOutput out = r.Step(f);
-            layouts += out.commands.cycle_layout != 0 ? 1 : 0;
-            swaps = swaps || out.commands.swap_screens;
-            toggled = toggled || out.commands.menu_toggle;
-            select = select || out.controls.Get(Control::View);
-        }
-        f.hand[1].stick_click = false;
-        for (int i = 0; i < 10; i++) {
-            select = select || r.Step(f).controls.Get(Control::View);
-        }
-        f.menu = false;
-        for (int i = 0; i < 10; i++) {
-            start = start || r.Step(f).controls.Get(Control::Menu);
-        }
-        CHECK(layouts == 1);
-        CHECK_FALSE(swaps);
-        CHECK_FALSE(toggled);
-        CHECK_FALSE(start);
-        CHECK_FALSE(select);
-        // Afterwards a tap is Select again.
-        InputFrame click_r = IdleFrame();
-        click_r.hand[1].stick_click = true;
-        r.Step(click_r);
-        CHECK(r.Hold(IdleFrame(), 10, Control::View));
+        InputFrame both = IdleFrame();
+        both.hand[0].stick_click = both.hand[1].stick_click = true;
+        r.Step(both);
+        CHECK(r.Step(IdleFrame()).commands.cycle_layout != 0);
     }
 }
 
@@ -527,12 +493,13 @@ TEST_CASE("AzaharVR Index: trackpads are the D-pad and the Menu role; grips from
     chord.hand[1].grip = 1.0f;
     CHECK_FALSE(r.Hold(chord, 5, Control::BumperR));
     CHECK(r.Step(f).commands.quick_save);
-    // No both-clicks Menu, no D-pad mode: the right click is Select, the left one is free.
+    // Both clicks: Screen Layout, as on Touch; no D-pad mode (the trackpad is the D-pad).
     r.Hold(IdleFrame(), 20, Control::Menu);
     InputFrame both = IdleFrame();
     both.hand[0].stick_click = both.hand[1].stick_click = true;
     r.Hold(both, 5, Control::Menu);
-    CHECK(r.Hold(IdleFrame(), 5, Control::View));
+    CHECK(r.Step(IdleFrame()).commands.cycle_layout != 0);
+    CHECK_FALSE(r.Hold(IdleFrame(), 5, Control::View));
     CHECK_FALSE(r.pc.dpad_mode());
     r.Hold(IdleFrame(), 20, Control::View);
     // The left click alone: Hide or Show Secondary Screen, as the Frame's left tap; no Select.

@@ -6278,6 +6278,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::FaceButtons:
         set(v.vr_face_buttons, u);
         break;
+    case S::PcFaceButtons: // AzaharVR: per game
+        set(v.vr_pc_face_buttons, std::min<u32>(u, 2));
+        break;
     case S::ControllerType: // AzaharVR pchelp
         set(v.vr_controller_type, std::min<u32>(u, 4));
         break;
