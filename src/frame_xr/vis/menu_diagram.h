@@ -18,6 +18,7 @@
 #include "frame_xr/menu/tab_menu.h"
 #include "frame_xr/vis/controller_diagram.h"
 #include "frame_xr/vis/help_content.h"
+#include "frame_xr/vis/help_layout.h"
 #include "frame_xr/vis/model_file.h"
 
 namespace FrameXr::Vis {
@@ -52,5 +53,8 @@ inline std::optional<MenuDiagramArt> MakeSchemeMenuDiagramArt(ControllerScheme s
 /// Draws `page` of `diagram` into `area` (dp).
 void DrawMenuDiagram(Menu::Kit& kit, const Menu::Rect& area, const HelpDiagram& diagram,
                      DiagramPageId page, const MenuDiagramArt& art);
+/// AzaharVR diaglines: CheckHelpDiagram of the labels DrawMenuDiagram places (draws nothing).
+DiagramFaults CheckMenuDiagram(Menu::Kit& kit, const Menu::Rect& area, const HelpDiagram& diagram,
+                               DiagramPageId page, const MenuDiagramArt& art);
 
 } // namespace FrameXr::Vis
