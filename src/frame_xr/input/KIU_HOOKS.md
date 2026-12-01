@@ -1295,7 +1295,10 @@ pop-up are cut out of the bottom screen's picture (drawn every frame whatever is
 HUD's row: one quad (an eye's in the words' plane) of a part under the bottom screen's XR image.
 
 - **Switches.** `AZAHARFRAME_KIU_HUD2=1` on; `AZAHARFRAME_KIU_HUD2_HEARTS`, `_ITEM`, `_POWER`, `_HELD`, `_POPUP`
-  `=0` leave one out; `AZAHARFRAME_KIU_HUD2_TRACE=1` logs the fields, the pieces and the bottom pass's runs.
+  `=0` or `=1` win over the settings; `AZAHARFRAME_KIU_HUD2_TRACE=1` logs the fields, the pieces and the runs.
+- **Settings (Bottom Screen HUD, PROPOSED, no rows yet; all On).** `vr_kiu_bottom_hud_hearts` (Hearts and
+  Intensity), `vr_kiu_bottom_hud_items` (Items: the item box, the power icon, the item held),
+  `vr_kiu_bottom_hud_popup` (Treasure Pop-up). Global, read live.
 - **Read only (`kiu_hud2.h`).** No stub: a stub may not write the game's memory. 22 code words (EUR, USA
   Rev 1; MAP.md rows `hud2`) are checked first. Each VBlank: the bottom UI's fields say what the game draws
   (its own tests in EUR 0xA181F4), the 2D list's runs after the top pass (`first >= [ctx+0x128]`) say where.
@@ -1309,10 +1312,9 @@ HUD's row: one quad (an eye's in the words' plane) of a part under the bottom sc
 | ui+0xDC | the pop-up's object: +0x100 its alpha (drawn at 1/255 or more), +0x114 the item held, +0x118 its alpha |
 | ui+0xFC, +0x1B4 | the item box's and the power icon's alpha (the second above 1: clamped) |
 
-- **Where each piece is (census c1, EUR, every save state).** Hearts: the strip 215..320 x 0..50. Land: the
-  item box 0..136 x 176..240 (the name bubble 5..126 x 180..195 with it). Air: the special attack 5..93 x
-  192..240. Held (286..320 x 206..240) and the pop-up (texture 2, 23..301 x 118..191) by the reference: never
-  drawn in any save state. A piece drawn but not found keeps its last place 6 VBlanks.
+- **Where each piece is (census c1, EUR).** Hearts: the strip 215..320 x 0..50. Land: the item box 0..136 x
+  176..240 (the name bubble 5..126 x 180..195 with it). Air: the special attack 5..93 x 192..240. Held
+  286..320 x 206..240 and the pop-up 23..301 x 118..191 (seen with the owner's states). A piece drawn but not found keeps its last place 6 VBlanks.
 - **Shown when.** In a battle, the Secondary Screen not whole on view, the HUD up, no page, not paused.
   Hearts not with the talk on the bottom screen (its band covers the strip), an illustration or a boss's art.
   The item box not with the Power Menu's powers, the power icon not with its dots (they show the same).
@@ -1326,7 +1328,10 @@ HUD's row: one quad (an eye's in the words' plane) of a part under the bottom sc
 - V (mock, reports/106/pics): hearts under the score beside the Power Menu (land, air); hearts and the item
   box, hearts and the special attack with the Power Menu off; nothing with the talk on the bottom screen.
   The same 11 s of play with and without: the same position at all 665 VBlanks, the same score.
-  Not run: the pop-up, the item held (no save state reaches a pick-up), a boss, the Frame.
+  The owner's states (a grenade ahead; a weapon picked up): the pop-up (23..301 x 118..191, texture 2 as the
+  reference says) up and gone with the game's own (about 3 s, or at once when the grenade is thrown); the
+  item held (+0x114 = 0x66 for the grenade; its tab 286..320 x 206..240) after the pop-up, gone when used with
+  L (the fire trigger). Not run: a boss, the Frame.
 - The item box's cut can carry a picture's edge behind the name bubble (a talk's portrait slides in there).
 
 ### 60 FPS (AzaharFrame kiu60; `vr_kiu_60fps`, off; `AZAHARFRAME_KIU_60FPS=1` / `=0` wins over it)

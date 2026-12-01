@@ -260,6 +260,9 @@ int ResetAngelsAimToDefaults(const ControlsPreset& preset) {
     reset(v.vr_kiu_bottom_opacity);
     reset(v.vr_kiu_talk_portraits);
     reset(v.vr_kiu_talk_portraits_opacity);
+    reset(v.vr_kiu_bottom_hud_hearts); // AzaharFrame kiuhud2
+    reset(v.vr_kiu_bottom_hud_items);
+    reset(v.vr_kiu_bottom_hud_popup);
     reset(v.vr_kiu_portraits_linked);
     reset(v.vr_kiu_portraits_across);
     reset(v.vr_kiu_portraits_height);

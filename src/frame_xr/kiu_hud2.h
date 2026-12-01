@@ -333,6 +333,12 @@ struct Asked {
     bool power_dots = false; ///< and the special attack's charge (the power icon's)
 };
 
+/// The pieces Bottom Screen HUD's settings ask for: Hearts and Intensity (the strip), Items (the item
+/// box, the power icon, the item held), Treasure Pop-up.
+inline std::array<bool, kPieces> PiecesWanted(bool hearts, bool items, bool popup) {
+    return {hearts, items, items, items, popup};
+}
+
 /// Each piece drawn by the game's own tests, where its runs are. A piece drawn whose runs are not
 /// found this VBlank (a frame half built) keeps its last place for kHold VBlanks.
 inline constexpr int kHold = 6;

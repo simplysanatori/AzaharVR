@@ -728,6 +728,9 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_kiu_bottom_opacity);
     ReadGlobalSetting(Settings::values.vr_kiu_talk_portraits); // AzaharFrame kiu1s
     ReadGlobalSetting(Settings::values.vr_kiu_talk_portraits_opacity);
+    ReadGlobalSetting(Settings::values.vr_kiu_bottom_hud_hearts); // AzaharFrame kiuhud2
+    ReadGlobalSetting(Settings::values.vr_kiu_bottom_hud_items);
+    ReadGlobalSetting(Settings::values.vr_kiu_bottom_hud_popup);
     ReadGlobalSetting(Settings::values.vr_kiu_portraits_linked);
     ReadGlobalSetting(Settings::values.vr_kiu_portraits_across);
     ReadGlobalSetting(Settings::values.vr_kiu_portraits_height);
@@ -1566,6 +1569,9 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_kiu_bottom_opacity);
     WriteGlobalSetting(Settings::values.vr_kiu_talk_portraits); // AzaharFrame kiu1s
     WriteGlobalSetting(Settings::values.vr_kiu_talk_portraits_opacity);
+    WriteGlobalSetting(Settings::values.vr_kiu_bottom_hud_hearts); // AzaharFrame kiuhud2
+    WriteGlobalSetting(Settings::values.vr_kiu_bottom_hud_items);
+    WriteGlobalSetting(Settings::values.vr_kiu_bottom_hud_popup);
     WriteGlobalSetting(Settings::values.vr_kiu_portraits_linked);
     WriteGlobalSetting(Settings::values.vr_kiu_portraits_across);
     WriteGlobalSetting(Settings::values.vr_kiu_portraits_height);

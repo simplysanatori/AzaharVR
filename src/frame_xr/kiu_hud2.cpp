@@ -8,6 +8,7 @@
 
 #include "common/frame_test_switches.h"
 #include "common/logging/log.h"
+#include "common/settings.h"
 #include "frame_xr/kiu_hud2.h"
 #include "frame_xr/kiu_powers_live.h"
 
@@ -25,8 +26,17 @@ Asked AskedNow() {
     if (!a.on) {
         return a;
     }
+    // Bottom Screen HUD's settings (Hearts and Intensity, Items, Treasure Pop-up); a piece's switch
+    // at 0 or 1 wins.
+    const auto& v = Settings::values;
+    a.piece = PiecesWanted(v.vr_kiu_bottom_hud_hearts.GetValue(),
+                           v.vr_kiu_bottom_hud_items.GetValue(),
+                           v.vr_kiu_bottom_hud_popup.GetValue());
     for (std::size_t i = 0; i < kPieces; ++i) {
-        a.piece[i] = Common::FrameTestSwitches::Value(kPieceSwitches[i]) != "0";
+        const auto sw = Common::FrameTestSwitches::Value(kPieceSwitches[i]);
+        if (sw == "0" || sw == "1") {
+            a.piece[i] = sw == "1";
+        }
     }
     const Vis::Powers::Settings powers = Powers::SettingsNow();
     a.power_menu = powers.powers;

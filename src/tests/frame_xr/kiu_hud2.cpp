@@ -373,3 +373,22 @@ TEST_CASE("Kid Icarus bottom HUD: the pieces' places with the HUD", "[frame_xr][
         CHECK(s.part.right == Approx(h2.score_across + h2.half_across).margin(1e-5f));
     }
 }
+
+TEST_CASE("Kid Icarus bottom HUD: its settings ask for the pieces", "[frame_xr][kiuhud2]") {
+    using K2::Piece;
+    const auto at = [](Piece p) { return static_cast<std::size_t>(p); };
+    const auto all = Hud2::PiecesWanted(true, true, true);
+    for (const bool b : all) {
+        CHECK(b);
+    }
+    const auto items_off = Hud2::PiecesWanted(true, false, true);
+    CHECK(items_off[at(Piece::Hearts)]);
+    CHECK_FALSE(items_off[at(Piece::Item)]);
+    CHECK_FALSE(items_off[at(Piece::Power)]);
+    CHECK_FALSE(items_off[at(Piece::Held)]);
+    CHECK(items_off[at(Piece::Popup)]);
+    const auto two_off = Hud2::PiecesWanted(false, true, false);
+    CHECK_FALSE(two_off[at(Piece::Hearts)]);
+    CHECK(two_off[at(Piece::Held)]);
+    CHECK_FALSE(two_off[at(Piece::Popup)]);
+}
