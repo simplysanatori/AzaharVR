@@ -142,6 +142,11 @@ struct Stats {
     std::atomic<uint32_t> unfinished[kScreens]{};
     std::atomic<uint32_t> skipped_acquires{0};
     std::atomic<uint32_t> end_frame_errors{0};
+    /// AzaharFrame frameblack (frame_ends.h): releases with no xrEndFrame since the one before,
+    /// per screen; acquires that waited for an xrEndFrame, and those whose wait ran out.
+    std::atomic<uint32_t> unsent_releases[kScreens]{};
+    std::atomic<uint32_t> end_waits{0};
+    std::atomic<uint32_t> end_wait_timeouts{0};
     /// AzaharFrame doubling: frames ended with the two eyes' top images from different game
     /// frames (separate swapchains only; never with set releases or a packed top screen).
     std::atomic<uint32_t> eyes_mixed{0};
