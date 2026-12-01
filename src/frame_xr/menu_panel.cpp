@@ -482,6 +482,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::DsTouchEnabled;
     case Id::DsScreenRotation:
         return MenuSetting::DsScreenRotation;
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d
+        return MenuSetting::DsPrimaryScreen;
     case Id::GbaSolarLevel:
         return MenuSetting::GbaSolarLevel;
     case Id::SecondScreen:
@@ -1636,6 +1638,7 @@ void MenuPanel::BuildModel(const Host& host) {
         m.ds_console_mode = static_cast<int>(v.ds_console_mode.GetValue());
         m.ds_touch_enabled = v.ds_touch_enabled.GetValue();
         m.ds_screen_rotation = static_cast<int>(v.ds_screen_rotation.GetValue());
+        m.ds_primary_screen = static_cast<int>(v.ds_primary_screen.GetValue());
         m.gba_solar_level = static_cast<int>(v.gba_solar_level.GetValue());
         m.gba_second_screen = static_cast<int>(v.gba_second_screen.GetValue());
         m.gba_allow_editing = v.gba_allow_editing.GetValue();
@@ -2443,6 +2446,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = static_cast<int>(std::min<u32>(u, 2));
         Apply(v.ds_screen_rotation, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::DsScreenRotation;
+        break;
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d: controls.cpp reads it every frame
+        r.value = static_cast<int>(std::min<u32>(u, 1));
+        Apply(v.ds_primary_screen, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::DsPrimaryScreen;
         break;
     case Id::GbaSolarLevel:
         r.value = std::clamp(value, 0, 10);
@@ -3386,6 +3394,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::FastForwardSpeed:
     case Id::DsConsoleMode:
     case Id::DsScreenRotation:
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d
     case Id::SecondScreen:
     case Id::MapRefresh:
     case Id::DepthOn:
