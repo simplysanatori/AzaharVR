@@ -253,9 +253,15 @@ public class AzaharVrActivity extends Activity {
             File appExt = getExternalFilesDir(null);
             externalBase = (appExt != null) ? appExt : filesDir;
             Log.w(TAG, "Falling back to app external storage: " + externalBase.getAbsolutePath());
-        } else {
-            new File(externalBase, "roms").mkdirs();
+            if (noPagesInVr()) { // nothing asked for the access: the app says so (citra_qt.cpp)
+                try {
+                    Os.setenv("AZAHARVR_NO_FILE_ACCESS", "1", true);
+                } catch (ErrnoException e) {
+                    Log.w(TAG, "No file access, and not said", e);
+                }
+            }
         }
+        new File(externalBase, "roms").mkdirs();
 
         loadNativeLibraries();
 

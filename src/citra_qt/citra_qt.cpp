@@ -2179,6 +2179,20 @@ GMainWindow::GMainWindow(Core::System& system_)
             // AzaharFrame crashreport: the last run ended badly (memguard's out of memory
             // included): say so once, with Send Report and Save Report
             QTimer::singleShot(1500, this, [this] { FrameCrashDialog::ShowPending(this); });
+#ifdef AZAHARVR_QUEST
+            // The XR Elite starts without the file access (AzaharVrActivity). Text: not approved yet.
+            if (std::getenv("AZAHARVR_NO_FILE_ACCESS")) {
+                QTimer::singleShot(2500, this, [this] {
+                    auto* box = new QMessageBox(
+                        QMessageBox::Information, tr("File Access Is Off"),
+                        tr("Allow file access for Azahar VR in the headset's settings, then start it "
+                           "again.\n\nUntil then, games and saves are in the app's own folder."),
+                        QMessageBox::Ok, this);
+                    box->setAttribute(Qt::WA_DeleteOnClose);
+                    box->open();
+                });
+            }
+#endif
 #ifndef AZAHARFRAME_RELEASE_BUILD
             if (!FrameTestEnv("AZAHARFRAME_TEST_CRASH_SHOTS").isEmpty()) {
                 QTimer::singleShot(3000, this, [this] { FrameCrashDialog::TestShots(this); });
@@ -9340,7 +9354,13 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
                            QString::fromUtf8(Common::FrameProduct::kName));
     QMessageBox& update_prompt = *prompt_box;
 #ifdef AZAHARVR_QUEST
-    // The standalone headsets install it from here.
+    // The standalone headsets install it from here. Not the XR Elite: Android asks on a 2D page,
+    // which it draws flat on the view, with no working controls.
+    if (UpdateChecker::kApkFlavor == "xr-elite") {
+        update_prompt.removeButton(update_prompt.button(QMessageBox::Yes));
+        update_prompt.exec();
+        return;
+    }
     update_prompt.button(QMessageBox::Yes)->setText(tr("Update"));
     update_prompt.exec();
     if (update_prompt.button(QMessageBox::Yes) == update_prompt.clickedButton()) {
