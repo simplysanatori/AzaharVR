@@ -2578,6 +2578,11 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
             out.show_bottom = false;
         }
     }
+    // AzaharVR: in Immersive Mode the Secondary Screen is on the wrist (above) or not shown: no
+    // tracked controller, no screen over the game's view (Angel's Aim places its own).
+    if (g.engaged && !wrist_layout && !KiuFirstPerson()) {
+        out.show_bottom = false;
+    }
     // AzaharFrame kiu1s: one of the game's menus (test switch): the Secondary Screen as a large
     // panel in front and the Primary Screen above it, where the head was as the first menu came up
     // (level: the way it was turned only), so both are still to read and to point at. The panel
@@ -2639,6 +2644,10 @@ PathState ScreensPathState() { // AzaharFrame projdef
 
 bool CanToggleBottom() {
     return g.live && (g.mode != 0 || g.hide_bottom);
+}
+
+bool Engaged() { // AzaharVR
+    return g.engaged;
 }
 
 void SetWristLayout(bool on) { // AzaharVR

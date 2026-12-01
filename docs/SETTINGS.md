@@ -221,6 +221,8 @@ Puts you inside the game instead of in front of a floating screen.
 - **Full (6DoF): Ocarina of Time, Majora's Mask**: the screen stays in front of your eyes, and the game camera turns and moves with your head.
 - **Full (6DoF): Other Games**: the same for other games. It finds the game camera while you play.
 
+In every mode but **Off** the Secondary Screen is on your wrist (hidden without a tracked controller).
+
 Many games show graphical glitches in immersive mode. Set it per game, in **Properties**. Mario Kart 7, Super Mario 3D Land and Asphalt 3D start in **Full (6DoF): Other Games** unless you set something else.
 
 The Secondary Screen starts hidden. Both bumpers + **View** shows it. Holding the right stick click for 1 second recentres the view, and so does SteamVR's own recentre (hold the Steam button). Moving and sizing the screen: [CONTROLS.md](CONTROLS.md#moving-the-immersive-screen). More: [user guide](USER_GUIDE.md#immersive-mode).

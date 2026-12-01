@@ -127,6 +127,8 @@ void OnGameInput(Input::InputFrame& in);
 /// on view and either immersive mode or "Hide Bottom Screen" is on. The mapper then reports the
 /// chord and keeps that View press from the game (PanelGeometry::bottom_toggle_enabled).
 bool CanToggleBottom();
+/// AzaharVR: Immersive Mode is on for the game on view this frame (Wide or a Full mode). XR thread.
+bool Engaged();
 
 /// AzaharFrame projdef: the inputs of the top screen's path (vis/proj_path.h), after this frame's
 /// callbacks: a game's screens are on view (and the session visible), and its Immersive Mode is a
