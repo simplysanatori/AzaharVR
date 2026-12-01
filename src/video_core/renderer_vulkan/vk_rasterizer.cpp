@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <chrono>
 #include "common/alignment.h"
 #include "common/literals.h"
 #include "common/logging/log.h"
@@ -79,7 +80,8 @@ RasterizerVulkan::RasterizerVulkan(Memory::MemorySystem& memory, Pica::PicaCore&
       texture_lf_buffer{instance, scheduler, vk::BufferUsageFlagBits::eUniformTexelBuffer,
                         TextureBufferSize(instance)},
       async_shaders{Settings::values.async_shader_compilation.GetValue()},
-      kiu_hud_fade{instance, scheduler, renderpass_cache, update_queue} { // AzaharFrame kiuhs3a
+      kiu_hud_fade{instance, scheduler, renderpass_cache, update_queue}, // AzaharFrame kiuhs3a
+      kiu_sky_sampler{instance, scheduler, renderpass_cache} { // AzaharVR
 
     vertex_buffers.fill(stream_buffer.Handle());
 
@@ -692,11 +694,31 @@ void RasterizerVulkan::ClearKiuPicture(bool world, const Common::Rectangle<u32>&
     if (!clear) {
         return;
     }
-    scheduler.Record([rect](vk::CommandBuffer cmdbuf) {
+    // AzaharVR: the sky's colour held instead of black (kiu_sky.h).
+    std::array<float, 4> colour{};
+    if (VideoCore::KiuSky::g_on.load(std::memory_order_relaxed)) {
+        if (const auto sample = kiu_sky_sampler.Take()) {
+            kiu_sky.Sampled(*sample);
+        }
+        colour = kiu_sky.ClearColour();
+        kiu_sky_only = true;
+        if (const u32 test = VideoCore::KiuSky::g_test_colour.load(std::memory_order_relaxed)) {
+            colour = {static_cast<float>(test >> 16 & 0xFF) / 255.0f,
+                      static_cast<float>(test >> 8 & 0xFF) / 255.0f,
+                      static_cast<float>(test & 0xFF) / 255.0f, 1.0f}; // a test aid
+        }
+        if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) { // test aid
+            LOG_INFO(Render, "kiu sky: cleared to {:.3f},{:.3f},{:.3f},{:.3f} (held {})",
+                     colour[0], colour[1], colour[2], colour[3], kiu_sky.Held());
+        }
+    } else if (kiu_sky.Held()) {
+        kiu_sky.Reset();
+    }
+    scheduler.Record([rect, colour](vk::CommandBuffer cmdbuf) {
         const vk::ClearAttachment attachment = {
             .aspectMask = vk::ImageAspectFlagBits::eColor,
             .colorAttachment = 0,
-            .clearValue = {.color = {.float32 = std::array<float, 4>{}}},
+            .clearValue = {.color = {.float32 = colour}},
         };
         const vk::ClearRect area = {
             .rect =
@@ -709,6 +731,40 @@ void RasterizerVulkan::ClearKiuPicture(bool world, const Common::Rectangle<u32>&
         };
         cmdbuf.clearAttachments(attachment, area);
     });
+}
+
+bool RasterizerVulkan::KiuSkyDraw() const {
+    using F = Pica::FramebufferRegs::BlendFactor;
+    const auto& om = regs.framebuffer.output_merger;
+    const bool opaque = !om.alphablend_enable || (om.alpha_blending.factor_source_rgb == F::One &&
+                                                  om.alpha_blending.factor_dest_rgb == F::Zero);
+    return VideoCore::KiuSky::SkyDraw(vr_world_uniforms, regs.pipeline.num_vertices,
+                                      regs.texturing.main_config.texture0_enable != 0, opaque,
+                                      om.depth_write_enable != 0);
+}
+
+void RasterizerVulkan::NoteKiuSky(bool sky, const Framebuffer* framebuffer,
+                                  const Common::Rectangle<u32>& rect) {
+    if (vr_immersive_mode != 3 ||
+        Pica::f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f != 240.0f ||
+        Pica::f24::FromRaw(regs.rasterizer.viewport_size_y).ToFloat32() * 2.0f != 400.0f) {
+        return;
+    }
+    if (!sky) {
+        kiu_sky_only = false;
+        return;
+    }
+    kiu_sky.SkyDrawn();
+    if (!kiu_sky_only || !framebuffer->color_id || framebuffer->color_level != 0 ||
+        !kiu_sky.SampleDue(static_cast<s64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                               std::chrono::steady_clock::now().time_since_epoch())
+                               .count()))) {
+        return;
+    }
+    kiu_sky_sampler.Sample(res_cache.GetSurface(framebuffer->color_id).Image(), rect);
+    if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) { // test aid
+        LOG_INFO(Render, "kiu sky: sampled {}x{}", rect.GetWidth(), rect.GetHeight());
+    }
 }
 
 bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
@@ -752,7 +808,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         LOG_INFO(Render,
                  "kiu draw: tex0 {} {:08X} {}x{} fmt {} | verts {} {} attr0 {:08X} idx {:08X} | "
                  "blend {} src {} dst {} | depth test {} write {} | colour {:08X} | view {}x{} | "
-                 "scissor {} {},{}..{},{} | cull {}",
+                 "scissor {} {},{}..{},{} | cull {} | sky {}",
                  regs.texturing.main_config.texture0_enable.Value(),
                  regs.texturing.texture0.GetPhysicalAddress(),
                  regs.texturing.texture0.width.Value(), regs.texturing.texture0.height.Value(),
@@ -770,7 +826,8 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
                  static_cast<u32>(regs.rasterizer.scissor_test.mode.Value()), // AzaharFrame kiuheart
                  regs.rasterizer.scissor_test.x1.Value(), regs.rasterizer.scissor_test.y1.Value(),
                  regs.rasterizer.scissor_test.x2.Value(), regs.rasterizer.scissor_test.y2.Value(),
-                 static_cast<u32>(regs.rasterizer.cull_mode.Value()));
+                 static_cast<u32>(regs.rasterizer.cull_mode.Value()),
+                 accelerate && KiuSkyDraw()); // AzaharVR: kiu_sky.h
     }
 
     const bool shadow_rendering = regs.framebuffer.IsShadowRendering();
@@ -961,7 +1018,15 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     bool succeeded = true;
     if (accelerate) {
         succeeded = AccelerateDrawBatchInternal(is_indexed);
+        // AzaharVR: the sky's colour sampled now and then, just after the picture's sky (kiu_sky.h).
+        if (using_color_fb && VideoCore::KiuSky::g_on.load(std::memory_order_relaxed) &&
+            VideoCore::KiuClear::g_on.load(std::memory_order_relaxed)) {
+            NoteKiuSky(KiuSkyDraw(), framebuffer, draw_rect);
+        }
     } else {
+        if (using_color_fb) {
+            kiu_sky_only = false; // AzaharVR: kiu_sky.h
+        }
         pipeline_cache.BindPipeline(pipeline_info, true);
 
         const u32 vertex_count = static_cast<u32>(vertex_batch.size());

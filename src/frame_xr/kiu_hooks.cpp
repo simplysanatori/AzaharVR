@@ -42,6 +42,7 @@
 #include "video_core/kiu_hud.h" // AzaharFrame kiu1s
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/kiu_clear.h" // AzaharFrame kiuhs3
+#include "video_core/kiu_sky.h"   // AzaharVR
 #include "video_core/kiu_sheets.h" // AzaharFrame kiu140
 #include "video_core/kiu_view_tap.h"
 #include "video_core/vr_view_matrix.h" // AzaharVR: NarrowShapeFor
@@ -751,6 +752,7 @@ void Hook(int64_t ticks) {
         PowersStrip(false); // AzaharFrame kiupowers
         VideoCore::Immersive::g_soft_draw_turn.store(false, std::memory_order_relaxed); // kiu2d
         VideoCore::KiuClear::g_on.store(false, std::memory_order_relaxed); // kiuhs3
+        VideoCore::KiuSky::g_on.store(false, std::memory_order_relaxed); // AzaharVR
         VideoCore::Immersive::g_reticle_texture.store(0, std::memory_order_relaxed); // kiu131
         VideoCore::KiuSheets::g_mode.store(VideoCore::KiuSheets::Mode::Off,
                                            std::memory_order_relaxed); // kiu140
@@ -875,6 +877,15 @@ void Hook(int64_t ticks) {
     const auto clear_text = Switch(kSwitchClear);
     VideoCore::KiuClear::g_on.store(
         KH::GroupWanted(first_person, clear_text ? clear_text->c_str() : nullptr),
+        std::memory_order_relaxed);
+    // AzaharVR: that clear is the sky's colour while the game leaves its sky out
+    // (video_core/kiu_sky.h); AZAHARFRAME_KIU_KEEP_SKY=0 keeps it black.
+    const auto keep_sky_text = Switch("AZAHARFRAME_KIU_KEEP_SKY");
+    VideoCore::KiuSky::g_on.store(
+        VideoCore::KiuSky::Wanted(first_person, keep_sky_text ? keep_sky_text->c_str() : nullptr),
+        std::memory_order_relaxed);
+    VideoCore::KiuSky::g_test_colour.store(
+        VideoCore::KiuSky::TestColour(keep_sky_text ? keep_sky_text->c_str() : nullptr),
         std::memory_order_relaxed);
     // AzaharFrame kiu140: the cloud sheets' soft rim (video_core/kiu_sheets.h).
     {

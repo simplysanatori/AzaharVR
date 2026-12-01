@@ -23,6 +23,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     vr_view_matrix.h # AzaharFrame
     kiu_clear.h # AzaharFrame kiuhs3
     gpu_merge.h # AzaharFrame gpumerge
+    kiu_sky.h # AzaharVR
     gpu_pass_stats.cpp # AzaharFrame gpupasses
     gpu_pass_stats.h
     kiu_hud.h # AzaharFrame kiu140
@@ -235,9 +236,11 @@ if (ENABLE_VULKAN)
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/renderer_vulkan_xr.cpp>
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/renderer_vulkan_kiu_talk.cpp> # AzaharFrame kiutalk
         renderer_vulkan/vk_kiu_hud_fade.cpp
+        renderer_vulkan/vk_kiu_sky.cpp
         renderer_vulkan/vk_sky_mask.cpp # AzaharVR passthrough
         renderer_vulkan/vk_sky_mask.h
         renderer_vulkan/vk_kiu_hud_fade.h
+        renderer_vulkan/vk_kiu_sky.h
         renderer_vulkan/vk_kiu_talk.cpp
         renderer_vulkan/vk_kiu_talk.h
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_xr_target.cpp>

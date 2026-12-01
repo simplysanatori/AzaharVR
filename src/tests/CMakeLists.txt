@@ -202,6 +202,7 @@ add_executable(tests
     video_core/right_eye_disabler.cpp # AzaharFrame feshimmer
     video_core/kiu_clear.cpp # AzaharFrame kiuhs3
     video_core/kiu_camera_cone.cpp # AzaharVR
+    video_core/kiu_sky.cpp # AzaharVR
     video_core/kiu_sprite_turn.cpp # AzaharFrame kiu2d
     video_core/transfer_overlap.cpp # AzaharFrame feshimmer
     video_core/rasterizer_cache_clear.cpp # AzaharFrame savemem
