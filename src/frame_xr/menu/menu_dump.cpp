@@ -427,6 +427,7 @@ int main(int argc, char** argv) {
     std::string models;
     float px_per_dp = 2.5f;
     bool diagram_only = false;
+    bool window_page = false; // AzaharVR diaglines: --page window, the Azahar's Window diagram
     std::string texparts; // AzaharFrame texparts
     std::string autosave_thumbs; // AzaharFrame autosave: real top screens for the card
     std::string only; // AzaharFrame useglobal: --only PREFIX: only the shots named so
@@ -438,6 +439,9 @@ int main(int argc, char** argv) {
         const std::string a = argv[i];
         if (a == "--diagram-only") {
             diagram_only = true;
+        } else if (a == "--page" && i + 1 < argc) {
+            window_page = std::string(argv[i + 1]) == "window";
+            i++;
         } else if (i + 1 >= argc) {
             break;
         } else if (a == "--models") {
@@ -509,14 +513,28 @@ int main(int argc, char** argv) {
         cv.Init(static_cast<int>(dw * px_per_dp + 0.5f), static_cast<int>(dh * px_per_dp + 0.5f));
         kit.Begin(cv);
         kit.Fill({0, 0, dw, dh}, 24.0f, Tok::kSurface);
-        Vis::DrawMenuDiagram(kit, {kPadDp, kPadDp, dw - kPadDp, dh - kPadDp}, diagram,
-                             Vis::DiagramPageId::Game, art);
+        const Rect area{kPadDp, kPadDp, dw - kPadDp, dh - kPadDp};
+        Vis::DrawMenuDiagram(kit, area, diagram,
+                             window_page ? Vis::DiagramPageId::Window : Vis::DiagramPageId::Game,
+                             art);
+        // AzaharVR diaglines: what CheckHelpDiagram finds on both pages.
+        for (const auto page : {Vis::DiagramPageId::Game, Vis::DiagramPageId::Window}) {
+            const Vis::DiagramFaults f = Vis::CheckMenuDiagram(kit, area, diagram, page, art);
+            std::printf("%s: %d crossings, %d over parts, %d through labels, %d overlaps, %d "
+                        "grazes\n%s",
+                        diagram.pages[static_cast<std::size_t>(page)].name.c_str(), f.crossings,
+                        f.over_parts, f.through_labels, f.overlaps, f.grazes, f.detail.c_str());
+        }
         // AzaharVR: controls-touch.png and so on for a PC controller
         const char* name = scheme == Input::ControllerScheme::Touch    ? "/controls-quest.png"
                            : scheme == Input::ControllerScheme::Index  ? "/controls-index.png"
                            : scheme == Input::ControllerScheme::Focus3 ? "/controls-xr-elite.png"
                                                                        : "/controls.png";
-        return WritePng(out + name, cv, true) ? 0 : 1;
+        std::string file = name;
+        if (window_page) {
+            file.insert(file.size() - 4, "-window");
+        }
+        return WritePng(out + file, cv, true) ? 0 : 1;
     }
 
     const int w = static_cast<int>((kPanelW + kMargin * 2.0f) * px_per_dp + 0.5f);
