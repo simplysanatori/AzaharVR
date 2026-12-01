@@ -183,6 +183,20 @@ inline bool HideTexture(u32 texture0) {
     return false;
 }
 
+/// AzaharVR: a test aid (AZAHARFRAME_KIU_PROBE_TEX=<hex>[,<hex>...], live): while the draw log
+/// is on, a draw with one of these textures has its uniforms and some of its vertices, shaded on
+/// the CPU as the game set them, logged (pica_core.cpp ProbeDraw).
+inline std::array<std::atomic<u32>, 4> g_probe_textures{};
+inline bool ProbeTexture(u32 texture0) {
+    for (const auto& t : g_probe_textures) {
+        const u32 v = t.load(std::memory_order_relaxed);
+        if (v != 0 && v == texture0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// AzaharFrame kiuhud: a test aid (AZAHARFRAME_KIU_HUD_CENSUS=<n>): every draw into the top
 /// screen's viewport without a depth test is shaded on the CPU and logged once a kind (its
 /// texture, blend, quads, place and what was done with it); a new n, or a new `state` (what the

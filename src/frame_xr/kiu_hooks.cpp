@@ -928,6 +928,7 @@ void Hook(int64_t ticks) {
     }
     // AzaharFrame kiugrid: AZAHARFRAME_KIU_HIDE_TEX: up to 32 texture addresses (hex) not drawn.
     ReadTextureList("AZAHARFRAME_KIU_HIDE_TEX", VideoCore::Immersive::g_hide_textures);
+    ReadTextureList("AZAHARFRAME_KIU_PROBE_TEX", VideoCore::Immersive::g_probe_textures);
     // AzaharVR: the camera's cone of streaks, not in First Person (Third Person and the Game's
     // Camera keep it; kiu_view_tap.h); AZAHARFRAME_KIU_HIDE_TRAILS=0 draws it
     {
