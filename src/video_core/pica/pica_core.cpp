@@ -1236,6 +1236,49 @@ void PicaCore::ProbeDraw(bool is_indexed) {
     }
 }
 
+u32 PicaCore::SampleClip(bool is_indexed, std::array<float, 4>* out, u32 count) {
+    const auto& pipeline = regs.internal.pipeline;
+    if (count == 0 || pipeline.num_vertices == 0 || pipeline.use_gs == PipelineRegs::UseGS::Yes) {
+        return 0;
+    }
+    const PAddr base_address = pipeline.vertex_attributes.GetPhysicalBaseAddress();
+    const auto& index_info = pipeline.index_array;
+    const u8* index_address_8 = nullptr;
+    if (is_indexed) {
+        index_address_8 = memory.GetPhysicalPointer(base_address + index_info.offset);
+        if (index_address_8 == nullptr) {
+            return 0;
+        }
+    }
+    const u16* index_address_16 = reinterpret_cast<const u16*>(index_address_8);
+    const bool index_u16 = index_info.format != 0;
+    const auto loader = VertexLoader(memory, pipeline);
+    ShaderUnit shader_unit;
+    AttributeBuffer vs_output;
+    shader_engine->SetupBatch(vs_setup, regs.internal.vs.main_offset);
+    u32 n = 0;
+    for (u32 k = 0; k < count; ++k) {
+        // Spread evenly over the indices, the middle of each share.
+        const u32 index = static_cast<u32>(
+            (static_cast<u64>(k) * 2 + 1) * pipeline.num_vertices / (static_cast<u64>(count) * 2));
+        if (index >= pipeline.num_vertices) {
+            break;
+        }
+        const u32 vertex = is_indexed
+                               ? (index_u16 ? index_address_16[index] : index_address_8[index])
+                               : (index + pipeline.vertex_offset);
+        AttributeBuffer input;
+        loader.LoadVertex(base_address, index, vertex, input, input_default_attributes);
+        shader_unit.LoadInput(regs.internal.vs, input);
+        shader_engine->Run(vs_setup, shader_unit);
+        shader_unit.WriteOutput(regs.internal.vs, vs_output);
+        const OutputVertex o(regs.internal.rasterizer, vs_output);
+        out[n++] = {o.pos.x.ToFloat32(), o.pos.y.ToFloat32(), o.pos.z.ToFloat32(),
+                    o.pos.w.ToFloat32()};
+    }
+    return n;
+}
+
 PicaCore::RenderPropertiesGuess PicaCore::GuessCmdRenderProperties(PAddr list, u32 size) {
     constexpr size_t max_iterations = 0x100;
 

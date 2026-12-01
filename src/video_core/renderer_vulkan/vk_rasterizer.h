@@ -138,10 +138,23 @@ private:
     /// AzaharFrame kiuhs3: the picture's colour cleared before its first world draw (kiu_clear.h), in the
     /// render pass just begun.
     void ClearKiuPicture(bool world, const Common::Rectangle<u32>& rect);
-    /// AzaharVR: after a draw into a cleared picture: the sky's colour noted (kiu_sky.h).
-    void NoteKiuSky(bool sky, const Framebuffer* framebuffer, const Common::Rectangle<u32>& rect);
-    /// AzaharVR: whether this draw is the game's sky dome (kiu_sky.h SkyDraw).
+    /// AzaharVR: after a draw into a cleared picture: the sky's colour noted (kiu_sky.h), sampled
+    /// only for a sky that could not be kept.
+    void NoteKiuSky(bool sky, bool kept, const Framebuffer* framebuffer,
+                    const Common::Rectangle<u32>& rect);
+    /// AzaharVR: whether this draw may be a sky (kiu_sky.h Candidate).
     bool KiuSkyDraw() const;
+    /// AzaharVR: at a picture's first draw through the world's camera, before its pass begins: the
+    /// sky kept (its textures copied now), or the one kept for this eye made ready to draw first.
+    VideoCore::KiuSky::Step KiuSkyBefore(bool is_indexed, PAddr colour, PAddr depth);
+    /// AzaharVR: the kept sky's data uploaded for this picture (its camera this draw's).
+    bool KiuSkyPrepare(u32 slot);
+    /// AzaharVR: the kept sky drawn, in the pass just begun, after the clear.
+    void KiuSkyReplay(const Common::Rectangle<s32>& viewport, const Common::Rectangle<u32>& scissor);
+    /// AzaharVR: the sky just drawn kept for its eye.
+    void KiuSkyKeep(bool is_indexed);
+    /// AzaharVR: every kept sky dropped.
+    void KiuSkyDrop();
 
     /// Syncs pipeline state from PICA registers
     void SyncDrawState();
@@ -242,6 +255,33 @@ private:
     KiuSkySampler kiu_sky_sampler;  ///< AzaharVR: the sky's colour (kiu_sky.h)
     VideoCore::KiuSky::Hold kiu_sky; ///< AzaharVR
     bool kiu_sky_only = false; ///< AzaharVR: the picture cleared last holds only sky so far
+    // AzaharVR: the real sky drawn again where the game leaves it out (kiu_sky.h).
+    struct KiuSkyUnit {
+        enum class Kind : u8 { Off, Plain, Other };
+        Kind kind = Kind::Off;
+        vk::Sampler sampler{};
+    };
+    std::array<KiuSkyUnit, 3> kiu_sky_units{}; ///< the draw being set up's (SyncTextureUnits)
+    bool kiu_sky_unit3 = false;                ///< its blend emulation's copy bound
+    std::array<u32, 16> binding_sizes{};      ///< SetupVertexArray's, with binding_offsets
+    u32 index_offset_now = 0, index_size_now = 0; ///< SetupIndexArray's
+    vk::IndexType index_type_now = vk::IndexType::eUint16;
+    bool draw_recorded = false; ///< AccelerateDrawBatchInternal recorded its draw
+    VideoCore::KiuSky::Ages kiu_sky_ages;
+    std::array<KiuSkyKept, VideoCore::KiuSky::Ages::kSlots> kiu_sky_kept{};
+    KiuSkyTextures kiu_sky_textures;
+    VideoCore::KiuSky::Step kiu_sky_step = VideoCore::KiuSky::Step::None;
+    u32 kiu_sky_slot = 0;
+    std::array<s32, 3> kiu_sky_copies{-1, -1, -1};
+    std::array<u32, VideoCore::KiuSky::Ages::kSlots> kiu_sky_replays{}; ///< this gap's, per slot
+    struct {
+        PipelineInfo info{};
+        std::array<u32, 16> bindings{};
+        u32 binding_count = 0;
+        u32 index_offset = 0;
+        std::array<vk::DescriptorSet, 3> sets{};
+        std::array<u32, 3> offsets{};
+    } kiu_sky_replay;
     struct ActivePass {
         PAddr color_addr{};
         PAddr depth_addr{};

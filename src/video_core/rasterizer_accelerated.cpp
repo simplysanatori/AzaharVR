@@ -1374,6 +1374,7 @@ void RasterizerAccelerated::ApplyVRDataToPicaVSUniforms(Pica::Shader::Generator:
             // shears each eye's projection), so the XR thread can tell how far apart the two
             // eyes' far scenery is on the screen (vr_view_matrix.h StereoFrame).
             vr_world_uniforms = true;
+            vr_world_view_index = viewMatrixIndex; // AzaharVR: kiu_sky.h
             // AzaharFrame kiu2d: the same turn in clip space, for the CPU-shaded draws that
             // follow into this buffer (vr_view_matrix.h ClipCorrection).
             if (matrixMode == 3 && viewMatrixIndex >= 4 &&
