@@ -84,6 +84,7 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     input/pc_scheme.cpp # AzaharVR
     input/pc_scheme.h # AzaharVR
     input/controller_choice.h # AzaharVR pchelp
+    input/controls_in_use.h # AzaharVR
     input/controller_names.h # AzaharVR pchelp
     input/mapper.h
     input/motion.cpp

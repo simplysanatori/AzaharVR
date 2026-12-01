@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include "frame_xr/input/controls_in_use.h" // AzaharVR: texts follow the controllers
 #include "frame_xr/refresh_rate.h"
 #include "frame_xr/menu/tab_menu.h"
 
@@ -2287,7 +2288,7 @@ std::string ExplainFor(Id id) {
         return "How the screen's edges fill when Layer Depth shifts layers apart.";
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
-    case Id::PcFaceButtons: // AzaharVR (PROPOSED)
+    case Id::PcFaceButtons: // AzaharVR (owner-approved 2026-12-01)
         return "How A, B, X and Y map to the 3DS. Alternate puts Y on the right controller and B on "
                "the left, for games where you hold Y while you move, like Super Mario 3D Land.";
     case Id::ControllerType: // AzaharVR pchelp
@@ -2359,7 +2360,8 @@ std::string ExplainFor(Id id) {
     case Id::AccurateImageCopies: // AzaharFrame accxfer
         return "Fixes flickering, shimmering or glow glitches in some games.";
     case Id::FastForwardSpeed:
-        return Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR (PROPOSED)
+        // AzaharVR: the controllers in use (in VR the active scheme already follows Controllers).
+        return Input::PcControlsInUse(0)
                    ? "How fast Menu + Right Trigger runs the game."
                    : "How fast View + Right Trigger runs the game.";
     case Id::FastForwardAudio:
@@ -2387,7 +2389,7 @@ std::string ExplainFor(Id id) {
     case Id::ScaleMode: // AzaharFrame fovscale
         return ::FrameXr::Immersive::Names::kScaleModeTip;
     case Id::WorldScale:
-        return Immersive::Names::kWorldScaleTip; // AzaharFrame natural
+        return Immersive::Names::WorldScaleTip(Input::PcControlsInUse(0)); // AzaharFrame natural
     case Id::FollowScreen:
         return Immersive::Names::kFollowScreenTip;
     case Id::MotionClarity: // AzaharFrame flash; fixa: where each row works

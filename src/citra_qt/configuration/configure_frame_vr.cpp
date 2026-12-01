@@ -126,9 +126,12 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
 
     hide_bottom_check = new QCheckBox(tr("Hide Secondary Screen"), this);
     hide_bottom_check->setObjectName(QStringLiteral("frame_vr_hide_bottom_check"));
-    // AzaharVR: PC and Quest controllers: a tap of the left stick click (PROPOSED text).
+    // AzaharVR: texts that name controls name the controllers in use (Quest, XR Elite and Index
+    // ones, or the Steam Frame's).
+    const bool pc_controls =
+        FrameXr::Input::PcControlsInUse(Settings::values.vr_controller_type.GetValue());
     hide_bottom_check->setToolTip(
-        Common::FrameProduct::kPc || Common::FrameProduct::kQuest
+        pc_controls
             ? tr("Shows only the Primary Screen in VR. A tap of the left stick click shows or "
                  "hides the Secondary Screen. Takes effect when the game starts.")
             : tr("Shows only the Primary Screen in VR. Press Left Bumper + Right Bumper + View to "
@@ -281,7 +284,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     curve_combo->addItem(tr("75°"), 75);
     curve_combo->addItem(tr("90°"), 90);
     curve_row = MakeRow(this, QStringLiteral("frame_vr_curve_row"), tr("Screen Curve"),
-                        Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+                        pc_controls // AzaharVR
                             ? tr("Not in immersive mode. In VR: in Move Screens, grip a screen "
                                  "and push the other stick up or down.")
                             : tr("Not in immersive mode. In VR: grip a screen, D-pad up or down."),
@@ -295,7 +298,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     screen_layout_combo->addItem(tr("Wrist"), 2); // AzaharVR
     screen_layout_row =
         MakeRow(this, QStringLiteral("frame_vr_screen_layout_row"), tr("Screen Layout"),
-                Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+                pc_controls // AzaharVR
                     ? tr("Where the smaller screen sits: below the main one, to its right, or on "
                          "your wrist. In VR: click both sticks together.")
                     : tr("Where the smaller screen sits: below the main one, to its right, or on "
@@ -336,7 +339,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     }
     mode_row = MakeRow(
         this, QStringLiteral("frame_vr_mode_row"), tr("Immersive Mode"),
-        Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+        pc_controls // AzaharVR
             ? tr("Draws a wider view of the game around you. Full also turns the game camera "
                  "with your head. Many games show graphical glitches. A tap of the left stick "
                  "click shows the Secondary Screen.")
@@ -352,7 +355,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     offset_reset = new QPushButton(tr("Reset"), this);
     offset_row = MakeRow(
         this, QStringLiteral("frame_vr_offset_row"), tr("Immersive Offset"),
-        Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+        pc_controls // AzaharVR
             ? tr("Moves the immersive screen a little to fit your lenses, in every game. In VR, "
                  "open Move Screens, hold the immersive screen with a grip and push the other "
                  "stick left or right.")
@@ -487,7 +490,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     });
     depth_row = MakeRow(this, QStringLiteral("frame_vr_depth_row"),
                         tr(Names::kWorldScale),
-                        tr(Names::kWorldScaleWindowTip),
+                        tr(Names::WorldScaleWindowTip(pc_controls)),
                         {world_scope, world_slider, world_label});
     layout->addWidget(depth_row);
 

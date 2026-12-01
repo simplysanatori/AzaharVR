@@ -1779,6 +1779,9 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
     if (rt.profile_changes != profile_changes_seen) {
         profile_changes_seen = rt.profile_changes;
         const std::string profile = actions_ok ? actions.CurrentProfile(info.session) : std::string{};
+        if (!profile.empty()) {
+            Input::g_profile_seen.store(true, std::memory_order_relaxed); // AzaharVR
+        }
         detected_scheme = Common::FrameProduct::kHasControllerSchemes
                               ? (profile.empty() && Common::FrameProduct::kQuest
                                      ? Input::ControllerScheme::Touch
@@ -1802,6 +1805,8 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
         }
         controller_scheme = scheme;
         Input::g_active_scheme.store(scheme, std::memory_order_relaxed);
+        Input::g_pc_scheme_active.store(scheme != Input::ControllerScheme::Frame,
+                                        std::memory_order_relaxed);
         // AzaharVR: no Steam Frame controller models in other controllers' place
         Vis::g_frame_controller_models.store(scheme == Input::ControllerScheme::Frame,
                                              std::memory_order_relaxed);
