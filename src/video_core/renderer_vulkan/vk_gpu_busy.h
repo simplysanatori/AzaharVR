@@ -11,7 +11,9 @@
 // signalled (never waited for), and the busy time added up (Common::StallTelemetry::gpu_busy_ns).
 // The XR thread divides it by the refreshes of each second, next to the XR pass's own time
 // (vis/controller_models.cpp), for the headroom per refresh (handoff report 76's fix plan, item 5).
-// Off by default: AZAHARFRAME_GPU_BUSY=1 turns it on. All on the scheduler's worker thread.
+// Off by default: AZAHARFRAME_GPU_BUSY=1 turns it on (=0 off); on the standalone headsets it
+// also runs while Dynamic Resolution is on, live (vr_dynamic_resolution.h GpuBusyRuns). All on
+// the scheduler's worker thread.
 
 #pragma once
 
@@ -48,6 +50,8 @@ private:
     vk::QueryPool pool;
     double ns_per_tick = 1.0;
     u64 mask = ~u64{0};
+    int sw = 0;          ///< VideoCore::DynamicResolution::GpuBusySwitch, read once
+    bool running = false; ///< timing now (StallTelemetry::gpu_busy_on follows it)
     u32 next = 0;
     int open = -1; ///< the slot of the command buffer being recorded, -1: not timed
     struct Pending {

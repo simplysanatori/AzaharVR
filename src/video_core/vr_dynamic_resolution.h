@@ -99,4 +99,33 @@ inline GpuSecond TakeGpuSecond() {
     return g;
 }
 
+// AzaharFrame frameblack: the emulator's GPU busy timer (renderer_vulkan/vk_gpu_busy.h) for
+// Dynamic Resolution's rule with the screens as quads (frame_xr/dynamic_resolution.h XrRules). The
+// owner: on the standalone headsets it runs while Dynamic Resolution is on; off, as before, only
+// with AZAHARFRAME_GPU_BUSY=1. The switch wins: =0 off, =1 on (any other value: off, as before).
+// The Frame and PC: only the switch, as before. Live: frame_xr writes g_on each second (and at
+// VR's start and stop, and a toggle), the renderer reads it at each command buffer.
+inline std::atomic<bool> g_on{false}; ///< Dynamic Resolution on, in VR (frame_xr writes)
+enum class GpuBusySwitch { Unset, Off, On };
+constexpr GpuBusySwitch GpuBusySwitchFrom(const char* env) {
+    if (env == nullptr) {
+        return GpuBusySwitch::Unset;
+    }
+    return env[0] == '1' && env[1] == '\0' ? GpuBusySwitch::On : GpuBusySwitch::Off;
+}
+#ifdef AZAHARVR_QUEST
+inline constexpr bool kGpuBusyWithDynamic = true;
+#else
+inline constexpr bool kGpuBusyWithDynamic = false;
+#endif
+/// Whether the timer may ever run (its query pool is made).
+constexpr bool GpuBusyMayRun(GpuBusySwitch sw, bool with_dynamic = kGpuBusyWithDynamic) {
+    return sw == GpuBusySwitch::On || (sw == GpuBusySwitch::Unset && with_dynamic);
+}
+/// Whether it runs now, with Dynamic Resolution `dynamic_on`.
+constexpr bool GpuBusyRuns(GpuBusySwitch sw, bool dynamic_on,
+                           bool with_dynamic = kGpuBusyWithDynamic) {
+    return sw == GpuBusySwitch::On || (sw == GpuBusySwitch::Unset && with_dynamic && dynamic_on);
+}
+
 } // namespace VideoCore::DynamicResolution
