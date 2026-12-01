@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Screens
+
+- **Screen Layout**: **Wrist** puts the Secondary Screen on your wrist, for any game. **Secondary Screen Size**, **Secondary Screen Opacity**, **Wrist Angle** and **Arm Position** on the **Position** tab.
+- In Immersive Mode the Secondary Screen is on your wrist, hidden without a tracked controller.
+- DS **Primary Screen**: **3D Screen** keeps the screen with the 3D picture as the Primary Screen. Dragon Quest IX starts with it.
+
+### Quest, XR Elite and Index controllers
+
+- Stick clicks as on the Steam Frame: right click Swap Screens, held Select. Left click Hide or Show Secondary Screen.
+- Both stick clicks: Screen Layout. Held 1 second: In-Game Menu.
+- **Face Buttons**, per game: **By Label**, **By Position** or **Alternate** (B and Y swapped).
+- Tooltips name the controllers in use.
+
+### XR Elite
+
+- No Android permission page in VR at the first start. **File Access Is Off** says where to allow it.
+- The update message says how to install the APK on the headset.
+
 ## 1.5.0 (November 2026)
 
 Quest and XR Elite builds now available.
