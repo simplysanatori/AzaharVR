@@ -393,6 +393,8 @@ public:
     ScreenPlacement placement;
 
 private:
+    /// AzaharFrame frameblack: counts a release against FrameEnds (frame_ends.h).
+    void NoteRelease(ScreenChain& chain, std::size_t i);
     /// The XrInstance and its system; `renew`: the extensions chosen the first time.
     bool CreateXrInstance(bool renew);
     void FrameLoop();

@@ -637,8 +637,8 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     const uint32_t end_waits = take(stats.end_waits);
     const uint32_t end_wait_timeouts = take(stats.end_wait_timeouts);
     const std::string frame_ends = fmt::format(
-        ", releases with no xrEndFrame since the one before TL/B {}/{}, acquires that waited for "
-        "one {} (ran out {}; {} {})",
+        ", releases with no xrEndFrame call (any, carried or not) since the one before TL/B "
+        "{}/{}, acquires that waited for one {} (ran out {}; {} {})",
         unsent[0], unsent[2], end_waits, end_wait_timeouts, kFrameEndsSwitch,
         FrameEndsName(FrameEndsFrom(Common::FrameTestSwitches::Value(kFrameEndsSwitch))));
     const uint32_t emu_frames = take(stats.emu_frames);

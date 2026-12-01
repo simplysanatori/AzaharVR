@@ -19,6 +19,12 @@
 //     the first would have mattered;
 //   - 0, off.
 // The summary line counts the releases with no xrEndFrame since the one before, per screen.
+//
+// Every xrEndFrame counts, also a failed one or one that did not carry the screen (no layers,
+// the screen hidden): a proxy for "an xrEndFrame carried this swapchain's last image". Counting
+// only those would make a screen the runtime holds no image of (hidden, a menu, a failed end)
+// wait out the 40 ms on every acquire for nothing; where the screen is carried, every
+// successful xrEndFrame carries its last release.
 
 #pragma once
 
@@ -99,7 +105,7 @@ public:
         return count;
     }
 
-    /// An xrEndFrame went out.
+    /// An xrEndFrame was called (any: the proxy above).
     void Note() {
         {
             std::scoped_lock lock{mutex};
