@@ -297,7 +297,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
         MakeRow(this, QStringLiteral("frame_vr_screen_layout_row"), tr("Screen Layout"),
                 Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
                     ? tr("Where the smaller screen sits: below the main one, to its right, or on "
-                         "your wrist. In VR: hold Menu and click the left stick.")
+                         "your wrist. In VR: hold Menu and click the right stick.")
                     : tr("Where the smaller screen sits: below the main one, to its right, or on "
                          "your wrist. In VR: hold the left stick click."),
                 {screen_layout_combo});

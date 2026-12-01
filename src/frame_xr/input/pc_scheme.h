@@ -63,7 +63,7 @@ struct PcSchemeOut {
     bool swap_screens = false;
     /// Angel's Aim: hold right stick click: the VR menu on its Settings tab.
     bool open_settings = false;
-    /// The Menu role held + a left stick click (Touch, Focus 3; standalone and PC alike), or the
+    /// The Menu role held + a right stick click (Touch, Focus 3; standalone and PC alike), or the
     /// left stick click held (Index): cycles screen layout.
     int cycle_layout = 0;
 };
@@ -151,8 +151,8 @@ private:
     int64_t load_since_ns_ = 0;
     bool load_fired_ = false;
     bool ff_pending_ = false;
-    bool click_l_seen_ = false;    ///< the left stick click as Game last saw it
-    bool swallow_click_l_ = false; ///< it was the Screen Layout chord: no tap or hold until let go
+    bool click_r_seen_ = false;    ///< the right stick click as Game last saw it
+    bool swallow_click_r_ = false; ///< it was the Screen Layout chord: no tap or hold until let go
     bool quick_done_ = false;
     int64_t quick_last_ns_ = 0;
     int64_t start_until_ns_ = -1;
