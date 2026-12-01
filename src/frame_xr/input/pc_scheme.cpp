@@ -62,11 +62,9 @@ void PcScheme::Reset() {
     click_since_ns_ = {};
     click_hold_fired_ = {};
     both_clicks_ = false;
-    both_since_ns_ = 0;
-    both_hold_fired_ = false;
     tap_ = {};
     hold_ = {};
-    both_hold_ = false;
+    click_l_seen_ = swallow_click_l_ = false;
     grip_down_ = {};
     swallow_grip_ = {};
     trigger_r_down_ = swallow_trigger_r_ = false;
@@ -84,7 +82,6 @@ void PcScheme::Normalize(InputFrame& in) {
     const ControllerSchemeTable& t = SchemeTable(scheme_);
     tap_ = {};
     hold_ = {};
-    both_hold_ = false;
     if (t.menu == MenuSource::RightTrackpadPress) {
         right_pad_down_ = Hysteresis(right_pad_down_, in.hand[1].trackpad_force,
                                      config_.trackpad_press, config_.trackpad_release);
@@ -99,9 +96,9 @@ void PcScheme::Normalize(InputFrame& in) {
         }
     }
     // Stick clicks: a single click is a tap when let go or a hold after stick_click_hold_ns.
-    // Both together are the Menu role when both_clicks_menu is set (PCVR), or Cycle Layout on
-    // hold when the Menu button is dedicated (standalone Quest). A click that starts with its
-    // stick pushed over is ignored (the stick clicks by accident while it moves).
+    // Both together are the Menu role when both_clicks_menu is set (Touch, Focus 3: on a PC and
+    // standalone alike). A click that starts with its stick pushed over is ignored (the stick
+    // clicks by accident while it moves).
     const std::array<bool, kNumHands> click{in.hand[0].stick_click, in.hand[1].stick_click};
     for (std::size_t h = 0; h < click.size(); h++) {
         if (click[h] && !click_down_[h]) {
@@ -110,16 +107,8 @@ void PcScheme::Normalize(InputFrame& in) {
             click_hold_fired_[h] = false;
         }
     }
-    if ((t.both_clicks_menu || config_.both_clicks_layout) && click[0] && click[1]) {
-        if (!both_clicks_) {
-            both_clicks_ = true;
-            both_since_ns_ = in.time_ns;
-            both_hold_fired_ = false;
-        } else if (!t.both_clicks_menu && !both_hold_fired_ &&
-                   in.time_ns - both_since_ns_ >= config_.stick_click_hold_ns) {
-            both_hold_ = true;
-            both_hold_fired_ = true;
-        }
+    if (t.both_clicks_menu && click[0] && click[1]) {
+        both_clicks_ = true;
     }
     for (std::size_t h = 0; h < click.size(); h++) {
         if (click[h] && !both_clicks_ && !click_ignored_[h] && !click_hold_fired_[h] &&
@@ -144,7 +133,6 @@ void PcScheme::Normalize(InputFrame& in) {
         in.hand[1].stick_click = false;
         if (!click[0] && !click[1]) {
             both_clicks_ = false;
-            both_hold_fired_ = false;
         }
     }
 }
@@ -189,6 +177,15 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
         menu_fired_ = false;
         chord_used_ = false;
         start_until_ns_ = -1;
+    }
+    // A left stick click going down while the Menu role is held: Screen Layout (a chord too).
+    const bool click_l = in.hand[0].stick_click;
+    const bool click_l_edge = click_l && !click_l_seen_;
+    click_l_seen_ = click_l;
+    if (menu_down_ && click_l_edge && t.stick_clicks_for_game) {
+        out.cycle_layout = 1;
+        swallow_click_l_ = true;
+        chord_used_ = true;
     }
     const bool cooled = !quick_done_ || now - quick_last_ns_ >= config_.quick_cooldown_ns;
     if (menu_down_) {
@@ -280,7 +277,7 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
     //   D-pad is its trackpad, as on the Frame)
     //   Right tap: Select; right hold: Swap Screens
     //   Angel's Aim: right tap in a battle: R3 (First or Third Person); right hold: Settings
-    //   Both held: Cycle Screen Layout (standalone), or the Menu role (PC: Normalize)
+    //   Both: the Menu role (Normalize); Menu held + left click: Cycle Screen Layout (above)
     if (t.stick_clicks_for_game) {
         if (tap_[1] && tap_is_r3_) {
             out.swap_screens = true;
@@ -290,21 +287,22 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
         if (hold_[1]) {
             (angels_aim_ ? out.open_settings : out.swap_screens) = true;
         }
+        const bool left_hold = hold_[0] && !swallow_click_l_;
         if (t.dpad == DpadSource::LeftStickToggle) {
-            if (hold_[0]) {
+            if (left_hold) {
                 dpad_mode_ = !dpad_mode_;
                 stick_dir_ = -1;
                 out.dpad_mode_changed = true;
             }
-        } else if (hold_[0]) {
+        } else if (left_hold) {
             out.cycle_layout = 1;
         }
-        if (tap_[0]) {
+        if (tap_[0] && !swallow_click_l_) {
             out.toggle_other_screen = true;
         }
-        if (both_hold_) {
-            out.cycle_layout = 1;
-        }
+    }
+    if (!click_l) {
+        swallow_click_l_ = false; // let go (its tap, above, was the chord's)
     }
     out.select = select_until_ns_ >= 0 && now < select_until_ns_;
 

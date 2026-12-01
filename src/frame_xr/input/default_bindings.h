@@ -89,7 +89,8 @@ struct ControllerSchemeTable {
     /// In a game the grips are L and R (BumperL, BumperR); they grab nothing. Off: the Frame's
     /// grips grab the screens.
     bool grips_are_lr;
-    /// Both stick clicks together take the Menu role (if the runtime keeps the Menu button).
+    /// Both stick clicks together take the Menu role too (for when the runtime keeps the Menu
+    /// button), on a PC and standalone alike.
     bool both_clicks_menu;
     /// A right stick click (tap) is Select (View); a left one switches the D-pad mode when `dpad`
     /// is LeftStickToggle. Off: the Frame's stick-click screen gestures.
@@ -98,21 +99,15 @@ struct ControllerSchemeTable {
     bool face_buttons_by_label;
 };
 
-#ifdef AZAHARVR_QUEST
-inline constexpr bool kStandaloneMenuButton = true;
-#else
-inline constexpr bool kStandaloneMenuButton = false;
-#endif
-
 inline constexpr std::array<ControllerSchemeTable, 4> kControllerSchemes{{
     {ControllerScheme::Frame, "/interaction_profiles/valve/frame_controller", "Steam Frame",
      MenuSource::MenuButton, DpadSource::FrameDpad, false, false, false, false},
     {ControllerScheme::Touch, "/interaction_profiles/oculus/touch_controller", "Touch",
-     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, !kStandaloneMenuButton, true, true},
+     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true},
     {ControllerScheme::Index, "/interaction_profiles/valve/index_controller", "Index",
      MenuSource::RightTrackpadPress, DpadSource::LeftTrackpadPress, true, false, true, true},
     {ControllerScheme::Focus3, "/interaction_profiles/htc/vive_focus3_controller", "Vive Focus 3",
-     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, !kStandaloneMenuButton, true, true},
+     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true},
 }};
 
 inline const ControllerSchemeTable& SchemeTable(ControllerScheme scheme) {

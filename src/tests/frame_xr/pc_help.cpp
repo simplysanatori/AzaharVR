@@ -86,6 +86,7 @@ TEST_CASE("PC help: Touch and Focus 3 rows follow the scheme's table", "[vishelp
         CHECK(ActionFor(g, "Hold Menu + Right Grip") == "Quick Save");
         CHECK(ActionFor(g, "Hold Menu + Left Grip (0.5 s)") == "Quick Load");
         CHECK(ActionFor(g, "Hold Menu + Right Trigger") == "Fast Forward On / Off");
+        CHECK(ActionFor(g, "Hold Menu + Left Stick Click") == "Screen Layout");
         // Move Screens
         CHECK(ActionFor(g, "Grip on a Screen") == "Move Screen");
         CHECK(ActionFor(g, "Hold Grip + Other Stick Up or Down") == "Screen Curve");

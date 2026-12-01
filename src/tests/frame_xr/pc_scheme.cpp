@@ -447,6 +447,42 @@ TEST_CASE("AzaharVR Touch: stick clicks, the D-pad mode and the both-clicks Menu
     CHECK_FALSE(r.pc.dpad_mode());
 }
 
+TEST_CASE("AzaharVR Touch and Focus 3: Menu held + left stick click is Screen Layout",
+          "[frame_xr][pcvr]") {
+    for (const ControllerScheme scheme : {ControllerScheme::Touch, ControllerScheme::Focus3}) {
+        CHECK(SchemeTable(scheme).both_clicks_menu); // standalone and PC alike
+        Runner r(scheme);
+        InputFrame f = IdleFrame();
+        f.menu = true;
+        r.Step(f);
+        f.hand[0].stick_click = true;
+        int layouts = 0;
+        bool others = false, toggled = false, start = false;
+        for (int i = 0; i < kSecond * 2; i++) { // past the click's hold and the menu's
+            const MapperOutput out = r.Step(f);
+            layouts += out.commands.cycle_layout != 0 ? 1 : 0;
+            others = others || out.commands.toggle_other_screen;
+            toggled = toggled || out.commands.menu_toggle;
+        }
+        f.hand[0].stick_click = false;
+        others = others || r.Step(f).commands.toggle_other_screen;
+        f.menu = false;
+        for (int i = 0; i < 10; i++) {
+            start = start || r.Step(f).controls.Get(Control::Menu);
+        }
+        CHECK(layouts == 1);
+        CHECK_FALSE(others);
+        CHECK_FALSE(toggled);
+        CHECK_FALSE(start);
+        CHECK_FALSE(r.pc.dpad_mode());
+        // Afterwards a tap is Hide or Show Secondary Screen again.
+        InputFrame click_l = IdleFrame();
+        click_l.hand[0].stick_click = true;
+        r.Step(click_l);
+        CHECK(r.Step(IdleFrame()).commands.toggle_other_screen);
+    }
+}
+
 TEST_CASE("AzaharVR Index: trackpads are the D-pad and the Menu role; grips from force",
           "[frame_xr][pcvr]") {
     Runner r(ControllerScheme::Index);
