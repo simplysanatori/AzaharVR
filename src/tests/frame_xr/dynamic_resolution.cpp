@@ -2077,8 +2077,12 @@ TEST_CASE("Dynamic Resolution: the XR side on every product", "[frame_xr][frameb
         }
     }
     CHECK(t == 68);
-    // Without the pass and the emulator's GPU time (quads, nothing measured): nothing changes.
+    // Without the pass (quads), measured or not: nothing changes.
     Second none = From106(kRows106[30], Xr106::None);
+    CHECK_FALSE(XrRules::Pressed(none));
+    CHECK(XrRules::Room(none, 4));
+    none.emu_gpu_ms = 12.0;
+    none.xr_pass_ms = 1.0;
     CHECK_FALSE(XrRules::Pressed(none));
     CHECK(XrRules::Room(none, 4));
 }
