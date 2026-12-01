@@ -468,7 +468,10 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
         rows.push_back(row(Id::ScreenLayout, RowKind::Segmented, m.screen_layout));
         rows.push_back(row(Id::DsScreenRotation, RowKind::Segmented,
                            std::clamp(m.ds_screen_rotation, 0, 2)));
-        if (m.screen_layout == 2) { // AzaharVR: the Secondary Screen on the wrist
+        // AzaharVR: the Secondary Screen on the wrist (Angel's Aim has its own rows)
+        if (m.screen_layout == 2 &&
+            !AngelsAimRowsShown(m.mods.angels_aim.shown && m.mods.angels_aim.mapped,
+                                m.immersive_mode)) {
             const auto wrist = [&](Id id, int value) {
                 Row w = row(id, RowKind::Slider);
                 const SliderRange range = SliderFor(id);
