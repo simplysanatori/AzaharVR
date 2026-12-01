@@ -17,6 +17,7 @@
 #include "common/stall_telemetry.h" // AzaharFrame
 #include "core/memory.h"
 #include "video_core/custom_textures/custom_tex_manager.h"
+#include "video_core/gpu_pass_stats.h" // AzaharFrame gpumerge
 #include "video_core/pica/regs_external.h"
 #include "video_core/pica/regs_internal.h"
 #include "video_core/rasterizer_cache/rasterizer_cache_base.h"
@@ -1209,7 +1210,10 @@ void RasterizerCache<T>::ValidateSurface(SurfaceId surface_id, PAddr addr, u32 s
             continue;
         }
 
-        FlushRegion(params.addr, params.size);
+        {
+            const GpuPasses::ReadbackTally::Scope why{"validate"}; // AzaharFrame gpumerge
+            FlushRegion(params.addr, params.size);
+        }
         if (!use_custom_textures || !UploadCustomSurface(surface_id, interval)) {
             UploadSurface(slot_surfaces[surface_id], interval);
         }
@@ -1443,6 +1447,16 @@ void RasterizerCache<T>::DownloadSurface(Surface& surface, SurfaceInterval inter
         .texture_rect = surface.GetSubRect(flush_info),
         .texture_level = surface.LevelOf(flush_start),
     };
+    if (GpuPasses::ReadbackTally::on.load(std::memory_order_relaxed)) { // AzaharFrame gpumerge
+        GpuPasses::ReadbackTally::Get().Note({
+            .addr = flush_start,
+            .size = flush_end - flush_start,
+            .format = static_cast<u8>(surface.pixel_format),
+            .width = static_cast<u16>(surface.width),
+            .height = static_cast<u16>(surface.height),
+            .caller = GpuPasses::ReadbackTally::caller,
+        });
+    }
     surface.Download(download, staging);
 
     MemoryRef dest_ptr = memory.GetPhysicalRef(flush_start);
@@ -1759,6 +1773,7 @@ void RasterizerCache<T>::InvalidateRegion(PAddr addr, u32 size, SurfaceId region
         // If the CPU is invalidating this region we want to remove it
         // to (likely) mark the memory pages as uncached
         if (!region_owner_id && size <= 8) {
+            const GpuPasses::ReadbackTally::Scope why{"cpu write"}; // AzaharFrame gpumerge
             FlushRegion(surface.addr, surface.size, surface_id);
             remove_surfaces.push_back(surface_id);
             return;

@@ -326,6 +326,7 @@ void RasterizerVulkan::SetupVertexArray() {
             base_address + loader.data_offset + (vs_input_index_min * loader.byte_count);
         const u32 vertex_num = vs_input_index_max - vs_input_index_min + 1;
         u32 data_size = loader.byte_count * vertex_num;
+        const VideoCore::GpuPasses::ReadbackTally::Scope why{"vertices"}; // AzaharFrame gpumerge
         res_cache.FlushRegion(data_addr, data_size);
 
         const MemoryRef src_ref = memory.GetPhysicalRef(data_addr);
@@ -1153,6 +1154,7 @@ void RasterizerVulkan::FlushAll() {
 
 void RasterizerVulkan::FlushRegion(PAddr addr, u32 size) {
     kiu_hud_fade.Finish(); // AzaharFrame kiuhs3a
+    const VideoCore::GpuPasses::ReadbackTally::Scope why{"cpu read"}; // AzaharFrame gpumerge
     res_cache.FlushRegion(addr, size);
 }
 
@@ -1163,6 +1165,7 @@ void RasterizerVulkan::InvalidateRegion(PAddr addr, u32 size) {
 
 void RasterizerVulkan::FlushAndInvalidateRegion(PAddr addr, u32 size) {
     kiu_hud_fade.Finish(); // AzaharFrame kiuhs3a
+    const VideoCore::GpuPasses::ReadbackTally::Scope why{"cpu write"}; // AzaharFrame gpumerge
     res_cache.FlushRegion(addr, size);
     res_cache.InvalidateRegion(addr, size);
 }

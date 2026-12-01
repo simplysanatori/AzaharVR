@@ -219,3 +219,66 @@ TEST_CASE("gpu passes: the top 5 keeps a bounded number of passes", "[gpupasses]
     REQUIRE(Has(Line(lines, "gpu passes: top 5 passes by time"), "(10 not kept)"));
     REQUIRE(Has(Line(lines, "gpu passes: offscreen "), "266.0 passes"));
 }
+
+TEST_CASE("gpu passes: the top screen's pass ends, re-loads and one frame's order", "[gpupasses]") {
+    GP::Aggregator a;
+    for (u64 f = 0; f < 2; ++f) {
+        GP::Segment world = Pass(f, GP::Bucket::Top3D, 100, 10, 8);
+        world.end = GP::Why::DepthOff;
+        a.Add(world, 1.0);
+        GP::Segment hud = Pass(f, GP::Bucket::Top2D, 100, 10, 2);
+        hud.flat = 2;
+        hud.depth = GP::kNoFormat;
+        hud.attachments = 1;
+        hud.reopen = GP::Why::DepthOff;
+        hud.end = GP::Why::DepthOn;
+        a.Add(hud, 0.5);
+        GP::Segment again = Pass(f, GP::Bucket::Top3D, 100, 10, 3);
+        again.reopen = GP::Why::DepthOn;
+        a.Add(again, 0.5);
+        GP::Segment glow = Pass(f, GP::Bucket::Offscreen, 16, 16, 1);
+        glow.target = 7;
+        glow.reopen = GP::Why::Target; // not the top screen's
+        glow.end = GP::Why::Readback;
+        a.Add(glow, 0.1);
+        a.Add(Work(f, GP::Bucket::Readback), 0.1);
+    }
+    a.Add(Work(2, GP::Bucket::Other), 0.0);
+    const auto lines = a.Report(1.0);
+    const std::string& top = Line(lines, "gpu passes: top screen:");
+    REQUIRE(Has(top, "3.0 passes a frame, ~0.0 MB load+store, 2.00 ms"));
+    REQUIRE(Has(top, "ends 3.0 (target change 1.0, depth dropped 1.0, depth added 1.0)"));
+    REQUIRE(Has(top, "re-loads 2.0 (after depth dropped 1.0, depth added 1.0)"));
+    REQUIRE(Has(Line(lines, "gpu passes: pass ends a frame"),
+                "pass ends a frame 4.0 (target change 1.0, readback 1.0, depth dropped 1.0, "
+                "depth added 1.0)"));
+    REQUIRE(Line(lines, "gpu passes: one frame's order:") ==
+            "gpu passes: one frame's order: T3a:8/0|d- T2a-:0/2|d+ T3a:3/0 Ob:1/0 [READBACK]");
+    REQUIRE(std::string{GP::Name(GP::Why::DepthOff)} == "depth dropped");
+    REQUIRE(GP::BucketOf(GP::Why::DepthOn) == GP::Bucket::Count); // not work of its own
+}
+
+TEST_CASE("gpu passes: readbacks by what was read and who asked", "[gpupasses]") {
+    GP::ReadbackTally t;
+    REQUIRE(t.Report(10).empty());
+    const auto rgba = static_cast<u8>(VideoCore::PixelFormat::RGBA8);
+    for (int i = 0; i < 20; ++i) {
+        t.Note({0x211EE400, 0x100, rgba, 8, 8, "cpu read"});
+    }
+    t.Note({0x18300000, 0x8000, rgba, 128, 64, "validate"});
+    const auto lines = t.Report(10);
+    REQUIRE(lines.size() == 1);
+    REQUIRE(lines[0] == "gpu passes: readbacks 2.1 a frame: 2.0 211EE400+100 RGBA8 8x8 (cpu read); "
+                        "0.1 18300000+8000 RGBA8 128x64 (validate)");
+    REQUIRE(t.Report(10).empty()); // a new window
+    {
+        const GP::ReadbackTally::Scope outer{"validate"};
+        REQUIRE(std::string{GP::ReadbackTally::caller} == "validate");
+        {
+            const GP::ReadbackTally::Scope inner{"vertices"};
+            REQUIRE(std::string{GP::ReadbackTally::caller} == "vertices");
+        }
+        REQUIRE(std::string{GP::ReadbackTally::caller} == "validate");
+    }
+    REQUIRE(std::string{GP::ReadbackTally::caller} == "other");
+}

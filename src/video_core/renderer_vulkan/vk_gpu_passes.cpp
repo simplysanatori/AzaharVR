@@ -65,6 +65,7 @@ bool GpuPassTimer::Enable() {
              "tick, {} query slots; written outside render passes only, at the bottom of the "
              "pipe; the lines every 10 s",
              valid_bits, ns_per_tick, kSlots);
+    GP::ReadbackTally::on.store(true, std::memory_order_relaxed);
     enabled.store(true, std::memory_order_release);
     return true;
 }
@@ -179,7 +180,11 @@ void GpuPassTimer::Collect(const MasterSemaphore& master) {
     }
     aggregator.Untimed(untimed);
     untimed = 0;
+    const u32 frames = aggregator.Frames();
     for (const std::string& line : aggregator.Report(seconds)) {
+        LOG_INFO(Render_Vulkan, "{}", line);
+    }
+    for (const std::string& line : GP::ReadbackTally::Get().Report(frames)) {
         LOG_INFO(Render_Vulkan, "{}", line);
     }
     window_start = now;

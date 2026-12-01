@@ -187,12 +187,15 @@ private:
     std::array<vk::Image, 2> images;
     std::array<vk::ImageAspectFlags, 2> aspects;
     bool shadow_rendering{};
+    std::array<vk::Image, 2> open_images{}; ///< AzaharFrame gpumerge: the open pass's (a game's)
+    bool open_shadow{};
     RenderPass pass{};
     u32 num_draws{};
 
     // AzaharFrame gpupasses: the segment being recorded (on the thread that records).
     bool timing{};
     const Framebuffer* next_framebuffer{}; ///< the game's framebuffer of the pass about to begin
+    VideoCore::GpuPasses::Why next_why{}; ///< gpumerge: why the pass in progress ends for it
     struct Timed {
         u64 frame{};
         VideoCore::GpuPasses::Segment pass;     ///< the render pass in progress
