@@ -286,6 +286,8 @@ constexpr Region RegionOf(float x0, float y0, float x1, float y1) {
     }
     return Region::None;
 }
+/// The hearts' card's colour as the game draws it (ABGR: white at 0.8); drawn opaque (owner).
+inline constexpr uint32_t kHeartsCard = 0xCCFFFFFFu;
 /// The region a piece's sprites are in.
 constexpr Region RegionFor(Piece p) {
     switch (p) {
