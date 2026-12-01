@@ -640,7 +640,7 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
         ", releases with no xrEndFrame since the one before TL/B {}/{}, acquires that waited for "
         "one {} (ran out {}; {} {})",
         unsent[0], unsent[2], end_waits, end_wait_timeouts, kFrameEndsSwitch,
-        FrameEndsOn(Common::FrameTestSwitches::Value(kFrameEndsSwitch)) ? "on" : "off");
+        FrameEndsName(FrameEndsFrom(Common::FrameTestSwitches::Value(kFrameEndsSwitch))));
     const uint32_t emu_frames = take(stats.emu_frames);
     const uint64_t emu_sum_us = stats.emu_frame_us_sum.exchange(0);
     const uint32_t emu_max_us = take(stats.emu_frame_us_max);

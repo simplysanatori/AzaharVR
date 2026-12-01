@@ -13,21 +13,35 @@
 
 using namespace FrameXr;
 
-TEST_CASE("FrameEnds: the switch, on unless 0", "[frame_xr][frameblack]") {
-    CHECK(FrameEndsOn(std::nullopt));
-    CHECK(FrameEndsOn(std::string{"1"}));
-    CHECK_FALSE(FrameEndsOn(std::string{"0"}));
+TEST_CASE("FrameEnds: the switch and its strengths", "[frame_xr][frameblack]") {
+    using M = FrameEndsMode;
+    CHECK(FrameEndsFrom(std::nullopt, M::OnView) == M::OnView);
+    CHECK(FrameEndsFrom(std::nullopt, M::OneRelease) == M::OneRelease);
+    CHECK(FrameEndsFrom(std::string{"0"}) == M::Off);
+    CHECK(FrameEndsFrom(std::string{"1"}) == M::OneRelease);
+    CHECK(FrameEndsFrom(std::string{"2"}) == M::OnView);
+    CHECK(FrameEndsFrom(std::string{"x"}, M::OnView) == M::OnView);
+    CHECK(kFrameEndsDefault == M::OnView); // the tests build as the Frame and PC do
     CHECK(TestSwitches::ApplyFor(kFrameEndsSwitch) == TestSwitches::Apply::Live);
 }
 
 TEST_CASE("FrameEnds: when an acquire waits", "[frame_xr][frameblack]") {
-    // An image released before, none acquired since, a running session: waits.
-    CHECK(WaitsForEnd(true, true, false, true, false));
-    CHECK_FALSE(WaitsForEnd(false, true, false, true, false)); // the switch off
-    CHECK_FALSE(WaitsForEnd(true, false, false, true, false)); // a new swapchain's first image
-    CHECK_FALSE(WaitsForEnd(true, true, true, true, false));   // acquired already (a retry)
-    CHECK_FALSE(WaitsForEnd(true, true, false, false, false)); // no session running
-    CHECK_FALSE(WaitsForEnd(true, true, false, true, true));   // the session being ended
+    using M = FrameEndsMode;
+    // One release an xrEndFrame: any release not gone out yet.
+    CHECK(WaitsForEnd(M::OneRelease, true, false, true, false, 1, 3));
+    CHECK_FALSE(WaitsForEnd(M::OneRelease, true, false, true, false, 0, 3));
+    // Never the image on view: two of three images released with none gone out since.
+    CHECK_FALSE(WaitsForEnd(M::OnView, true, false, true, false, 1, 3));
+    CHECK(WaitsForEnd(M::OnView, true, false, true, false, 2, 3));
+    CHECK_FALSE(WaitsForEnd(M::OnView, true, false, true, false, 2, 4));
+    CHECK(WaitsForEnd(M::OnView, true, false, true, false, 1, 2));
+    // Never: off, a new swapchain's first image, acquired already (a retry), no session running,
+    // the session being ended.
+    CHECK_FALSE(WaitsForEnd(M::Off, true, false, true, false, 5, 3));
+    CHECK_FALSE(WaitsForEnd(M::OneRelease, false, false, true, false, 1, 3));
+    CHECK_FALSE(WaitsForEnd(M::OneRelease, true, true, true, false, 1, 3));
+    CHECK_FALSE(WaitsForEnd(M::OneRelease, true, false, false, false, 1, 3));
+    CHECK_FALSE(WaitsForEnd(M::OneRelease, true, false, true, true, 1, 3));
 }
 
 TEST_CASE("FrameEnds: two releases between two xrEndFrames", "[frame_xr][frameblack]") {
@@ -36,8 +50,14 @@ TEST_CASE("FrameEnds: two releases between two xrEndFrames", "[frame_xr][framebl
     uint64_t ends = 0, released_at = 0;
     bool has_image = false;
     int unsent = 0;
+    uint32_t run = 0;
     const auto release = [&] {
-        unsent += ReleaseUnsent(has_image, released_at, ends) ? 1 : 0;
+        if (ReleaseUnsent(has_image, released_at, ends)) {
+            unsent++;
+            run++;
+        } else {
+            run = 1;
+        }
         released_at = ends;
         has_image = true;
     };
@@ -47,11 +67,17 @@ TEST_CASE("FrameEnds: two releases between two xrEndFrames", "[frame_xr][framebl
     ends++;
     release();
     CHECK(unsent == 0);
+    CHECK(UnsentNow(run, released_at, ends) == 1);
     release(); // a second release before the next xrEndFrame: the image before never went out
     CHECK(unsent == 1);
+    CHECK(UnsentNow(run, released_at, ends) == 2); // the next of three images is on view
+    CHECK(WaitsForEnd(FrameEndsMode::OnView, true, false, true, false,
+                      UnsentNow(run, released_at, ends), 3));
     ends++;
+    CHECK(UnsentNow(run, released_at, ends) == 0);
     release();
     CHECK(unsent == 1);
+    CHECK(UnsentNow(run, released_at, ends) == 1);
 }
 
 TEST_CASE("FrameEnds: the wait ends at the next xrEndFrame, or runs out", "[frame_xr][frameblack]") {
