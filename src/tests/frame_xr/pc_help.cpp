@@ -404,3 +404,33 @@ TEST_CASE("PC help: the labels on this PC's drawings", "[.pchelplocal]") {
         }
     }
 }
+
+TEST_CASE("PC help: texts name the controllers in use", "[vishelp][pchelp]") {
+    using FrameXr::Input::ControllerType;
+    const auto in_use = [](ControllerType t) {
+        return FrameXr::Input::PcControlsInUse(static_cast<uint32_t>(t));
+    };
+    if (!Common::FrameProduct::kHasControllerSchemes) {
+        CHECK_FALSE(in_use(ControllerType::MetaQuest)); // the Frame's build
+        return;
+    }
+    if (Common::FrameProduct::kQuest) {
+        CHECK(in_use(ControllerType::Automatic));
+        return;
+    }
+    const bool seen = FrameXr::Input::g_profile_seen.load();
+    const bool pc = FrameXr::Input::g_pc_scheme_active.load();
+    CHECK_FALSE(in_use(ControllerType::SteamFrame));
+    CHECK(in_use(ControllerType::MetaQuest));
+    CHECK(in_use(ControllerType::ValveIndex));
+    CHECK(in_use(ControllerType::ViveFocus3));
+    FrameXr::Input::g_profile_seen = false; // Automatic, before the runtime says: the PC words
+    FrameXr::Input::g_pc_scheme_active = false;
+    CHECK(in_use(ControllerType::Automatic));
+    FrameXr::Input::g_profile_seen = true; // Steam Frame controllers found
+    CHECK_FALSE(in_use(ControllerType::Automatic));
+    FrameXr::Input::g_pc_scheme_active = true; // Quest controllers found
+    CHECK(in_use(ControllerType::Automatic));
+    FrameXr::Input::g_profile_seen = seen;
+    FrameXr::Input::g_pc_scheme_active = pc;
+}

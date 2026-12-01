@@ -10,6 +10,7 @@
 #include <string>
 
 #include "frame_xr/input/controller_names.h"
+#include "frame_xr/input/controls_in_use.h" // AzaharVR
 #include "frame_xr/input/default_bindings.h"
 
 // AzaharVR pchelp
