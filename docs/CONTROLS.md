@@ -35,9 +35,9 @@ The Frame's buttons are labelled like an Xbox controller, and the 3DS's are not:
 
 A tap of **Menu** is Start and a tap of **View** is Select, sent when you let go. A stick click pushed more than half way is ignored, so the free camera cannot swap or reset by accident. The exact timings are in [TECHNICAL.md](TECHNICAL.md#controls).
 
-## PC VR controllers
+## Meta Quest, Vive XR Elite and Valve Index controllers
 
-On a PC, Azahar VR plays with Meta Quest (Touch and Touch Plus), Valve Index and Vive XR Elite / Focus 3 controllers. It picks the layout from the controllers SteamVR reports. If it picks the wrong one, choose yours in **Controllers** on the in-game menu's **Controls** tab: **Automatic**, **Steam Frame**, **Meta Quest**, **Valve Index** or **Vive XR Elite / Focus 3**. The controls help and the **Controls** tab draw your controllers, made from SteamVR's own models, with a line from each button to what it does.
+On a PC and on a standalone headset, Azahar VR plays with Meta Quest (Touch and Touch Plus), Valve Index and Vive XR Elite / Focus 3 controllers. The controls are the same on both. It picks the layout from the controllers the headset reports. If it picks the wrong one, choose yours in **Controllers** on the in-game menu's **Controls** tab: **Automatic**, **Steam Frame**, **Meta Quest**, **Valve Index** or **Vive XR Elite / Focus 3**. The controls help and the **Controls** tab draw your controllers, made from SteamVR's own models, with a line from each button to what it does.
 
 The face buttons always go by their labels. The grips are L and R, so screens move with **Move Screens** instead (below). The Meta, Index System and Vive buttons belong to SteamVR and are never bound.
 
@@ -64,7 +64,8 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Right stick click, held for 1 second, in Angel's Aim | In-game menu, on its **Settings** tab | |
 | **Menu** (left controller), tap | Start | |
 | **Menu**, held for 1 second | In-game menu | |
-| Both stick clicks together | Same as **Menu** | On a PC, for when SteamVR keeps the **Menu** button. Standalone: held for 1 second, Screen Layout |
+| Both stick clicks together | Same as **Menu** | For when the **Menu** button doesn't reach the game |
+| Hold **Menu**, then click the left stick | Screen Layout | **Stacked**, **Side by Side**, **Wrist**, and round again |
 | Hold **Menu**, then the right grip | Quick Save | |
 | Hold **Menu**, then hold the left grip for half a second | Quick Load | |
 | Hold **Menu**, then the right trigger | Fast Forward on or off | |
@@ -174,7 +175,7 @@ The Secondary Screen follows the Primary Screen, tilted back, just under its bot
 
 ## Swapping the screens
 
-The screens have two places. The main place is where the Primary Screen starts. The Secondary Screen is smaller: below it, tilted back, or to its right with **Side by Side** (see Screen layouts). The screen in the main place is the one in focus. Every game starts with the Primary Screen in focus.
+The screens have two places. The main place is where the Primary Screen starts. The Secondary Screen is smaller: below it, tilted back, to its right with **Side by Side**, or on your wrist with **Wrist** (see Screen layouts). The screen in the main place is the one in focus. Every game starts with the Primary Screen in focus.
 
 | Control | What it does |
 |---|---|
@@ -191,7 +192,7 @@ The screens have two places. The main place is where the Primary Screen starts. 
 
 ## Screen layouts
 
-Hold the left stick click for 1 second to change the layout. In Flat, a grip held with D-pad right or left also goes to the next or the previous layout. The stick clicks work in every layout.
+Hold the left stick click for 1 second to change the layout. With Meta Quest and Vive XR Elite controllers that hold switches the Circle Pad and the D-pad, so hold **Menu** and click the left stick instead. In Flat, a grip held with D-pad right or left also goes to the next or the previous layout. The stick clicks work in every layout.
 
 | Control | VR | Flat |
 |---|---|---|
@@ -201,7 +202,22 @@ Hold the left stick click for 1 second to change the layout. In Flat, a grip hel
 | Left stick click, tap | Hide or Show Secondary Screen | **Single Screen** on or off |
 | Right stick click, held for 1 second | Reset Screens and View, in the same layout | **Large Screen**, not swapped |
 
-In VR, **Stacked** puts the Secondary Screen below the Primary Screen, tilted back. **Side by Side** puts it to the right of the Primary Screen, at the same distance and height, facing you. **Wrist** puts it on the wrist of the hand that doesn't aim. Only the Primary Screen curves. A label shows the new layout, and it is kept. **Screen Layout** in the in-game menu's **Position** tab is the same setting; it can be set per game. In Flat, the layout's name shows over the game for a moment.
+In VR, **Stacked** puts the Secondary Screen below the Primary Screen, tilted back. **Side by Side** puts it to the right of the Primary Screen, at the same distance and height, facing you. **Wrist** puts it on the wrist of the hand that doesn't aim: the left, or the right with **Motion Controls** on **Left Controller**. Only the Primary Screen curves. A label shows the new layout, and it is kept. **Screen Layout** in the in-game menu's **Position** tab is the same setting; it can be set per game. In Flat, the layout's name shows over the game for a moment.
+
+### Wrist
+
+Turn your wrist toward you to see the Secondary Screen. Point the other controller at it and pull the trigger to touch. A grip doesn't move it.
+
+| Row on the **Position** tab | What it does |
+|---|---|
+| **Secondary Screen Size** | 50% to 200% |
+| **Secondary Screen Opacity** | 20% to 100% |
+| **Wrist Angle** | Where round your wrist it sits. 0° is the back of your wrist, 180° the inside |
+| **Arm Position** | How far up your arm it sits, -12 cm to 25 cm. Below 0 is toward your hand |
+
+The four rows show while **Screen Layout** is **Wrist**, in **Screen Gap**'s place, and can be set per game.
+
+The Secondary Screen sits as with **Stacked** while the screens are swapped, and when that hand's controller has not been tracked for 2 seconds (playing with a gamepad). A game with **Hide Secondary Screen** on keeps it hidden. Angel's Aim uses its own **Bottom Screen** setting.
 
 ## Azahar's window
 
