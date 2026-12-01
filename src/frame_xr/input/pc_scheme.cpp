@@ -64,7 +64,8 @@ void PcScheme::Reset() {
     both_clicks_ = false;
     tap_ = {};
     hold_ = {};
-    click_r_seen_ = swallow_click_r_ = false;
+    both_since_ns_ = 0;
+    both_hold_fired_ = both_tap_ = both_hold_ = false;
     grip_down_ = {};
     swallow_grip_ = {};
     trigger_r_down_ = swallow_trigger_r_ = false;
@@ -82,6 +83,7 @@ void PcScheme::Normalize(InputFrame& in) {
     const ControllerSchemeTable& t = SchemeTable(scheme_);
     tap_ = {};
     hold_ = {};
+    both_tap_ = both_hold_ = false;
     if (t.menu == MenuSource::RightTrackpadPress) {
         right_pad_down_ = Hysteresis(right_pad_down_, in.hand[1].trackpad_force,
                                      config_.trackpad_press, config_.trackpad_release);
@@ -96,9 +98,9 @@ void PcScheme::Normalize(InputFrame& in) {
         }
     }
     // Stick clicks: a single click is a tap when let go or a hold after stick_click_hold_ns.
-    // Both together are the Menu role when both_clicks_menu is set (Touch, Focus 3: on a PC and
-    // standalone alike). A click that starts with its stick pushed over is ignored (the stick
-    // clicks by accident while it moves).
+    // Both together (both_clicks): a tap is Screen Layout, held 1 s the in-game menu (Game). A
+    // click that starts with its stick pushed over is ignored (the stick clicks by accident while
+    // it moves).
     const std::array<bool, kNumHands> click{in.hand[0].stick_click, in.hand[1].stick_click};
     for (std::size_t h = 0; h < click.size(); h++) {
         if (click[h] && !click_down_[h]) {
@@ -107,8 +109,15 @@ void PcScheme::Normalize(InputFrame& in) {
             click_hold_fired_[h] = false;
         }
     }
-    if (t.both_clicks_menu && click[0] && click[1]) {
-        both_clicks_ = true;
+    if (t.both_clicks && click[0] && click[1] && !click_ignored_[0] && !click_ignored_[1]) {
+        if (!both_clicks_) {
+            both_clicks_ = true;
+            both_since_ns_ = in.time_ns;
+            both_hold_fired_ = false;
+        } else if (!both_hold_fired_ && in.time_ns - both_since_ns_ >= config_.menu_hold_ns) {
+            both_hold_ = true;
+            both_hold_fired_ = true;
+        }
     }
     for (std::size_t h = 0; h < click.size(); h++) {
         if (click[h] && !both_clicks_ && !click_ignored_[h] && !click_hold_fired_[h] &&
@@ -126,13 +135,12 @@ void PcScheme::Normalize(InputFrame& in) {
     }
     click_down_ = click;
     if (both_clicks_) {
-        if (t.both_clicks_menu) {
-            in.menu = in.menu || (click[0] && click[1]);
-        }
         in.hand[0].stick_click = false;
         in.hand[1].stick_click = false;
         if (!click[0] && !click[1]) {
+            both_tap_ = !both_hold_fired_;
             both_clicks_ = false;
+            both_hold_fired_ = false;
         }
     }
 }
@@ -147,6 +155,9 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
     InputFrame g = in;
     g.menu = false; // the scheme's own (below)
     g.view = false;
+    if (alternate_faces_) { // AzaharVR: Face Buttons: Alternate
+        std::swap(g.b, g.y);
+    }
 
     // ---- Grips: L and R (they grab nothing) ----
     std::array<bool, kNumHands> grip_edge{};
@@ -177,16 +188,6 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
         menu_fired_ = false;
         chord_used_ = false;
         start_until_ns_ = -1;
-    }
-    // A right stick click going down while the Menu role is held: Screen Layout (a chord too;
-    // the Menu button is on the left controller, so the other thumb clicks).
-    const bool click_r = in.hand[1].stick_click;
-    const bool click_r_edge = click_r && !click_r_seen_;
-    click_r_seen_ = click_r;
-    if (menu_down_ && click_r_edge && t.stick_clicks_for_game) {
-        out.cycle_layout = 1;
-        swallow_click_r_ = true;
-        chord_used_ = true;
     }
     const bool cooled = !quick_done_ || now - quick_last_ns_ >= config_.quick_cooldown_ns;
     if (menu_down_) {
@@ -272,22 +273,23 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
         g.hand[1].trigger = 0.0f; // the Fast Forward pull: no ZR, no touch
     }
 
-    // ---- Stick clicks ----
-    //   Left tap: Hide or Show Secondary Screen (as on the Frame)
+    // ---- Stick clicks (as the Frame's where they can be) ----
+    //   Left tap: Hide or Show Secondary Screen
     //   Left hold: Switch Circle Pad / D-Pad (Touch, Focus 3); Cycle Screen Layout (Index, whose
     //   D-pad is its trackpad, as on the Frame)
-    //   Right tap: Select; right hold: Swap Screens
-    //   Angel's Aim: right tap in a battle: R3 (First or Third Person); right hold: Settings
-    //   Both: the Menu role (Normalize); Menu held + right click: Cycle Screen Layout (above)
+    //   Right tap: Swap Screens (in an Angel's Aim battle R3, which the Swap Screens command
+    //   becomes there); right hold: Select, or in Angel's Aim the Settings tab
+    //   Both, tap: Cycle Screen Layout; both held 1 s: the in-game menu (Normalize)
     if (t.stick_clicks_for_game) {
-        const bool right_tap = tap_[1] && !swallow_click_r_;
-        if (right_tap && tap_is_r3_) {
+        if (tap_[1]) {
             out.swap_screens = true;
-        } else if (right_tap) {
-            select_until_ns_ = now + config_.pulse_ns;
         }
-        if (hold_[1] && !swallow_click_r_) {
-            (angels_aim_ ? out.open_settings : out.swap_screens) = true;
+        if (hold_[1]) {
+            if (angels_aim_) {
+                out.open_settings = true;
+            } else {
+                select_until_ns_ = now + config_.pulse_ns;
+            }
         }
         if (t.dpad == DpadSource::LeftStickToggle) {
             if (hold_[0]) {
@@ -302,8 +304,11 @@ InputFrame PcScheme::Game(const InputFrame& in, PcSchemeOut& out) {
             out.toggle_other_screen = true;
         }
     }
-    if (!click_r) {
-        swallow_click_r_ = false; // let go (its tap, above, was the chord's)
+    if (both_tap_) {
+        out.cycle_layout = 1;
+    }
+    if (both_hold_) {
+        out.menu_toggle = true;
     }
     out.select = select_until_ns_ >= 0 && now < select_until_ns_;
 

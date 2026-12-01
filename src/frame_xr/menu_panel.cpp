@@ -263,6 +263,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::ScreenGap;
     case Id::ScreenLayout:
         return MenuSetting::ScreenLayout;
+    case Id::PcFaceButtons: // AzaharVR
+        return MenuSetting::PcFaceButtons;
     case Id::ScreenCurve:
         return MenuSetting::ScreenCurve;
     case Id::ImmersiveMode:
@@ -903,8 +905,8 @@ void MenuPanel::EditInput(const Input::InputFrame& frame, bool have_input, float
     const bool pc = scheme != Input::ControllerScheme::Frame;
     const Input::InputFrame in = Input::PcScheme::ListenFrame(scheme, frame, edit_prev_in);
     edit_prev_in = in;
-    const bool pos =
-        model.face_buttons == 0 && !(pc && Input::SchemeTable(scheme).face_buttons_by_label);
+    const bool pos = pc ? model.pc_face_buttons == 1 // AzaharVR: their own Face Buttons
+                        : model.face_buttons == 0;
     const std::array<bool, 11> now = {
         have_input && in.a,
         have_input && in.x,
@@ -1276,6 +1278,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.key_color = static_cast<int>(std::min<u32>(v.vr_chroma_key_color.GetValue(), 2));
     m.see_through_sky = v.vr_see_through_sky.GetValue();
     m.face_buttons = static_cast<int>(std::min<u32>(v.vr_face_buttons.GetValue(), 1));
+    m.pc_face_buttons = static_cast<int>(std::min<u32>(v.vr_pc_face_buttons.GetValue(), 2));
     // AzaharVR pchelp: Controllers (PC builds only), and on the Controls tab the picture as the
     // help's rows while these controllers have no drawings (counted again when what they say
     // changes).
@@ -1289,6 +1292,7 @@ void MenuPanel::BuildModel(const Host& host) {
     if (view.tab == Menu::Tab::Controls && art_none) {
         const Vis::HelpBindings bindings = Vis::CurrentHelpBindings();
         const Vis::HelpContext ctx{.face_by_position = m.face_buttons == 0,
+                                   .pc_faces = m.pc_face_buttons,
                                    .in_menu = true,
                                    .game_running = true,
                                    .console = m.core.kind,
@@ -1873,6 +1877,10 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
     case Id::FaceButtons:
         Apply(v.vr_face_buttons, u, false);
         r.setting = MenuSetting::FaceButtons;
+        break;
+    case Id::PcFaceButtons: // AzaharVR: per game
+        Apply(v.vr_pc_face_buttons, std::min<u32>(u, 2), per_game);
+        r.setting = MenuSetting::PcFaceButtons;
         break;
     case Id::ControllerType: // AzaharVR pchelp: global; the XR thread logs the scheme it picks
         Apply(v.vr_controller_type, std::min<u32>(u, 4), false);
@@ -3344,6 +3352,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::Background:
     case Id::KeyColor: // AzaharVR passthrough
     case Id::FaceButtons:
+    case Id::PcFaceButtons: // AzaharVR
     case Id::MotionControls:
     case Id::GyroAim: // AzaharFrame kiugyro
     case Id::WeaponSize: // AzaharFrame kiufix

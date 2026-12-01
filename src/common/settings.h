@@ -1024,6 +1024,10 @@ struct Values {
     // (Frame A, at the bottom, is the 3DS B, ...), 1 = by label (A is A). Read every frame
     // (frame_xr/input/mapper.h).
     SwitchableSetting<u32, true> vr_face_buttons{0, 0, 1, "vr_face_buttons"};
+    // AzaharVR: the same for Meta Quest, Vive XR Elite / Focus 3 and Valve Index controllers, per
+    // game: 0 by label, 1 by position (A, at the bottom, is the 3DS B, ...), 2 alternate (B and Y
+    // swapped: Y on the right controller). The Frame's controllers keep vr_face_buttons.
+    SwitchableSetting<u32, true> vr_pc_face_buttons{0, 0, 2, "vr_pc_face_buttons"};
     // AzaharVR pchelp: which controllers the VR controls are for (global only, PC builds):
     // 0 = Automatic (the interaction profile SteamVR reports), 1 = Steam Frame, 2 = Meta Quest,
     // 3 = Valve Index, 4 = Vive XR Elite / Focus 3 (frame_xr/input/controller_choice.h).

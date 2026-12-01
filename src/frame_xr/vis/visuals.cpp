@@ -279,6 +279,7 @@ struct Visuals::Impl {
     struct HelpKey {
         uint64_t bindings_seq = 0;
         bool face = true, in_menu = false, game = false;
+        int pc_faces = 0; ///< AzaharVR
         Common::AltCore::CoreKind console = Common::AltCore::CoreKind::N3DS;
         bool diagram = false; ///< the diagram, else the list
         DiagramPageId page = DiagramPageId::Game;
@@ -769,6 +770,8 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
             key.game = where != Where::Home;
             HelpContext ctx;
             ctx.face_by_position = key.face;
+            ctx.pc_faces = key.pc_faces =
+                static_cast<int>(Settings::values.vr_pc_face_buttons.GetValue());
             ctx.in_menu = key.in_menu;
             ctx.game_running = key.game;
             ctx.console = key.console = GetCoreCapabilities().kind;

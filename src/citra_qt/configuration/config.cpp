@@ -785,6 +785,7 @@ void QtConfig::ReadVrValues() {
     // AzaharFrame: global only, so a per-application file never carries or overrides them.
     if (global) {
         ReadGlobalSetting(Settings::values.vr_face_buttons);
+        ReadGlobalSetting(Settings::values.vr_pc_face_buttons); // AzaharVR: per game too
         ReadGlobalSetting(Settings::values.vr_controller_type); // AzaharVR pchelp
         ReadGlobalSetting(Settings::values.vr_background);
         ReadGlobalSetting(Settings::values.vr_menu_pauses_game); // AzaharVR
@@ -1611,6 +1612,7 @@ void QtConfig::SaveVrValues() {
     // AzaharFrame: global only (see ReadVrValues).
     if (global) {
         WriteGlobalSetting(Settings::values.vr_face_buttons);
+        WriteGlobalSetting(Settings::values.vr_pc_face_buttons); // AzaharVR: per game too
         WriteGlobalSetting(Settings::values.vr_controller_type); // AzaharVR pchelp
         WriteGlobalSetting(Settings::values.vr_background);
         WriteGlobalSetting(Settings::values.vr_menu_pauses_game); // AzaharVR

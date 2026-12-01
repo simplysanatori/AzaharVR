@@ -63,8 +63,8 @@ struct PcSchemeOut {
     bool swap_screens = false;
     /// Angel's Aim: hold right stick click: the VR menu on its Settings tab.
     bool open_settings = false;
-    /// The Menu role held + a right stick click (Touch, Focus 3; standalone and PC alike), or the
-    /// left stick click held (Index): cycles screen layout.
+    /// Both stick clicks tapped together, or the left stick click held (Index): cycles screen
+    /// layout.
     int cycle_layout = 0;
 };
 
@@ -94,6 +94,10 @@ public:
     void SetAngelsAim(bool on, bool tap_is_r3) {
         angels_aim_ = on;
         tap_is_r3_ = on && tap_is_r3;
+    }
+    /// Face Buttons: Alternate: B and Y swap places (Y on the right controller), in a game.
+    void SetAlternateFaces(bool on) {
+        alternate_faces_ = on;
     }
 
     /// Puts the scheme's part (Game's `out`) into the Mapper's output.
@@ -125,6 +129,7 @@ private:
     bool dpad_mode_ = false;
     bool angels_aim_ = false;
     bool tap_is_r3_ = false;
+    bool alternate_faces_ = false; ///< AzaharVR: Face Buttons: Alternate (B and Y swapped)
 
     // Normalize
     bool right_pad_down_ = false;
@@ -134,6 +139,10 @@ private:
     std::array<int64_t, kNumHands> click_since_ns_{};
     std::array<bool, kNumHands> click_hold_fired_{};
     bool both_clicks_ = false; ///< both were down together during this press
+    int64_t both_since_ns_ = 0;
+    bool both_hold_fired_ = false;
+    bool both_tap_ = false;  ///< both let go this frame, before the hold
+    bool both_hold_ = false; ///< both reached the hold this frame
     std::array<bool, kNumHands> tap_{};  ///< a single click was let go this frame
     std::array<bool, kNumHands> hold_{}; ///< a single click reached hold duration this frame
 
@@ -151,8 +160,6 @@ private:
     int64_t load_since_ns_ = 0;
     bool load_fired_ = false;
     bool ff_pending_ = false;
-    bool click_r_seen_ = false;    ///< the right stick click as Game last saw it
-    bool swallow_click_r_ = false; ///< it was the Screen Layout chord: no tap or hold until let go
     bool quick_done_ = false;
     int64_t quick_last_ns_ = 0;
     int64_t start_until_ns_ = -1;

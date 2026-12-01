@@ -39,8 +39,11 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     if (pc_.active()) {
         // AzaharVR: a PC controller scheme: its buttons by label; grips, Menu and the stick
         // clicks its own way (pc_scheme.h), the rest through the mapper as on the Frame.
-        mapper_.SetFaceButtonsByPosition(by_position &&
-                                         !SchemeTable(pc_.scheme()).face_buttons_by_label);
+        // AzaharVR: their own Face Buttons, per game (By Label, By Position, Alternate).
+        const uint32_t pc_faces = Settings::values.vr_pc_face_buttons.GetValue();
+        mapper_.SetFaceButtonsByPosition(
+            SchemeTable(pc_.scheme()).face_buttons_by_label ? pc_faces == 1 : by_position);
+        pc_.SetAlternateFaces(pc_faces == 2);
         const InputFrame game = pc_.Game(frame, pc_out_);
         last_ = mapper_.Update(game, panels);
         PcScheme::Merge(pc_out_, last_);

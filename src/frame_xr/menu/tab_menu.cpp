@@ -1352,6 +1352,7 @@ const std::vector<std::string>& OptionsFor(Id id) {
     // Screens (kMove) with Primary added
     static const std::vector<std::string> kControllersInFront{"Off", "Primary", "Secondary", "Both"};
     static const std::vector<std::string> kFace{"By Position (Nintendo)", "By Label (Xbox)"};
+    static const std::vector<std::string> kPcFace{"By Label", "By Position", "Alternate"}; // AzaharVR
     static const std::vector<std::string> kMotion{"Off", "Right Controller", "Left Controller", "Headset"};
     // AzaharFrame kiugyro: Aiming, in the shown order (AimingValueAt gives the stored value)
     static const std::vector<std::string> kGyroAim{"Off", "Direct Aim", "Gyro Aim"};
@@ -1426,6 +1427,8 @@ const std::vector<std::string>& OptionsFor(Id id) {
         return kControllersInFront;
     case Id::FaceButtons:
         return kFace;
+    case Id::PcFaceButtons: // AzaharVR
+        return kPcFace;
     case Id::ControllerType: { // AzaharVR pchelp
         static const std::vector<std::string> kControllers(Input::kControllerTypeNames.begin(),
                                                            Input::kControllerTypeNames.end());
@@ -1749,6 +1752,7 @@ std::string LabelFor(Id id) {
     case Id::SeeThroughSky:
         return "See-Through Sky";
     case Id::FaceButtons:
+    case Id::PcFaceButtons: // AzaharVR
         return "Face Buttons";
     case Id::ControllerType: // AzaharVR pchelp
         return Input::kControllerTypeLabel;
@@ -2283,6 +2287,9 @@ std::string ExplainFor(Id id) {
         return "How the screen's edges fill when Layer Depth shifts layers apart.";
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
+    case Id::PcFaceButtons: // AzaharVR (PROPOSED)
+        return "How A, B, X and Y map to the 3DS. Alternate puts Y on the right controller and B on "
+               "the left, for games where you hold Y while you move, like Super Mario 3D Land.";
     case Id::ControllerType: // AzaharVR pchelp
         return Input::kControllerTypeTip;
     case Id::MotionControls:
@@ -3843,7 +3850,8 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         const auto& opts = OptionsFor(id);
         // AzaharFrame input2: up to 0.64 of the width (the reticle's four choices need it).
         // AzaharVR: the rows moved here have what their labels leave, as in Settings.
-        const bool wide = id == Id::FaceButtons || id == Id::ControllersInFront ||
+        const bool wide = id == Id::FaceButtons || id == Id::PcFaceButtons ||
+                          id == Id::ControllersInFront ||
                           id == Id::MotionControls;
         const float room = shared || wide ? right - c.x0 - kit.TextWidth(Type::Body, LabelFor(id)) - 16.0f
                                   : c.W() * 0.64f;
@@ -3957,7 +3965,10 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         if (model.controller_type_row) { // AzaharVR pchelp: PC builds
             face_y = menu_row(Id::ControllerType, rows_y0, model.controller_type).y1;
         }
-        const Rect face = choice_row(Id::FaceButtons, face_y, model.face_buttons);
+        // AzaharVR: Quest, XR Elite and Index controllers have their own, per game.
+        const Rect face = model.pc_scheme
+                              ? choice_row(Id::PcFaceButtons, face_y, model.pc_face_buttons)
+                              : choice_row(Id::FaceButtons, face_y, model.face_buttons);
         const Rect show{face.x0, face.y1, face.x1, face.y1 + kChoiceH};
         switch_half(Id::ShowControllers, show, model.show_controllers);
         if (model.show_controllers) { // AzaharFrame ctrlfront
