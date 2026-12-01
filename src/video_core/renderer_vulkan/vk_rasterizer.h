@@ -7,6 +7,8 @@
 #include "video_core/kiu_clear.h" // AzaharFrame kiuhs3
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/renderer_vulkan/vk_kiu_hud_fade.h" // AzaharFrame kiuhs3a
+#include "video_core/kiu_sky.h"                     // AzaharVR
+#include "video_core/renderer_vulkan/vk_kiu_sky.h" // AzaharVR
 #include "video_core/renderer_vulkan/vk_kiu_talk.h" // AzaharFrame kiutalk
 #include "video_core/rasterizer_accelerated.h"
 #include "video_core/renderer_vulkan/vk_descriptor_update_queue.h"
@@ -119,6 +121,10 @@ private:
     /// AzaharFrame kiuhs3: the picture's colour cleared before its first world draw (kiu_clear.h), in the
     /// render pass just begun.
     void ClearKiuPicture(bool world, const Common::Rectangle<u32>& rect);
+    /// AzaharVR: after a draw into a cleared picture: the sky's colour noted (kiu_sky.h).
+    void NoteKiuSky(bool sky, const Framebuffer* framebuffer, const Common::Rectangle<u32>& rect);
+    /// AzaharVR: whether this draw is the game's sky dome (kiu_sky.h SkyDraw).
+    bool KiuSkyDraw() const;
 
     /// Syncs pipeline state from PICA registers
     void SyncDrawState();
@@ -215,6 +221,9 @@ private:
             }
         }
     }
+    KiuSkySampler kiu_sky_sampler;  ///< AzaharVR: the sky's colour (kiu_sky.h)
+    VideoCore::KiuSky::Hold kiu_sky; ///< AzaharVR
+    bool kiu_sky_only = false; ///< AzaharVR: the picture cleared last holds only sky so far
     struct ActivePass {
         PAddr color_addr{};
         PAddr depth_addr{};

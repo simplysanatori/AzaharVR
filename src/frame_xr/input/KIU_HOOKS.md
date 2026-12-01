@@ -320,6 +320,7 @@ them.
 | `AZAHARFRAME_KIU_WRIST_SCREEN=0\|1` | Angel's Aim's Secondary Screen on the off hand's wrist (default 0, off; unset: the setting Bottom Screen's Wrist, `vr_kiu_bottom_screen`, AzaharFrame kiu131; before it Secondary Screen on Wrist; `1` wins over Persistent): shown while the wrist is turned up, touched by the aiming hand's beam without a shot ("The Secondary Screen on the wrist" below) |
 | `AZAHARFRAME_KIU_FP_FACTOR=<f>` | the most the game draws past its own frame on either axis in first person (1 to 8, default 6); past it the screen is smaller on that axis ("The screen in first person" below) |
 | `AZAHARFRAME_KIU_CLEAR=0\|1` | what nothing draws in the picture is black (default 1 in first person): the game fills each eye's depth, never its colour, and past its frame a colour buffer kept the bottom screen's pieces (EUR 18000000) or the last pictures'; a picture that starts with a world draw (after the fills) is cleared first (`video_core/kiu_clear.h`; AzaharFrame kiuhs3). V (Chapter 2, the eye 60 units under the floor, 30 and 60): the pieces and smears gone in both eyes, the hub's picture the same on and off; the game's own exposure (from the whole picture) goes up over the black |
+| `AZAHARFRAME_KIU_KEEP_SKY=0` | what nothing draws is cleared black, as before; without it (First Person) that clear is the sky's colour while the game leaves its sky out (`video_core/kiu_sky.h`, "The sky kept" below). `=<RRGGBB>`: a test aid, the clear in that colour |
 | `AZAHARFRAME_KIU_HIDE_TRAILS=0` | the game's cone of streaks round the camera (a dark one, 18402B00, 128x128 ETC1, and a bright one, 1843B080, 64x64 RGB8; 36 vertices, no depth test) drawn in Angel's Aim's First Person; without it the cone is not drawn there (Third Person and the Game's Camera always draw it; `video_core/kiu_view_tap.h` `CameraConeHidden`). Desktop, Chapter 1's grassland, head 60° left: drawn, a band of light streaks up the view; hidden, none |
 | `AZAHARFRAME_KIU_PROBE_TEX=<hex>[,<hex>...]` | a test aid, with the draw log (`AZAHARFRAME_KIU_DRAW_LOG`): each draw with one of these textures (up to 4) logs its 96 float uniforms as the game set them and 48 of its vertices shaded on the CPU, in and out (`kiu probe`; `pica_core.cpp` ProbeDraw) |
 | `AZAHARFRAME_KIU_PAGE=0`, `AZAHARFRAME_KIU_HUD_EXACT=0` | off: the 2D as before ("Single screen" below; AzaharFrame kiuhud); on without them, first person only, live |
@@ -517,6 +518,25 @@ screen. A ray that leaves the game's view holds the reticle at the screen's edge
 - **Not done.** HUD pieces that touch the game's frame's edge are pinned to the drawn area's
   edge by the shader and stretch. (Pit's own round shadow under the eye: done, below.) With the
   wide camera (below, the default) the drawn area is the frame and they no longer stretch.
+
+### The sky kept (AzaharVR, reports/105)
+
+- **Why the sky went black (V, desktop, Chapter 1's first air battle, state 7 of reports/105's rig).** At the two
+  section changes (the canyon, the grass before the city) the game leaves its sky dome out for about ten frames
+  (twenty eye pictures): no draw of it at all, the terrain (18566480, 180 indices) first instead. The same with the
+  Game's Camera (no eye moved: run P2), so it is the game's, not the First Person eye. The flat game never clears its
+  colour, so the frame before's sky stays; our clear (`AZAHARFRAME_KIU_CLEAR`) made it black. The dome itself is
+  centred on the camera across (model rows 29 to 31 of its shader: x and y at the world's 0, z with the camera, then
+  at the world's origin in the next section); its projection has no far plane, nor has the world's (`AZAHARFRAME_KIU_PROBE_TEX`, run P1).
+- **The fix.** The dome is its draw: through the world's camera, textured, opaque, depth written, 1440 indices (all
+  three of Chapter 1's domes, three textures). About every 0.25 s, right after a picture's dome and before anything
+  else, the picture is averaged on the GPU (one blit to 16x16, halved to 1x1, copied to a mapped buffer) and read once
+  the GPU is past it (never waited for). The clear takes that colour; held while the dome is missing, dropped after
+  120 pictures (about 2 s) without one. Cost: a render pass break after the dome four times a second.
+- **Seen (V, desktop).** Both gaps filled with the held colour (the top centre patch 78,160,191 and 49,89,134 instead
+  of 0,0,0); the player's position the same at every VBlank, on and off, over 25 s of game time (the game runs the same
+  by its own time). Not seen: other chapters' skies, land battles (their dome's mesh is not known: with another one the
+  clear stays black).
 
 ### The wide camera (AzaharFrame kiuwide)
 
