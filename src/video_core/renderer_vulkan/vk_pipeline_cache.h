@@ -62,6 +62,23 @@ public:
         offsets[binding] = offset;
     }
 
+    /// AzaharVR: kiu sky's replay (vk_kiu_sky.cpp): a set of this heap left unbound, what is bound
+    /// now, and a kept pipeline bound as it is (its own shaders) with these sets and offsets.
+    vk::DescriptorSet CommitUnbound(DescriptorHeapType type) {
+        return descriptor_heaps[static_cast<u32>(type)].Commit();
+    }
+    const std::array<vk::DescriptorSet, NumRasterizerSets>& BoundSets() const {
+        return bound_descriptor_sets;
+    }
+    const std::array<u32, NumDynamicOffsets>& Offsets() const {
+        return offsets;
+    }
+    /// Records every dynamic state, the pipeline and the sets; false (nothing recorded) if that
+    /// pipeline was never made or is not built yet. The next BindPipeline binds all again.
+    bool BindKept(const PipelineInfo& info,
+                  const std::array<vk::DescriptorSet, NumRasterizerSets>& sets,
+                  const std::array<u32, NumDynamicOffsets>& kept_offsets);
+
     /// Loads the driver pipeline cache and the disk shader cache
     void LoadCache(const std::atomic_bool& stop_loading = std::atomic_bool{false},
                    const VideoCore::DiskResourceLoadCallback& callback = {});
@@ -126,6 +143,11 @@ public:
     void QueueSaveDriverPipelineDiskCache(const char* why);
 
 private:
+    /// BindPipeline's commands for a pipeline found (AzaharVR: kiu sky's replay too).
+    void RecordBind(GraphicsPipeline* pipeline, const PipelineInfo& info,
+                    const std::array<vk::DescriptorSet, NumRasterizerSets>& sets,
+                    const std::array<u32, NumDynamicOffsets>& bind_offsets);
+
     /// AzaharFrame flash3: the early save itself (a pipeline worker); `title`: only if the cache is
     /// still that title's (0: whichever it is).
     void SaveDriverPipelineDiskCacheIfGrown(const char* why, u64 title);

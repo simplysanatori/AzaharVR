@@ -521,12 +521,31 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
     if (!pipeline->IsDone() && !pipeline->TryBuild(wait_built)) {
         return false;
     }
+    RecordBind(pipeline, info, bound_descriptor_sets, offsets);
+    return true;
+}
 
+bool PipelineCache::BindKept(const PipelineInfo& info,
+                             const std::array<vk::DescriptorSet, NumRasterizerSets>& sets,
+                             const std::array<u32, NumDynamicOffsets>& kept_offsets) {
+    GraphicsPipeline* const pipeline = curr_disk_cache->FindPipeline(info);
+    if (!pipeline || (!pipeline->IsDone() && !pipeline->TryBuild(false))) {
+        return false;
+    }
+    scheduler.MakeDirty(StateFlags::Pipeline | StateFlags::DescriptorSets);
+    RecordBind(pipeline, info, sets, kept_offsets);
+    scheduler.MakeDirty(StateFlags::Pipeline | StateFlags::DescriptorSets);
+    return true;
+}
+
+void PipelineCache::RecordBind(GraphicsPipeline* pipeline, const PipelineInfo& info,
+                               const std::array<vk::DescriptorSet, NumRasterizerSets>& sets,
+                               const std::array<u32, NumDynamicOffsets>& bind_offsets) {
     const bool is_dirty = scheduler.IsStateDirty(StateFlags::Pipeline);
     const bool pipeline_dirty = (current_pipeline != pipeline) || is_dirty;
     scheduler.Record([this, is_dirty, pipeline_dirty, pipeline,
                       current_dynamic = current_info.dynamic_info, dynamic = info.dynamic_info,
-                      descriptor_sets = bound_descriptor_sets, offsets = offsets,
+                      descriptor_sets = sets, offsets = bind_offsets,
                       current_rasterization = current_info.state.rasterization,
                       current_depth_stencil = current_info.state.depth_stencil,
                       rasterization = info.state.rasterization,
@@ -639,8 +658,6 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
     current_info = info;
     current_pipeline = pipeline;
     scheduler.MarkStateNonDirty(StateFlags::Pipeline | StateFlags::DescriptorSets);
-
-    return true;
 }
 
 ExtraVSConfig PipelineCache::CalcExtraConfig(const PicaVSConfig& config) {
