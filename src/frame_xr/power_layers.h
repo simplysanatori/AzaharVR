@@ -35,11 +35,16 @@ public:
         // The bottom screen's image on view (none: no handle).
         XrSwapchain bottom = XR_NULL_HANDLE;
         uint32_t bottom_width = 0, bottom_height = 0;
+        bool bottom_whole = false; ///< AzaharFrame kiuhud2: the Secondary Screen whole on view
     };
     /// The powers' and the dots' quads that have an image, in LOCAL space: with the HUD one an eye,
     /// in the plane of its screen (AzaharFrame kiuhs3a). One with `visible` off only keeps its
     /// place in the list (layer_slots.h).
     std::vector<Quad> Update(Runtime& rt, const In& in);
+    /// AzaharFrame kiuhud2: the bottom screen's HUD pieces' part (video_core/kiu_hud2.h), with the
+    /// HUD (an eye's, in the plane of its screen, as the powers'), clear of where the powers are
+    /// (Update's, this frame). Its quads as Update's.
+    std::vector<Quad> UpdateHud2(const In& in);
 
 private:
     Vis::AsyncOverlay dots_chain_;
@@ -52,6 +57,9 @@ private:
     Vis::Powers::Billboard powers_face_, dots_face_;
     XrTime time_ = 0;
     bool logged_powers_ = false, logged_dots_ = false;
+    Vis::Powers::Rect powers_at_{};  ///< AzaharFrame kiuhud2: where the powers' strip is with the HUD
+    bool powers_at_hud_ = false;     ///< it is there (whether up or not)
+    bool logged_hud2_ = false;
 };
 
 } // namespace FrameXr
