@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include "common/frame_product.h" // AzaharVR: controller words per build
 #include <string>
 
 namespace FrameXr::Immersive::Names {
@@ -112,11 +113,20 @@ inline constexpr const char* kImmersiveDepthTip =
 
 /// Settings::values.vr_immersive_world_scale (was the Depth Factor Multiplier).
 inline constexpr const char* kWorldScale = "World Scale";
+/// AzaharVR: PC and Quest controllers' grips are L and R in a game; Move Screens does it there.
+/// PROPOSED (the PC and Quest texts).
+inline constexpr bool kMoveScreensControls = Common::FrameProduct::kPc || Common::FrameProduct::kQuest;
 inline constexpr const char* kWorldScaleTip =
-    "How big the game world feels. Hold a grip and push the stick up or down to change it.";
+    kMoveScreensControls
+        ? "How big the game world feels. In Move Screens, hold a grip and push that hand's stick "
+          "up or down to change it."
+        : "How big the game world feels. Hold a grip and push the stick up or down to change it.";
 inline constexpr const char* kWorldScaleWindowTip =
-    "How big the game world feels in the Full modes. In VR, hold the immersive screen with a "
-    "grip and push the stick up or down.";
+    kMoveScreensControls
+        ? "How big the game world feels in the Full modes. In VR, open Move Screens, hold the "
+          "immersive screen with a grip and push that hand's stick up or down."
+        : "How big the game world feels in the Full modes. In VR, hold the immersive screen with a "
+          "grip and push the stick up or down.";
 
 /// World Scale's range, percent (100: the default), and the slider's stops: the R20 series from
 /// 10 to 400 (6 a doubling, each 12 % more than the last).

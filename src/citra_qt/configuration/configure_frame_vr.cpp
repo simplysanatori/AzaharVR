@@ -126,17 +126,14 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
 
     hide_bottom_check = new QCheckBox(tr("Hide Secondary Screen"), this);
     hide_bottom_check->setObjectName(QStringLiteral("frame_vr_hide_bottom_check"));
-#ifdef AZAHARVR_PC
-    // AzaharVR: PC controllers have no chord for it (their stick clicks and grips are the game's).
+    // AzaharVR: PC and Quest controllers: a tap of the left stick click (PROPOSED text).
     hide_bottom_check->setToolTip(
-        tr("Shows only the Primary Screen in VR. Show or hide the Secondary Screen from the in-game "
-           "menu's Position tab. Takes effect when the game starts."));
-#else
-    hide_bottom_check->setToolTip(
-        tr("Shows only the Primary Screen in VR. Press Left Bumper + Right Bumper + View to show "
-           "or hide the Secondary Screen. A tap of Left Stick Click shows or hides it too. "
-           "Takes effect when the game starts."));
-#endif
+        Common::FrameProduct::kPc || Common::FrameProduct::kQuest
+            ? tr("Shows only the Primary Screen in VR. A tap of the left stick click shows or "
+                 "hides the Secondary Screen. Takes effect when the game starts.")
+            : tr("Shows only the Primary Screen in VR. Press Left Bumper + Right Bumper + View to "
+                 "show or hide the Secondary Screen. A tap of Left Stick Click shows or hides it "
+                 "too. Takes effect when the game starts."));
     layout->addWidget(hide_bottom_check);
 
     // Global only. Values 0..1 are Settings::values.vr_face_buttons (frame_xr/input/mapper.h).
@@ -284,7 +281,10 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     curve_combo->addItem(tr("75°"), 75);
     curve_combo->addItem(tr("90°"), 90);
     curve_row = MakeRow(this, QStringLiteral("frame_vr_curve_row"), tr("Screen Curve"),
-                        tr("Not in immersive mode. In VR: grip a screen, D-pad up or down."),
+                        Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+                            ? tr("Not in immersive mode. In VR: in Move Screens, grip a screen "
+                                 "and push the other stick up or down.")
+                            : tr("Not in immersive mode. In VR: grip a screen, D-pad up or down."),
                         {curve_combo});
     layout->addWidget(curve_row);
 
@@ -295,8 +295,11 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     screen_layout_combo->addItem(tr("Wrist"), 2); // AzaharVR
     screen_layout_row =
         MakeRow(this, QStringLiteral("frame_vr_screen_layout_row"), tr("Screen Layout"),
-                tr("Where the smaller screen sits: below the main one, to its right, or on your wrist. In VR: "
-                   "hold the left stick click."),
+                Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+                    ? tr("Where the smaller screen sits: below the main one, to its right, or on "
+                         "your wrist. In VR: hold Menu and click the left stick.")
+                    : tr("Where the smaller screen sits: below the main one, to its right, or on "
+                         "your wrist. In VR: hold the left stick click."),
                 {screen_layout_combo});
     layout->addWidget(screen_layout_row);
 
@@ -333,9 +336,13 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     }
     mode_row = MakeRow(
         this, QStringLiteral("frame_vr_mode_row"), tr("Immersive Mode"),
-        tr("Draws a wider view of the game around you. Full also turns the game camera with "
-           "your head. Many games show graphical glitches. Press Left Bumper + Right Bumper + "
-           "View to show the Secondary Screen."),
+        Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+            ? tr("Draws a wider view of the game around you. Full also turns the game camera "
+                 "with your head. Many games show graphical glitches. A tap of the left stick "
+                 "click shows the Secondary Screen.")
+            : tr("Draws a wider view of the game around you. Full also turns the game camera "
+                 "with your head. Many games show graphical glitches. Press Left Bumper + Right "
+                 "Bumper + View to show the Secondary Screen."),
         {mode_combo});
     layout->addWidget(mode_row);
 
@@ -345,8 +352,12 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     offset_reset = new QPushButton(tr("Reset"), this);
     offset_row = MakeRow(
         this, QStringLiteral("frame_vr_offset_row"), tr("Immersive Offset"),
-        tr("Moves the immersive screen a little to fit your lenses, in every game. In VR, hold "
-           "the immersive screen with a grip and press D-pad left or right."),
+        Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR
+            ? tr("Moves the immersive screen a little to fit your lenses, in every game. In VR, "
+                 "open Move Screens, hold the immersive screen with a grip and push the other "
+                 "stick left or right.")
+            : tr("Moves the immersive screen a little to fit your lenses, in every game. In VR, "
+                 "hold the immersive screen with a grip and press D-pad left or right."),
         {offset_label, offset_reset});
     layout->addWidget(offset_row);
     connect(offset_reset, &QPushButton::clicked, this, [this] {

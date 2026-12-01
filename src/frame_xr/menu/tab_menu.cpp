@@ -2349,7 +2349,9 @@ std::string ExplainFor(Id id) {
     case Id::AccurateImageCopies: // AzaharFrame accxfer
         return "Fixes flickering, shimmering or glow glitches in some games.";
     case Id::FastForwardSpeed:
-        return "How fast View + Right Trigger runs the game.";
+        return Common::FrameProduct::kPc || Common::FrameProduct::kQuest // AzaharVR (PROPOSED)
+                   ? "How fast Menu + Right Trigger runs the game."
+                   : "How fast View + Right Trigger runs the game.";
     case Id::FastForwardAudio:
         return "How the sound plays while fast forwarding. Normal Pitch keeps the pitch. Normal Speed (Experimental) plays at real speed.";
     case Id::ImmersiveMode:
