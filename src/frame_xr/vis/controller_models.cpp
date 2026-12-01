@@ -1748,6 +1748,8 @@ ProjLayer ControllerModels::FrameScreens(Runtime& rt, const ProjScreens& screens
             // nothing new drawn: the layer below shows the last image again
         } else if (g.in_flight) {
             g.stat_busy++; // the layer shows the last image again, at its own views
+            // AzaharFrame frameblack: for Dynamic Resolution (the GPU busy).
+            Common::StallTelemetry::Get().xr_pass_repeats.fetch_add(1, std::memory_order_relaxed);
         } else if (pending_views.valid && pending_views.views_valid) {
             if (!g.acquired) {
                 XrSwapchainImageAcquireInfo ai{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
@@ -1777,6 +1779,8 @@ ProjLayer ControllerModels::FrameScreens(Runtime& rt, const ProjScreens& screens
                 g.drawn_serial = screens.eye[0].shown ? screens.eye[0].serial : screens.eye[1].serial;
                 g.stat_draws++;
                 g.stat_screen_draws += g.drawn_screen ? 1 : 0;
+                Common::StallTelemetry::Get().xr_pass_draws.fetch_add(
+                    1, std::memory_order_relaxed); // AzaharFrame frameblack
             }
         }
         // ---- The layer: the image released last, at the eyes it was drawn for ----
