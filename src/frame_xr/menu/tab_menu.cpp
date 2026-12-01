@@ -1002,6 +1002,7 @@ bool PerGameSetting(Id id) {
     case Id::ReticleCenter: // AzaharFrame fixes7
     case Id::ReticleStick:
     case Id::ReticleEdgeCStick: // AzaharFrame kiu
+    case Id::PcFaceButtons:     // AzaharVR: per game (Alternate for a game like Super Mario 3D Land)
     case Id::MotionControls:    // AzaharFrame kiu: per game too (a Controls preset gives it)
     case Id::GyroAim:           // AzaharFrame kiugyro
     case Id::GyroSensitivity:
