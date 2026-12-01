@@ -1327,6 +1327,10 @@ struct Values {
     SwitchableSetting<bool> ds_touch_enabled{true, "ds_touch_enabled"};
     // 0, 90 or 270 degrees (Common::AltCore::RotationDegrees)
     SwitchableSetting<u32, true> ds_screen_rotation{0, 0, 2, "ds_screen_rotation"};
+    // AzaharVR ds-follow3d: which DS screen is in the Primary slot: 0 the top one, 1 the one with
+    // the 3D picture, following the game (frame_xr/input/ds_follow.h). Dragon Quest IX starts on 1
+    // (Common::DsThreeD::StartsOnThreeDScreen).
+    SwitchableSetting<u32, true> ds_primary_screen{0, 0, 1, "ds_primary_screen"};
     // The light a game's solar sensor sees; 6 is the GBA core's own start.
     SwitchableSetting<u32, true> gba_solar_level{6, 0, 10, "gba_solar_level"};
     // GBA and Game Boy games. The Second Screen is read when the game starts: 0 PokeDaisy, 1 GBA DS,

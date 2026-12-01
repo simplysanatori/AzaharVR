@@ -1752,6 +1752,7 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
         // No game: the next one starts with the top screen in focus and the bottom screen as its
         // settings say (immersive.cpp forgets its half of the state at the same moment).
         screen_view.Reset();
+        ds_follow.Reset(); // AzaharVR ds-follow3d
         Immersive::SetBottomFocused(false);
     }
     WatchPlacement(info.game_on); // AzaharFrame move
@@ -3018,6 +3019,22 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
                                                  : screen_view.BottomShown(managed))
                          ? "shown"
                          : "hidden");
+        } else if (!bridge.mapper().TouchActive()) {
+            // AzaharVR ds-follow3d: DS Primary Screen: 3D Screen, the screen with the 3D picture
+            // in the Primary slot. Not in a frame with a screen command, a held screen or a
+            // touch down: the change waits for the next frame without them.
+            const auto caps = GetCoreCapabilities();
+            const bool follow =
+                Common::AltCore::IsDs(caps.kind) && caps.screens.has_bottom &&
+                Settings::values.ds_primary_screen.GetValue() ==
+                    static_cast<u32>(Input::DsPrimaryScreen::ThreeD);
+            const std::optional<bool> wanted = ds_follow.Update(
+                follow, Common::DsThreeD::Get().screen.load(std::memory_order_relaxed));
+            if (wanted && *wanted != screen_view.bottom_focus()) {
+                effect = screen_view.Follow(*wanted, managed);
+                LOG_INFO(Frontend, "xr: DS Primary Screen: the {} screen is the Primary Screen",
+                         *wanted ? "bottom" : "top");
+            }
         }
         if (effect.toggle_immersive_bottom) {
             Immersive::ToggleBottom();

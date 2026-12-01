@@ -20,6 +20,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | Setting | Choices | Default | Scope | Takes effect |
 |---|---|---|---|---|
 | [Hide Secondary Screen](#hide-secondary-screen) | on or off | off | global and per game | when the game starts |
+| [Primary Screen](#primary-screen) (DS games), in **Settings** > **Console** | **Top Screen**, **3D Screen** | Top Screen (Dragon Quest IX: 3D Screen) | global and per game | at once |
 | [Face Buttons](#face-buttons) | **By Position (Nintendo)**, **By Label (Xbox)**; Meta Quest, Vive XR Elite and Valve Index controllers: **By Label**, **By Position**, **Alternate** | By Position (Nintendo); By Label | global; per game for those controllers | at once |
 | [Background](#background) | **Black**, **Passthrough** | Black | global | at once |
 | [Window Scale](#window-scale) | **100%**, **150%**, **200%** | 150% | global | when you press **OK** |
@@ -87,6 +88,15 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 Shows only the Primary Screen. Use it for games that don't need the Secondary Screen, and for single-screen mods such as Ocarina ReFramed or Single Screen Experience for Ocarina of Time 3D.
 
 While you play, both bumpers + **View**, or a tap of the left stick click, shows or hides it. A hidden Secondary Screen can't be touched or grabbed.
+
+## Primary Screen
+
+DS games only. Which DS screen is the Primary Screen.
+
+- **Top Screen**: the DS's top screen. Swap Screens changes it.
+- **3D Screen**: the screen with the game's 3D picture. When the game moves its 3D to the other screen, for a battle, a menu or a cutscene, that screen becomes the Primary Screen. Swap Screens works until the next move. With **Hide Secondary Screen**, the other screen stays hidden.
+
+Dragon Quest IX starts with **3D Screen**. With **Depth Follows** on **Primary & Secondary**, **Depth On** follows the 3D screen too.
 
 ## Face Buttons
 

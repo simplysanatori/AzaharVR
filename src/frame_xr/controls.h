@@ -33,6 +33,7 @@
 #include "frame_xr/input/pose_guard.h"    // AzaharFrame ctrlglitch
 #include "frame_xr/input/reticle.h"       // AzaharFrame mouse
 #include "frame_xr/input/screen_rig.h"  // AzaharFrame vrsize
+#include "frame_xr/input/ds_follow.h"   // AzaharVR ds-follow3d
 #include "frame_xr/input/screen_view.h" // AzaharFrame screenswap
 #include "frame_xr/keyboard/keyboard_panel.h" // AzaharFrame keyboard
 #include "frame_xr/menu_panel.h"            // AzaharFrame tabmenu
@@ -230,6 +231,7 @@ private:
     bool menu_on_settings = false;        ///< the menu opens on its Settings tab next
     bool in_projection = false;           ///< the top screen goes to the projection layer
     Input::ScreenView screen_view; ///< AzaharFrame screenswap: focus and hiding, XR thread only
+    Input::DsFollow ds_follow;     ///< AzaharVR ds-follow3d: DS Primary Screen: 3D Screen
     /// AzaharFrame vrsize: grip + D-pad turns the held screen a step (XR thread only).
     Input::ScreenRig::DpadNudger nudger;
     /// AzaharFrame curve: the runtime takes cylinder layers (XR_KHR_composition_layer_cylinder).

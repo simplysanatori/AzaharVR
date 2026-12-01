@@ -36,6 +36,7 @@
 #include "SPU.h"
 #include "Savestate.h"
 
+#include "common/ds_three_d_screen.h"
 #include "common/logging/log.h"
 #include "frame_cores/cheat_merge.h"
 #include "frame_cores/nds_resolution.h"
@@ -197,6 +198,29 @@ struct NdsCore::Impl {
     bool depth_on_secondary = false; ///< what shows the game can
     /// The screens' pictures are one for each eye. It stays through a change of the renderer.
     std::array<bool, 2> shows_depth{};
+    /// AzaharVR ds-follow3d: which screen has the 3D picture (Primary Screen: 3D Screen)
+    Common::DsThreeD::Watch three_d_watch;
+
+    void ForgetThreeDScreen() {
+        three_d_watch.Reset();
+        Common::DsThreeD::Get().screen.store(Common::DsThreeD::Screen::Unknown,
+                                             std::memory_order_relaxed);
+    }
+
+    /// After each frame: engine A's screen, where it showed 3D (POWCNT1 and DISPCNT as the frame
+    /// ended).
+    void WatchThreeDScreen() {
+        const melonDS::GPU& gpu = nds->GPU;
+        const bool shows = Common::DsThreeD::ShowsThreeD(gpu.GPU2D_A.DispCnt, gpu.GPU2D_A.Enabled,
+                                                         gpu.GPU3D.RenderingEnabled);
+        const Common::DsThreeD::Screen before = three_d_watch.Stable();
+        const Common::DsThreeD::Screen now = three_d_watch.Feed(shows, gpu.ScreenSwap);
+        if (now != before) {
+            Common::DsThreeD::Get().screen.store(now, std::memory_order_relaxed);
+            LOG_INFO(Core, "NdsCore: the 3D picture is on the {} screen now",
+                     now == Common::DsThreeD::Screen::Top ? "top" : "bottom");
+        }
+    }
     NdsResolution resolution;
     std::optional<Vulkan::AltGraphics> graphics;
     bool is_dsi = false;
@@ -696,6 +720,7 @@ bool NdsCore::Load(const std::string& rom_path, const CorePaths& paths,
     impl->audio_scratch.resize(4096u * 2u, 0);
     impl->LoadCheatsFromDisk();
     impl->StartWide();
+    impl->ForgetThreeDScreen();
     impl->loaded = true;
 
     LOG_INFO(Core, "NdsCore: booted {} in {} mode (JIT={}, threaded3D={})", rom_path,
@@ -717,6 +742,7 @@ void NdsCore::Unload() {
     impl->microphone.Stop();
     impl->microphone.Close();
     impl->ar_file.reset();
+    impl->ForgetThreeDScreen();
     impl->loaded = false;
     impl->audio_scratch.clear();
 }
@@ -729,6 +755,7 @@ void NdsCore::Reset() {
     impl->FlushPendingSaves(true);
     impl->nds->Reset();
     impl->shows_depth = {};
+    impl->ForgetThreeDScreen();
     SetSystemRtc(*impl->nds);
     impl->nds->SetupDirectBoot(impl->rom_filename);
     impl->nds->Start();
@@ -785,6 +812,7 @@ void NdsCore::RunFrame(FrameOutput& out) {
 
     impl->ApplyRenderer();
     impl->nds->RunFrame();
+    impl->WatchThreeDScreen();
 
     void* top_fb = nullptr;
     void* bot_fb = nullptr;
