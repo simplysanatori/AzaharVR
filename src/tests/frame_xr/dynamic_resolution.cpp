@@ -638,7 +638,7 @@ TEST_CASE("Dynamic Resolution: up on the medians per factor", "[frame_xr][fixd]"
 // AzaharFrame fixd: a failed level waits longer each time (no oscillation): kRetryWait, then
 // kRetryGrowth times that, then the rest of the game.
 TEST_CASE("Dynamic Resolution: a failed level waits longer each time", "[frame_xr][fixd]") {
-    CHECK(Controller::kRetryWait == 180);
+    CHECK(Controller::kRetryWait == 60);
     CHECK(Controller::kFailWindow == 60);
     // 5x is over the line in this scene, 4x at 2.5 ms; the measured ratio is kept at 1.25 times
     // the pixels' (2.5 ms predicts 4.9 ms: room by the rule), so only the waits keep it from
@@ -656,7 +656,7 @@ TEST_CASE("Dynamic Resolution: a failed level waits longer each time", "[frame_x
         }
     }
     REQUIRE(ups_at.size() == 3);
-    // the waits between the tries grow: 180 s, then 540 s; after the third failure none
+    // the waits between the tries grow: 60 s, then 180 s; after the third failure none
     const int gap1 = ups_at[1] - ups_at[0], gap2 = ups_at[2] - ups_at[1];
     CHECK(gap1 >= Controller::kRetryWait);
     CHECK(gap2 >= Controller::kRetryWait * Controller::kRetryGrowth);
@@ -1085,7 +1085,7 @@ TEST_CASE("Dynamic Resolution: with Black Frame Insertion, up only well under th
 TEST_CASE("Dynamic Resolution: with Black Frame Insertion, no oscillation", "[frame_xr][bfidr]") {
     // A heavy and a light stretch every 40 s. Heavy: 6x is far behind with late pictures, 5x
     // holds (6 ms, clean). Light: 5x at 3.4 ms predicts room for 6x, where 5.0 ms is fine until
-    // the next heavy stretch. A failed step up waits 180 s, then 540 s, then not again.
+    // the next heavy stretch. A failed step up waits 60 s, then 180 s, then not again.
     Controller c;
     int changes = 0, last_change = 0;
     for (int t = 0; t < 1800; t++) {
@@ -1803,7 +1803,7 @@ TEST_CASE("Dynamic Resolution: fast steps wait after a start and a pause", "[fra
     Controller w{true};
     w.Judge(Starved72(), 3);
     REQUIRE(w.Drop() == 2);
-    CHECK(Run(w, room, 60) == 1); // 3x may be tried, 4x waits
+    CHECK(Run(w, room, Controller::kRetryWait - 15) == 1); // 3x may be tried, 4x waits
     CHECK(Run(w, room, Controller::kRetryWait) == 0);
 }
 
@@ -1864,4 +1864,284 @@ TEST_CASE("Dynamic Resolution: Layer Depth has its own level", "[frame_xr]") {
     SetLevelStore({});
     setting.SetValue(setting_before);
     factor.SetValue(factor_before);
+}
+
+// AzaharFrame frameblack: report 106's seconds (the owner's Frame, Kid Icarus at 60 FPS, Angel's
+// Aim, 120 Hz, projection screens; Internal Resolution 4x: ceiling 6x, floor 2x at 60 FPS). Each
+// row is one summary line: time, display frames, game frames (releases), timed game frames, GPU
+// behind (ms), factor drawn, late releases, the pass's draws and refreshes shown again (GPU busy),
+// the emulator's GPU time a game frame and the XR pass's a draw (both from the "GPU busy" part).
+namespace {
+struct Row106 {
+    int t;
+    uint32_t frames, game, timed;
+    double behind;
+    int factor;
+    uint32_t late, draws, repeats;
+    double emu, pass;
+};
+constexpr Row106 kRows106[] = {
+    {46, 119, 1, 1, 0.9, 3, 0, 119, 1, 4.76, 0.68},  {47, 120, 61, 62, 2.6, 3, 2, 121, 0, 4.56, 0.99},
+    {48, 121, 61, 60, 2.8, 3, 1, 120, 0, 4.52, 0.95}, {49, 121, 55, 56, 1.3, 3, 3, 121, 0, 5.39, 0.95},
+    {50, 120, 60, 60, 1.6, 3, 0, 120, 0, 5.14, 0.97}, {51, 121, 58, 57, 2.2, 3, 2, 121, 0, 4.74, 0.99},
+    {52, 120, 59, 60, 1.8, 3, 1, 109, 11, 5.33, 1.09}, {53, 121, 61, 60, 2.0, 3, 0, 121, 0, 5.18, 1.21},
+    {54, 120, 60, 60, 0.8, 3, 0, 121, 0, 6.10, 1.25}, {55, 121, 60, 61, 1.4, 3, 0, 115, 6, 5.55, 1.17},
+    {56, 120, 59, 59, 1.9, 3, 0, 118, 2, 5.06, 1.09}, {57, 120, 61, 60, 2.3, 3, 3, 112, 9, 4.90, 1.01},
+    {58, 121, 60, 61, 1.5, 3, 0, 121, 0, 5.38, 0.97}, {59, 121, 61, 60, 1.4, 3, 0, 120, 1, 5.34, 0.97},
+    {60, 121, 60, 60, 2.3, 3, 0, 121, 0, 4.94, 0.97}, {61, 120, 60, 60, 2.5, 3, 0, 121, 0, 4.74, 0.95},
+    {62, 121, 60, 61, 1.2, 3, 0, 118, 3, 5.79, 1.02}, {63, 121, 61, 60, 1.3, 3, 0, 120, 0, 5.63, 1.02},
+    {64, 120, 60, 60, 1.6, 3, 0, 118, 3, 5.34, 1.22},
+    // 4x (stepped up at 65 s; 71-74 s the menu, no game frames)
+    {66, 118, 59, 58, 2.1, 4, 4, 107, 12, 7.46, 1.03}, {67, 121, 60, 61, 1.3, 4, 0, 114, 7, 8.83, 0.99},
+    {68, 121, 61, 60, 1.3, 4, 0, 118, 3, 8.47, 1.00}, {69, 121, 60, 60, 1.5, 4, 0, 117, 3, 8.35, 1.02},
+    {70, 121, 27, 27, 1.9, 4, 0, 107, 14, 7.75, 0.86}, {71, 120, 0, 0, 0.0, 4, 0, 121, 0, 0.00, 0.71},
+    {72, 120, 0, 0, 0.0, 4, 0, 120, 0, 0.00, 0.75}, {73, 121, 0, 0, 0.0, 4, 0, 121, 0, 0.00, 0.75},
+    {74, 120, 0, 0, 0.0, 4, 0, 120, 0, 0.00, 0.73}, {75, 121, 7, 7, 1.2, 4, 0, 120, 0, 7.78, 0.82},
+    {76, 121, 61, 62, 1.3, 4, 0, 100, 21, 7.95, 1.14}, {77, 119, 61, 60, 1.2, 4, 0, 119, 1, 8.31, 0.98},
+    {78, 121, 60, 61, 1.9, 4, 0, 113, 8, 8.33, 1.02}, {79, 121, 60, 60, 1.9, 4, 0, 118, 2, 7.89, 1.01},
+    {80, 121, 61, 60, 1.6, 4, 0, 113, 8, 7.87, 1.05}, {81, 121, 60, 60, 1.1, 4, 0, 121, 0, 7.95, 0.96},
+    {82, 121, 60, 61, 1.1, 4, 0, 117, 3, 7.97, 1.04}, {83, 121, 61, 60, 2.1, 4, 0, 117, 4, 7.38, 1.00},
+    // 5x (stepped up at 84 s)
+    {85, 120, 56, 55, 1.8, 5, 1, 118, 2, 9.94, 1.02}, {86, 121, 57, 57, 1.7, 5, 0, 89, 32, 11.02, 1.14},
+    {87, 121, 60, 60, 1.6, 5, 0, 119, 2, 9.72, 1.00}, {88, 120, 60, 60, 1.5, 5, 0, 120, 0, 9.46, 1.02},
+    {89, 121, 60, 61, 1.3, 5, 0, 121, 0, 9.38, 1.11}, {90, 119, 61, 60, 1.1, 5, 0, 114, 5, 9.13, 1.27},
+    {91, 121, 60, 60, 1.2, 5, 0, 117, 3, 9.52, 1.06}, {92, 121, 60, 61, 1.2, 5, 0, 118, 3, 9.72, 1.00},
+    {93, 120, 60, 60, 1.5, 5, 0, 114, 7, 9.64, 1.02}, {94, 120, 60, 60, 2.2, 5, 0, 94, 27, 9.54, 1.11},
+    {95, 121, 61, 60, 1.2, 5, 0, 113, 8, 9.62, 1.00}, {96, 120, 59, 59, 1.3, 5, 0, 120, 1, 9.93, 1.01},
+};
+
+enum class Xr106 { None, Repeats, All, Quads };
+
+Second From106(const Row106& r, Xr106 xr) {
+    Second s{1.0, r.frames, kPeriod, r.game, r.timed, r.behind, true};
+    s.factor = r.factor;
+    s.late_releases = r.late;
+    s.sixty_fps = true;
+    if (xr == Xr106::Repeats || xr == Xr106::All) {
+        s.xr_draws = r.draws;
+        s.xr_repeats = r.repeats;
+    }
+    if (xr == Xr106::All) {
+        s.emu_gpu_ms = r.emu;
+        s.xr_pass_ms = r.pass;
+    }
+    if (xr == Xr106::Quads) { // the screens as quads: no pass, the GPU timer on
+        s.emu_gpu_ms = r.emu;
+    }
+    return s;
+}
+
+constexpr int kMax106 = MaxDrop(6, 4, kFloorAtSetting, true); // 6x down to 2x
+
+// A controller at `factor` (6x the ceiling) past its settle, hold and the start's own seconds:
+// seconds judged but neither good nor bad (nothing timed).
+constexpr int kQuiet106 = Controller::kSettle + BfiRules::kAfterStart + 1;
+Controller At106(int factor) {
+    Controller c;
+    c.Start(6 - factor);
+    Second quiet{1.0, 120, kPeriod, 60, 0, 0.0, true};
+    quiet.factor = factor;
+    quiet.sixty_fps = true;
+    for (int i = 0; i < kQuiet106; i++) {
+        c.Judge(quiet, kMax106);
+    }
+    return c;
+}
+
+// Replays the rows from `t0` to `t1` at the controller's factor, up to its first step (the rows
+// after were drawn at the old factor); the time of that step (0: none) and the drop after it.
+std::pair<int, int> Replay106(Controller& c, int t0, int t1, Xr106 xr) {
+    const int start = c.Drop();
+    for (const Row106& r : kRows106) {
+        if (r.t < t0 || r.t > t1) {
+            continue;
+        }
+        if (c.Judge(From106(r, xr), kMax106) != start) {
+            return {r.t, c.Drop()};
+        }
+    }
+    return {0, c.Drop()};
+}
+} // namespace
+
+TEST_CASE("Dynamic Resolution: report 106, why it climbed", "[frame_xr][frameblack]") {
+    REQUIRE(kMax106 == 4);
+    // The GPU behind alone (as before): 1-3 ms at 3x is room, so the 3x seconds step up to 4x.
+    Controller c = At106(3);
+    const auto [t, drop] = Replay106(c, 46, 64, Xr106::None);
+    CHECK(t != 0);
+    CHECK(drop == 2);
+}
+
+TEST_CASE("Dynamic Resolution: report 106, the XR side holds 3x", "[frame_xr][frameblack]") {
+    for (const Xr106 xr : {Xr106::Repeats, Xr106::All}) {
+        Controller c = At106(3);
+        const auto [t, drop] = Replay106(c, 46, 64, xr);
+        CHECK(t == 0); // neither up (refreshes shown again, the load at 4x) nor down to 2x
+        CHECK(drop == 3);
+    }
+    // The 3x seconds' load predicted at 4x: over the line.
+    const Second s = From106(kRows106[4], Xr106::All); // 50 s
+    CHECK(XrRules::PredictLoad(s, 3) >= XrRules::kLoadLine * kPeriod);
+    CHECK_FALSE(XrRules::Pressed(s));
+}
+
+TEST_CASE("Dynamic Resolution: report 106, 4x and 5x step down", "[frame_xr][frameblack]") {
+    {
+        Controller c = At106(4);
+        const auto [t, drop] = Replay106(c, 66, 83, Xr106::All);
+        CHECK(t == 68); // three pressed seconds: the load at 66, 67, 68 s
+        CHECK(drop == 3);
+    }
+    {
+        Controller c = At106(4); // the emulator's GPU time not measured (the default)
+        const auto [t, drop] = Replay106(c, 66, 83, Xr106::Repeats);
+        CHECK(t == 70); // 66, 67 and 70 s: 12, 7 and 14 refreshes shown again
+        CHECK(drop == 3);
+    }
+    {
+        Controller c = At106(5);
+        const auto [t, drop] = Replay106(c, 85, 96, Xr106::All);
+        CHECK(t == 87);
+        CHECK(drop == 2);
+    }
+    {
+        Controller c = At106(5);
+        const auto [t, drop] = Replay106(c, 85, 96, Xr106::Repeats);
+        CHECK(t == 95); // 93, 94 and 95 s (86 s is too far back by then)
+        CHECK(drop == 2);
+    }
+    // The step says it was the XR side's.
+    Controller c = At106(4);
+    for (const Row106& r : kRows106) {
+        if (r.t >= 66 && r.t <= 68) {
+            c.Judge(From106(r, Xr106::All), kMax106);
+        }
+    }
+    CHECK(c.LastStep() == 1);
+    CHECK(c.LastStepXr());
+}
+
+TEST_CASE("Dynamic Resolution: the XR side's hysteresis", "[frame_xr][frameblack]") {
+    Controller c = At106(4);
+    Replay106(c, 66, 70, Xr106::Repeats);
+    REQUIRE(c.Drop() == 3);
+    // Clean seconds at 3x afterwards (nothing shown again, a light load): the level it left waits.
+    Second clean{1.0, 120, kPeriod, 60, 60, 1.5, true};
+    clean.factor = 3;
+    clean.sixty_fps = true;
+    clean.xr_draws = 120;
+    clean.emu_gpu_ms = 3.0;
+    clean.xr_pass_ms = 1.0;
+    CHECK(XrRules::Room(clean, 3));
+    int up = 0; // seconds until the step back up: after Controller::kRetryWait (60 s)
+    for (int i = 1; i <= 400 && up == 0; i++) {
+        if (c.Judge(clean, kMax106) == 2) {
+            up = i;
+        }
+    }
+    CHECK(up >= Controller::kRetryWait - 10);
+    CHECK(up <= Controller::kRetryWait + Controller::kUpAfter + 5);
+    // Pressed again at 4x within a minute of that step up (a failed step up): it waits
+    // kRetryGrowth times as long.
+    Run(c, clean, Controller::kSettle, kMax106); // the step's own settle
+    for (const Row106& r : kRows106) {
+        if (r.t >= 66 && r.t <= 70) {
+            c.Judge(From106(r, Xr106::Repeats), kMax106);
+        }
+    }
+    REQUIRE(c.Drop() == 3);
+    CHECK(c.Blocked(2));
+    CHECK(Run(c, clean, 40, kMax106) == 3);
+    // Two or three refreshes shown again in a second: no step up from there.
+    Second some = clean;
+    some.xr_draws = 118;
+    some.xr_repeats = 3;
+    CHECK_FALSE(XrRules::Room(some, 3));
+    some.xr_repeats = 2;
+    some.xr_draws = 119;
+    CHECK(XrRules::Room(some, 3));
+    // Not pressed: under the share, or too few of the pass's refreshes to say.
+    some.xr_repeats = 5;
+    some.xr_draws = 116;
+    CHECK_FALSE(XrRules::Pressed(some));
+    some.xr_repeats = 7;
+    some.xr_draws = 114;
+    CHECK(XrRules::Pressed(some));
+    some.xr_repeats = 6;
+    some.xr_draws = 10;
+    some.emu_gpu_ms = 0.0;
+    CHECK_FALSE(XrRules::Pressed(some));
+}
+
+TEST_CASE("Dynamic Resolution: the XR side on every product", "[frame_xr][frameblack]") {
+    // FastRules (standalone headsets) too: the same seconds step down there.
+    Controller fast{true};
+    fast.Start(2);
+    Second quiet{1.0, 120, kPeriod, 60, 0, 0.0, true};
+    quiet.factor = 4;
+    quiet.sixty_fps = true;
+    for (int i = 0; i < kQuiet106; i++) {
+        fast.Judge(quiet, kMax106);
+    }
+    int t = 0;
+    for (const Row106& r : kRows106) {
+        if (r.t >= 66 && r.t <= 83 && fast.Judge(From106(r, Xr106::All), kMax106) != 2 && !t) {
+            t = r.t;
+        }
+    }
+    CHECK(t == 68);
+    // Without the pass and nothing measured: nothing changes.
+    Second none = From106(kRows106[30], Xr106::None);
+    CHECK_FALSE(XrRules::Pressed(none));
+    CHECK(XrRules::Room(none, 4));
+}
+
+TEST_CASE("Dynamic Resolution: report 106 as quads", "[frame_xr][frameblack]") {
+    // The same seconds with the screens as quads (no pass) and the GPU timer on: the game frame's
+    // GPU time against the refresh alone. Both products' controllers.
+    for (const bool fast : {false, true}) {
+        const auto at = [fast](int factor) {
+            Controller c{fast};
+            c.Start(6 - factor);
+            Second quiet{1.0, 120, kPeriod, 60, 0, 0.0, true};
+            quiet.factor = factor;
+            quiet.sixty_fps = true;
+            for (int i = 0; i < kQuiet106; i++) {
+                c.Judge(quiet, kMax106);
+            }
+            return c;
+        };
+        Controller three = at(3);
+        CHECK(Replay106(three, 46, 64, Xr106::Quads) == std::pair<int, int>{0, 3}); // holds 3x
+        Controller four = at(4);
+        // 66 is 7.46 ms alone (with the pass's 1.03 ms it was pressed): a second later.
+        CHECK(Replay106(four, 66, 83, Xr106::Quads) == std::pair<int, int>{69, 3});
+        CHECK(four.LastStepXr());
+        Controller five = at(5);
+        CHECK(Replay106(five, 85, 96, Xr106::Quads) == std::pair<int, int>{87, 2});
+    }
+    // The 3x seconds' load predicted at 4x: no step up as quads either.
+    CHECK_FALSE(XrRules::Room(From106(kRows106[4], Xr106::Quads), 3));
+    // Late releases alone (quads, no timer): left to FastRules and BfiRules.
+    Second late = From106(kRows106[30], Xr106::None);
+    late.late_releases = 40;
+    CHECK_FALSE(XrRules::Pressed(late));
+    // Too few game frames (a stall, a load): not judged by the load.
+    Second few = From106(kRows106[30], Xr106::Quads);
+    few.emu_frames = 10;
+    CHECK_FALSE(XrRules::Pressed(few));
+}
+
+TEST_CASE("Dynamic Resolution: the XR side waits after a start", "[frame_xr][frameblack]") {
+    // A Load's burst (the mock: 9, 14 and 13 of 120 shown again) right after the start: not judged.
+    Controller c;
+    c.Start(0);
+    Second burst{1.0, 120, kPeriod, 60, 60, 1.5, true};
+    burst.xr_draws = 107;
+    burst.xr_repeats = 13;
+    CHECK(Run(c, burst, BfiRules::kAfterStart, 3) == 0);
+    // Past it, the same seconds step down.
+    CHECK(Run(c, burst, XrRules::kDownSeconds, 3) == 1);
+    CHECK(c.LastStepXr());
 }
