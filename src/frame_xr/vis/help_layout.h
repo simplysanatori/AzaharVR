@@ -103,8 +103,29 @@ struct DiagramPlaced {
 float DiagramLineWidth(const DiagramLine& line, const TextMeasure& measure);
 
 /// Where the labels of `page` go and their leader lines. A label whose parts show nowhere is
-/// left out.
+/// left out. AzaharVR diaglines: each side's column in the order whose straight lines cross
+/// none of the others, run over no part they do not point at and through no label, and of
+/// those the one whose labels sit most nearly level with their parts (least squares).
 std::vector<DiagramPlaced> LayoutHelpDiagram(const DiagramPage& page, const DiagramAnchors& anchors,
                                              const TextMeasure& measure);
+
+/// AzaharVR diaglines: what is untidy in a laid-out diagram; all 0 when it is clean.
+struct DiagramFaults {
+    int crossings = 0;      ///< two leader lines that cross
+    int over_parts = 0;     ///< a leader over a part (or a ring) its label does not point at:
+                            ///< near its mark (12 to 18 pixels, as its bounds allow)
+    int grazes = 0;         ///< not a fault: a leader over such a part's bounds, away from it
+    int through_labels = 0; ///< a leader through another label
+    int overlaps = 0;       ///< two labels that overlap
+    std::string detail;     ///< a line for each, for messages
+    int Total() const {
+        return crossings + over_parts + through_labels + overlaps;
+    }
+};
+
+/// Checks `placed` (LayoutHelpDiagram's) against the parts in `anchors`: the leaders as the
+/// renderers draw them, straight from `from` to `to`, each part its bounds a little inside.
+DiagramFaults CheckHelpDiagram(const std::vector<DiagramPlaced>& placed,
+                               const DiagramAnchors& anchors);
 
 } // namespace FrameXr::Vis
