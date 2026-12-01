@@ -358,6 +358,16 @@ std::vector<Quad> PowerLayers::UpdateHud2(const In& in) {
     if (!layout.on) {
         return quads;
     }
+    // Nothing to draw (all the pieces away): no layer (it would count against the runtime's).
+    const K2::Pieces pieces = K2::g_live.GetPieces();
+    bool any = false;
+    for (std::size_t i = 0; i < K2::kPieces; ++i) {
+        any = any || (pieces.alpha[i] * layout.opacity * 1000.0f >= 1.0f &&
+                      !K2::CutFor(layout, static_cast<K2::Piece>(i), pieces.at[i]).dst.Empty());
+    }
+    if (!any) {
+        return quads;
+    }
     const P::Rect r{layout.part.left, layout.part.right, layout.part.down, layout.part.up};
     for (int e = 0; e < eyes; ++e) {
         const P::Place p = per_eye ? screen.In(r, e) : screen.At(r);
