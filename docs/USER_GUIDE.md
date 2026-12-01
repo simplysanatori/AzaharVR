@@ -263,7 +263,7 @@ The VR settings are in the **VR** group at the bottom of the **Graphics** tab. [
 
 Global settings, not per game:
 
-- **Face Buttons**: **By Position (Nintendo)** (default) makes the Frame's A, B, X and Y do what the 3DS button in the same place does. **By Label (Xbox)** makes A, B, X and Y the 3DS's A, B, X and Y.
+- **Face Buttons**: **By Position (Nintendo)** (default) makes the Frame's A, B, X and Y do what the 3DS button in the same place does. **By Label (Xbox)** makes A, B, X and Y the 3DS's A, B, X and Y. Meta Quest, Vive XR Elite and Valve Index controllers have their own, per game: **By Label** (default), **By Position** or **Alternate** (B and Y swapped).
 - **Motion Controls**: **Off**, **Right Controller** (default), **Left Controller** or **Headset**. The controller, or your head, becomes the 3DS's gyroscope and accelerometer, for games like Ocarina of Time 3D that aim the first-person items by moving the 3DS. It can be set per game, and Kid Icarus: Uprising starts with it off.
 
 ### Angel's Aim (Kid Icarus: Uprising)

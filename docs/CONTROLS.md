@@ -49,7 +49,7 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 
 | Controller | 3DS or action | Notes |
 |---|---|---|
-| **A**, **B** (right), **X**, **Y** (left) | A, B, X, Y | By label |
+| **A**, **B** (right), **X**, **Y** (left) | A, B, X, Y | By label. **Face Buttons** changes it per game, see below |
 | Left grip | L | |
 | Right grip | R | |
 | Left trigger | ZL | Aimed at the Secondary Screen it is a touch instead |
@@ -58,17 +58,19 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Left stick click, tap | Hide or Show Secondary Screen | As on the Steam Frame |
 | Left stick click, held for 1 second | Switch Circle Pad / D-pad | In D-pad mode the left stick is the D-pad |
 | Right stick | C-Stick | |
-| Right stick click, tap | Select | |
-| Right stick click, held for 1 second | Swap Screens | |
+| Right stick click, tap | Swap Screens | As on the Steam Frame |
+| Right stick click, held for 1 second | Select | |
 | Right stick click, tap, in a Kid Icarus battle in Angel's Aim | Switch between First Person and Third Person | **R3**: **Swap Screens** gives Swap Screens back |
 | Right stick click, held for 1 second, in Angel's Aim | In-game menu, on its **Settings** tab | |
 | **Menu** (left controller), tap | Start | |
 | **Menu**, held for 1 second | In-game menu | |
-| Both stick clicks together | Same as **Menu** | For when the **Menu** button doesn't reach the game |
-| Hold **Menu**, then click the right stick | Screen Layout | **Stacked**, **Side by Side**, **Wrist**, and round again |
+| Both stick clicks together, tap | Screen Layout | **Stacked**, **Side by Side**, **Wrist**, and round again |
+| Both stick clicks together, held for 1 second | In-game menu | For when the **Menu** button doesn't reach the game |
 | Hold **Menu**, then the right grip | Quick Save | |
 | Hold **Menu**, then hold the left grip for half a second | Quick Load | |
 | Hold **Menu**, then the right trigger | Fast Forward on or off | |
+
+**Face Buttons** on the in-game menu's **Controls** tab, set per game: **By Label** (A is A), **By Position** (each button does what the 3DS button in the same place does: **A** is the 3DS's B) or **Alternate** (B and Y swapped, so Y is on the right controller, for games where you hold Y while you move, like Super Mario 3D Land). It works the same for Valve Index controllers.
 
 ### Valve Index
 
@@ -87,10 +89,12 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Left stick click, tap | Hide or Show Secondary Screen | As on the Steam Frame |
 | Left stick click, held for 1 second | Screen Layout | As on the Steam Frame |
 | Right stick | C-Stick | |
-| Right stick click, tap | Select | |
-| Right stick click, held for 1 second | Swap Screens | |
+| Right stick click, tap | Swap Screens | As on the Steam Frame |
+| Right stick click, held for 1 second | Select | |
 | Right stick click, tap, in a Kid Icarus battle in Angel's Aim | Switch between First Person and Third Person | **R3**: **Swap Screens** gives Swap Screens back |
 | Right stick click, held for 1 second, in Angel's Aim | In-game menu, on its **Settings** tab | |
+| Both stick clicks together, tap | Screen Layout | Also the left stick click held |
+| Both stick clicks together, held for 1 second | In-game menu | |
 | Right trackpad press, tap | Start | |
 | Right trackpad press, held for 1 second | In-game menu | |
 | Hold the right trackpad, then the right grip | Quick Save | |
@@ -192,7 +196,7 @@ The screens have two places. The main place is where the Primary Screen starts. 
 
 ## Screen layouts
 
-Hold the left stick click for 1 second to change the layout. With Meta Quest and Vive XR Elite controllers that hold switches the Circle Pad and the D-pad, so hold **Menu** and click the right stick instead. In Flat, a grip held with D-pad right or left also goes to the next or the previous layout. The stick clicks work in every layout.
+Hold the left stick click for 1 second to change the layout. With Meta Quest and Vive XR Elite controllers that hold switches the Circle Pad and the D-pad, so click both sticks together instead. In Flat, a grip held with D-pad right or left also goes to the next or the previous layout. The stick clicks work in every layout.
 
 | Control | VR | Flat |
 |---|---|---|

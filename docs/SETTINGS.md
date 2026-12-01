@@ -20,7 +20,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | Setting | Choices | Default | Scope | Takes effect |
 |---|---|---|---|---|
 | [Hide Secondary Screen](#hide-secondary-screen) | on or off | off | global and per game | when the game starts |
-| [Face Buttons](#face-buttons) | **By Position (Nintendo)**, **By Label (Xbox)** | By Position (Nintendo) | global | at once |
+| [Face Buttons](#face-buttons) | **By Position (Nintendo)**, **By Label (Xbox)**; Meta Quest, Vive XR Elite and Valve Index controllers: **By Label**, **By Position**, **Alternate** | By Position (Nintendo); By Label | global; per game for those controllers | at once |
 | [Background](#background) | **Black**, **Passthrough** | Black | global | at once |
 | [Window Scale](#window-scale) | **100%**, **150%**, **200%** | 150% | global | when you press **OK** |
 | [Motion Controls](#motion-controls) | **Off**, **Right Controller**, **Left Controller**, **Headset** | Right Controller (Kid Icarus: Uprising: Off) | global and per game | at once, or next VR start from Off |
@@ -95,6 +95,8 @@ While you play, both bumpers + **View**, or a tap of the left stick click, shows
 
 Pick **By Label** if you'd rather follow the letters than the layout.
 
+Meta Quest, Vive XR Elite and Valve Index controllers have their own **Face Buttons**, set per game: **By Label** (default), **By Position**, or **Alternate** (B and Y swapped, so Y is on the right controller, for games like Super Mario 3D Land).
+
 ## Background
 
 What shows behind the screens. **Passthrough** shows your room through the headset's cameras, when SteamVR offers it to apps. If it doesn't, the background stays black.
@@ -134,7 +136,7 @@ Where the stats show. The in-game menu has the same choice on its **Stats** tab,
 
 ## Screen Layout
 
-Where the Secondary Screen sits in VR. **Stacked**: below the Primary Screen, tilted back. **Side by Side**: to its right, at the same distance and height, facing you. **Wrist**: on the wrist of the hand that doesn't aim (the left, or the right with **Motion Controls** on **Left Controller**); turn your wrist toward you to see it, and point at it to touch. **Secondary Screen Size**, **Secondary Screen Opacity**, **Wrist Angle** and **Arm Position** are in the in-game menu's **Position** tab. Without a tracked controller, and while the screens are swapped, it sits as with **Stacked**. Angel's Aim has its own. In VR, hold the left stick click for 1 second to switch (Meta Quest and Vive XR Elite controllers: hold **Menu** and click the right stick). Flat has its own layouts, see [CONTROLS.md](CONTROLS.md#screen-layouts).
+Where the Secondary Screen sits in VR. **Stacked**: below the Primary Screen, tilted back. **Side by Side**: to its right, at the same distance and height, facing you. **Wrist**: on the wrist of the hand that doesn't aim (the left, or the right with **Motion Controls** on **Left Controller**); turn your wrist toward you to see it, and point at it to touch. **Secondary Screen Size**, **Secondary Screen Opacity**, **Wrist Angle** and **Arm Position** are in the in-game menu's **Position** tab. Without a tracked controller, and while the screens are swapped, it sits as with **Stacked**. Angel's Aim has its own. In VR, hold the left stick click for 1 second to switch (Meta Quest and Vive XR Elite controllers: click both sticks together). Flat has its own layouts, see [CONTROLS.md](CONTROLS.md#screen-layouts).
 
 ## Detach Screens
 
