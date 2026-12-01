@@ -125,12 +125,17 @@ void RendererVulkan::DrawKiuHud2(u32 width, u32 height, vk::DescriptorSet pictur
                 continue;
             }
             for (u32 k = 0; k < 4; ++k) {
+                // The hearts' card (white at 0.8: grey over a dark sky) opaque, its rim as it is
+                // (the texture's alpha); the marks and numbers on it as the game has them.
+                const u32 color = region == K2::Region::Hearts && sp.quad.color[k] == K2::kHeartsCard
+                                      ? 0xFFFFFFFFu
+                                      : sp.quad.color[k];
                 vertices.push_back(ox + sp.quad.x[k] * sx);
                 vertices.push_back(oy + sp.quad.y[k] * sy);
                 vertices.push_back(sp.quad.u[k]);
                 vertices.push_back(sp.quad.v[k]);
                 for (u32 c = 0; c < 4; ++c) {
-                    float f = static_cast<float>(sp.quad.color[k] >> (8 * c) & 0xFF) / 255.0f;
+                    float f = static_cast<float>(color >> (8 * c) & 0xFF) / 255.0f;
                     vertices.push_back(c == 3 ? f * opacity : f); // HUD Opacity
                 }
             }

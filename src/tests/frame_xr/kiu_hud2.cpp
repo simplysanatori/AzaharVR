@@ -418,3 +418,9 @@ TEST_CASE("Kid Icarus bottom HUD: whose a draw of the bottom pass is", "[frame_x
     CHECK(K2::RegionFor(K2::Piece::Power) == Region::Corner);
     CHECK(K2::RegionFor(K2::Piece::Popup) == Region::Popup);
 }
+
+TEST_CASE("Kid Icarus bottom HUD: the hearts' card's colour", "[frame_xr][kiuhud2]") {
+    // Census (the owner's states): the card's two quads white at 0xCC alpha, its marks opaque.
+    CHECK((K2::kHeartsCard >> 24) == 0xCCu);
+    CHECK((K2::kHeartsCard & 0xFFFFFFu) == 0xFFFFFFu);
+}
