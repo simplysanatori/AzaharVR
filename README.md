@@ -13,6 +13,7 @@ On the Steam Frame it is called **Azahar for Frame**.
 - **Layer Depth** (Experimental): 3D depth for DS, GBA and GB/GBC games
 - A second screen for GBA games, from [gba-ds](https://github.com/kyannon/gba-ds) and [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy)
 - Switch between VR and Flat mid-game
+- The Secondary Screen on your wrist, as a Screen Layout and in Immersive Mode
 - Immersive Mode with Natural 3D, matched to your IPD
 - A redesigned VR menu with save states and autosave, for every console
 - In-app cheat, mod, texture pack and homebrew downloader
@@ -35,6 +36,7 @@ Add a folder with `.nds`, `.gba`, `.gb` or `.gbc` files (or zips of them) to the
 - **GBA and GB/GBC**: the mGBA core, with an optional **Texture Filter**. **X** and **Y** are Auto Fire A and Auto Fire B.
 - **Layer Depth** (Experimental): the game's layers, or a DS game's 3D scene, spread out in depth for each eye. Set it per game.
 - **Second Screen**: GBA games that gba-ds supports get a Secondary Screen of their own, and Pokémon games get PokeDaisy's companion pages. If a game supports both, you can choose either.
+- **Primary Screen**: **3D Screen** keeps the screen with the 3D picture as the Primary Screen. Dragon Quest IX starts with it.
 - **DS widescreen hacks**: TWiLight Menu++'s widescreen hacks install from the **Mods** tab.
 - **Saves**: one folder per game for saves, save states and cheats. Save states, autosave, **Undo Load** and **Load Anyway** work as for 3DS games.
 - **Cheats**: downloaded from [libretro-database](https://github.com/libretro/libretro-database) and my [ds-gba-game-fixes](https://github.com/simplysanatori/ds-gba-game-fixes).
@@ -144,14 +146,19 @@ To update, choose **Update** when Azahar VR says a new version is out, or instal
 
 ## Install on a VIVE XR Elite
 
-1. Turn on USB debugging and connect the headset to your PC.
-2. Download `azahar-vr-<version>-xr-elite.apk` from [Releases](https://github.com/simplysanatori/AzaharVR/releases) and install it with `adb`:
+1. Download `azahar-vr-<version>-xr-elite.apk` from [Releases](https://github.com/simplysanatori/AzaharVR/releases).
+2. Copy it to the headset's **Downloads** folder, from a USB drive or a PC (**File transfer**).
+3. On the headset, turn on **Settings** > **Advanced** > **Allow unknown apps**. Open the APK in **Settings** > **Storage** > **File browser**.
+
+   Or, with USB debugging on, install it from a PC:
 
    ```sh
    adb install -r azahar-vr-<version>-xr-elite.apk
    ```
 
-3. Start **Azahar VR**, allow access to your files, and copy your games to `AzaharVR/roms`.
+4. Allow file access for **Azahar VR** in the headset's settings, then copy your games to `AzaharVR/roms`.
+
+Updates install the same way.
 
 It is untested, bug reports welcome.
 
