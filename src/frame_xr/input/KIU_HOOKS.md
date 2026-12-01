@@ -1320,10 +1320,14 @@ HUD's row: one quad (an eye's in the words' plane) of a part under the bottom sc
   the score, the item box or the power icon left under the bar, the item held under them, the pop-up between
   bar and score; all a gap under the groups' feet, below the powers' strip when it is at the HUD. HUD Opacity,
   Height and linking follow; the cuts are opaque (the bottom screen's backdrop behind each piece).
-- **Layers.** One more while in a battle (two quads, one an eye, in the words' plane; counted in BackingRoom
-  by `slots_present_last`). Portraits stay their own layer.
-- V (mock, runs pl, pa: reports/106/pics): hearts and item box on land, hearts and the special attack in the
-  air, nothing with the talk on the bottom screen. Not run: the pop-up, the item held, a boss, the Frame.
+- **Layers.** Two slots (a quad an eye in the words' plane) in the game's list while the switch is on; present
+  only in a battle with a piece to draw (else shrunk to nothing, the first to go over the runtime's limit).
+  BackingRoom counts the present ones (`slots_present_last`). Portraits stay their own layer.
+- V (mock, reports/106/pics): hearts under the score beside the Power Menu (land, air); hearts and the item
+  box, hearts and the special attack with the Power Menu off; nothing with the talk on the bottom screen.
+  The same 11 s of play with and without: the same position at all 665 VBlanks, the same score.
+  Not run: the pop-up, the item held (no save state reaches a pick-up), a boss, the Frame.
+- The item box's cut can carry a picture's edge behind the name bubble (a talk's portrait slides in there).
 
 ### 60 FPS (AzaharFrame kiu60; `vr_kiu_60fps`, off; `AZAHARFRAME_KIU_60FPS=1` / `=0` wins over it)
 
