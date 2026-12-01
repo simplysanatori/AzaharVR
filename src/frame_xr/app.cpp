@@ -629,6 +629,18 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     const uint32_t skipped = take(stats.skipped_acquires);
     const uint32_t end_errors = take(stats.end_frame_errors);
     const uint32_t eyes_mixed = take(stats.eyes_mixed); // AzaharFrame doubling
+    // AzaharFrame frameblack: the FrameEnds rule (frame_ends.h).
+    uint32_t unsent[kScreens];
+    for (std::size_t i = 0; i < kScreens; i++) {
+        unsent[i] = take(stats.unsent_releases[i]);
+    }
+    const uint32_t end_waits = take(stats.end_waits);
+    const uint32_t end_wait_timeouts = take(stats.end_wait_timeouts);
+    const std::string frame_ends = fmt::format(
+        ", releases with no xrEndFrame since the one before TL/B {}/{}, acquires that waited for "
+        "one {} (ran out {}; {} {})",
+        unsent[0], unsent[2], end_waits, end_wait_timeouts, kFrameEndsSwitch,
+        FrameEndsOn(Common::FrameTestSwitches::Value(kFrameEndsSwitch)) ? "on" : "off");
     const uint32_t emu_frames = take(stats.emu_frames);
     const uint64_t emu_sum_us = stats.emu_frame_us_sum.exchange(0);
     const uint32_t emu_max_us = take(stats.emu_frame_us_max);
@@ -782,7 +794,7 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
              StateName(state.load()), screens_state.Live() ? "live" : "off", emu, window_presents,
              queue_wait_ms, emu_submit_ms, emu_submit_wait_ms, window_present_ms, alloc_ms, alloc_mib,
              worst.period_ms,
-             PhasesText(worst), eyes_mixed, builds + busy);
+             PhasesText(worst), eyes_mixed, frame_ends + builds + busy);
 }
 
 void Runtime::LogFlatSummary(double seconds) {

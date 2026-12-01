@@ -963,12 +963,16 @@ int32_t Runtime::Acquire(VideoCore::XrScreen screen) {
     // Only the renderer acquires and releases (its handoff thread) and recreates (the emu
     // thread, with the handoff thread drained and paused): no screens_mutex here.
     ScreenChain& chain = screens[i];
-#ifdef AZAHARVR_QUEST
     // Never past the image on view: see frame_ends.h. The frames meanwhile are drawn aside.
-    if (chain.has_image && !chain.acquired) {
-        FrameEnds::Get().WaitAfter(chain.released_at, std::chrono::milliseconds{40});
+    // AzaharFrame frameblack: every runtime (was the standalone headsets' only).
+    if (WaitsForEnd(FrameEndsOn(Common::FrameTestSwitches::Value(kFrameEndsSwitch)),
+                    chain.has_image, chain.acquired, running.load(), detaching.load()) &&
+        FrameEnds::Get().Count() <= chain.released_at) {
+        stats.end_waits++; // no xrEndFrame since the release yet: a real wait
+        if (!FrameEnds::Get().WaitAfter(chain.released_at, std::chrono::milliseconds{40})) {
+            stats.end_wait_timeouts++;
+        }
     }
-#endif
     std::shared_lock chains_lock{chains_mutex}; // the swapchain stays until this returns
     if (!chain.handle || chain.waited || detaching) {
         return -1;
@@ -1051,7 +1055,14 @@ void Runtime::ReleaseFrame(bool gpu_finished, const VideoCore::XrContentPose& co
                       ResultName(r));
         }
         chain.waited = false;
-        chain.released_at = FrameEnds::Get().Count();
+        // AzaharFrame frameblack: a release with no xrEndFrame since the one before (the image
+        // before never went out: with three images the next acquire comes round to the one on
+        // view).
+        const uint64_t ends_now = FrameEnds::Get().Count();
+        if (ReleaseUnsent(chain.has_image, chain.released_at, ends_now)) {
+            stats.unsent_releases[i]++;
+        }
+        chain.released_at = ends_now;
         if (set_release) {
             chain.has_image = true;
             chain.frame_serial = serial;

@@ -117,6 +117,7 @@ add_executable(tests
     frame_xr/foveation.cpp # AzaharVR foveation
     frame_xr/passthrough.cpp # AzaharVR passthrough
     frame_xr/image_lag.cpp # AzaharFrame imglag
+    frame_xr/frame_ends.cpp # AzaharFrame frameblack
     frame_xr/kiu_range.cpp # AzaharFrame kiurange
     frame_xr/motion_clarity.cpp # AzaharFrame flash
     frame_xr/perf_line.cpp # AzaharFrame bfidr
