@@ -871,6 +871,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     }
 
     // Sync and bind the texture surfaces
+    num_sampled = 0; // AzaharFrame gpumerge
     SyncTextureUnits(framebuffer);
     SyncUtilityTextures(framebuffer);
 
@@ -920,6 +921,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     }
 
     // Begin rendering
+    renderpass_cache.Sampling({sampled.data(), num_sampled}); // AzaharFrame gpumerge
     renderpass_cache.BeginRendering(framebuffer, draw_rect);
     active_pass = {
         .color_addr = using_color_fb ? fb_color_addr : 0u,
@@ -1035,6 +1037,7 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
                 Surface& surface = res_cache.GetTextureSurface(texture);
                 Sampler& sampler = res_cache.GetSampler(texture.config);
                 surface.flags |= VideoCore::SurfaceFlagBits::ShadowSource;
+                NoteSampled(surface); // AzaharFrame gpumerge
                 update_queue.AddImageSampler(texture_set, texture_index, 0, surface.StorageView(),
                                              sampler.Handle());
                 continue;
@@ -1055,6 +1058,7 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         // Bind the texture provided by the rasterizer cache
         Surface& surface = res_cache.GetTextureSurface(texture);
         Sampler& sampler = res_cache.GetSampler(texture.config);
+        NoteSampled(surface); // AzaharFrame gpumerge
         const vk::ImageView color_view = framebuffer->ImageView(SurfaceType::Color);
         const bool is_feedback_loop = color_view == surface.FramebufferView();
         const vk::ImageView texture_view =
@@ -1093,6 +1097,7 @@ void RasterizerVulkan::SyncUtilityTextures(const Framebuffer* framebuffer) {
         const u32 shadow_texture_unit = regs.lighting.config0.shadow_selector.Value();
         const auto shadow_texture = regs.texturing.GetTextures()[shadow_texture_unit];
         Surface& shadow_surface = res_cache.GetTextureSurface(shadow_texture);
+        NoteSampled(shadow_surface); // AzaharFrame gpumerge
         update_queue.AddStorageImage(utility_set, 0, shadow_surface.StorageView());
     } else {
         if (instance.IsNullDescriptorSupported()) {
@@ -1122,6 +1127,7 @@ void RasterizerVulkan::BindShadowCube(const Pica::TexturingRegs::FullTextureConf
         const VideoCore::SurfaceId surface_id = res_cache.GetTextureSurface(info);
         Surface& surface = res_cache.GetSurface(surface_id);
         surface.flags |= VideoCore::SurfaceFlagBits::ShadowSource;
+        NoteSampled(surface); // AzaharFrame gpumerge
         update_queue.AddImageSampler(texture_set, 0, binding, surface.StorageView(),
                                      sampler.Handle());
     }
@@ -1144,6 +1150,7 @@ void RasterizerVulkan::BindTextureCube(const Pica::TexturingRegs::FullTextureCon
 
     Surface& surface = res_cache.GetTextureCube(config);
     Sampler& sampler = res_cache.GetSampler(texture.config);
+    NoteSampled(surface); // AzaharFrame gpumerge
     update_queue.AddImageSampler(texture_set, 0, 0, surface.ImageView(), sampler.Handle());
 }
 

@@ -207,6 +207,7 @@ add_executable(tests
     video_core/custom_texture_astc_decode.cpp
     video_core/foveation_low_rings.cpp # AzaharVR: ASTC decoded for GPUs without it
     video_core/vr_content_repeat.cpp # AzaharFrame bfikit
+    video_core/gpu_merge.cpp # AzaharFrame gpumerge
     video_core/gpu_pass_stats.cpp # AzaharFrame gpupasses
     video_core/alt_picture_scale.cpp # AzaharVR: GBA and Game Boy pictures' scale
     audio_core/merryhime_3ds_audio/merry_audio/merry_audio.cpp
