@@ -9376,7 +9376,8 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
         update_prompt.removeButton(update_prompt.button(QMessageBox::Yes));
         update_prompt.button(QMessageBox::Ignore)->setText(tr("OK"));
         update_prompt.setText(update_prompt.text() +
-                              tr("\nInstall it from a computer with adb."));
+                              tr("\nCopy the APK to the headset's Downloads folder, then open it in "
+                                 "Settings > Storage > File browser."));
         update_prompt.exec();
         return;
     }
