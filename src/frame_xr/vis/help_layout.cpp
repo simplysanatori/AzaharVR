@@ -145,14 +145,14 @@ float SegmentDistance(const DiagramPoint& p, const DiagramPoint& q, const Diagra
 }
 
 // Does the segment p-q pass over a part: near its mark `at`, within the circle that fits in its
-// bounds (a little inside), at most kPartZone? A line may cross a big part (the Index's
+// bounds (a little inside), at least kMarkZone (the dot drawn there, about 9 pixels in the
+// menu, and a little more) and at most kPartZone? A line may cross a big part (the Index's
 // trackpad, its long grip) away from its mark.
-constexpr float kPartZone = 18.0f;
+constexpr float kMarkZone = 12.0f, kPartZone = 18.0f;
 bool SegmentOverPart(const DiagramPoint& p, const DiagramPoint& q, const DiagramPoint& at,
                      const std::array<float, 4>& b) {
-    const float r =
-        std::min({(b[2] - b[0]) * 0.5f - kPartInset, (b[3] - b[1]) * 0.5f - kPartInset, kPartZone});
-    return r > 0.0f && SegmentDistance(p, q, at) < r;
+    const float fit = std::min(b[2] - b[0], b[3] - b[1]) * 0.5f - kPartInset;
+    return SegmentDistance(p, q, at) < std::clamp(fit, kMarkZone, kPartZone);
 }
 
 int LeaderHand(const DiagramLeader& l) {
