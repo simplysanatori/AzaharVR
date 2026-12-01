@@ -4,9 +4,12 @@
 
 #pragma once
 
+#include <atomic>
 #include <functional>
 #include <memory>
+#include <thread>
 #include <utility>
+#include <vector>
 #include "common/alignment.h"
 #include "common/common_funcs.h"
 #include "common/polyfill_thread.h"
@@ -52,11 +55,38 @@ public:
     /// Records the command to the current chunk.
     template <typename T>
     void Record(T&& command) {
+        if (aside_on.load(std::memory_order_relaxed) &&
+            std::this_thread::get_id() == aside_thread.load(std::memory_order_relaxed)) [[unlikely]] {
+            RecordInAside(command); // AzaharFrame gpumerge
+            return;
+        }
         if (chunk->Record(command)) {
             return;
         }
         DispatchWork();
         (void)chunk->Record(command);
+    }
+
+    /// AzaharFrame gpumerge: while on, what this thread records goes to a list of its own (never
+    /// dispatched), until PlayAside puts it into the stream as one command. Other threads'
+    /// commands go on into the stream.
+    void SetAside(bool on) noexcept {
+        aside_thread.store(std::this_thread::get_id(), std::memory_order_relaxed);
+        aside_on.store(on, std::memory_order_relaxed);
+    }
+
+    /// AzaharFrame gpumerge: the commands recorded aside go into the stream here, as one command.
+    void PlayAside() {
+        if (aside.empty()) {
+            return;
+        }
+        auto chunks = std::make_shared<std::vector<std::unique_ptr<CommandChunk>>>(std::move(aside));
+        aside.clear();
+        Record([chunks](vk::CommandBuffer cmdbuf) {
+            for (const auto& c : *chunks) {
+                c->ExecuteAll(cmdbuf);
+            }
+        });
     }
 
     /// Marks the provided state as non dirty
@@ -199,6 +229,14 @@ private:
 
     void AcquireNewChunk();
 
+    template <typename T>
+    void RecordInAside(T& command) { // AzaharFrame gpumerge
+        if (aside.empty() || !aside.back()->Record(command)) {
+            aside.push_back(std::make_unique<CommandChunk>());
+            (void)aside.back()->Record(command);
+        }
+    }
+
 private:
     std::unique_ptr<MasterSemaphore> master_semaphore;
     CommandPool command_pool;
@@ -217,6 +255,10 @@ private:
     std::condition_variable_any event_cv;
     std::jthread worker_thread;
     bool use_worker_thread;
+    // AzaharFrame gpumerge: the commands recorded aside (SetAside), and by which thread.
+    std::atomic_bool aside_on{false};
+    std::atomic<std::thread::id> aside_thread{};
+    std::vector<std::unique_ptr<CommandChunk>> aside;
 };
 
 } // namespace Vulkan
