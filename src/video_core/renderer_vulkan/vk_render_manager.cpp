@@ -146,7 +146,10 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
             .height = draw_rect.GetHeight(),
         },
     };
-    if (framebuffer->fsr_picture) { // AzaharVR foveation: the gaze moves the full rate area
+    // AzaharVR foveation: the gaze moves the full rate area. gpumerge (fov): not while a pass on
+    // this framebuffer or a run is open (the update ends it); the next pass that begins moves it.
+    if (framebuffer->fsr_picture &&
+        !(merge.fov && pass.render_pass && (run || pass.framebuffer == framebuffer->Handle()))) {
         RefreshShadingRate(framebuffer->RateWidth(), framebuffer->RateHeight(), draw_rect);
     }
     const vk::ImageView density = Density(framebuffer); // AzaharVR foveation
