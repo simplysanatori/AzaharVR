@@ -963,12 +963,30 @@ int32_t Runtime::Acquire(VideoCore::XrScreen screen) {
     // Only the renderer acquires and releases (its handoff thread) and recreates (the emu
     // thread, with the handoff thread drained and paused): no screens_mutex here.
     ScreenChain& chain = screens[i];
-#ifdef AZAHARVR_QUEST
     // Never past the image on view: see frame_ends.h. The frames meanwhile are drawn aside.
-    if (chain.has_image && !chain.acquired) {
-        FrameEnds::Get().WaitAfter(chain.released_at, std::chrono::milliseconds{40});
+    // AzaharFrame frameblack: every runtime (was the standalone headsets' only), in the mode's
+    // strength (frame_ends.h).
+    // The chain is read under chains_mutex (DestroySession resets it), and the wait itself
+    // runs without it, so ending the session never waits for it.
+    {
+        bool waits = false;
+        uint64_t released_at = 0;
+        {
+            std::shared_lock read_lock{chains_mutex};
+            released_at = chain.released_at;
+            waits = chain.handle &&
+                    WaitsForEnd(FrameEndsFrom(Common::FrameTestSwitches::Value(kFrameEndsSwitch)),
+                                chain.has_image, chain.acquired, running.load(), detaching.load(),
+                                UnsentNow(chain.unsent_run, released_at, FrameEnds::Get().Count()),
+                                chain.images.size());
+        }
+        if (waits) {
+            stats.end_waits++;
+            if (!FrameEnds::Get().WaitAfter(released_at, std::chrono::milliseconds{40})) {
+                stats.end_wait_timeouts++;
+            }
+        }
     }
-#endif
     std::shared_lock chains_lock{chains_mutex}; // the swapchain stays until this returns
     if (!chain.handle || chain.waited || detaching) {
         return -1;
@@ -1016,10 +1034,26 @@ void Runtime::Release(VideoCore::XrScreen screen, bool gpu_finished) {
         LOG_ERROR(Frontend, "xr: xrReleaseSwapchainImage {}: {}", ScreenName(i), ResultName(r));
     }
     chain.waited = false;
+    NoteRelease(chain, i); // AzaharFrame frameblack: the runtime has it as the latest image too
     stats.releases[i]++;
     if (!gpu_finished) {
         stats.unfinished[i]++;
     }
+}
+
+/// AzaharFrame frameblack: after an image of `chain` was released, under chains_mutex (shared,
+/// only the handoff thread releases): a release with no xrEndFrame since the one before (the
+/// image before never went out: with three images the next acquire comes round to the one on
+/// view).
+void Runtime::NoteRelease(ScreenChain& chain, std::size_t i) {
+    const uint64_t ends_now = FrameEnds::Get().Count();
+    if (ReleaseUnsent(chain.has_image, chain.released_at, ends_now)) {
+        stats.unsent_releases[i]++;
+        chain.unsent_run++;
+    } else {
+        chain.unsent_run = 1;
+    }
+    chain.released_at = ends_now;
 }
 
 void Runtime::WaitPresentSlot(uint64_t game_swaps) {
@@ -1051,7 +1085,7 @@ void Runtime::ReleaseFrame(bool gpu_finished, const VideoCore::XrContentPose& co
                       ResultName(r));
         }
         chain.waited = false;
-        chain.released_at = FrameEnds::Get().Count();
+        NoteRelease(chain, i); // AzaharFrame frameblack
         if (set_release) {
             chain.has_image = true;
             chain.frame_serial = serial;

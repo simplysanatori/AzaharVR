@@ -55,7 +55,7 @@
 //     times the pixels'), and Ratio is never under that: a step up that could not be held
 //     is not tried again on the medians alone;
 //   - no oscillation: a step down from a level within kFailWindow (60 s) of the step up to it
-//     is a failed step up: that level waits kRetryWait (180 s), three times that the second
+//     is a failed step up: that level waits kRetryWait (60 s), three times that the second
 //     time, and is not tried again in the game the third time;
 //   - remembered per game: the factor it steps down to, or one held kRememberAfter judged
 //     seconds, is kept per title ID (kStoreFile in the user folder; older builds never read
@@ -148,6 +148,59 @@ struct Second {
     bool n3ds = false;
     /// FastRules::BudgetMs, filled by Controller::Judge (0: the display period).
     double budget_ms = 0.0;
+    /// AzaharFrame frameblack (XrRules): the projection screens' pass this second, refreshes it
+    /// drew and refreshes it showed the image before again because the one drawn for the refresh
+    /// before was still on the GPU (both 0 without the pass: the screens as quads).
+    uint32_t xr_draws = 0;
+    uint32_t xr_repeats = 0;
+    /// AzaharFrame frameblack: the emulator's GPU time a game frame (AZAHARFRAME_GPU_BUSY=1; 0: not
+    /// measured) and the XR pass's GPU time a draw (0: not measured).
+    double emu_gpu_ms = 0.0;
+    double xr_pass_ms = 0.0;
+};
+
+/// AzaharFrame frameblack (report 106: one eye flashing in Kid Icarus at 60 FPS while it climbed
+/// 3x -> 4x -> 5x): the GPU behind (Second::gpu_ms) times the game's last work from its submit,
+/// 1.1-2.5 ms at every factor there, so it saw room. Not timed: the XR side. A game frame's GPU
+/// work longer than a display refresh (the emulator's 8-11 ms at 4x and 5x, 5-6 ms at 3x) holds
+/// the XR pass queued behind it, and the refresh shows the image before again (7-32 of 120 a
+/// second at 4x and 5x, 0-3 most seconds at 3x). So, on every product:
+///   - a pressed second: where the emulator's GPU time is measured (AZAHARFRAME_GPU_BUSY=1), a
+///     game frame's GPU time and one pass's at kLoadLine of the display period or more (with the
+///     screens as quads too: the runtime's own work queues behind it the same way; with at least
+///     kMinGameFrames game frames a second); and in seconds the projection screens' pass ran (at
+///     least kMinRefreshes of its refreshes) at least kRepeatShare of them shown again. With
+///     quads there is no such count: the runtime shows a quad's last image on every refresh by
+///     design, and a late picture is a late release, which FastRules (standalone headsets) and
+///     BfiRules already judge; a second late-release rule here would race them, and under
+///     AZAHARFRAME_XR_FRAME_ENDS=1 (the standalone headsets' default) most frames are drawn aside
+///     with the GPU idle (the desktop mock: 40-60 of 60 a second), so late releases alone say
+///     nothing about the GPU there;
+///   - kDownSeconds pressed seconds among the last kWindow judged ones step down one; the level
+///     left waits Controller::kRetryWait (longer when it was a step up that failed); none counts
+///     in BfiRules::kAfterStart judged seconds after a start or a Load, nor kAfterPause after a
+///     pause (report 106's mock: 9-14 shown again a second for 3 s after a Load);
+///   - a step up only in a second with no more than kUpRepeatShare shown again and, where
+///     measured, the next factor's load predicted under kLoadLine (the game frame's GPU time by
+///     the pixels' ratio, plus the pass's).
+/// Without the pass and without the emulator's GPU time nothing changes. Replayed in the tests
+/// over report 106's seconds 46-97, with the pass and as quads.
+struct XrRules {
+    static constexpr double kRepeatShare = 0.05;
+    static constexpr double kUpRepeatShare = 0.02;
+    static constexpr uint32_t kMinRefreshes = 30;
+    static constexpr double kMinGameFrames = 20.0; ///< a second, for the quads' load
+
+    static constexpr double kLoadLine = 0.9;
+    static constexpr int kWindow = 5;
+    static constexpr int kDownSeconds = 3;
+    /// The pass's refreshes shown again, as a share of those it had (0: none).
+    static double RepeatShare(const Second& s);
+    static bool Pressed(const Second& s);
+    /// The load at `factor` + 1 predicted from this second's (0: not measured).
+    static double PredictLoad(const Second& s, int factor);
+    /// Room for the step up from `factor`, as far as the XR side says.
+    static bool Room(const Second& s, int factor);
 };
 
 /// Standalone headsets: the seconds that step down without waiting for kDownAfter bad ones.
@@ -386,8 +439,9 @@ public:
     static constexpr int kFailWindow = 60;
     /// Seconds before a failed level is tried again: this the first time, kRetryGrowth times
     /// that the second, and not again in the game after kFailsForGame failures (AzaharFrame
-    /// fixd: was 120, then the game).
-    static constexpr int kRetryWait = 180;
+    /// fixd: was 120, then the game; 180 until report 106, the owner: "30 seconds or 1 minute").
+    /// Any step down's level left waits this too.
+    static constexpr int kRetryWait = 60;
     static constexpr int kRetryGrowth = 3;
     static constexpr int kFailsForGame = 3;
     /// AzaharFrame fixd: the judged seconds after a step's settle that measure the new factor.
@@ -454,6 +508,18 @@ public:
     Fast LastStepFast() const {
         return last_fast;
     }
+    /// AzaharFrame frameblack: the last step down was XrRules'.
+    bool LastStepXr() const {
+        return last_xr;
+    }
+    /// AzaharFrame frameblack: XrRules' pressed seconds among the last kWindow judged ones.
+    int XrPressed() const {
+        int n = 0;
+        for (int i = 0; i < xr_n; i++) {
+            n += xr_window[i] ? 1 : 0;
+        }
+        return n;
+    }
     const SymptomWindow& Symptoms() const {
         return window;
     }
@@ -501,7 +567,13 @@ private:
         return fast ? FastRules::kSettle : kSettle;
     }
 
+    void XrClear() {
+        xr_n = xr_next = 0;
+    }
     bool fast = false;  ///< FastRules apply
+    bool xr_window[XrRules::kWindow] = {}; ///< AzaharFrame frameblack: XrRules' pressed seconds
+    int xr_n = 0, xr_next = 0;
+    bool last_xr = false;
     int fast_hold = 0;  ///< FastRules::kAfterStart or kAfterPause left
     int starved = 0;    ///< starved seconds in a row
     int stalled = 0;    ///< starved seconds in a row with the game done in time

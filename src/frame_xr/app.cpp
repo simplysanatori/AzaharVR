@@ -629,6 +629,18 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     const uint32_t skipped = take(stats.skipped_acquires);
     const uint32_t end_errors = take(stats.end_frame_errors);
     const uint32_t eyes_mixed = take(stats.eyes_mixed); // AzaharFrame doubling
+    // AzaharFrame frameblack: the FrameEnds rule (frame_ends.h).
+    uint32_t unsent[kScreens];
+    for (std::size_t i = 0; i < kScreens; i++) {
+        unsent[i] = take(stats.unsent_releases[i]);
+    }
+    const uint32_t end_waits = take(stats.end_waits);
+    const uint32_t end_wait_timeouts = take(stats.end_wait_timeouts);
+    const std::string frame_ends = fmt::format(
+        ", releases with no xrEndFrame call (any, carried or not) since the one before TL/B "
+        "{}/{}, acquires that waited for one {} (ran out {}; {} {})",
+        unsent[0], unsent[2], end_waits, end_wait_timeouts, kFrameEndsSwitch,
+        FrameEndsName(FrameEndsFrom(Common::FrameTestSwitches::Value(kFrameEndsSwitch))));
     const uint32_t emu_frames = take(stats.emu_frames);
     const uint64_t emu_sum_us = stats.emu_frame_us_sum.exchange(0);
     const uint32_t emu_max_us = take(stats.emu_frame_us_max);
@@ -691,6 +703,14 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     dr_second.screen_factor =
         bfi_second.screen_n ? bfi_second.screen_sum / bfi_second.screen_n : 0.0;
     dr_second.bfi_asked = frames > 0 && bfi_second.asked * 2 >= frames;
+    // AzaharFrame frameblack: the XR side (DynamicResolution::XrRules): the projection screens'
+    // refreshes drawn and shown again, the emulator's GPU time a game frame (AZAHARFRAME_GPU_BUSY=1
+    // only) and the pass's a draw.
+    dr_second.xr_draws = telemetry.xr_pass_draws.exchange(0);
+    dr_second.xr_repeats = telemetry.xr_pass_repeats.exchange(0);
+    dr_second.emu_gpu_ms =
+        emu_n > 0 && emu_frames > 0 ? static_cast<double>(emu_ns) / 1e6 / emu_frames : 0.0;
+    dr_second.xr_pass_ms = pass_n > 0 ? static_cast<double>(pass_ns) / 1e6 / pass_n : 0.0;
     // AzaharFrame kiuhs3a: its floor (g_run is Kid Icarus's, as its last run had it).
     dr_second.sixty_fps = FileSys::Kiu60::BuildFor(GameTitleId()) != nullptr &&
                           FileSys::Kiu60::g_run.load(std::memory_order_relaxed) ==
@@ -782,7 +802,7 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
              StateName(state.load()), screens_state.Live() ? "live" : "off", emu, window_presents,
              queue_wait_ms, emu_submit_ms, emu_submit_wait_ms, window_present_ms, alloc_ms, alloc_mib,
              worst.period_ms,
-             PhasesText(worst), eyes_mixed, builds + busy);
+             PhasesText(worst), eyes_mixed, frame_ends + builds + busy);
 }
 
 void Runtime::LogFlatSummary(double seconds) {

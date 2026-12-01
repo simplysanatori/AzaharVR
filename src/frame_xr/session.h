@@ -108,6 +108,8 @@ struct ScreenChain {
     uint64_t frame_serial = 0;
     /// AzaharVR: FrameEnds' count when the image shown last was released (frame_ends.h).
     uint64_t released_at = 0;
+    /// AzaharFrame frameblack: releases in a row with no xrEndFrame between them, up to the last.
+    uint32_t unsent_run = 0;
     /// AzaharFrame projscreen: the index of the image released last (`index` moves on as soon as
     /// the renderer acquires the next one); under screens_mutex.
     uint32_t shown_index = 0;
@@ -142,6 +144,11 @@ struct Stats {
     std::atomic<uint32_t> unfinished[kScreens]{};
     std::atomic<uint32_t> skipped_acquires{0};
     std::atomic<uint32_t> end_frame_errors{0};
+    /// AzaharFrame frameblack (frame_ends.h): releases with no xrEndFrame since the one before,
+    /// per screen; acquires that waited for an xrEndFrame, and those whose wait ran out.
+    std::atomic<uint32_t> unsent_releases[kScreens]{};
+    std::atomic<uint32_t> end_waits{0};
+    std::atomic<uint32_t> end_wait_timeouts{0};
     /// AzaharFrame doubling: frames ended with the two eyes' top images from different game
     /// frames (separate swapchains only; never with set releases or a packed top screen).
     std::atomic<uint32_t> eyes_mixed{0};
@@ -386,6 +393,8 @@ public:
     ScreenPlacement placement;
 
 private:
+    /// AzaharFrame frameblack: counts a release against FrameEnds (frame_ends.h).
+    void NoteRelease(ScreenChain& chain, std::size_t i);
     /// The XrInstance and its system; `renew`: the extensions chosen the first time.
     bool CreateXrInstance(bool renew);
     void FrameLoop();

@@ -45,6 +45,7 @@ inline Apply ApplyFor(std::string_view name) {
         "AZAHARFRAME_ANGELS_AIM_RAY", // AzaharFrame kiuinteg (input/gyro_aim.h AimRay)
         "AZAHARFRAME_XR_FOVEATION_FLIP", // AzaharVR foveation (video_core/vr_gaze.h)
         "AZAHARFRAME_XR_PACE_REALIGN", // AzaharFrame cheaprender (pacing.cpp, xr_pacer.h Realign)
+        "AZAHARFRAME_XR_FRAME_ENDS", // AzaharFrame frameblack (frame_ends.h)
     };
     // AzaharFrame imglag: replaced by AZAHARFRAME_XR_IMAGE_LAG.
     constexpr std::string_view kRetired[] = {"AZAHARFRAME_IMMERSIVE_ANCHOR_LAG"};

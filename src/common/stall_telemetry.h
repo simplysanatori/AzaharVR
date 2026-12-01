@@ -86,6 +86,12 @@ struct StallTelemetry {
     std::atomic<std::uint64_t> gpu_busy_buffers{0};
     std::atomic<std::uint64_t> xr_pass_gpu_ns{0};
     std::atomic<std::uint64_t> xr_pass_gpu_n{0};
+    // AzaharFrame frameblack: the projection screens' pass (controller_models.cpp FrameScreens):
+    // refreshes it drew, and refreshes it showed the image before again because the one drawn on
+    // the refresh before was still on the GPU (the GPU busy); the XR thread's second takes them,
+    // for Dynamic Resolution.
+    std::atomic<std::uint32_t> xr_pass_draws{0};
+    std::atomic<std::uint32_t> xr_pass_repeats{0};
     // AzaharFrame bfidr: the renderer's GPU busy timer runs (AZAHARFRAME_GPU_BUSY=1 and the queue
     // has timestamps), for the XR thread's perf line ("not measured" without it).
     std::atomic<bool> gpu_busy_on{false};
