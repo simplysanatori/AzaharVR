@@ -530,6 +530,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                                SecondScreenIndex(m.core, m.gba_second_screen)));
             rows.push_back(row(Id::AllowGameEditing, RowKind::Switch, 0, m.gba_allow_editing));
             rows.push_back(row(Id::DsTouchEnabled, RowKind::Switch, 0, m.ds_touch_enabled));
+            // AzaharVR ds-follow3d: DS games with a Secondary Screen
+            rows.push_back(row(Id::DsPrimaryScreen, RowKind::Segmented,
+                               std::clamp(m.ds_primary_screen, 0, 1)));
             rows.push_back(row(Id::DsConsoleMode, RowKind::Segmented,
                                std::clamp(m.ds_console_mode, 0, 2)));
             rows.push_back(row(Id::ImportSave, RowKind::Button));
@@ -946,6 +949,7 @@ SettingsSection SectionOf(Id id) {
     case Id::GbaDsHeader:
     case Id::PokeDaisyHeader:
     case Id::DsTouchEnabled:
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d
     case Id::DsConsoleMode:
     case Id::ImportSave:
         return SettingsSection::Console;
@@ -1070,6 +1074,7 @@ bool PerGameSetting(Id id) {
     case Id::DsConsoleMode: // AzaharVR: DS and GBA games
     case Id::DsTouchEnabled:
     case Id::DsScreenRotation:
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d
     case Id::GbaSolarLevel:
     case Id::SecondScreen:
     case Id::AllowGameEditing:
@@ -1544,6 +1549,10 @@ const std::vector<std::string>& OptionsFor(Id id) {
     case Id::DsScreenRotation: {
         static const std::vector<std::string> kDsRot{"0°", "90°", "270°"};
         return kDsRot;
+    }
+    case Id::DsPrimaryScreen: { // AzaharVR ds-follow3d, PROPOSED: in the order of ds_primary_screen
+        static const std::vector<std::string> kDsPrimary{"Top Screen", "3D Screen"};
+        return kDsPrimary;
     }
     case Id::DepthOn:
         return kDepthOnChoices;
@@ -2148,6 +2157,8 @@ std::string LabelFor(Id id) {
         return "Close Lid";
     case Id::DsScreenRotation:
         return "Screen Rotation";
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, PROPOSED
+        return "Primary Screen";
     case Id::ImportSave:
         return "Import Save";
     default:
@@ -2166,6 +2177,17 @@ std::string ExplainOption(Id id, int index) {
             return "In front of the Secondary Screen when nearer. The Primary covers them.";
         case 3:
             return "In front of either screen when nearer to you than it.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::DsPrimaryScreen) { // AzaharVR ds-follow3d, PROPOSED
+        switch (index) {
+        case 0:
+            return "The DS's top screen. Swap Screens changes it.";
+        case 1:
+            return "The screen with the game's 3D picture, also when the game moves it. Swap "
+                   "Screens works until the next move.";
         default:
             break;
         }
@@ -2562,6 +2584,8 @@ std::string ExplainFor(Id id) {
         return "Close or open the DS lid (puts supported games into sleep mode).";
     case Id::DsScreenRotation:
         return "Rotate the DS screens for Book Mode games.";
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, PROPOSED
+        return "Which DS screen is the Primary Screen.";
     case Id::ImportSave:
         return "Import an existing save file for this game.";
     default:

@@ -88,6 +88,7 @@ void ForEachMenuKey(F&& f) {
     f(v.ds_console_mode); // AzaharVR: DS and GBA games
     f(v.ds_touch_enabled);
     f(v.ds_screen_rotation);
+    f(v.ds_primary_screen); // AzaharVR ds-follow3d
     f(v.gba_solar_level);
     f(v.gba_second_screen);
     f(v.gba_allow_editing);

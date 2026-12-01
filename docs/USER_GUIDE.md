@@ -388,6 +388,10 @@ Both Full modes have **World Scale** (how big the game world feels, 100% by defa
 
 Some games do not need the Secondary Screen. In a game's properties, on the **Graphics** tab, in the **VR** group, tick **Hide Secondary Screen** to show only the Primary Screen. Hold both bumpers and press **View** to bring the Secondary Screen back, and again to hide it. A tap of the left stick click does the same. The setting is read when the game starts. [CONTROLS.md](CONTROLS.md) lists the controls for Ocarina of Time 3D with the Ocarina ReFramed single-screen mod, and the settings I use with Single Screen Experience.
 
+### Primary Screen (DS games)
+
+A DS game can draw its 3D on either screen and move it between them. In the in-game menu, **Settings** > **Console**, **Primary Screen** on **3D Screen** keeps the screen with the 3D picture in the Primary slot: when the game moves it, for example into a battle, the screens change places. Swap Screens works until the next move. **Top Screen** (the default) keeps the DS's top screen there. Dragon Quest IX starts with **3D Screen**. [SETTINGS.md](SETTINGS.md#primary-screen) has the details.
+
 ### Screen Shape
 
 Some mods draw the Primary Screen widescreen, squeezed into the 3DS's 5:3 picture. In a game's properties, on the **Graphics** tab, in the **VR** group, set **Screen Shape** to match: **Widescreen (16:9)** or **Ultrawide (21:9)** for a wider Primary Screen, or **Standard (4:3)**, **3:2** or **16:10** for game cheats and mods that change the game's own aspect. The Primary Screen keeps its height and its width follows the shape. The Secondary Screen stays where it was. It is also the shape of the screen in immersive mode. A change shows at once, also from the in-game menu, so you can match a mod's own aspect setting while you play. It must match what the game renders, or the picture stretches.
