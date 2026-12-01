@@ -134,7 +134,7 @@ Where the stats show. The in-game menu has the same choice on its **Stats** tab,
 
 ## Screen Layout
 
-Where the Secondary Screen sits in VR. **Stacked**: below the Primary Screen, tilted back. **Side by Side**: to its right, at the same distance and height, facing you. **Wrist**: on the wrist of the hand that doesn't aim; turn your wrist toward you to see it, and point at it to touch. **Secondary Screen Size**, **Secondary Screen Opacity**, **Wrist Angle** and **Arm Position** are in the in-game menu's **Position** tab. Angel's Aim has its own. In VR, hold the left stick click for 1 second to switch. Flat has its own layouts, see [CONTROLS.md](CONTROLS.md#screen-layouts).
+Where the Secondary Screen sits in VR. **Stacked**: below the Primary Screen, tilted back. **Side by Side**: to its right, at the same distance and height, facing you. **Wrist**: on the wrist of the hand that doesn't aim; turn your wrist toward you to see it, and point at it to touch. **Secondary Screen Size**, **Secondary Screen Opacity**, **Wrist Angle** and **Arm Position** are in the in-game menu's **Position** tab. Without a tracked controller, it sits as with **Stacked**. Angel's Aim has its own. In VR, hold the left stick click for 1 second to switch. Flat has its own layouts, see [CONTROLS.md](CONTROLS.md#screen-layouts).
 
 ## Detach Screens
 
