@@ -280,6 +280,9 @@ public:
     /// Returns the pipeline stage flags indicative of the surface
     vk::PipelineStageFlags PipelineStageFlags() const noexcept;
 
+    /// AzaharFrame eyeshaders: whether those name the attachment's (surface_sync.h)
+    bool AttachmentStages() const noexcept;
+
 private:
     /// Performs blit between the scaled/unscaled images
     void BlitScale(const VideoCore::TextureBlit& blit, bool up_scale);

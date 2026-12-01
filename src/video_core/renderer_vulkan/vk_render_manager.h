@@ -10,6 +10,7 @@
 #include "common/math_util.h"
 #include <span>
 #include "video_core/gpu_merge.h"      // AzaharFrame gpumerge
+#include "video_core/surface_sync.h"   // AzaharFrame eyeshaders
 #include "video_core/gpu_pass_stats.h" // AzaharFrame gpupasses
 #include "video_core/renderer_vulkan/vk_common.h"
 #include "video_core/renderer_vulkan/vk_foveation.h" // AzaharVR foveation
@@ -209,6 +210,8 @@ private:
     std::array<vk::ImageAspectFlags, 2> open_aspects{};
     VideoCore::GpuMerge::Pass open_key{};
     VideoCore::GpuMerge::Flags merge{}; ///< AZAHARFRAME_GPU_MERGE, read once a game frame
+    VideoCore::SurfaceSync::Flags surface_sync{}; ///< AzaharFrame eyeshaders
+    bool sync_read = false;
     bool merge_read{};
     bool run{};      ///< two passes open: the other one is in `parked`
     bool on_aside{}; ///< the open pass is the one recorded aside (Scheduler::SetAside)

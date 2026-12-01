@@ -16,6 +16,7 @@
 #include "video_core/renderer_vulkan/vk_render_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_texture_runtime.h"
+#include "video_core/surface_sync.h" // AzaharFrame eyeshaders
 
 #include <vk_mem_alloc.h> // AzaharVR foveation
 
@@ -113,6 +114,18 @@ void RenderManager::ReadMergeSwitch() {
     }
     merge = flags;
     merge_read = true;
+    // AzaharFrame eyeshaders: a new surface's barriers (surface_sync.h), on the same beat
+    const auto sync_value = Common::FrameTestSwitches::Value(VideoCore::SurfaceSync::kSwitch);
+    const VideoCore::SurfaceSync::Flags sync =
+        VideoCore::SurfaceSync::Parse(sync_value ? sync_value->c_str() : nullptr);
+    if (!sync_read || sync != surface_sync) {
+        LOG_INFO(Render_Vulkan, "surface sync: first {}, init {}, copy {} ({}={})",
+                 sync.first ? "on" : "off", sync.init ? "on" : "off", sync.copy ? "on" : "off",
+                 VideoCore::SurfaceSync::kSwitch, sync_value ? *sync_value : std::string{"unset"});
+    }
+    VideoCore::SurfaceSync::Set(sync);
+    surface_sync = sync;
+    sync_read = true;
 }
 
 RenderManager::~RenderManager() {
