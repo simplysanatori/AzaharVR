@@ -20,6 +20,7 @@
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
+#include "video_core/kiu_hud2.h" // AzaharFrame kiuhud2
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/texture/texture_decode.h"
 
@@ -155,6 +156,7 @@ void RasterizerVulkan::TickFrame() {
     kiu_hud_fade.Finish(); // AzaharFrame kiuhs3a
     ++powers_tick; // AzaharFrame kiupowers
     kiu_talk.Tick(); // AzaharFrame kiutalk
+    kiu_hud2.Tick(); // AzaharFrame kiuhud2
     scheduler.WaitWorker();
     res_cache.TickFrame();
 }
@@ -801,6 +803,10 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     if (accelerate && is_indexed &&
         VideoCore::KiuTalk::g_live.strip.load(std::memory_order_relaxed)) { // kiutalk
         kiu_talk.Note(regs, memory);
+    }
+    if (accelerate && is_indexed &&
+        VideoCore::KiuHud2::g_live.part.load(std::memory_order_relaxed)) { // kiuhud2
+        kiu_hud2.Note(regs, memory);
     }
     if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) { // AzaharFrame kiu133
         const auto& om = regs.framebuffer.output_merger;

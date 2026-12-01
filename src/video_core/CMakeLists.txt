@@ -245,6 +245,8 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_kiu_sky.h
         renderer_vulkan/vk_kiu_talk.cpp
         renderer_vulkan/vk_kiu_talk.h
+        renderer_vulkan/vk_kiu_hud2.cpp # AzaharFrame kiuhud2
+        renderer_vulkan/vk_kiu_hud2.h
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_xr_target.cpp>
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_xr_target.h>
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_xr_handoff.h> # AzaharFrame handoff

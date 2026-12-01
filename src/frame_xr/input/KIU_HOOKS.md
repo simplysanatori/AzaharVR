@@ -1293,6 +1293,11 @@ in both builds by its code; no code or layout of it is used.
 With Bottom Screen Off the hearts, the item box, the power icon, the item held and the "You got treasure!"
 pop-up are cut out of the bottom screen's picture (drawn every frame whatever is shown) and shown under the
 HUD's row: one quad (an eye's in the words' plane) of a part under the bottom screen's XR image.
+Each piece is its own sprites, drawn again with the game's textures and alpha into the see-through part (no
+backdrop): the rasterizer keeps the battle UI's bottom draws whose bounds fall in a piece's region
+(`renderer_vulkan/vk_kiu_hud2.h`, `KiuHud2::RegionOf`); the item held only its icon (its last draw, not the
+tab). TEVs seen: texture times colour; the words (colour, alpha the texture's red); an icon on white (ETC1:
+alpha twice (1 - red) + (1 - green)). Drawn premultiplied with the talk's pipelines.
 
 - **Switches.** `AZAHARFRAME_KIU_HUD2=1` on; `AZAHARFRAME_KIU_HUD2_HEARTS`, `_ITEM`, `_POWER`, `_HELD`, `_POPUP`
   `=0` or `=1` win over the settings; `AZAHARFRAME_KIU_HUD2_TRACE=1` logs the fields, the pieces and the runs.
@@ -1321,7 +1326,7 @@ HUD's row: one quad (an eye's in the words' plane) of a part under the bottom sc
 - **Place (`video_core/kiu_hud2.h`).** Bottom pixels at 0.7 of the HUD's (as the powers'). Hearts right under
   the score, the item box or the power icon left under the bar, the item held under them, the pop-up between
   bar and score; all a gap under the groups' feet, below the powers' strip when it is at the HUD. HUD Opacity,
-  Height and linking follow; the cuts are opaque (the bottom screen's backdrop behind each piece).
+  Height and linking follow.
 - **Layers.** Two slots (a quad an eye in the words' plane) in the game's list while the switch is on; present
   only in a battle with a piece to draw (else shrunk to nothing, the first to go over the runtime's limit).
   BackingRoom counts the present ones (`slots_present_last`). Portraits stay their own layer.
@@ -1332,7 +1337,7 @@ HUD's row: one quad (an eye's in the words' plane) of a part under the bottom sc
   reference says) up and gone with the game's own (about 3 s, or at once when the grenade is thrown); the
   item held (+0x114 = 0x66 for the grenade; its tab 286..320 x 206..240) after the pop-up, gone when used with
   L (the fire trigger). Not run: a boss, the Frame.
-- The item box's cut can carry a picture's edge behind the name bubble (a talk's portrait slides in there).
+- The weapon's pop-up stays while the game's does (10 s with no input in the mock: the bottom picture too).
 
 ### 60 FPS (AzaharFrame kiu60; `vr_kiu_60fps`, off; `AZAHARFRAME_KIU_60FPS=1` / `=0` wins over it)
 

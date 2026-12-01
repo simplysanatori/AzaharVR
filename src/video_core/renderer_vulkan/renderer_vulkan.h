@@ -113,6 +113,7 @@ private:
     /// AzaharFrame kiutalk: renderer_vulkan_kiu_talk.cpp.
     void PrepareKiuTalk();
     void DrawKiuTalk(u32 width, u32 height, float dim, float alpha, vk::DescriptorSet picture);
+    void PrepareKiuHud2(); ///< AzaharFrame kiuhud2
     void DrawKiuHud2(u32 width, u32 height, vk::DescriptorSet picture); ///< AzaharFrame kiuhud2
     bool XrShowsScreens() const; // AzaharFrame: the headset shows the screens (no window)
 #endif
@@ -183,6 +184,10 @@ private:
     std::vector<vk::DescriptorSet> kiu_talk_sets; ///< by texture
     VideoCore::KiuTalk::Choice kiu_talk_choice;
     bool kiu_talk_card = false;
+    // AzaharFrame kiuhud2: the pieces' sprites' pipelines and textures
+    std::unique_ptr<KiuTalkPass> kiu_hud2_pass;
+    u64 kiu_hud2_generation = 0;
+    std::vector<vk::DescriptorSet> kiu_hud2_sets; ///< by texture
     std::unique_ptr<XrPresentTarget> xr_target; // AzaharFrame
     u64 xr_target_generation = 0;               // AzaharFrame: of the swapchains it uses
     std::chrono::steady_clock::time_point xr_window_alive{}; // AzaharFrame: last window present in VR

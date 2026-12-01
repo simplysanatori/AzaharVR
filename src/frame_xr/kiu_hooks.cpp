@@ -662,6 +662,7 @@ void ReadHud2(State& s, const KH::GameMemory& mem, bool battle) {
     if (!asked.on && !trace) {
         if (std::exchange(s.hud2_told, false)) {
             VideoCore::KiuHud2::g_live.SetPieces({});
+            VideoCore::KiuHud2::g_live.SetBatch({});
             s.hud2_tracker = {};
         }
         s.hud2_said.clear();
@@ -682,6 +683,13 @@ void ReadHud2(State& s, const KH::GameMemory& mem, bool battle) {
     }
     const Hud2::Pieces pieces = s.hud2_tracker.Update(asked, battle, s.ui, f, s.hud2_runs, runs);
     VideoCore::KiuHud2::g_live.SetPieces(pieces);
+    // The rasterizer keeps the pieces' own draws (renderer_vulkan/vk_kiu_hud2.h) of these quads.
+    VideoCore::KiuHud2::g_live.SetBatch(asked.on && s.ui.known && s.ui.shown
+                                            ? VideoCore::KiuHud::Batch{s.ui.vertex_base,
+                                                                       s.ui.index_offset,
+                                                                       s.ui.quads}
+                                            : VideoCore::KiuHud::Batch{});
+    VideoCore::KiuHud2::g_live.trace.store(trace, std::memory_order_relaxed);
     s.hud2_told = true;
     if (!trace) {
         return;
