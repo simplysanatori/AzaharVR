@@ -143,6 +143,7 @@
 #include "common/x64/cpu_detect.h"
 #endif
 #include "common/settings.h"
+#include "common/ds_three_d_screen.h" // AzaharVR ds-follow3d
 #include "common/string_util.h"
 #include "common/zstd_compression.h"
 #include "core/arm/exception_handler.h"
@@ -3967,6 +3968,16 @@ bool GMainWindow::BootAltGame(const QString& filename) {
     const std::string config_file_name = fmt::format("{:016X}", info.title_id);
     LOG_INFO(Frontend, "Loading per application config file for alt title {}", config_file_name);
     QtConfig per_game_config(config_file_name, QtConfig::ConfigType::PerGameConfig);
+    // AzaharVR ds-follow3d: Primary Screen starts as 3D Screen in the games that want it, where
+    // the game has no value of its own and the global one is still the default (as the 3DS's
+    // presets: FrameXr::ApplyPresetSettings).
+    if (auto& primary = Settings::values.ds_primary_screen;
+        Common::DsThreeD::StartsOnThreeDScreen(info.game_code) && primary.UsingGlobal() &&
+        primary.GetValue() == primary.GetDefault()) {
+        primary.SetGlobal(false);
+        primary.SetValue(1);
+        LOG_INFO(Frontend, "{}: Primary Screen preset 3D Screen", info.game_code);
+    }
     Settings::LogSettings();
 #ifdef ENABLE_FRAME_XR
     g_frame_game_config_name = config_file_name;
@@ -6719,6 +6730,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::DsScreenRotation:
         set(v.ds_screen_rotation, std::min<u32>(u, 2));
+        break;
+    case S::DsPrimaryScreen: // AzaharVR ds-follow3d: the XR thread reads it every frame
+        set(v.ds_primary_screen, std::min<u32>(u, 1));
         break;
     case S::GbaSolarLevel:
         set(v.gba_solar_level, std::min<u32>(u, 10));

@@ -482,6 +482,7 @@ TEST_CASE("Per-Game: a moved row keeps its key", "[frame_xr][tabmenu]") {
         {Id::HideBottomScreen, {"vr_hide_bottom_screen"}},
         {Id::ScreenShape, {"vr_top_aspect"}},
         {Id::DsScreenRotation, {"ds_screen_rotation"}},
+        {Id::DsPrimaryScreen, {"ds_primary_screen"}}, // AzaharVR ds-follow3d
         {Id::GbaSolarLevel, {"gba_solar_level"}},
         {Id::SecondScreen, {"gba_second_screen"}},
         {Id::AllowGameEditing, {"gba_allow_editing"}},
@@ -844,6 +845,7 @@ TEST_CASE("Per-Game: the DS and GBA rows' values in two games' files", "[frame_x
     CHECK(v.ds_console_mode.GetDefault() == 0u); // Automatic
     CHECK(v.ds_touch_enabled.GetDefault());
     CHECK(v.ds_screen_rotation.GetDefault() == 0u);
+    CHECK(v.ds_primary_screen.GetDefault() == 0u); // Top Screen
     CHECK(v.gba_solar_level.GetDefault() == 6u);
     CHECK(v.gba_second_screen.GetDefault() == 0u); // PokeDaisy
     CHECK(!v.gba_allow_editing.GetDefault());
@@ -885,6 +887,8 @@ TEST_CASE("Per-Game: the DS and GBA rows' values in two games' files", "[frame_x
           std::vector<std::string>{"ds_touch_enabled"});
     CHECK(FrameXr::PerGame::KeysOf(Id::DsScreenRotation) ==
           std::vector<std::string>{"ds_screen_rotation"});
+    CHECK(FrameXr::PerGame::KeysOf(Id::DsPrimaryScreen) ==
+          std::vector<std::string>{"ds_primary_screen"});
     CHECK(FrameXr::PerGame::KeysOf(Id::GbaSolarLevel) ==
           std::vector<std::string>{"gba_solar_level"});
 
@@ -910,6 +914,7 @@ TEST_CASE("Per-Game: the DS and GBA rows' values in two games' files", "[frame_x
     own(v.ds_console_mode, 1u);
     own(v.ds_touch_enabled, false);
     own(v.ds_screen_rotation, 2u);
+    own(v.ds_primary_screen, 1u);
     own(v.gba_second_screen, 2u);
     own(v.gba_allow_editing, true);
     own(v.gba_rotate_pages, true);
@@ -925,6 +930,7 @@ TEST_CASE("Per-Game: the DS and GBA rows' values in two games' files", "[frame_x
     CHECK(v.ds_console_mode.GetValue() == 1u);
     CHECK(!v.ds_touch_enabled.GetValue());
     CHECK(v.ds_screen_rotation.GetValue() == 2u);
+    CHECK(v.ds_primary_screen.GetValue() == 1u);
     CHECK(v.gba_solar_level.UsingGlobal());
     CHECK(v.gba_solar_level.GetValue() == 6u);
     CHECK(v.gba_second_screen.GetValue() == 2u);
@@ -940,8 +946,10 @@ TEST_CASE("Per-Game: the DS and GBA rows' values in two games' files", "[frame_x
     CHECK(v.ds_console_mode.GetValue(true) == 0u); // the global values are untouched
     CHECK(v.ds_touch_enabled.GetValue(true));
     CHECK(v.ds_screen_rotation.GetValue(true) == 0u);
+    CHECK(v.ds_primary_screen.GetValue(true) == 0u);
 
     boot(second);
+    CHECK(v.ds_primary_screen.UsingGlobal());
     CHECK(v.ds_console_mode.UsingGlobal());
     CHECK(v.ds_touch_enabled.GetValue());
     CHECK(v.ds_screen_rotation.GetValue() == 0u);

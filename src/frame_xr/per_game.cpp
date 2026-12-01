@@ -149,6 +149,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::DsScreenRotation:
         f(v.ds_screen_rotation);
         return true;
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d
+        f(v.ds_primary_screen);
+        return true;
     case Id::GbaSolarLevel:
         f(v.gba_solar_level);
         return true;

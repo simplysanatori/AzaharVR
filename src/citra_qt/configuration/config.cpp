@@ -678,6 +678,7 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.ds_console_mode);
     ReadGlobalSetting(Settings::values.ds_touch_enabled);
     ReadGlobalSetting(Settings::values.ds_screen_rotation);
+    ReadGlobalSetting(Settings::values.ds_primary_screen); // AzaharVR ds-follow3d
     ReadGlobalSetting(Settings::values.gba_solar_level);
     ReadGlobalSetting(Settings::values.gba_second_screen);
     ReadGlobalSetting(Settings::values.gba_allow_editing);
@@ -1517,6 +1518,7 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.ds_console_mode);
     WriteGlobalSetting(Settings::values.ds_touch_enabled);
     WriteGlobalSetting(Settings::values.ds_screen_rotation);
+    WriteGlobalSetting(Settings::values.ds_primary_screen); // AzaharVR ds-follow3d
     WriteGlobalSetting(Settings::values.gba_solar_level);
     WriteGlobalSetting(Settings::values.gba_second_screen);
     WriteGlobalSetting(Settings::values.gba_allow_editing);

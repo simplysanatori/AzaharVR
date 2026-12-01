@@ -35,6 +35,7 @@ enum class Need {
     MicBlow,
     Lid,
     Rotation,
+    DsScreens, ///< AzaharVR ds-follow3d: a DS game with both screens
     SaveImport,
     SecondScreen, ///< two choices or more
     EditGame,
@@ -79,6 +80,7 @@ constexpr Rule kRules[] = {
     {Id::DepthEdges, Need::LayerDepth},
     {Id::SeeThroughSky, Need::Any}, // AzaharVR passthrough: Graphics (3DS; else under Layer Depth)
     {Id::DsTouchEnabled, Need::DsTouch},
+    {Id::DsPrimaryScreen, Need::DsScreens}, // AzaharVR ds-follow3d
     {Id::DsMicBlow, Need::MicBlow},
     {Id::DsLidToggle, Need::Lid},
     {Id::ImportSave, Need::SaveImport},
@@ -159,6 +161,7 @@ bool Has(Need need, const CoreCaps& core) {
         return kAltAutosave;
     case Need::ConsoleGroup:
         return core.has_solar_sensor || core.has_dsi_mode || Has(Need::DsTouch, core) ||
+               Has(Need::DsScreens, core) ||
                core.has_mic_blow || core.has_lid_close || core.has_save_import ||
                Has(Need::SecondScreen, core) || core.can_edit_game ||
                core.driver_options != 0;
@@ -172,6 +175,8 @@ bool Has(Need need, const CoreCaps& core) {
         return core.has_lid_close;
     case Need::Rotation:
         return core.has_screen_rotation;
+    case Need::DsScreens:
+        return Common::AltCore::IsDs(core.kind) && core.screens.has_bottom;
     case Need::SaveImport:
         return core.has_save_import;
     case Need::SecondScreen:

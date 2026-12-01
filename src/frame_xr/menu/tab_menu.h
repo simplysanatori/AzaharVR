@@ -371,6 +371,7 @@ enum class Id : int {
     DsMicBlow,
     DsLidToggle,
     DsScreenRotation,
+    DsPrimaryScreen, ///< AzaharVR ds-follow3d: index: Top Screen, 3D Screen (ds_primary_screen)
     ImportSave,
     SecondScreen,     ///< GBA and Game Boy games: index of SecondScreenOptions (gba_second_screen)
     AllowGameEditing, ///< GBA and Game Boy games: a switch (gba_allow_editing)
@@ -718,6 +719,7 @@ struct MenuModel {
     bool depth_by_slot = false;   ///< Depth Follows: Primary & Secondary
     bool ds_touch_enabled = true; ///< DS touch input switch
     int ds_screen_rotation = 0;   ///< 0 = 0°, 1 = 90°, 2 = 270°
+    int ds_primary_screen = 0;    ///< AzaharVR ds-follow3d: 0 Top Screen, 1 3D Screen
     bool ds_lid_closed = false;   ///< DS lid closed toggle
     bool operator==(const MenuModel&) const = default;
 };
