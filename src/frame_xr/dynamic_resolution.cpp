@@ -474,7 +474,9 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
     // AzaharFrame flash3: the factor drawn now (without one, the steps down to 1x).
     const int factor = s.factor > 0 ? s.factor : max_drop + 1 - Drop();
     // AzaharFrame frameblack: the XR side (XrRules), on every product, before the other rules.
-    xr_window[xr_next] = XrRules::Pressed(s);
+    // Not in BfiRules::kAfterStart judged seconds after a start or a Load, nor kAfterPause after
+    // a pause (the shader cache's and the pacing's own burst).
+    xr_window[xr_next] = symptom_hold == 0 && XrRules::Pressed(s);
     xr_next = (xr_next + 1) % XrRules::kWindow;
     xr_n = std::min(xr_n + 1, XrRules::kWindow);
     if (XrPressed() >= XrRules::kDownSeconds && Drop() < max_drop) {
