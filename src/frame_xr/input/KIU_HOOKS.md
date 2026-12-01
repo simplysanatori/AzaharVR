@@ -1288,6 +1288,43 @@ in both builds by its code; no code or layout of it is used.
   (4), the hub (3) and back; the Cauldron (5): a drag along the intensity bar (155,22 to 93,22: 4.0 to 2.2) and Move Out, the
   battle, Retreat, the hub again. A grip on the panel moved nothing. Not run: the rooms past the hub, a swap, a re-centre, a wrist turned up (the mock's wrist screen did not come up), the stick and buttons.
 
+### Bottom-screen HUD (AzaharFrame kiuhud2; test switches, all off)
+
+With Bottom Screen Off the hearts, the item box, the power icon, the item held and the "You got treasure!"
+pop-up are cut out of the bottom screen's picture (drawn every frame whatever is shown) and shown under the
+HUD's row: one quad (an eye's in the words' plane) of a part under the bottom screen's XR image.
+
+- **Switches.** `AZAHARFRAME_KIU_HUD2=1` on; `AZAHARFRAME_KIU_HUD2_HEARTS`, `_ITEM`, `_POWER`, `_HELD`, `_POPUP`
+  `=0` leave one out; `AZAHARFRAME_KIU_HUD2_TRACE=1` logs the fields, the pieces and the bottom pass's runs.
+- **Read only (`kiu_hud2.h`).** No stub: a stub may not write the game's memory. 22 code words (EUR, USA
+  Rev 1; MAP.md rows `hud2`) are checked first. Each VBlank: the bottom UI's fields say what the game draws
+  (its own tests in EUR 0xA181F4), the 2D list's runs after the top pass (`first >= [ctx+0x128]`) say where.
+
+| Field | What |
+|---|---|
+| ctx+0x14, +0x30 | this frame's vertex buffer (+0x30 or +0x34); a quad 0x60 bytes, 4 corners of x, y, z, colour, u, v |
+| ctx+0x3C, +0x44, +0x4C | quads so far, the list, its length (emptied only by the top pass's flip) |
+| ctx+0x31C4 (byte) | on land: the item box (the powers' panel); else the power icon (in the air: the special attack's) |
+| ui+0x0 & 0xA0, & 0x10 | no hearts' strip; & 0x4000 the power icon |
+| ui+0xDC | the pop-up's object: +0x100 its alpha (drawn at 1/255 or more), +0x114 the item held, +0x118 its alpha |
+| ui+0xFC, +0x1B4 | the item box's and the power icon's alpha (the second above 1: clamped) |
+
+- **Where each piece is (census c1, EUR, every save state).** Hearts: the strip 215..320 x 0..50. Land: the
+  item box 0..136 x 176..240 (the name bubble 5..126 x 180..195 with it). Air: the special attack 5..93 x
+  192..240. Held (286..320 x 206..240) and the pop-up (texture 2, 23..301 x 118..191) by the reference: never
+  drawn in any save state. A piece drawn but not found keeps its last place 6 VBlanks.
+- **Shown when.** In a battle, the Secondary Screen not whole on view, the HUD up, no page, not paused.
+  Hearts not with the talk on the bottom screen (its band covers the strip), an illustration or a boss's art.
+  The item box not with the Power Menu's powers, the power icon not with its dots (they show the same).
+- **Place (`video_core/kiu_hud2.h`).** Bottom pixels at 0.7 of the HUD's (as the powers'). Hearts right under
+  the score, the item box or the power icon left under the bar, the item held under them, the pop-up between
+  bar and score; all a gap under the groups' feet, below the powers' strip when it is at the HUD. HUD Opacity,
+  Height and linking follow; the cuts are opaque (the bottom screen's backdrop behind each piece).
+- **Layers.** One more while in a battle (two quads, one an eye, in the words' plane; counted in BackingRoom
+  by `slots_present_last`). Portraits stay their own layer.
+- V (mock, runs pl, pa: reports/106/pics): hearts and item box on land, hearts and the special attack in the
+  air, nothing with the talk on the bottom screen. Not run: the pop-up, the item held, a boss, the Frame.
+
 ### 60 FPS (AzaharFrame kiu60; `vr_kiu_60fps`, off; `AZAHARFRAME_KIU_60FPS=1` / `=0` wins over it)
 
 `core/file_sys/kiu_60fps.h`, EUR Rev 0 and USA Rev 1, put into the code as the game starts (the loader, an IPS made in memory);
