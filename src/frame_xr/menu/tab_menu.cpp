@@ -130,7 +130,7 @@ std::string SliderText(Id id, float value) {
         id == Id::WeaponOpacity || id == Id::ProjectileOpacity ||
         id == Id::MuzzleFlashSize || id == Id::HudSpacingX || id == Id::HudSpacingY ||
         id == Id::FoveationInnerRadius || id == Id::FoveationMiddleRadius ||
-        id == Id::KiuBottomSize || id == Id::KiuBottomOpacity || id == Id::KiuReticleSize ||
+        id == Id::KiuBottomSize || id == Id::WristScreenSize || id == Id::KiuBottomOpacity || id == Id::WristScreenOpacity || id == Id::KiuReticleSize ||
         id == Id::KiuMarkerSize || // AzaharVR
         id == Id::KiuTalkPortraitsOpacity || // AzaharFrame kiuaim
         id == Id::KiuPowerMenuOpacity || // AzaharFrame kiuaim
@@ -138,10 +138,10 @@ std::string SliderText(Id id, float value) {
         id == Id::KiuPitOpacity) { // AzaharFrame kiugyro: "10%" (kiufix: the strengths, the scale; kiuopacity: the opacities; kiuweap2: the flash's size)
         return Format("%.0f%%", value);
     }
-    if (id == Id::KiuWristAngle) { // AzaharFrame kiu140
+    if (id == Id::KiuWristAngle || id == Id::WristScreenAngle) { // AzaharFrame kiu140
         return Format("%.0f\u00B0", value);
     }
-    if (id == Id::KiuWristAlong) { // AzaharFrame kiu140
+    if (id == Id::KiuWristAlong || id == Id::WristScreenAlong) { // AzaharFrame kiu140
         return Format("%.0f cm", value);
     }
     if (id == Id::KiuHudSize) { // AzaharFrame kiu140
@@ -297,9 +297,11 @@ Row RowFor(Id id, const MenuModel& m) {
         segmented(std::clamp(m.kiu_bottom_screen, 0, 2));
         break;
     case Id::KiuBottomSize:
+    case Id::WristScreenSize: // AzaharVR
         slider(m.kiu_bottom_size);
         break;
     case Id::KiuBottomOpacity:
+    case Id::WristScreenOpacity: // AzaharVR
         slider(m.kiu_bottom_opacity);
         break;
     case Id::KiuOverShoulder: // AzaharFrame kiu133: Camera
@@ -312,9 +314,11 @@ Row RowFor(Id id, const MenuModel& m) {
         segmented(std::clamp(m.kiu_snap_turn, 0, static_cast<int>(kSnapTurnDegrees.size()) - 1));
         break;
     case Id::KiuWristAngle: // AzaharFrame kiu140
+    case Id::WristScreenAngle: // AzaharVR
         slider(m.kiu_wrist_angle);
         break;
     case Id::KiuWristAlong: // AzaharFrame kiu140
+    case Id::WristScreenAlong: // AzaharVR
         slider(m.kiu_wrist_along);
         break;
     case Id::KiuCutscenes: // AzaharFrame kiu140
@@ -464,7 +468,20 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
         rows.push_back(row(Id::ScreenLayout, RowKind::Segmented, m.screen_layout));
         rows.push_back(row(Id::DsScreenRotation, RowKind::Segmented,
                            std::clamp(m.ds_screen_rotation, 0, 2)));
-        if (!m.second_free) { // it follows the main one
+        if (m.screen_layout == 2) { // AzaharVR: the Secondary Screen on the wrist
+            const auto wrist = [&](Id id, int value) {
+                Row w = row(id, RowKind::Slider);
+                const SliderRange range = SliderFor(id);
+                const float at = std::clamp(static_cast<float>(value), range.min, range.max);
+                w.t = (at - range.min) / (range.max - range.min);
+                w.value = SliderText(id, at);
+                rows.push_back(w);
+            };
+            wrist(Id::WristScreenSize, m.wrist_screen_size);
+            wrist(Id::WristScreenOpacity, m.wrist_screen_opacity);
+            wrist(Id::WristScreenAngle, m.wrist_screen_angle);
+            wrist(Id::WristScreenAlong, m.wrist_screen_along);
+        } else if (!m.second_free) { // it follows the main one
             Row gap = row(Id::ScreenGap, RowKind::Slider);
             const SliderRange gr = SliderFor(Id::ScreenGap);
             const float at = std::clamp(static_cast<float>(m.screen_gap), gr.min, gr.max);
@@ -876,10 +893,14 @@ SettingsSection SectionOf(Id id) {
     case Id::FoveationOuterRate:
     case Id::KiuBottomScreen: // AzaharFrame kiutoggles, kiu131
     case Id::KiuBottomSize:
+    case Id::WristScreenSize: // AzaharVR
     case Id::KiuBottomOpacity:
+    case Id::WristScreenOpacity: // AzaharVR
     case Id::KiuBottomReset:
     case Id::KiuWristAngle: // AzaharFrame kiu140
+    case Id::WristScreenAngle: // AzaharVR
     case Id::KiuWristAlong: // AzaharFrame kiu140
+    case Id::WristScreenAlong: // AzaharVR
     case Id::KiuCutscenes: // AzaharFrame kiu140
     case Id::KiuHud: // AzaharFrame kiu140
     case Id::KiuHudSize: // AzaharFrame kiu140
@@ -1003,9 +1024,13 @@ bool PerGameSetting(Id id) {
     case Id::TriggerLayout:   // AzaharFrame kiufire
     case Id::KiuBottomScreen: // AzaharFrame kiutoggles, kiu131
     case Id::KiuBottomSize:
+    case Id::WristScreenSize: // AzaharVR
     case Id::KiuBottomOpacity:
+    case Id::WristScreenOpacity: // AzaharVR
     case Id::KiuWristAngle: // AzaharFrame kiu140
+    case Id::WristScreenAngle: // AzaharVR
     case Id::KiuWristAlong: // AzaharFrame kiu140
+    case Id::WristScreenAlong: // AzaharVR
     case Id::KiuCutscenes: // AzaharFrame kiu140
     case Id::KiuHud: // AzaharFrame kiu140
     case Id::KiuHudSize: // AzaharFrame kiu140
@@ -1304,7 +1329,7 @@ const std::vector<std::string>& OptionsFor(Id id) {
                                                  "Automatic"}; // AzaharFrame fixes7
     static const std::vector<std::string> kCurve{"Off", "15°", "30°", "45°",
                                                 "60°", "75°", "90°"};
-    static const std::vector<std::string> kLayout{"Stacked", "Side by Side"};
+    static const std::vector<std::string> kLayout{"Stacked", "Side by Side", "Wrist"};
     static const std::vector<std::string> kMove{"Off", "Secondary", "Both"};
     static const std::vector<std::string> kTouchpad{"Tap for Input", "Click for Input"}; // menuux
     static const std::vector<std::string> kReticle{"Off", "Left Controller", "Right Controller",
@@ -1778,16 +1803,24 @@ std::string LabelFor(Id id) {
         return kBottomScreenRow;
     case Id::KiuBottomSize:
         return kBottomScreenSizeRow;
+    case Id::WristScreenSize: // AzaharVR
+        return kWristScreenSizeRow;
     case Id::KiuBottomOpacity:
         return kBottomScreenOpacityRow;
+    case Id::WristScreenOpacity: // AzaharVR
+        return kWristScreenOpacityRow;
     case Id::KiuBottomReset:
         return kBottomScreenResetRow;
     case Id::WristSide:
         return kWristSideRow;
     case Id::KiuWristAngle: // AzaharFrame kiu140
         return kKiuWristAngleRow;
+    case Id::WristScreenAngle: // AzaharVR
+        return kWristScreenAngleRow;
     case Id::KiuWristAlong: // AzaharFrame kiu140
         return kKiuWristAlongRow;
+    case Id::WristScreenAlong: // AzaharVR
+        return kWristScreenAlongRow;
     case Id::KiuCutscenes: // AzaharFrame kiu140
         return kKiuCutscenesRow;
     case Id::KiuHud: // AzaharFrame kiu140
@@ -2218,7 +2251,8 @@ std::string ExplainFor(Id id) {
     case Id::ScreenCurve:
         return "Bends the Primary Screen so its sides come toward you.";
     case Id::ScreenLayout:
-        return "The Secondary Screen below the Primary Screen, or to its right.";
+        return "The Secondary Screen below the Primary Screen, to its right, or on your free hand's "
+               "wrist.";
     case Id::ScreenGap:
         return "Moves the Secondary Screen further from the Primary Screen.";
     case Id::ImmersiveOffset:
@@ -2369,16 +2403,24 @@ std::string ExplainFor(Id id) {
         return kBottomScreenTip;
     case Id::KiuBottomSize:
         return kBottomScreenSizeTip;
+    case Id::WristScreenSize: // AzaharVR
+        return kWristScreenSizeTip;
     case Id::KiuBottomOpacity:
         return kBottomScreenOpacityTip;
+    case Id::WristScreenOpacity: // AzaharVR
+        return kWristScreenOpacityTip;
     case Id::KiuBottomReset:
         return kBottomScreenResetTip;
     case Id::WristSide:
         return kWristSideTip;
     case Id::KiuWristAngle: // AzaharFrame kiu140
         return kKiuWristAngleTip;
+    case Id::WristScreenAngle: // AzaharVR
+        return kWristScreenAngleTip;
     case Id::KiuWristAlong: // AzaharFrame kiu140
         return kKiuWristAlongTip;
+    case Id::WristScreenAlong: // AzaharVR
+        return kWristScreenAlongTip;
     case Id::KiuCutscenes: // AzaharFrame kiu140
         return kKiuCutscenesTip;
     case Id::KiuHud: // AzaharFrame kiu140
@@ -2620,20 +2662,20 @@ SliderRange SliderFor(Id id) {
     if (id == Id::MuzzleFlashSize) { // AzaharFrame kiuweap2: 50 to 300 %
         return {50.0f, 300.0f, 10.0f};
     }
-    if (id == Id::KiuBottomSize) { // AzaharFrame kiu131: 50 to 200 %
+    if (id == Id::KiuBottomSize || id == Id::WristScreenSize) { // AzaharFrame kiu131: 50 to 200 %
         return {50.0f, 200.0f, 10.0f};
     }
-    if (id == Id::KiuBottomOpacity || id == Id::KiuTalkPortraitsOpacity ||
+    if (id == Id::KiuBottomOpacity || id == Id::WristScreenOpacity || id == Id::KiuTalkPortraitsOpacity ||
         id == Id::KiuPowerMenuOpacity || id == Id::KiuHudOpacity) { // 20 to 100 %, as Weapon Opacity
         return {20.0f, 100.0f, 10.0f};
     }
     if (id == Id::KiuPitOpacity) { // AzaharFrame kiu133: 20 to 100 %, as the other opacities
         return {20.0f, 100.0f, 10.0f};
     }
-    if (id == Id::KiuWristAngle) { // AzaharFrame kiu140
+    if (id == Id::KiuWristAngle || id == Id::WristScreenAngle) { // AzaharFrame kiu140
         return {0.0f, 360.0f, 5.0f};
     }
-    if (id == Id::KiuWristAlong) { // AzaharFrame kiu140
+    if (id == Id::KiuWristAlong || id == Id::WristScreenAlong) { // AzaharFrame kiu140
         return {-12.0f, 25.0f, 1.0f};
     }
     if (id == Id::KiuHudSize) { // AzaharFrame kiu140

@@ -120,7 +120,9 @@ Posef BottomFromTop(const Posef& top, float scale, float main_height, float seco
 }
 
 const char* LayoutName(uint32_t layout) {
-    return layout == kLayoutSideBySide ? "Side by Side" : "Stacked";
+    return layout == kLayoutSideBySide ? "Side by Side"
+           : layout == kLayoutWrist    ? "Wrist"
+                                       : "Stacked";
 }
 
 std::string LayoutToast(uint32_t layout) {
@@ -128,7 +130,7 @@ std::string LayoutToast(uint32_t layout) {
 }
 
 uint32_t NextLayout(uint32_t layout) {
-    return layout == kLayoutSideBySide ? kLayoutStacked : kLayoutSideBySide;
+    return layout >= kLayoutWrist ? kLayoutStacked : layout + 1;
 }
 
 Posef SecondFromMain(const Posef& main, float scale, float main_width, float second_width,

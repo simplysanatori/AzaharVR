@@ -1079,7 +1079,13 @@ struct Values {
     // AzaharFrame layout: where the second (smaller) screen sits in VR, per game too: 0 Stacked (below
     // the main one, tilted back), 1 Side by Side (to its right, facing you). Left stick click held
     // 1 s switches it. Read every frame (frame_xr/input/screen_rig.h SecondFromMain).
-    SwitchableSetting<u32, true> vr_screen_layout{0, 0, 1, "vr_screen_layout"};
+    SwitchableSetting<u32, true> vr_screen_layout{0, 0, 2, "vr_screen_layout"};
+    // AzaharVR: 2 Wrist's Secondary Screen: its size and opacity in percent, where round the wrist
+    // it sits in degrees and how far up the arm in centimetres (as Angel's Aim's own below).
+    SwitchableSetting<u32, true> vr_wrist_screen_size{160, 50, 200, "vr_wrist_screen_size"};
+    SwitchableSetting<u32, true> vr_wrist_screen_opacity{100, 20, 100, "vr_wrist_screen_opacity"};
+    SwitchableSetting<u32, true> vr_wrist_screen_angle{100, 0, 360, "vr_wrist_screen_angle"};
+    SwitchableSetting<s32, true> vr_wrist_screen_along{0, -12, 25, "vr_wrist_screen_along"};
     // AzaharVR: Screen Gap, per game too: about how many degrees the linked Secondary Screen is
     // from the main one, down or to the right: 4 the layout's own place, more further away about
     // you, 0 in the main one's plane or cylinder, edge to edge. Read every frame
@@ -1355,11 +1361,11 @@ struct Values {
     // and a game's own), as vr_screen_layout, vr_screen_gap, vr_hide_bottom_screen and
     // vr_screen_curve are the 3DS's.
     SwitchableSetting<bool> ds_vr_hide_bottom_screen{false, "ds_vr_hide_bottom_screen"};
-    SwitchableSetting<u32, true> ds_vr_screen_layout{0, 0, 1, "ds_vr_screen_layout"};
+    SwitchableSetting<u32, true> ds_vr_screen_layout{0, 0, 2, "ds_vr_screen_layout"};
     SwitchableSetting<u32, true> ds_vr_screen_gap{kScreenGapDefault, 0, 20, "ds_vr_screen_gap"};
     SwitchableSetting<u32, true> ds_vr_screen_curve{0, 0, 180, "ds_vr_screen_curve"};
     SwitchableSetting<bool> gba_vr_hide_bottom_screen{false, "gba_vr_hide_bottom_screen"};
-    SwitchableSetting<u32, true> gba_vr_screen_layout{0, 0, 1, "gba_vr_screen_layout"};
+    SwitchableSetting<u32, true> gba_vr_screen_layout{0, 0, 2, "gba_vr_screen_layout"};
     SwitchableSetting<u32, true> gba_vr_screen_gap{kScreenGapDefault, 0, 20, "gba_vr_screen_gap"};
     SwitchableSetting<u32, true> gba_vr_screen_curve{0, 0, 180, "gba_vr_screen_curve"};
     // The 3DS has no Layer Depth: what Graphics(N3DS) gives for it, never read or saved.

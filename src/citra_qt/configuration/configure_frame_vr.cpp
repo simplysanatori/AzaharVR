@@ -292,9 +292,10 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     screen_layout_combo = new QComboBox(this);
     screen_layout_combo->addItem(tr("Stacked"), 0);
     screen_layout_combo->addItem(tr("Side by Side"), 1);
+    screen_layout_combo->addItem(tr("Wrist"), 2); // AzaharVR
     screen_layout_row =
         MakeRow(this, QStringLiteral("frame_vr_screen_layout_row"), tr("Screen Layout"),
-                tr("Where the smaller screen sits: below the main one, or to its right. In VR: "
+                tr("Where the smaller screen sits: below the main one, to its right, or on your wrist. In VR: "
                    "hold the left stick click."),
                 {screen_layout_combo});
     layout->addWidget(screen_layout_row);
@@ -650,7 +651,7 @@ void ConfigureFrameVr::SetupPerGameUI() {
         curve_combo, curve_row, CurveIndex(Settings::values.vr_screen_curve.GetValue(true)));
     ConfigurationShared::SetColoredComboBox(
         screen_layout_combo, screen_layout_row,
-        static_cast<int>(std::min<u32>(Settings::values.vr_screen_layout.GetValue(true), 1)));
+        static_cast<int>(std::min<u32>(Settings::values.vr_screen_layout.GetValue(true), 2)));
     ConfigurationShared::SetColoredComboBox( // AzaharFrame fovaxis
         margin_x_combo, margin_x_row,
         static_cast<int>(
@@ -801,7 +802,7 @@ void ConfigureFrameVr::SetConfiguration() {
             (static_cast<int>(Settings::values.vr_window_scale.GetValue()) - 100 + 25) / 50, 0, 2));
         curve_combo->setCurrentIndex(CurveIndex(Settings::values.vr_screen_curve.GetValue(true)));
         screen_layout_combo->setCurrentIndex(
-            std::min<int>(static_cast<int>(Settings::values.vr_screen_layout.GetValue(true)), 1));
+            std::min<int>(static_cast<int>(Settings::values.vr_screen_layout.GetValue(true)), 2));
         offset_reset_pending = false;
         ShowOffset(Settings::values.vr_immersive_offset_x.GetValue(),
                    Settings::values.vr_immersive_offset_y.GetValue());

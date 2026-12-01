@@ -48,7 +48,10 @@ std::set<Id> With(std::set<Id> ids, const std::set<Id>& more) {
 }
 
 const std::set<Id> kTwoScreens{Id::HideBottomScreen, Id::ScreenLayout, Id::MoveScreens,
-                               Id::SwapScreens, Id::ScreenGap};
+                               Id::SwapScreens, Id::ScreenGap,
+                               // AzaharVR: Screen Layout: Wrist
+                               Id::WristScreenSize, Id::WristScreenOpacity,
+                               Id::WristScreenAngle, Id::WristScreenAlong};
 /// GBA and Game Boy games: their pictures are drawn at a chosen scale.
 const std::set<Id> kPicture{Id::InternalResolution, Id::TextureFilter};
 const std::set<Id> kSaves{Id::SavesHeader, Id::Autosave, Id::AutosaveEvery, Id::AutosaveKeep,
@@ -233,6 +236,13 @@ TEST_CASE("The Position tab's rows", "[frame_xr][tabmenu]") {
           std::vector<Id>{Id::ScreenLayout, Id::DsScreenRotation, Id::ScreenGap,
                           Id::HideBottomScreen, Id::MoveScreens, Id::ScreenCurve});
     CHECK(RowIds(Tab::Position, Game(CoreCaps::ForGB())) == std::vector<Id>{Id::ScreenCurve});
+    // AzaharVR: Screen Layout: Wrist has the wrist's rows in Screen Gap's place.
+    MenuModel wrist = Game(CoreCaps::ForN3DS());
+    wrist.screen_layout = 2;
+    CHECK(RowIds(Tab::Position, wrist) ==
+          std::vector<Id>{Id::ScreenLayout, Id::WristScreenSize, Id::WristScreenOpacity,
+                          Id::WristScreenAngle, Id::WristScreenAlong, Id::HideBottomScreen,
+                          Id::MoveScreens, Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
 }
 
 // AzaharVR: Move Screens is a PC controller's, never the Frame's.

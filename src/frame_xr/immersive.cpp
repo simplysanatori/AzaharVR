@@ -371,6 +371,7 @@ struct State {
     bool hide_bottom = false;    ///< "Hide Bottom Screen" (per game), read when the game starts
     /// AzaharFrame kiuwrist: the wrist screen (SetWristScreen) and the display frame it is for;
     /// `display_time`: this frame's (OnFrame).
+    bool wrist_layout = false; ///< AzaharVR: SetWristLayout
     bool wrist_shown = false;
     XrPosef wrist_pose{{0, 0, 0, 1}, {0, 0, 0}};
     XrExtent2Df wrist_size{0.0f, 0.0f};
@@ -2351,6 +2352,15 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
         out.bottom_alpha = bottom.alpha; // AzaharFrame kiu131: Bottom Screen Opacity
     };
 
+    // AzaharVR: Screen Layout: Wrist, at its own opacity; a hidden screen stays so.
+    const bool wrist_layout =
+        g.wrist_layout && core_caps.screens.has_bottom && !g.hide_bottom && !KiuFirstPerson();
+    const auto place_wrist_layout = [&] {
+        Kiu::FirstPerson::BottomNow bottom;
+        bottom.alpha =
+            Kiu::FirstPerson::BottomAlphaFor(Settings::values.vr_wrist_screen_opacity.GetValue());
+        place_wrist(bottom);
+    };
     if (g.engaged && !IsViewMode(g.mode)) {
         // Mode 1: fixed in the room, ahead of where the head was when the game started (or the
         // last re-centre). The game's own frame, the middle third, keeps the angular size of
@@ -2517,6 +2527,12 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
         // this display frame (the controls ask for this frame's screens after setting it).
         if (wrist_up && KiuFirstPerson()) {
             place_wrist(bottom);
+        } else if (wrist_layout) { // AzaharVR
+            // Its picture is drawn as the game draws it all along, so it is ready when shown.
+            bottom_as_drawn = true;
+            if (wrist_up) {
+                place_wrist_layout();
+            }
         }
     } else if (g.live && IsViewMode(g.mode) && KiuFirstPerson()) {
         // AzaharFrame kiuaim: paused by the menu with its Bottom Screen page open: the Bottom
@@ -2552,6 +2568,13 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
                                                             : "is no longer kept on view",
                      out.bottom_size.width, out.bottom_size.height, out.bottom_pose.position.x,
                      out.bottom_pose.position.y, out.bottom_pose.position.z, out.bottom_alpha);
+        }
+    }
+    if (wrist_layout && !(g.engaged && IsViewMode(g.mode))) { // AzaharVR: on the wrist or not shown
+        if (wrist_up && (out.show_bottom || g.engaged)) {
+            place_wrist_layout();
+        } else {
+            out.show_bottom = false;
         }
     }
     // AzaharFrame kiu1s: one of the game's menus (test switch): the Secondary Screen as a large
@@ -2615,6 +2638,10 @@ PathState ScreensPathState() { // AzaharFrame projdef
 
 bool CanToggleBottom() {
     return g.live && (g.mode != 0 || g.hide_bottom);
+}
+
+void SetWristLayout(bool on) { // AzaharVR
+    g.wrist_layout = on;
 }
 
 void SetWristScreen(bool shown, const XrPosef& pose, XrExtent2Df size, XrTime display_time) {

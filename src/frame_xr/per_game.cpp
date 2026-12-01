@@ -275,14 +275,26 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::KiuBottomScreen: // AzaharFrame kiu131
         f(v.vr_kiu_bottom_screen);
         return true;
+    case Id::WristScreenSize: // AzaharVR
+        f(v.vr_wrist_screen_size);
+        return true;
     case Id::KiuBottomSize:
         f(v.vr_kiu_bottom_size);
+        return true;
+    case Id::WristScreenOpacity: // AzaharVR
+        f(v.vr_wrist_screen_opacity);
         return true;
     case Id::KiuBottomOpacity:
         f(v.vr_kiu_bottom_opacity);
         return true;
+    case Id::WristScreenAngle: // AzaharVR
+        f(v.vr_wrist_screen_angle);
+        return true;
     case Id::KiuWristAngle: // AzaharFrame kiu140
         f(v.vr_kiu_wrist_angle);
+        return true;
+    case Id::WristScreenAlong: // AzaharVR
+        f(v.vr_wrist_screen_along);
         return true;
     case Id::KiuWristAlong: // AzaharFrame kiu140
         f(v.vr_kiu_wrist_along);

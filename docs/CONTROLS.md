@@ -195,13 +195,13 @@ Hold the left stick click for 1 second to change the layout. In Flat, a grip hel
 
 | Control | VR | Flat |
 |---|---|---|
-| Left stick click, held for 1 second | **Stacked** or **Side by Side** | **Large Screen**, **Side by Side**, **Default**, and round again |
+| Left stick click, held for 1 second | **Stacked**, **Side by Side**, **Wrist**, and round again | **Large Screen**, **Side by Side**, **Default**, and round again |
 | Grip + D-pad right or left | Nudge the screens | Next or previous layout |
 | Right stick click, tap | Swap Screens | Swap Screens |
 | Left stick click, tap | Hide or Show Secondary Screen | **Single Screen** on or off |
 | Right stick click, held for 1 second | Reset Screens and View, in the same layout | **Large Screen**, not swapped |
 
-In VR, **Stacked** puts the Secondary Screen below the Primary Screen, tilted back. **Side by Side** puts it to the right of the Primary Screen, at the same distance and height, facing you. Only the Primary Screen curves. A label shows the new layout, and it is kept. **Screen Layout** in the in-game menu's **Position** tab is the same setting; it can be set per game. In Flat, the layout's name shows over the game for a moment.
+In VR, **Stacked** puts the Secondary Screen below the Primary Screen, tilted back. **Side by Side** puts it to the right of the Primary Screen, at the same distance and height, facing you. **Wrist** puts it on the wrist of the hand that doesn't aim. Only the Primary Screen curves. A label shows the new layout, and it is kept. **Screen Layout** in the in-game menu's **Position** tab is the same setting; it can be set per game. In Flat, the layout's name shows over the game for a moment.
 
 ## Azahar's window
 

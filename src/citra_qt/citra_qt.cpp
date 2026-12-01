@@ -6549,6 +6549,18 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         }
         config->Save();
         break;
+    case S::WristScreenSize: // AzaharVR
+        set(v.vr_wrist_screen_size, std::clamp<u32>(u, 50, 200));
+        break;
+    case S::WristScreenOpacity: // AzaharVR
+        set(v.vr_wrist_screen_opacity, std::clamp<u32>(u, 20, 100));
+        break;
+    case S::WristScreenAngle: // AzaharVR
+        set(v.vr_wrist_screen_angle, std::clamp<u32>(u, 0, 360));
+        break;
+    case S::WristScreenAlong: // AzaharVR
+        set(v.vr_wrist_screen_along, std::clamp(r.value, -12, 25));
+        break;
     case S::KiuBottomSize:
         set(v.vr_kiu_bottom_size, std::clamp<u32>(u, 50, 200));
         break;
