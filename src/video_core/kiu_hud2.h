@@ -262,9 +262,61 @@ inline Cut CutFor(const Layout& l, Piece p, const Box& at) {
 }
 
 /// The live state: the emulation thread's pieces, the XR thread's layout; the renderer reads both.
+/// Where a draw of the bottom pass is (its quads' bounds in the bottom screen's pixels), to keep
+/// the pieces' own sprites with the game's alpha and leave the backdrop out (census c1 and the
+/// owner's states): the hearts' strip, the bottom left corner (item box or special attack), the
+/// item held, the pop-up's card. The backdrop, pictures, portraits and bands are larger.
+enum class Region : uint8_t { Hearts, Corner, Held, Popup, None };
+constexpr Region RegionOf(float x0, float y0, float x1, float y1) {
+    if (!(x1 > x0 && y1 > y0) || x1 - x0 > 300.0f || y1 - y0 > 120.0f || x1 > 330.0f ||
+        y1 > 250.0f || y0 < -8.0f) {
+        return Region::None;
+    }
+    if (x0 >= 276.0f && y0 >= 196.0f) {
+        return Region::Held;
+    }
+    if (x0 >= 200.0f && y1 <= 56.0f) {
+        return Region::Hearts;
+    }
+    if (x1 <= 140.0f && y0 >= 170.0f) {
+        return Region::Corner;
+    }
+    if (x0 < 260.0f && y0 >= 100.0f && y1 <= 202.0f) { // it slides in from the left
+        return Region::Popup;
+    }
+    return Region::None;
+}
+/// The region a piece's sprites are in.
+constexpr Region RegionFor(Piece p) {
+    switch (p) {
+    case Piece::Hearts:
+        return Region::Hearts;
+    case Piece::Item:
+    case Piece::Power:
+        return Region::Corner;
+    case Piece::Held:
+        return Region::Held;
+    case Piece::Popup:
+        return Region::Popup;
+    }
+    return Region::None;
+}
+
 struct Live {
     std::atomic<bool> part{false}; ///< the image has the part: the switch on and the game running
     std::atomic<bool> shown{false}; ///< the XR thread: its layer is on view
+    std::atomic<bool> trace{false}; ///< log the draws kept
+    /// The battle UI's quads (kiu_hud.h Batch), for the rasterizer to know its draws.
+    std::atomic<uint32_t> vertex_base{0}, index_offset{0}, quads{0};
+    void SetBatch(const KiuHud::Batch& b) {
+        vertex_base.store(b.vertex_base, std::memory_order_relaxed);
+        index_offset.store(b.index_offset, std::memory_order_relaxed);
+        quads.store(b.quads, std::memory_order_relaxed);
+    }
+    KiuHud::Batch GetBatch() const {
+        return {vertex_base.load(std::memory_order_relaxed),
+                index_offset.load(std::memory_order_relaxed), quads.load(std::memory_order_relaxed)};
+    }
     void SetPieces(const Pieces& p) {
         std::scoped_lock lock{mutex};
         pieces = p;

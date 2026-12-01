@@ -10,6 +10,7 @@
 #include "video_core/kiu_sky.h"                     // AzaharVR
 #include "video_core/renderer_vulkan/vk_kiu_sky.h" // AzaharVR
 #include "video_core/renderer_vulkan/vk_kiu_talk.h" // AzaharFrame kiutalk
+#include "video_core/renderer_vulkan/vk_kiu_hud2.h" // AzaharFrame kiuhud2
 #include "video_core/rasterizer_accelerated.h"
 #include "video_core/renderer_vulkan/vk_descriptor_update_queue.h"
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
@@ -115,6 +116,22 @@ public:
         }
     }
 
+    /// AzaharFrame kiuhud2: the bottom screen's HUD pieces' draws, and their textures in the order
+    /// the sprites name them.
+    const KiuHud2Draws& KiuHud2() const {
+        return kiu_hud2;
+    }
+    template <typename F>
+    void KiuHud2Textures(F&& each) {
+        if (!kiu_hud2.Fresh()) {
+            return;
+        }
+        for (const auto& texture : kiu_hud2.Textures()) {
+            Surface& surface = res_cache.GetTextureSurface(texture);
+            each(surface.ImageView(), res_cache.GetSampler(texture.config).Handle());
+        }
+    }
+
 private:
     /// AzaharFrame kiupowers: keeps the bar's quads of a draw of the bottom screen.
     void NoteKiuPowersDraw();
@@ -210,6 +227,7 @@ private:
     static constexpr std::size_t kMostPowersSprites = 64; ///< the bar has 25
     VideoCore::KiuClear::Pictures kiu_pictures; ///< AzaharFrame kiuhs3
     KiuTalkDraws kiu_talk; ///< AzaharFrame kiutalk
+    KiuHud2Draws kiu_hud2; ///< AzaharFrame kiuhud2
     KiuHudFade kiu_hud_fade; ///< AzaharFrame kiuhs3a
     /// AzaharFrame gpumerge: the images the draw being set up samples (RenderManager::Sampling).
     std::array<vk::Image, 24> sampled{};

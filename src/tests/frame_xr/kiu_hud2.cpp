@@ -392,3 +392,29 @@ TEST_CASE("Kid Icarus bottom HUD: its settings ask for the pieces", "[frame_xr][
     CHECK(two_off[at(Piece::Held)]);
     CHECK_FALSE(two_off[at(Piece::Popup)]);
 }
+
+TEST_CASE("Kid Icarus bottom HUD: whose a draw of the bottom pass is", "[frame_xr][kiuhud2]") {
+    using K2::Region;
+    // The owner's states and census c1 (EUR): each draw's bounds.
+    CHECK(K2::RegionOf(233, 0, 320, 50) == Region::Hearts);   // the strip's card
+    CHECK(K2::RegionOf(266, 29, 315, 39) == Region::Hearts);  // the hearts' count
+    CHECK(K2::RegionOf(215, 5, 247, 24) == Region::Hearts);   // the intensity's mark
+    CHECK(K2::RegionOf(0, 198, 136, 240) == Region::Corner);  // the powers' panel
+    CHECK(K2::RegionOf(5, 192, 93, 240) == Region::Corner);   // the special attack
+    CHECK(K2::RegionOf(286, 206, 320, 240) == Region::Held);  // the item held's tab
+    CHECK(K2::RegionOf(289, 209, 321, 241) == Region::Held);  // and its icon
+    CHECK(K2::RegionOf(23, 118, 301, 191) == Region::Popup);  // the pop-up's card
+    CHECK(K2::RegionOf(-94, 118, 184, 191) == Region::Popup); // sliding in
+    CHECK(K2::RegionOf(175, 133, 284, 149) == Region::Popup); // its words
+    CHECK(K2::RegionOf(36, 135, 100, 199) == Region::Popup);  // its icon
+    CHECK(K2::RegionOf(290, 125, 320, 180) == Region::None);  // the wing at the right
+    CHECK(K2::RegionOf(0, 0, 320, 240) == Region::None);      // the backdrop
+    CHECK(K2::RegionOf(19, 11, 213, 51) == Region::None);     // the chapter's banner
+    CHECK(K2::RegionOf(-5, 0, 251, 256) == Region::None);     // a portrait
+    CHECK(K2::RegionOf(0, 0, 320, 56) == Region::None);       // the talk's band
+    CHECK(K2::RegionOf(40, 65, 280, 175) == Region::None);    // a boss's art
+    CHECK(K2::RegionOf(-1, -1, -1, -1) == Region::None);
+    CHECK(K2::RegionFor(K2::Piece::Item) == Region::Corner);
+    CHECK(K2::RegionFor(K2::Piece::Power) == Region::Corner);
+    CHECK(K2::RegionFor(K2::Piece::Popup) == Region::Popup);
+}

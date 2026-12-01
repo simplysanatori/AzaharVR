@@ -204,7 +204,7 @@ void main() {
 }
 )";
 
-// KT::Tev 1 the texture times the colour, 2 the portraits'; 0: the colour as it is (the Scale
+// KT::Tev 1 the texture times the colour, 2 the portraits', 3 the bottom HUD's words (kiuhud2); 0: the colour as it is (the Scale
 // pipeline's factor). Premultiplied; in an sRGB image made linear as a whole, as the powers'
 // (vk_xr_target.cpp XR_SPRITE_FRAG).
 constexpr std::string_view FRAG = R"(
@@ -233,6 +233,14 @@ void main() {
     vec4 c = frag_tint;
     if (tev == 1) {
         c *= t;
+    } else if (tev == 3) { // AzaharFrame kiuhud2: the UI's words: the colour, alpha the texture's red
+        c.a *= t.r;
+    } else if (tev == 4 || tev == 5) { // AzaharFrame kiuhud2: an icon's alpha in texture 1
+        vec4 m = texture(textures[1], frag_tex_coord);
+        c *= vec4(t.rgb, tev == 4 ? m.a : m.r);
+    } else if (tev == 6) { // AzaharFrame kiuhud2: an icon on white: alpha twice its 1 - red, 1 - green
+        c.rgb *= t.rgb;
+        c.a *= min(2.0 * min(2.0 - t.r - t.g, 1.0), 1.0);
     } else if (tev == 2) {
         c.rgb *= 1.0 - clamp((1.0 - t.rgb) * constant.rgb, 0.0, 1.0);
         // A texture pack's black may be a step or two off (4 of 255 in the HD pack: a faint square

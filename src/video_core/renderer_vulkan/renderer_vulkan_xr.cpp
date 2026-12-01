@@ -254,6 +254,7 @@ bool RendererVulkan::RenderToXr() {
         });
     }
     PrepareKiuTalk(); // AzaharFrame kiutalk
+    PrepareKiuHud2(); // AzaharFrame kiuhud2
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present); // AzaharFrame gpupasses
 
     std::array<XrPresentTarget::Target, XrPresentTarget::kScreens> targets{};
