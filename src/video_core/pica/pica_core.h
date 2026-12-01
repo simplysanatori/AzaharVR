@@ -143,6 +143,10 @@ private:
 
     void LoadVertices(bool is_indexed);
 
+    /// AzaharVR: a test aid (AZAHARFRAME_KIU_PROBE_TEX): the draw's uniforms and some of its
+    /// vertices shaded on the CPU, logged.
+    void ProbeDraw(bool is_indexed);
+
 public:
     union Regs {
         static constexpr std::size_t NUM_REGS = 0x732;

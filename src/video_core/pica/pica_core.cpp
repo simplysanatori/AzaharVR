@@ -10,6 +10,7 @@
 #include "core/core.h"
 #include "core/memory.h"
 #include "video_core/debug_utils/debug_utils.h"
+#include "video_core/kiu_view_tap.h"
 #include "video_core/pica/pica_core.h"
 #include "video_core/pica/vertex_loader.h"
 #include "video_core/rasterizer_interface.h"
@@ -1078,6 +1079,13 @@ void PicaCore::DrawArrays(bool is_indexed) {
     delay_generator.AddVertices(regs.internal.pipeline.num_vertices,
                                 regs.internal.pipeline.triangle_topology);
 
+    // AzaharVR: a test aid (kiu_view_tap.h ProbeTexture).
+    if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed) &&
+        regs.internal.texturing.main_config.texture0_enable &&
+        VideoCore::Immersive::ProbeTexture(regs.internal.texturing.texture0.GetPhysicalAddress())) {
+        ProbeDraw(is_indexed);
+    }
+
     // Attempt to use hardware vertex shaders if possible.
     if (accelerate_draw && rasterizer->AccelerateDrawBatch(is_indexed)) {
         return;
@@ -1178,6 +1186,53 @@ void PicaCore::LoadVertices(bool is_indexed) {
 
         // Send to geometry pipeline
         geometry_pipeline.SubmitVertex(vs_output);
+    }
+}
+
+void PicaCore::ProbeDraw(bool is_indexed) {
+    const auto& pipeline = regs.internal.pipeline;
+    const auto& f = vs_setup.uniforms.f;
+    LOG_INFO(HW_GPU, "kiu probe: tex {:08X} verts {} indexed {} gs {}",
+             regs.internal.texturing.texture0.GetPhysicalAddress(), pipeline.num_vertices,
+             is_indexed, pipeline.use_gs == PipelineRegs::UseGS::Yes);
+    for (u32 r = 0; r < 96; r += 4) {
+        std::string line;
+        for (u32 k = r; k < r + 4; ++k) {
+            line += fmt::format(" [{}] {:.4f} {:.4f} {:.4f} {:.4f}", k, f[k].x.ToFloat32(),
+                                f[k].y.ToFloat32(), f[k].z.ToFloat32(), f[k].w.ToFloat32());
+        }
+        LOG_INFO(HW_GPU, "kiu probe f:{}", line);
+    }
+    if (pipeline.use_gs == PipelineRegs::UseGS::Yes) {
+        return;
+    }
+    const PAddr base_address = pipeline.vertex_attributes.GetPhysicalBaseAddress();
+    const auto loader = VertexLoader(memory, pipeline);
+    const auto& index_info = pipeline.index_array;
+    const u8* index_address_8 = memory.GetPhysicalPointer(base_address + index_info.offset);
+    if (index_address_8 == nullptr) {
+        return;
+    }
+    const u16* index_address_16 = reinterpret_cast<const u16*>(index_address_8);
+    const bool index_u16 = index_info.format != 0;
+    ShaderUnit shader_unit;
+    AttributeBuffer vs_output;
+    shader_engine->SetupBatch(vs_setup, regs.internal.vs.main_offset);
+    const u32 step = std::max<u32>(1, pipeline.num_vertices / 48);
+    for (u32 index = 0; index < pipeline.num_vertices; index += step) {
+        const u32 vertex = is_indexed
+                               ? (index_u16 ? index_address_16[index] : index_address_8[index])
+                               : (index + pipeline.vertex_offset);
+        AttributeBuffer input;
+        loader.LoadVertex(base_address, index, vertex, input, input_default_attributes);
+        shader_unit.LoadInput(regs.internal.vs, input);
+        shader_engine->Run(vs_setup, shader_unit);
+        shader_unit.WriteOutput(regs.internal.vs, vs_output);
+        const OutputVertex out(regs.internal.rasterizer, vs_output);
+        LOG_INFO(HW_GPU, "kiu probe v {} {}: in {:.3f} {:.3f} {:.3f} {:.3f} out {:.4f} {:.4f} {:.4f} {:.4f}",
+                 index, vertex, input[0].x.ToFloat32(), input[0].y.ToFloat32(),
+                 input[0].z.ToFloat32(), input[0].w.ToFloat32(), out.pos.x.ToFloat32(),
+                 out.pos.y.ToFloat32(), out.pos.z.ToFloat32(), out.pos.w.ToFloat32());
     }
 }
 
