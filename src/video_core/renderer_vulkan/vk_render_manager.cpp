@@ -77,7 +77,14 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
         .clear = {},
         .do_clear = false,
     };
-    images = framebuffer->Images();
+    const auto new_images = framebuffer->Images();
+    if (timing && pass.render_pass && open_images[0] && open_images[0] == new_images[0] &&
+        open_images[1] != new_images[1]) { // AzaharFrame gpumerge: the same colour image
+        next_why = !new_images[1]      ? VideoCore::GpuPasses::Why::DepthOff
+                   : !open_images[1]   ? VideoCore::GpuPasses::Why::DepthOn
+                                       : VideoCore::GpuPasses::Why::Target;
+    }
+    images = new_images;
     aspects = framebuffer->Aspects();
     shadow_rendering = framebuffer->shadow_rendering;
     next_framebuffer = framebuffer; // AzaharFrame gpupasses: a game pass (bookkeeping only)
@@ -86,14 +93,17 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
 
 void RenderManager::BeginRendering(const RenderPass& new_pass) {
     const Framebuffer* const framebuffer = std::exchange(next_framebuffer, nullptr);
+    const VideoCore::GpuPasses::Why why = std::exchange(next_why, VideoCore::GpuPasses::Why::None);
     if (pass == new_pass) [[likely]] {
         num_draws++;
         return;
     }
 
     // AzaharFrame gpupasses: why the pass in progress ends (bookkeeping only).
-    EndRendering(pass.framebuffer != new_pass.framebuffer ? VideoCore::GpuPasses::Why::Target
-                                                          : VideoCore::GpuPasses::Why::Area);
+    EndRendering(pass.framebuffer != new_pass.framebuffer
+                     ? (why != VideoCore::GpuPasses::Why::None ? why
+                                                               : VideoCore::GpuPasses::Why::Target)
+                     : VideoCore::GpuPasses::Why::Area);
     if (timing) {
         StartPass(new_pass, framebuffer); // before the pass: outside it
     }
@@ -109,6 +119,10 @@ void RenderManager::BeginRendering(const RenderPass& new_pass) {
     });
 
     pass = new_pass;
+    // AzaharFrame gpumerge: the open pass's attachments (`images` is emptied when a pass ends, so
+    // it holds them again only from the pass's second draw).
+    open_images = framebuffer ? framebuffer->Images() : std::array<vk::Image, 2>{};
+    open_shadow = framebuffer && framebuffer->shadow_rendering;
 }
 
 void RenderManager::EndRendering(VideoCore::GpuPasses::Why why) {
@@ -183,6 +197,8 @@ void RenderManager::EndRendering(VideoCore::GpuPasses::Why why) {
 
     // Reset state.
     pass.render_pass = VK_NULL_HANDLE;
+    open_images = {}; // AzaharFrame gpumerge
+    open_shadow = false;
     images = {};
     aspects = {};
     shadow_rendering = false;
@@ -335,7 +351,8 @@ GP::Why RenderManager::EndPass(GP::Why why) {
     using W = GP::Why;
     // A reason announced while the pass was open wins over the generic ones.
     const bool generic = why == W::None || why == W::Target || why == W::Area ||
-                         why == W::Submit || why == W::Other;
+                         why == W::Submit || why == W::Other || why == W::DepthOff ||
+                         why == W::DepthOn;
     const W effective = timed.pending != W::None && generic ? timed.pending : why;
     timed.pending = W::None;
     GP::Segment& p = timed.pass;
