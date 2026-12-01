@@ -39,9 +39,6 @@ struct PcSchemeConfig {
     float click_max_deflection = 0.5f;
     int64_t menu_hold_ns = 1'000'000'000; ///< the Menu role held this long: the VR menu
     int64_t menu_tap_max_ns = 300'000'000; ///< only a shorter press is Start (a tap)
-    /// Standalone headsets: both stick clicks held are Cycle Screen Layout (the Menu button is the
-    /// app's there, so they are not the Menu role).
-    bool both_clicks_layout = kStandaloneMenuButton;
     int64_t stick_click_hold_ns = 1'000'000'000; ///< stick click hold duration (matches Frame)
     int64_t pulse_ns = 100'000'000; ///< Start and Select are held this long after a tap
     int64_t quick_load_hold_ns = 500'000'000; ///< Menu + the left grip held this long
@@ -66,7 +63,8 @@ struct PcSchemeOut {
     bool swap_screens = false;
     /// Angel's Aim: hold right stick click: the VR menu on its Settings tab.
     bool open_settings = false;
-    /// Hold both stick clicks (when the Menu button is dedicated): cycles screen layout.
+    /// The Menu role held + a left stick click (Touch, Focus 3; standalone and PC alike), or the
+    /// left stick click held (Index): cycles screen layout.
     int cycle_layout = 0;
 };
 
@@ -136,11 +134,8 @@ private:
     std::array<int64_t, kNumHands> click_since_ns_{};
     std::array<bool, kNumHands> click_hold_fired_{};
     bool both_clicks_ = false; ///< both were down together during this press
-    int64_t both_since_ns_ = 0;
-    bool both_hold_fired_ = false;
     std::array<bool, kNumHands> tap_{};  ///< a single click was let go this frame
     std::array<bool, kNumHands> hold_{}; ///< a single click reached hold duration this frame
-    bool both_hold_ = false;             ///< both clicks reached hold duration this frame
 
     // Game
     std::array<bool, kNumHands> grip_down_{};
@@ -156,6 +151,8 @@ private:
     int64_t load_since_ns_ = 0;
     bool load_fired_ = false;
     bool ff_pending_ = false;
+    bool click_l_seen_ = false;    ///< the left stick click as Game last saw it
+    bool swallow_click_l_ = false; ///< it was the Screen Layout chord: no tap or hold until let go
     bool quick_done_ = false;
     int64_t quick_last_ns_ = 0;
     int64_t start_until_ns_ = -1;

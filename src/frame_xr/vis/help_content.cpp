@@ -389,14 +389,14 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, n.MenuPress(), OrNothing(ThreeDs(b, Control::Menu))); // Start
     if (t.both_clicks_menu) {
         Row(g, "Both Stick Clicks", "Same as Menu");
-    } else if (t.stick_clicks_for_game && n.config.both_clicks_layout) {
-        Row(g, "Hold Both Stick Clicks (" + Secs(n.config.stick_click_hold_ns) + ")",
-            "Screen Layout");
     }
     Row(g, n.MenuHold(), "In-Game Menu");
     Row(g, "Hold " + n.Menu() + " + Right Grip", "Quick Save");
     Row(g, "Hold " + n.Menu() + " + " + n.QuickLoadHold(), "Quick Load");
     Row(g, "Hold " + n.Menu() + " + Right Trigger", "Fast Forward On / Off");
+    if (t.stick_clicks_for_game) {
+        Row(g, "Hold " + n.Menu() + " + Left Stick Click", "Screen Layout");
+    }
 
     // ---- Move Screens (the Position tab's button; MoveScreensInput) ----
     Heading(g, "Move Screens", false);
@@ -533,11 +533,6 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
             stick.push_back(Line("Click", OrNothing(ThreeDs(b, Control::View))));
             stick.push_back(
                 Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")", "Swap Screens"));
-            if (n.config.both_clicks_layout) {
-                stick.push_back(Line(
-                    "Hold Both Clicks (" + Secs(n.config.stick_click_hold_ns) + ")",
-                    "Screen Layout"));
-            }
         }
         Label(g, kRight, {CtrlPart::Stick}, std::move(stick));
     }
@@ -549,6 +544,9 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
                                       Sub("Right Grip", "Quick Save"),
                                       Sub(n.QuickLoadHold(), "Quick Load"),
                                       Sub("Right Trigger", "Fast Forward On / Off")};
+        if (t.stick_clicks_for_game) {
+            menu.push_back(Sub("Left Stick Click", "Screen Layout"));
+        }
         if (t.both_clicks_menu) {
             menu.push_back(Line("Both Stick Clicks", "Same as Menu"));
         }
