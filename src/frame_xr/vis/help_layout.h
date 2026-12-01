@@ -113,7 +113,7 @@ std::vector<DiagramPlaced> LayoutHelpDiagram(const DiagramPage& page, const Diag
 struct DiagramFaults {
     int crossings = 0;      ///< two leader lines that cross
     int over_parts = 0;     ///< a leader over a part (or a ring) its label does not point at:
-                            ///< near its mark, within the circle that fits in its bounds
+                            ///< near its mark (12 to 18 pixels, as its bounds allow)
     int grazes = 0;         ///< not a fault: a leader over such a part's bounds, away from it
     int through_labels = 0; ///< a leader through another label
     int overlaps = 0;       ///< two labels that overlap
