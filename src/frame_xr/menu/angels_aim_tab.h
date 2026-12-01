@@ -152,19 +152,16 @@ inline constexpr const char* kKiuWristAngleTip =
 inline constexpr const char* kKiuWristAlongRow = "Arm Position"; // AzaharFrame kiu140 PROPOSED
 inline constexpr const char* kKiuWristAlongTip =
     "How far up your arm the Bottom Screen sits. Below 0 is toward your hand.";
-/// AzaharVR: Screen Layout: Wrist. PROPOSED.
+/// AzaharVR: Screen Layout: Wrist (approved by the owner, tooltips shortened).
 inline constexpr const char* kWristScreenSizeRow = "Secondary Screen Size";
-inline constexpr const char* kWristScreenSizeTip = "How big the Secondary Screen is on your wrist.";
+inline constexpr const char* kWristScreenSizeTip = "How big it is on your wrist.";
 inline constexpr const char* kWristScreenOpacityRow = "Secondary Screen Opacity";
-inline constexpr const char* kWristScreenOpacityTip =
-    "How solid the Secondary Screen looks. Lower lets you see through it.";
+inline constexpr const char* kWristScreenOpacityTip = "Lower lets you see through it.";
 inline constexpr const char* kWristScreenAngleRow = "Wrist Angle";
 inline constexpr const char* kWristScreenAngleTip =
-    "Where round your wrist the Secondary Screen sits. 0\u00B0 is the back of your wrist, "
-    "180\u00B0 the inside.";
+    "0\u00B0 is the back of your wrist, 180\u00B0 the inside.";
 inline constexpr const char* kWristScreenAlongRow = "Arm Position";
-inline constexpr const char* kWristScreenAlongTip =
-    "How far up your arm the Secondary Screen sits. Below 0 is toward your hand.";
+inline constexpr const char* kWristScreenAlongTip = "Below 0 is toward your hand.";
 inline constexpr const char* kKiuCutscenesRow = "Cutscenes"; // AzaharFrame kiu140 PROPOSED
 inline constexpr const char* kKiuCutscenesTip =
     "In View: cutscenes play around you, in third person. Primary Screen: on the Primary Screen.";

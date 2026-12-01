@@ -2180,7 +2180,7 @@ GMainWindow::GMainWindow(Core::System& system_)
             // included): say so once, with Send Report and Save Report
             QTimer::singleShot(1500, this, [this] { FrameCrashDialog::ShowPending(this); });
 #ifdef AZAHARVR_QUEST
-            // The XR Elite starts without the file access (AzaharVrActivity). Text: not approved yet.
+            // The XR Elite starts without the file access (AzaharVrActivity). Text approved by the owner.
             if (std::getenv("AZAHARVR_NO_FILE_ACCESS")) {
                 QTimer::singleShot(2500, this, [this] {
                     auto* box = new QMessageBox(
@@ -9372,7 +9372,11 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
     // The standalone headsets install it from here. Not the XR Elite: Android asks on a 2D page,
     // which it draws flat on the view, with no working controls.
     if (UpdateChecker::kApkFlavor == "xr-elite") {
+        // No Open GitHub either: a browser is a 2D page too. Text approved by the owner.
         update_prompt.removeButton(update_prompt.button(QMessageBox::Yes));
+        update_prompt.button(QMessageBox::Ignore)->setText(tr("OK"));
+        update_prompt.setText(update_prompt.text() +
+                              tr("\nInstall it from a computer with adb."));
         update_prompt.exec();
         return;
     }
