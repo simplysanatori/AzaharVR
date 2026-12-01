@@ -387,6 +387,9 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_kiu_bottom_opacity.SetGlobal(true);
     values.vr_kiu_talk_portraits.SetGlobal(true); // AzaharFrame kiu1s
     values.vr_kiu_talk_portraits_opacity.SetGlobal(true);
+    values.vr_kiu_bottom_hud_hearts.SetGlobal(true); // AzaharFrame kiuhud2
+    values.vr_kiu_bottom_hud_items.SetGlobal(true);
+    values.vr_kiu_bottom_hud_popup.SetGlobal(true);
     values.vr_kiu_portraits_linked.SetGlobal(true);
     values.vr_kiu_portraits_across.SetGlobal(true);
     values.vr_kiu_portraits_height.SetGlobal(true);

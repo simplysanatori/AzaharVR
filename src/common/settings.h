@@ -1238,6 +1238,12 @@ struct Values {
     SwitchableSetting<bool> vr_kiu_talk_portraits{true, "vr_kiu_talk_portraits"};
     SwitchableSetting<u32, true> vr_kiu_talk_portraits_opacity{50, 20, 100,
                                                                "vr_kiu_talk_portraits_opacity"};
+    // AzaharFrame kiuhud2: Bottom Screen HUD, the bottom screen's pieces under the HUD with Bottom
+    // Screen Off (PROPOSED; no rows yet, AZAHARFRAME_KIU_HUD2=1 turns it on): Hearts and
+    // Intensity, Items (the item box, power icon, item held), Treasure Pop-up.
+    SwitchableSetting<bool> vr_kiu_bottom_hud_hearts{true, "vr_kiu_bottom_hud_hearts"};
+    SwitchableSetting<bool> vr_kiu_bottom_hud_items{true, "vr_kiu_bottom_hud_items"};
+    SwitchableSetting<bool> vr_kiu_bottom_hud_popup{true, "vr_kiu_bottom_hud_popup"};
     // AzaharFrame kiuaim: the portraits move with the subtitles (Subtitle Height; linked), or
     // degrees to the right and up from their own place.
     SwitchableSetting<bool> vr_kiu_portraits_linked{false, "vr_kiu_portraits_linked"};
