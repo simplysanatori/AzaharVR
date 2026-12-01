@@ -8,6 +8,8 @@
 #include <vector>
 
 #include "common/math_util.h"
+#include <span>
+#include "video_core/gpu_merge.h"      // AzaharFrame gpumerge
 #include "video_core/gpu_pass_stats.h" // AzaharFrame gpupasses
 #include "video_core/renderer_vulkan/vk_common.h"
 #include "video_core/renderer_vulkan/vk_foveation.h" // AzaharVR foveation
@@ -81,13 +83,19 @@ public:
     /// when Timing().
     void NoteDraw(bool world, u32 viewport_width, u32 viewport_height);
 
-    /// AzaharFrame gpupasses: a game frame ends (the renderer's swap).
+    /// AzaharFrame gpupasses: a game frame ends (the renderer's swap). gpumerge: the switch is
+    /// read again.
     void NoteFrame() {
         if (timing) {
             ++timed.frame;
             timed.targets.clear();
         }
+        ReadMergeSwitch();
     }
+
+    /// AzaharFrame gpumerge: the next draw samples these images; a run that draws into one of
+    /// them ends first.
+    void Sampling(std::span<const vk::Image> sampled);
 
     /// Returns the renderpass associated with the color-depth format pair
     vk::RenderPass GetRenderpass(VideoCore::PixelFormat color, VideoCore::PixelFormat depth,
@@ -131,6 +139,15 @@ public:
     void RefreshShadingRate(u32 width, u32 height, Common::Rectangle<u32> draw_rect);
 
 private:
+    // AzaharFrame gpumerge (gpu_merge.h)
+    void ReadMergeSwitch();
+    VideoCore::GpuMerge::Pass KeyOf(const RenderPass& p, const Framebuffer* framebuffer) const;
+    void StartRun(const RenderPass& new_pass, const Framebuffer* framebuffer,
+                  const VideoCore::GpuMerge::Pass& key);
+    void SwapOpen();
+    void CloseRun(VideoCore::GpuPasses::Why why);
+    void EndOpen(VideoCore::GpuPasses::Why why);
+
     // AzaharFrame gpupasses
     void StartPass(const RenderPass& new_pass, const Framebuffer* framebuffer);
     VideoCore::GpuPasses::Why EndPass(VideoCore::GpuPasses::Why why);
@@ -187,12 +204,21 @@ private:
     std::array<vk::Image, 2> images;
     std::array<vk::ImageAspectFlags, 2> aspects;
     bool shadow_rendering{};
+    std::array<vk::Image, 2> open_images{}; ///< AzaharFrame gpumerge: the open pass's (a game's)
+    bool open_shadow{};
+    std::array<vk::ImageAspectFlags, 2> open_aspects{};
+    VideoCore::GpuMerge::Pass open_key{};
+    VideoCore::GpuMerge::Flags merge{}; ///< AZAHARFRAME_GPU_MERGE, read once a game frame
+    bool merge_read{};
+    bool run{};      ///< two passes open: the other one is in `parked`
+    bool on_aside{}; ///< the open pass is the one recorded aside (Scheduler::SetAside)
     RenderPass pass{};
     u32 num_draws{};
 
     // AzaharFrame gpupasses: the segment being recorded (on the thread that records).
     bool timing{};
     const Framebuffer* next_framebuffer{}; ///< the game's framebuffer of the pass about to begin
+    VideoCore::GpuPasses::Why next_why{}; ///< gpumerge: why the pass in progress ends for it
     struct Timed {
         u64 frame{};
         VideoCore::GpuPasses::Segment pass;     ///< the render pass in progress
@@ -212,6 +238,22 @@ private:
         };
         std::vector<Target> targets; ///< this frame's
     } timed;
+
+    /// AzaharFrame gpumerge: the other pass of a run, with its bookkeeping.
+    struct Parked {
+        RenderPass pass{};
+        std::array<vk::Image, 2> images{};
+        std::array<vk::ImageAspectFlags, 2> aspects{};
+        bool shadow{};
+        VideoCore::GpuMerge::Pass key{};
+        VideoCore::GpuPasses::Segment segment;
+        bool game{};
+        bool seg_shadow{};
+        VideoCore::GpuPasses::Screen screen{};
+        VideoCore::GpuPasses::Screen target_screen{};
+        u32 world_draws{};
+        VideoCore::GpuPasses::Why pending{};
+    } parked;
 };
 
 } // namespace Vulkan
