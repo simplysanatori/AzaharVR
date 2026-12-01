@@ -113,6 +113,7 @@ private:
     /// AzaharFrame kiutalk: renderer_vulkan_kiu_talk.cpp.
     void PrepareKiuTalk();
     void DrawKiuTalk(u32 width, u32 height, float dim, float alpha, vk::DescriptorSet picture);
+    void DrawKiuHud2(u32 width, u32 height, vk::DescriptorSet picture); ///< AzaharFrame kiuhud2
     bool XrShowsScreens() const; // AzaharFrame: the headset shows the screens (no window)
 #endif
 
