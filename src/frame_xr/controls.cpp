@@ -2065,7 +2065,8 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
     // AzaharFrame kiu131: Bottom Screen: Wrist (or its old setting, or the switch), on the
     // Wrist Side chosen, at Bottom Screen Size.
     const Kiu::FirstPerson::BottomNow bottom = Kiu::FirstPerson::BottomScreenNow();
-    // AzaharVR: Screen Layout: Wrist, for any game; Angel's Aim has its own.
+    // AzaharVR: Screen Layout: Wrist, for any game, and in Immersive Mode whatever the layout;
+    // Angel's Aim has its own.
     // No tracked hand for 2 s (a gamepad, or the controller put down): Stacked's place until
     // it is back.
     const Input::Hand hand =
@@ -2077,7 +2078,8 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
     constexpr int64_t kNoHandNs = 2'000'000'000;
     const bool layout_wrist =
         !Kiu::FirstPerson::AngelsAim() && !screen_view.bottom_focus() &&
-        Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist &&
+        (Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist ||
+         Immersive::Engaged()) &&
         wrist_hand_seen != 0 && info.display_time - wrist_hand_seen < kNoHandNs;
     Immersive::SetWristLayout(layout_wrist);
     const bool wanted =

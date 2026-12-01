@@ -221,6 +221,8 @@ Turn your wrist toward you to see the Secondary Screen. Point the other controll
 
 The four rows show while **Screen Layout** is **Wrist**, in **Screen Gap**'s place, and can be set per game.
 
+In Immersive Mode the Secondary Screen is always on the wrist, whatever the Screen Layout. With no tracked controller it is hidden. Swap Screens brings it in front.
+
 The Secondary Screen sits as with **Stacked** while the screens are swapped, and when that hand's controller has not been tracked for 2 seconds (playing with a gamepad). A game with **Hide Secondary Screen** on keeps it hidden. Angel's Aim uses its own **Bottom Screen** setting.
 
 ## Azahar's window
