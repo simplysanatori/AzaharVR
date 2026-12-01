@@ -916,7 +916,10 @@ void Hook(int64_t ticks) {
         const auto text = Switch("AZAHARFRAME_KIU_DRAW_LOG");
         const std::string now = text ? *text : std::string{};
         if (!now.empty() && now != s.draw_log_seen) {
-            s.draw_log_until = host_now + 40'000'000; // about two game frames
+            // about two game frames; AZAHARFRAME_KIU_DRAW_LOG_MS: longer (to 5000 ms)
+            const auto ms_text = Switch("AZAHARFRAME_KIU_DRAW_LOG_MS");
+            const long ms = ms_text ? std::clamp(std::atol(ms_text->c_str()), 1L, 5000L) : 40L;
+            s.draw_log_until = host_now + static_cast<s64>(ms) * 1'000'000;
             LOG_INFO(Frontend, "xr: Kid Icarus hooks: the draws of the next frames ({})", now);
         }
         s.draw_log_seen = now;
