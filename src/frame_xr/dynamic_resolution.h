@@ -164,10 +164,12 @@ struct Second {
 /// 1.1-2.5 ms at every factor there, so it saw room. Not timed: the XR side. A game frame's GPU
 /// work longer than a display refresh (the emulator's 8-11 ms at 4x and 5x, 5-6 ms at 3x) holds
 /// the XR pass queued behind it, and the refresh shows the image before again (7-32 of 120 a
-/// second at 4x and 5x, 0-3 most seconds at 3x). So, on every product:
-///   - a pressed second: at least kRepeatShare of the pass's refreshes shown again (with at least
-///     kMinRefreshes of them), or, where the emulator's GPU time is measured, a game frame's GPU
-///     time and one pass's at kLoadLine of the display period or more;
+/// second at 4x and 5x, 0-3 most seconds at 3x). So, on every product, in seconds the pass ran
+/// (at least kMinRefreshes of its refreshes: the projection screens, not the quads' paths, which
+/// keep their own rules):
+///   - a pressed second: at least kRepeatShare of the pass's refreshes shown again, or, where the
+///     emulator's GPU time is measured, a game frame's GPU time and one pass's at kLoadLine of the
+///     display period or more;
 ///   - kDownSeconds pressed seconds among the last kWindow judged ones step down one; the level
 ///     left waits Controller::kRetryWait (longer when it was a step up that failed); none counts
 ///     in BfiRules::kAfterStart judged seconds after a start or a Load, nor kAfterPause after a
@@ -175,8 +177,8 @@ struct Second {
 ///   - a step up only in a second with no more than kUpRepeatShare shown again and, where
 ///     measured, the next factor's load predicted under kLoadLine (the game frame's GPU time by
 ///     the pixels' ratio, plus the pass's).
-/// Without the pass (quads, the standalone headsets) and without the emulator's GPU time, nothing
-/// changes. Replayed in the tests over report 106's seconds 46-97.
+/// Without the pass (quads: the standalone headsets, Black Frame Insertion's path) nothing changes.
+/// Replayed in the tests over report 106's seconds 46-97.
 struct XrRules {
     static constexpr double kRepeatShare = 0.05;
     static constexpr double kUpRepeatShare = 0.02;

@@ -239,8 +239,11 @@ bool XrRules::Pressed(const Second& s) {
     if (FastForward(s) || s.period_ms <= 0.0) {
         return false;
     }
-    const bool repeats =
-        s.xr_draws + s.xr_repeats >= kMinRefreshes && RepeatShare(s) >= kRepeatShare;
+    // Only seconds the pass ran (the projection screens): the quads' paths have their own rules.
+    if (s.xr_draws + s.xr_repeats < kMinRefreshes) {
+        return false;
+    }
+    const bool repeats = RepeatShare(s) >= kRepeatShare;
     const bool load = s.emu_gpu_ms > 0.0 && s.emu_gpu_ms + s.xr_pass_ms >= kLoadLine * s.period_ms;
     return repeats || load;
 }
@@ -250,7 +253,10 @@ double XrRules::PredictLoad(const Second& s, int factor) {
 }
 
 bool XrRules::Room(const Second& s, int factor) {
-    if (s.xr_draws + s.xr_repeats > 0 && RepeatShare(s) > kUpRepeatShare) {
+    if (s.xr_draws + s.xr_repeats < kMinRefreshes) {
+        return true; // the pass did not run: nothing to say
+    }
+    if (RepeatShare(s) > kUpRepeatShare) {
         return false;
     }
     return s.emu_gpu_ms <= 0.0 || PredictLoad(s, factor) < kLoadLine * s.period_ms;
