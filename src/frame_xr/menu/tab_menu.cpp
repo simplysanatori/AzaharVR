@@ -1550,7 +1550,7 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kDsRot{"0°", "90°", "270°"};
         return kDsRot;
     }
-    case Id::DsPrimaryScreen: { // AzaharVR ds-follow3d, PROPOSED: in the order of ds_primary_screen
+    case Id::DsPrimaryScreen: { // AzaharVR ds-follow3d, approved by the owner 2026-12-01: in the order of ds_primary_screen
         static const std::vector<std::string> kDsPrimary{"Top Screen", "3D Screen"};
         return kDsPrimary;
     }
@@ -2157,7 +2157,7 @@ std::string LabelFor(Id id) {
         return "Close Lid";
     case Id::DsScreenRotation:
         return "Screen Rotation";
-    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, PROPOSED
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, approved by the owner 2026-12-01
         return "Primary Screen";
     case Id::ImportSave:
         return "Import Save";
@@ -2181,7 +2181,7 @@ std::string ExplainOption(Id id, int index) {
             break;
         }
     }
-    if (id == Id::DsPrimaryScreen) { // AzaharVR ds-follow3d, PROPOSED
+    if (id == Id::DsPrimaryScreen) { // AzaharVR ds-follow3d, approved by the owner 2026-12-01
         switch (index) {
         case 0:
             return "The DS's top screen. Swap Screens changes it.";
@@ -2584,7 +2584,7 @@ std::string ExplainFor(Id id) {
         return "Close or open the DS lid (puts supported games into sleep mode).";
     case Id::DsScreenRotation:
         return "Rotate the DS screens for Book Mode games.";
-    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, PROPOSED
+    case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, approved by the owner 2026-12-01
         return "Which DS screen is the Primary Screen.";
     case Id::ImportSave:
         return "Import an existing save file for this game.";
