@@ -3,19 +3,24 @@
 // Refer to the license.txt file included.
 
 #include <cstdlib>
-#include <cstring>
 #include "common/logging/log.h"
 #include "common/stall_telemetry.h"
 #include "video_core/renderer_vulkan/vk_gpu_busy.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_master_semaphore.h"
+#include "video_core/vr_dynamic_resolution.h"
 
 namespace Vulkan {
 
 GpuBusyTimer::GpuBusyTimer(const Instance& instance) {
-    // Off by default (owner decision for 1.2.0): AZAHARFRAME_GPU_BUSY=1 turns it on. Off, no
-    // query pool is made, so Begin and End write no timestamps.
-    if (const char* env = std::getenv("AZAHARFRAME_GPU_BUSY"); !env || std::strcmp(env, "1") != 0) {
+    // Off by default (owner decision for 1.2.0): AZAHARFRAME_GPU_BUSY=1 turns it on. AzaharFrame
+    // frameblack: on the standalone headsets also while Dynamic Resolution is on (Begin decides
+    // per command buffer). When it can never run, no query pool is made, so Begin and End write
+    // no timestamps.
+    namespace DR = VideoCore::DynamicResolution;
+    const DR::GpuBusySwitch from = DR::GpuBusySwitchFrom(std::getenv("AZAHARFRAME_GPU_BUSY"));
+    sw = static_cast<int>(from);
+    if (!DR::GpuBusyMayRun(from)) {
         return;
     }
     const vk::PhysicalDevice physical = instance.GetPhysicalDevice();
@@ -39,19 +44,34 @@ GpuBusyTimer::GpuBusyTimer(const Instance& instance) {
     }
     ns_per_tick = period;
     mask = bits >= 64 ? ~u64{0} : (u64{1} << bits) - 1;
-    Common::StallTelemetry::Get().gpu_busy_on.store(true); // AzaharFrame bfidr: the perf line
+    LOG_INFO(Render_Vulkan, "GPU busy time: {}",
+             from == DR::GpuBusySwitch::On ? "on (AZAHARFRAME_GPU_BUSY=1)"
+                                           : "while Dynamic Resolution is on");
 }
 
 GpuBusyTimer::~GpuBusyTimer() {
     if (pool) {
         device.destroyQueryPool(pool);
-        Common::StallTelemetry::Get().gpu_busy_on.store(false); // AzaharFrame bfidr
+        if (running) {
+            Common::StallTelemetry::Get().gpu_busy_on.store(false); // AzaharFrame bfidr
+        }
     }
 }
 
 void GpuBusyTimer::Begin(vk::CommandBuffer cmdbuf) {
     open = -1;
-    if (!pool || pending.size() >= kSlots) {
+    if (!pool) {
+        return;
+    }
+    // AzaharFrame frameblack: follows Dynamic Resolution live where it may (one relaxed load).
+    namespace DR = VideoCore::DynamicResolution;
+    const bool now = DR::GpuBusyRuns(static_cast<DR::GpuBusySwitch>(sw),
+                                     DR::g_on.load(std::memory_order_relaxed));
+    if (now != running) {
+        running = now;
+        Common::StallTelemetry::Get().gpu_busy_on.store(now); // AzaharFrame bfidr: the perf line
+    }
+    if (!running || pending.size() >= kSlots) {
         return; // none, or every slot still on the GPU: this one goes untimed
     }
     const u32 slot = next;

@@ -885,6 +885,7 @@ void Install() {
     g_sixty_level = false; // AzaharFrame kiuhs3a: the same
     g_depth_level = false; // the same
     g_was_on = Settings::values.vr_dynamic_resolution.GetValue();
+    VideoCore::DynamicResolution::g_on.store(g_was_on); // AzaharFrame frameblack: the GPU timer
     g_pending_start = true; // AzaharFrame fixd: a game running already starts at its level
     g_pending_why = "VR started in a game";
 }
@@ -893,6 +894,7 @@ void Uninstall() {
     std::scoped_lock lock{g_mutex};
     ResetLocked("VR stopped");
     g_installed = false;
+    VideoCore::DynamicResolution::g_on.store(false); // AzaharFrame frameblack
 }
 
 void NoteSecond(const Second& s) {
@@ -901,6 +903,7 @@ void NoteSecond(const Second& s) {
         return;
     }
     const bool on = Settings::values.vr_dynamic_resolution.GetValue();
+    VideoCore::DynamicResolution::g_on.store(on); // AzaharFrame frameblack: the GPU timer, live
     if (on != g_was_on) { // AzaharFrame ui2: changed where SetEnabled did not see it
         g_was_on = on;
         if (on) {
@@ -1084,6 +1087,9 @@ void Reset() {
 
 void SetEnabled(bool on) {
     std::scoped_lock lock{g_mutex};
+    if (g_installed) {
+        VideoCore::DynamicResolution::g_on.store(on); // AzaharFrame frameblack
+    }
     if (on == g_was_on) {
         return;
     }

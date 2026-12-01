@@ -2145,3 +2145,33 @@ TEST_CASE("Dynamic Resolution: the XR side waits after a start", "[frame_xr][fra
     CHECK(Run(c, burst, XrRules::kDownSeconds, 3) == 1);
     CHECK(c.LastStepXr());
 }
+
+// AzaharFrame frameblack: the GPU busy timer on the standalone headsets runs while Dynamic
+// Resolution is on (the owner); AZAHARFRAME_GPU_BUSY wins; the Frame and PC only by the switch.
+TEST_CASE("Dynamic Resolution: the GPU busy timer follows it on the standalone headsets",
+          "[frame_xr][frameblack]") {
+    namespace V = VideoCore::DynamicResolution;
+    using S = V::GpuBusySwitch;
+    CHECK(V::GpuBusySwitchFrom(nullptr) == S::Unset);
+    CHECK(V::GpuBusySwitchFrom("1") == S::On);
+    CHECK(V::GpuBusySwitchFrom("0") == S::Off);
+    CHECK(V::GpuBusySwitchFrom("") == S::Off); // as before: anything but 1 is off
+    CHECK(V::GpuBusySwitchFrom("10") == S::Off);
+    // Standalone (with_dynamic): with Dynamic Resolution, unless the switch says otherwise.
+    CHECK(V::GpuBusyMayRun(S::Unset, true));
+    CHECK(V::GpuBusyRuns(S::Unset, true, true));
+    CHECK_FALSE(V::GpuBusyRuns(S::Unset, false, true)); // Dynamic Resolution off: as today
+    CHECK_FALSE(V::GpuBusyMayRun(S::Off, true));
+    CHECK_FALSE(V::GpuBusyRuns(S::Off, true, true));
+    CHECK(V::GpuBusyRuns(S::On, false, true));
+    // The Frame and PC: the switch only.
+    CHECK_FALSE(V::GpuBusyMayRun(S::Unset, false));
+    CHECK_FALSE(V::GpuBusyRuns(S::Unset, true, false));
+    CHECK(V::GpuBusyRuns(S::On, false, false));
+    CHECK_FALSE(V::GpuBusyRuns(S::Off, true, false));
+#ifdef AZAHARVR_QUEST
+    CHECK(V::kGpuBusyWithDynamic);
+#else
+    CHECK_FALSE(V::kGpuBusyWithDynamic);
+#endif
+}
