@@ -21,6 +21,7 @@
 #include <cstdint>
 
 #include "video_core/kiu_hud.h"
+#include "video_core/kiu_hud2.h" // AzaharFrame kiuhud2
 
 namespace VideoCore::KiuTalk {
 
@@ -45,6 +46,7 @@ struct PixelRect {
 /// The strip is the image's lowest part. Zero size: the image has none. Above it is the picture (240
 /// a step high), or that and the powers' strip (kiu_powers.h: 80 a step and their gap).
 constexpr PixelRect StripIn(uint32_t width, uint32_t height) {
+    height = KiuHud2::Without(width, height); // AzaharFrame kiuhud2: the image's lowest part
     const uint32_t scale = width / kScreenWide;
     if (scale == 0 || width % kScreenWide != 0 || height <= ExtraHeight(scale)) {
         return {};
@@ -57,6 +59,7 @@ constexpr PixelRect StripIn(uint32_t width, uint32_t height) {
 }
 /// The image's height without the strip.
 constexpr uint32_t Without(uint32_t width, uint32_t height) {
+    height = KiuHud2::Without(width, height); // AzaharFrame kiuhud2
     const PixelRect strip = StripIn(width, height);
     return strip.width != 0 ? strip.y - kGapPx : height;
 }

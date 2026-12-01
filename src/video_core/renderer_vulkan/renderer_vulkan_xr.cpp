@@ -18,6 +18,7 @@
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
 #include "video_core/vr_see_through.h" // AzaharVR passthrough
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
+#include "video_core/kiu_hud2.h"   // AzaharFrame kiuhud2
 #include "video_core/vr_immersive.h" // AzaharFrame doubling
 #include "video_core/vulkan_hooks.h"
 
@@ -212,9 +213,11 @@ bool RendererVulkan::RenderToXr() {
         packed ? vk::Extent2D{} : vk::Extent2D{kTopWidth * scale, kScreenHeight * scale},
         // AzaharFrame kiupowers: with the strip under the picture.
         vk::Extent2D{kBottomWidth * scale,
-                     VideoCore::KiuTalk::ImageHeight( // AzaharFrame kiutalk: and the talk's
-                         VideoCore::KiuPowers::ImageHeight(scale, powers_strip), scale,
-                         VideoCore::KiuTalk::g_live.strip.load(std::memory_order_relaxed))},
+                     VideoCore::KiuHud2::ImageHeight( // AzaharFrame kiuhud2: and the HUD's part
+                         VideoCore::KiuTalk::ImageHeight( // AzaharFrame kiutalk: and the talk's
+                             VideoCore::KiuPowers::ImageHeight(scale, powers_strip), scale,
+                             VideoCore::KiuTalk::g_live.strip.load(std::memory_order_relaxed)),
+                         scale, VideoCore::KiuHud2::g_live.part.load(std::memory_order_relaxed))},
     };
     if (!xr_target->Prepare(sizes)) {
         return false;
@@ -325,6 +328,7 @@ bool RendererVulkan::RenderToXr() {
         }
         if (screen_id == static_cast<u32>(VideoCore::XrScreen::Bottom)) { // AzaharFrame kiutalk
             DrawKiuTalk(target.fb_width, target.fb_height, dim, alpha, present_set);
+            DrawKiuHud2(target.fb_width, target.fb_height, present_set); // AzaharFrame kiuhud2
         }
         if (target.end_pass) {
             scheduler.Record([](vk::CommandBuffer cmdbuf) { cmdbuf.endRenderPass(); });
