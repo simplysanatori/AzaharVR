@@ -37,6 +37,7 @@
 #include "frame_xr/test_switches.h"
 #include "frame_xr/kiu_cutscene.h" // AzaharFrame kiu140
 #include "frame_xr/kiu_ui.h" // AzaharFrame kiu1s
+#include "frame_xr/kiu_hud2.h" // AzaharFrame kiuhud2
 #include "frame_xr/kiu_powers_live.h" // AzaharFrame kiupowers
 #include "frame_xr/kiu_talk.h" // AzaharFrame kiutalk
 #include "video_core/kiu_hud.h" // AzaharFrame kiu1s
@@ -91,6 +92,8 @@ constexpr const char* kSwitchPausePanel = "AZAHARFRAME_KIU_PAUSE_PANEL";
 constexpr const char* kSwitchMenuScreens = "AZAHARFRAME_KIU_MENU_SCREENS";
 constexpr const char* kSwitchMenuPanel = "AZAHARFRAME_KIU_MENU_PANEL";
 constexpr const char* kSwitchUiTrace = "AZAHARFRAME_KIU_UI_TRACE";
+// AzaharFrame kiuhud2: the bottom screen's HUD in the view (kiu_hud2.h), and its log-only trace.
+constexpr const char* kSwitchHud2Trace = "AZAHARFRAME_KIU_HUD2_TRACE";
 // AzaharFrame kiuhud: test aids (video_core/kiu_view_tap.h).
 constexpr const char* kSwitchHudCensus = "AZAHARFRAME_KIU_HUD_CENSUS";
 constexpr const char* kSwitchHudCost = "AZAHARFRAME_KIU_HUD_COST";
@@ -233,6 +236,12 @@ struct State {
     int menu_up = Ui::kNoMenu; ///< as said to the view
     int powers_code = -1; ///< AzaharFrame kiupowers: as ui_code
     int talk_code = -1;   ///< AzaharFrame kiutalk: as ui_code
+    int hud2_code = -1;   ///< AzaharFrame kiuhud2: as ui_code
+    std::string hud2_said; ///< its trace's last line
+    uint32_t hud2_since = 0; ///< VBlanks since it was said
+    std::vector<Hud2::Run> hud2_runs;
+    Hud2::Tracker hud2_tracker;
+    bool hud2_told = false;
     bool powers_told = false;
     Kiu::EventWatch event_watch;
     bool cutscene = false;
@@ -536,6 +545,7 @@ void UiQuiet(State& s) {
     Kiu::FirstPerson::SetPortraits(Kiu::FirstPerson::PortraitState::Off);
     Kiu::FirstPerson::SetMenu(Ui::kNoMenu, false);
     VideoCore::KiuHud::g_batch.Set({});
+    VideoCore::KiuHud2::g_live.SetPieces({}); // AzaharFrame kiuhud2
 }
 
 /// AzaharFrame kiu1s: what the game's battle UI shows (kiu_ui.h), for the switches that ask.
@@ -548,7 +558,8 @@ void ReadUi(State& s, const KH::GameMemory& mem, bool battle) {
                pause = SwitchIs(kSwitchPausePanel, "1"), trace = SwitchIs(kSwitchUiTrace, "1"),
                portraits = Kiu::FirstPerson::PortraitsWanted(),
                menu_panel = SwitchIs(kSwitchMenuPanel, "1"),
-               menu_screens = menu_panel || which_menus != Kiu::FirstPerson::MenuScreens::None;
+               menu_screens = menu_panel || which_menus != Kiu::FirstPerson::MenuScreens::None,
+               hud2 = SwitchIs(kSwitchHud2Trace, "1") || Hud2::Wanted(); // AzaharFrame kiuhud2
     const auto census_text = Switch(kSwitchHudCensus);
     const uint32_t census =
         census_text ? static_cast<uint32_t>(std::strtoul(census_text->c_str(), nullptr, 10)) : 0u;
@@ -590,7 +601,8 @@ void ReadUi(State& s, const KH::GameMemory& mem, bool battle) {
         }
         Kiu::FirstPerson::SetWeaponHidden(hidden);
     }
-    if (!page && !exact && !pause && !trace && !portraits && !menu_screens && census == 0) {
+    if (!page && !exact && !pause && !trace && !portraits && !menu_screens && census == 0 &&
+        !hud2) {
         UiQuiet(s);
         return;
     }
@@ -642,6 +654,73 @@ void ReadUi(State& s, const KH::GameMemory& mem, bool battle) {
     s.ui = now;
 }
 
+/// AzaharFrame kiuhud2: the bottom screen's HUD (kiu_hud2.h): its trace, a line when what the
+/// fields and the bottom pass's runs say changes (log only).
+void ReadHud2(State& s, const KH::GameMemory& mem, bool battle) {
+    const Hud2::Asked asked = Hud2::AskedNow();
+    const bool trace = SwitchIs(kSwitchHud2Trace, "1");
+    if (!asked.on && !trace) {
+        if (std::exchange(s.hud2_told, false)) {
+            VideoCore::KiuHud2::g_live.SetPieces({});
+            s.hud2_tracker = {};
+        }
+        s.hud2_said.clear();
+        return;
+    }
+    const bool usa = s.build == &Input::KiuTurn::kBuildUsaRev1;
+    if (s.hud2_code < 0) {
+        s.hud2_code = Hud2::CodeMatches(mem, usa) ? 1 : 0;
+        LOG_INFO(Frontend, "xr: Kid Icarus hooks: the bottom screen's HUD: {}",
+                 s.hud2_code != 0 ? "its code matches" : "off: the game's code differs");
+    }
+    Hud2::Fields f;
+    bool runs = false;
+    s.hud2_runs.clear();
+    if (s.hud2_code != 0 && s.ui.known && s.ui.shown) {
+        f = Hud2::ReadFields(mem, s.ui.context);
+        runs = Hud2::BottomRuns(mem, s.ui.context, s.hud2_runs);
+    }
+    const Hud2::Pieces pieces = s.hud2_tracker.Update(asked, battle, s.ui, f, s.hud2_runs, runs);
+    VideoCore::KiuHud2::g_live.SetPieces(pieces);
+    s.hud2_told = true;
+    if (!trace) {
+        return;
+    }
+    std::string line;
+    if (s.hud2_code == 0 || !s.ui.known || !s.ui.shown) {
+        line = fmt::format("none (battle {}, known {}, shown {})", battle, s.ui.known, s.ui.shown);
+    } else {
+        line = fmt::format("battle {} paused {} talk {} pictures {} | flags {:X} here {} item {:.2f} "
+                           "power {:.2f} boss {} popup {:08X} {:.2f} held {:X} {:.2f} |",
+                           battle, s.ui.paused, s.ui.talk_below ? "below" : s.ui.talk ? "top" : "-",
+                           s.ui.pictures, f.flags, f.powers_here, f.item_alpha, f.power_alpha,
+                           f.boss, f.popup, f.popup_alpha, f.held, f.held_alpha);
+        for (std::size_t i = 0; i < Hud2::kPieces; ++i) {
+            if (pieces.alpha[i] > 0.0f) {
+                const Hud2::Box& b = pieces.at[i];
+                line += fmt::format(" {} {:.0f},{:.0f}..{:.0f},{:.0f} a{:.2f}",
+                                    VideoCore::KiuHud2::kNames[i], b.x0, b.y0, b.x1, b.y1,
+                                    pieces.alpha[i]);
+            }
+        }
+        line += fmt::format(" | runs {}:", runs);
+        for (const Hud2::Run& r : s.hud2_runs) {
+            line += fmt::format(" t{}{}{} q{}+{} {:.0f},{:.0f}..{:.0f},{:.0f}",
+                                r.texture == Hud2::kNoTexture ? -1 : static_cast<int>(r.texture),
+                                r.flags != 0 ? fmt::format(" f{:X}", r.flags) : "",
+                                r.moved ? " M" : "", r.first, r.count, r.rect.x0, r.rect.y0,
+                                r.rect.x1, r.rect.y1);
+        }
+    }
+    // The pop-up slides and the backdrop moves: what changes is said at most every 8 VBlanks.
+    ++s.hud2_since;
+    if (line != s.hud2_said && s.hud2_since >= 8) {
+        LOG_INFO(Frontend, "xr: Kid Icarus hooks: hud2 {}", line);
+        s.hud2_said = line;
+        s.hud2_since = 0;
+    }
+}
+
 /// AzaharFrame kiupowers: the powers and the dots (kiu_powers.h), for the switches that ask.
 void PowersOff(State& s) {
     s.powers_code = -1;
@@ -654,6 +733,7 @@ void PowersOff(State& s) {
 /// is not remade as battles, cutscenes and menus come and go.
 void PowersStrip(bool game) {
     Kiu::Talk::Strip(game); // AzaharFrame kiutalk: the talk's the same way
+    Kiu::Hud2::Part(game);  // AzaharFrame kiuhud2: and the bottom screen's HUD's part
     const bool on = game && Kiu::Powers::SettingsNow().powers;
     if (VideoCore::KiuPowers::g_live.strip.exchange(on, std::memory_order_relaxed) != on) {
         LOG_INFO(Frontend, "xr: Kid Icarus hooks: the powers' strip under the bottom screen {}",
@@ -1180,6 +1260,7 @@ void Hook(int64_t ticks) {
                                s.build == &Input::KiuTurn::kBuildUsaRev1,
                                SwitchIs(kSwitchUiTrace, "1"));
             ReadPowers(s, mem, wide_in && !cutscene); // AzaharFrame kiupowers
+            ReadHud2(s, mem, wide_in);                 // AzaharFrame kiuhud2
         }
         if (cutscene != s.cutscene) {
             LOG_INFO(Frontend,

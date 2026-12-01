@@ -115,6 +115,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     kiu_powers_live.h
     kiu_talk.cpp # AzaharFrame kiutalk
     kiu_talk.h
+    kiu_hud2.cpp # AzaharFrame kiuhud2
+    kiu_hud2.h
     kiu_ui.h # AzaharFrame kiu1s
     kiu_camera_tap.h # AzaharFrame kiucam
     kiu_pit_opacity.cpp # AzaharFrame kiu133
