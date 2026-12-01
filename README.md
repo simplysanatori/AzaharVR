@@ -209,10 +209,10 @@ On a PC or standalone, with Meta Quest, Valve Index or Vive XR Elite controllers
 | Circle Pad / C-Stick | Left stick / right stick | Left stick / right stick |
 | D-pad | Left stick, after holding its click for 1 second | Left trackpad press |
 | Hide or Show Secondary Screen | Left stick click | Left stick click |
-| Swap Screens | Hold the right stick click for 1 second | Hold the right stick click for 1 second |
-| Select / Start | Right stick click / **Menu** | Right stick click / right trackpad press |
-| In-game menu | Hold **Menu** for 1 second, or both stick clicks | Hold the right trackpad for 1 second |
-| Screen Layout | Hold **Menu**, then click the right stick | Hold the left stick click for 1 second |
+| Swap Screens | Right stick click | Right stick click |
+| Select / Start | Hold the right stick click for 1 second / **Menu** | Hold the right stick click for 1 second / right trackpad press |
+| In-game menu | Hold **Menu**, or both stick clicks, for 1 second | Hold the right trackpad for 1 second |
+| Screen Layout | Both stick clicks together | Hold the left stick click for 1 second |
 | Quick Save / Quick Load | Hold **Menu**, then right grip / left grip | Hold the right trackpad, then right / left grip |
 | Fast Forward | Hold **Menu**, then right trigger | Hold the right trackpad, then right trigger |
 | Touch | Trigger on the Secondary Screen | Trigger on the Secondary Screen |
