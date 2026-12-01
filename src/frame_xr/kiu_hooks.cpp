@@ -928,8 +928,14 @@ void Hook(int64_t ticks) {
     }
     // AzaharFrame kiugrid: AZAHARFRAME_KIU_HIDE_TEX: up to 32 texture addresses (hex) not drawn.
     ReadTextureList("AZAHARFRAME_KIU_HIDE_TEX", VideoCore::Immersive::g_hide_textures);
-    // AzaharVR: the camera's cone of streaks, not in first person (kiu_view_tap.h)
-    VideoCore::Immersive::g_hide_camera_cone.store(first_person, std::memory_order_relaxed);
+    // AzaharVR: the camera's cone of streaks, not in first person (kiu_view_tap.h);
+    // AZAHARFRAME_KIU_HIDE_TRAILS=0 draws it
+    {
+        const auto trails = Switch("AZAHARFRAME_KIU_HIDE_TRAILS");
+        VideoCore::Immersive::g_hide_camera_cone.store(
+            VideoCore::Immersive::CameraConeHidden(first_person, trails ? trails->c_str() : nullptr),
+            std::memory_order_relaxed);
+    }
     // AzaharVR Markers: the markers over enemies (the European game's atlas at 21915300) in
     // first person, at the setting's size about their tip; the test switches
     // AZAHARFRAME_KIU_MARKER_TEX (up to 4 addresses), _SIZE (percent) and _ANCHOR override.
