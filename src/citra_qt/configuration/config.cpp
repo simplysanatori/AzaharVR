@@ -565,6 +565,10 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_top_aspect);
     ReadGlobalSetting(Settings::values.vr_screen_gap);
     ReadGlobalSetting(Settings::values.vr_screen_layout); // AzaharFrame layout; AzaharVR: per game too
+    ReadGlobalSetting(Settings::values.vr_wrist_screen_size); // AzaharVR
+    ReadGlobalSetting(Settings::values.vr_wrist_screen_opacity); // AzaharVR
+    ReadGlobalSetting(Settings::values.vr_wrist_screen_angle); // AzaharVR
+    ReadGlobalSetting(Settings::values.vr_wrist_screen_along); // AzaharVR
     ReadGlobalSetting(Settings::values.vr_screen_curve); // AzaharFrame curve; AzaharVR: per game too
     ReadGlobalSetting(Settings::values.vr_immersive_game_fov);
     ReadGlobalSetting(Settings::values.vr_immersive_match_camera); // AzaharFrame depth
@@ -1477,6 +1481,10 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_top_aspect);
     WriteGlobalSetting(Settings::values.vr_screen_gap);
     WriteGlobalSetting(Settings::values.vr_screen_layout); // AzaharFrame layout; AzaharVR: per game too
+    WriteGlobalSetting(Settings::values.vr_wrist_screen_size); // AzaharVR
+    WriteGlobalSetting(Settings::values.vr_wrist_screen_opacity); // AzaharVR
+    WriteGlobalSetting(Settings::values.vr_wrist_screen_angle); // AzaharVR
+    WriteGlobalSetting(Settings::values.vr_wrist_screen_along); // AzaharVR
     WriteGlobalSetting(Settings::values.vr_screen_curve); // AzaharFrame curve; AzaharVR: per game too
     WriteGlobalSetting(Settings::values.vr_immersive_game_fov);
     WriteGlobalSetting(Settings::values.vr_immersive_match_camera_mode); // AzaharFrame fovonce

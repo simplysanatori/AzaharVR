@@ -142,6 +142,9 @@ PathState ScreensPathState();
 /// (in LOCAL space) or not, for the display frame `display_time`. Screens shows the bottom screen
 /// there while first person is engaged, without pausing it; another frame's is ignored. XR
 /// thread.
+/// AzaharVR: Screen Layout is Wrist, with the Secondary Screen in its own slot: Screens shows it
+/// there (SetWristScreen) and nowhere else. XR thread, each frame before SetWristScreen.
+void SetWristLayout(bool on);
 void SetWristScreen(bool shown, const XrPosef& pose, XrExtent2Df size, XrTime display_time);
 
 /// AzaharFrame kiu1s: one of Kid Icarus's own menus is up in Angel's Aim and shows both screens

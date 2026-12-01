@@ -81,14 +81,17 @@ Posef BottomFromTop(const Posef& top, float scale, float main_height = 2.0f * kT
 
 inline constexpr uint32_t kLayoutStacked = 0;
 inline constexpr uint32_t kLayoutSideBySide = 1;
+/// AzaharVR: the second screen on the free hand's wrist (immersive.cpp Screens); Stacked's place
+/// here, which it has while it is in the main slot's stead (the screens swapped).
+inline constexpr uint32_t kLayoutWrist = 2;
 /// The gap between the main screen's right edge and the second screen's left edge, in metres.
 inline constexpr float kSideGap = 0.1f;
 
-/// "Stacked", "Side by Side".
+/// "Stacked", "Side by Side", "Wrist".
 const char* LayoutName(uint32_t layout);
 /// "Screen Layout: Side by Side".
 std::string LayoutToast(uint32_t layout);
-/// The other layout (two of them: the cycle is a switch).
+/// The next layout.
 uint32_t NextLayout(uint32_t layout);
 /// Screen Gap (Settings::values.vr_screen_gap): the linked second screen's distance from the main
 /// one in degrees, as a nominal number: kScreenGapDefaultDeg is the layout's own place (stacked

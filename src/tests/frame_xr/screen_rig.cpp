@@ -850,7 +850,9 @@ TEST_CASE("FrameXr screen rig: Stacked and Side by Side", "[frame_xr]") {
         REQUIRE(arc == Approx(main_w / 2 + kSideGap + second_w / 2).margin(1e-3f));
     }
     REQUIRE(NextLayout(kLayoutStacked) == kLayoutSideBySide);
-    REQUIRE(NextLayout(kLayoutSideBySide) == kLayoutStacked);
+    REQUIRE(NextLayout(kLayoutSideBySide) == kLayoutWrist); // AzaharVR
+    REQUIRE(NextLayout(kLayoutWrist) == kLayoutStacked);
+    REQUIRE(std::string(LayoutName(kLayoutWrist)) == "Wrist");
     REQUIRE(LayoutToast(kLayoutSideBySide) == "Screen Layout: Side by Side");
     REQUIRE(std::string(LayoutName(kLayoutStacked)) == "Stacked");
 }

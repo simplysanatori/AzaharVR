@@ -1193,6 +1193,8 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
         (tab_menu.AimBottomPageOpen() || (preview && *preview == "2"))) {
         Immersive::SetPlacePreview(true);
         PlaceWristScreen(info, in);
+    } else if (have_input && info.screens_live && !Kiu::FirstPerson::AngelsAim()) {
+        PlaceWristScreen(info, in); // AzaharVR: Screen Layout: Wrist, while its rows change it
     }
     MenuPanel::Host host;
     host.curve_ok = cylinder_ok;
@@ -2056,23 +2058,37 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
     // AzaharFrame kiu131: Bottom Screen: Wrist (or its old setting, or the switch), on the
     // Wrist Side chosen, at Bottom Screen Size.
     const Kiu::FirstPerson::BottomNow bottom = Kiu::FirstPerson::BottomScreenNow();
-    const bool wanted = Kiu::FirstPerson::AngelsAim() && head_view.valid &&
-                        bottom.mode == Kiu::FirstPerson::BottomScreen::Wrist;
+    // AzaharVR: Screen Layout: Wrist, for any game; Angel's Aim has its own.
+    const bool layout_wrist =
+        !Kiu::FirstPerson::AngelsAim() && !screen_view.bottom_focus() &&
+        Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist;
+    Immersive::SetWristLayout(layout_wrist);
+    const bool wanted =
+        head_view.valid &&
+        (layout_wrist || (Kiu::FirstPerson::AngelsAim() &&
+                          bottom.mode == Kiu::FirstPerson::BottomScreen::Wrist));
+    const float scale =
+        layout_wrist
+            ? Kiu::FirstPerson::BottomScaleFor(Settings::values.vr_wrist_screen_size.GetValue())
+            : bottom.scale;
     // AzaharFrame kiuaim: from the back of the wrist, whatever Wrist Side is.
     const Vis::WristStart start = Vis::WristStartFor(
-        static_cast<int>(Settings::values.vr_kiu_wrist_angle.GetValue()),
+        static_cast<int>(layout_wrist ? Settings::values.vr_wrist_screen_angle.GetValue()
+                                      : Settings::values.vr_kiu_wrist_angle.GetValue()),
         Vis::WristSideFrom(Settings::values.vr_wrist_side.GetValue()),
         Vis::WristAbsSwitchOn(Common::FrameTestSwitches::Value(Vis::kKiuWristAbsSwitch)));
     const Vis::WristSide side = start.side;
-    const float wrist_w = Vis::kWristScreenWidth * bottom.scale;
-    const float wrist_h = Vis::kWristScreenHeight * bottom.scale;
+    const float wrist_w = Vis::kWristScreenWidth * scale;
+    const float wrist_h = Vis::kWristScreenHeight * scale;
     const Input::Hand hand =
         Vis::WristScreenHand(Settings::values.vr_motion_controls.GetValue());
     const Input::HandInput& off = in.hand[static_cast<std::size_t>(Input::HandIndex(hand))];
     const bool beside_stats = hand == Input::Hand::Left && visuals.StatsOnWrist();
     // AzaharFrame kiu140: past Pit's Arm, where it was drawn on that hand last frame.
     Vis::WristAt at =
-        Vis::WristAtFor(start.angle_deg, Settings::values.vr_kiu_wrist_along.GetValue());
+        Vis::WristAtFor(start.angle_deg, layout_wrist
+                                             ? Settings::values.vr_wrist_screen_along.GetValue()
+                                             : Settings::values.vr_kiu_wrist_along.GetValue());
     if (float radius = 0.0f;
         pit_arm_hand == Input::HandIndex(hand) &&
         visuals.PitForearm(Input::HandIndex(hand), &at.wrist, &at.elbow, &radius)) {
@@ -2096,7 +2112,7 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
         wrist_logs++;
         const Input::Vec3f to = Input::Normalized(ToInput(head_view.head).position - w.pose.position);
         LOG_INFO(Frontend,
-                 "xr: Angel's Aim: the Secondary Screen on the {} wrist {} (facing {:.1f} "
+                 "xr: the Secondary Screen on the {} wrist {} (facing {:.1f} "
                  "deg, {:.2f} m from the eyes, {:.1f} x {:.1f} deg; at {:.3f}, {:.3f}, {:.3f}, "
                  "to the eyes {:.2f}, {:.2f}, {:.2f}; {} of the wrist, {:.2f} m wide{})",
                  hand == Input::Hand::Left ? "left" : "right",

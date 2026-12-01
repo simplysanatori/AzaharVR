@@ -386,12 +386,20 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::TriggerLayout;
     case Id::KiuBottomScreen: // AzaharFrame kiu131
         return MenuSetting::KiuBottomScreen;
+    case Id::WristScreenSize: // AzaharVR
+        return MenuSetting::WristScreenSize;
     case Id::KiuBottomSize:
         return MenuSetting::KiuBottomSize;
+    case Id::WristScreenOpacity: // AzaharVR
+        return MenuSetting::WristScreenOpacity;
     case Id::KiuBottomOpacity:
         return MenuSetting::KiuBottomOpacity;
+    case Id::WristScreenAngle: // AzaharVR
+        return MenuSetting::WristScreenAngle;
     case Id::KiuWristAngle: // AzaharFrame kiu140
         return MenuSetting::KiuWristAngle;
+    case Id::WristScreenAlong: // AzaharVR
+        return MenuSetting::WristScreenAlong;
     case Id::KiuWristAlong: // AzaharFrame kiu140
         return MenuSetting::KiuWristAlong;
     case Id::KiuCutscenes: // AzaharFrame kiu140
@@ -1137,7 +1145,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.hide_bottom_screen = position.hide_bottom_screen.GetValue();
     m.screen_shape = static_cast<int>(std::min<u32>(v.vr_top_aspect.GetValue(), 6)); // fixes7
     m.screen_curve = NearestStep(kCurveSteps, position.screen_curve.GetValue());
-    m.screen_layout = static_cast<int>(std::min<u32>(position.screen_layout.GetValue(), 1));
+    m.screen_layout = static_cast<int>(std::min<u32>(position.screen_layout.GetValue(), 2));
     m.screen_gap = static_cast<int>(std::min<u32>(position.screen_gap.GetValue(), 20));
     m.second_free = host.second_free;
     m.pc_scheme = scheme != Input::ControllerScheme::Frame; // AzaharVR: Move Screens
@@ -1340,6 +1348,10 @@ void MenuPanel::BuildModel(const Host& host) {
     m.kiu_bottom_screen = static_cast<int>(Kiu::FirstPerson::BottomScreenModeFor(
         v.vr_kiu_bottom_screen.GetValue(), v.vr_kiu_wrist_screen.GetValue(),
         v.vr_kiu_talk_panel.GetValue()));
+    m.wrist_screen_size = static_cast<int>(v.vr_wrist_screen_size.GetValue()); // AzaharVR
+    m.wrist_screen_opacity = static_cast<int>(v.vr_wrist_screen_opacity.GetValue()); // AzaharVR
+    m.wrist_screen_angle = static_cast<int>(v.vr_wrist_screen_angle.GetValue()); // AzaharVR
+    m.wrist_screen_along = static_cast<int>(v.vr_wrist_screen_along.GetValue()); // AzaharVR
     m.kiu_bottom_size = static_cast<int>(std::clamp<u32>(v.vr_kiu_bottom_size.GetValue(), 50, 200));
     m.kiu_bottom_opacity =
         static_cast<int>(std::clamp<u32>(v.vr_kiu_bottom_opacity.GetValue(), 20, 100));
@@ -1705,7 +1717,7 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::ScreenCurve;
         break;
     case Id::ScreenLayout: // AzaharFrame layout
-        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).screen_layout, std::min<u32>(u, 1), per_game);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).screen_layout, std::min<u32>(u, 2), per_game);
         r.setting = MenuSetting::ScreenLayout;
         break;
     case Id::ScreenGap:
@@ -1988,6 +2000,26 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         // At both scopes (the game's own value and the global one), so neither decides again.
         Kiu::FirstPerson::ClearOldBottomKeys();
         r.setting = MenuSetting::KiuBottomScreen; // the Qt side clears and saves them too
+        break;
+    case Id::WristScreenSize: // AzaharVR
+        r.value = std::clamp(value, 50, 200);
+        Apply(v.vr_wrist_screen_size, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::WristScreenSize;
+        break;
+    case Id::WristScreenOpacity: // AzaharVR
+        r.value = std::clamp(value, 20, 100);
+        Apply(v.vr_wrist_screen_opacity, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::WristScreenOpacity;
+        break;
+    case Id::WristScreenAngle: // AzaharVR
+        r.value = std::clamp(value, 0, 360);
+        Apply(v.vr_wrist_screen_angle, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::WristScreenAngle;
+        break;
+    case Id::WristScreenAlong: // AzaharVR
+        r.value = std::clamp(value, -12, 25);
+        Apply(v.vr_wrist_screen_along, r.value, per_game);
+        r.setting = MenuSetting::WristScreenAlong;
         break;
     case Id::KiuBottomSize:
         r.value = std::clamp(value, 50, 200);

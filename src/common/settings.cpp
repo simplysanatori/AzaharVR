@@ -341,6 +341,10 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_last_ipd_mm.SetGlobal(true);        // AzaharFrame ipd
     values.vr_screen_curve.SetGlobal(true);       // AzaharFrame curve
     values.vr_screen_layout.SetGlobal(true);      // AzaharFrame layout
+    values.vr_wrist_screen_size.SetGlobal(true); // AzaharVR
+    values.vr_wrist_screen_opacity.SetGlobal(true); // AzaharVR
+    values.vr_wrist_screen_angle.SetGlobal(true); // AzaharVR
+    values.vr_wrist_screen_along.SetGlobal(true); // AzaharVR
     values.vr_move_screens.SetGlobal(true);       // AzaharFrame menu
     values.vr_touchpad_touch.SetGlobal(true);     // AzaharFrame menu
     values.vr_bottom_screen_reticle.SetGlobal(true); // AzaharFrame reticle: per game now

@@ -316,6 +316,12 @@ enum class Id : int {
     // (AngelsAimRowsShown)
     // AzaharFrame kiu131: Bottom Screen replaces Secondary Screen on Wrist and Talk Panel
     KiuBottomScreen, ///< index: Bottom Screen's Off, Persistent, Wrist (vr_kiu_bottom_screen)
+    /// AzaharVR: Screen Layout: Wrist, its Secondary Screen's size, opacity and place (the
+    /// Position tab)
+    WristScreenSize,
+    WristScreenOpacity,
+    WristScreenAngle,
+    WristScreenAlong,
     KiuBottomSize,   ///< a slider, 50 to 200 (percent), with Bottom Screen not Off
     KiuOverShoulder, ///< index: Camera's First Person, Third Person, Game's Camera
                      ///< (vr_kiu_over_shoulder, vr_kiu_game_camera; AzaharFrame kiu133: was a switch)
@@ -530,7 +536,7 @@ struct MenuModel {
     // Position
     bool hide_bottom_screen = false;
     int screen_shape = 0;  ///< Settings::values.vr_top_aspect
-    int screen_layout = 0; ///< 0 Stacked, 1 Side by Side (AzaharFrame layout)
+    int screen_layout = 0; ///< 0 Stacked, 1 Side by Side (AzaharFrame layout), 2 Wrist (AzaharVR)
     int screen_gap = 4;    ///< degrees (vr_screen_gap)
     bool second_free = false; ///< the Secondary Screen has a place of its own (Detach Screens)
     int move_screens = 0;  ///< 0 Off, 1 Secondary, 2 Both (AzaharFrame menu)
@@ -597,6 +603,10 @@ struct MenuModel {
     int kiu_bottom_size = 160;      ///< percent (50 to 200)
     int kiu_bottom_opacity = 50;   ///< percent (20 to 100)
     bool kiu_bottom_moved = false;  ///< Persistent is off its default place
+    int wrist_screen_size = 160; ///< AzaharVR: Screen Layout: Wrist (vr_wrist_screen_size)
+    int wrist_screen_opacity = 100;
+    int wrist_screen_angle = 100;
+    int wrist_screen_along = 0;
     int kiu_wrist_angle = 100; ///< AzaharFrame kiu140 (vr_kiu_wrist_angle)
     int kiu_wrist_along = 0; ///< AzaharFrame kiu140 (vr_kiu_wrist_along)
     int kiu_cutscenes = 1; ///< AzaharFrame kiu140 (vr_kiu_cutscenes)

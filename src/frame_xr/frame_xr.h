@@ -335,7 +335,11 @@ enum class MenuSetting {
     HideBottomScreen,
     ScreenShape,
     ScreenCurve, ///< `value`: degrees (0, 15, 30, 45, 60, 75, 90)
-    ScreenLayout, ///< AzaharFrame layout: `value` 0 Stacked, 1 Side by Side
+    ScreenLayout, ///< AzaharFrame layout: `value` 0 Stacked, 1 Side by Side, 2 Wrist
+    WristScreenSize, ///< AzaharVR (vr_wrist_screen_size)
+    WristScreenOpacity, ///< AzaharVR (vr_wrist_screen_opacity)
+    WristScreenAngle, ///< AzaharVR (vr_wrist_screen_angle)
+    WristScreenAlong, ///< AzaharVR (vr_wrist_screen_along)
     ImmersiveOffsetReset,
     ShowStats,
     StatsPosition, ///< AzaharFrame statspos: `value` 0 In Front, 1 On Wrist

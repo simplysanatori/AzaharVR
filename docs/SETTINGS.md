@@ -28,7 +28,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Controllers in Front of Screen](#controllers-in-front-of-screen) | **Off**, **Primary**, **Secondary**, **Both** | Both | global | at once |
 | [Show Stats](#show-stats) | on or off | off | global | at once |
 | [Stats Position](#stats-position) | **In Front**, **On Wrist** | In Front | global | at once |
-| [Screen Layout](#screen-layout) | **Stacked**, **Side by Side** | Stacked | global and per game | at once |
+| [Screen Layout](#screen-layout) | **Stacked**, **Side by Side**, **Wrist** | Stacked | global and per game | at once |
 | [Detach Screens](#detach-screens) | **Off**, **Secondary**, **Both** | Off | global | at once |
 | [Touchpad](#touchpad) | **Tap for Input**, **Click for Input** | Tap for Input | global and per game | at once |
 | [Bottom Screen Reticle](#bottom-screen-reticle) | **Off**, **Left Controller**, **Right Controller**, **Headset** | Off (Kid Icarus: Uprising: Headset) | global and per game | at once |
@@ -134,7 +134,7 @@ Where the stats show. The in-game menu has the same choice on its **Stats** tab,
 
 ## Screen Layout
 
-Where the Secondary Screen sits in VR. **Stacked**: below the Primary Screen, tilted back. **Side by Side**: to its right, at the same distance and height, facing you. In VR, hold the left stick click for 1 second to switch. Flat has its own layouts, see [CONTROLS.md](CONTROLS.md#screen-layouts).
+Where the Secondary Screen sits in VR. **Stacked**: below the Primary Screen, tilted back. **Side by Side**: to its right, at the same distance and height, facing you. **Wrist**: on the wrist of the hand that doesn't aim; turn your wrist toward you to see it, and point at it to touch. **Secondary Screen Size**, **Secondary Screen Opacity**, **Wrist Angle** and **Arm Position** are in the in-game menu's **Position** tab. Angel's Aim has its own. In VR, hold the left stick click for 1 second to switch. Flat has its own layouts, see [CONTROLS.md](CONTROLS.md#screen-layouts).
 
 ## Detach Screens
 
