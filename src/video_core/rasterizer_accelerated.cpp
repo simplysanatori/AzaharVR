@@ -12,6 +12,7 @@
 #include "common/math_util.h"
 #include "core/memory.h"
 #include "video_core/pica/pica_core.h"
+#include "video_core/gpu_pass_stats.h" // AzaharFrame gpumerge
 #include "video_core/rasterizer_accelerated.h"
 #include "video_core/vr_auto_shape.h" // AzaharFrame fixes7
 #include "video_core/kiu_hud.h" // AzaharFrame kiu140
@@ -131,6 +132,7 @@ RasterizerAccelerated::VertexArrayInfo RasterizerAccelerated::AnalyzeVertexArray
         const u32 count = regs.pipeline.num_vertices;
         const u32 index_size = index_u16 ? 2 : 1;
         const u32 size = count * index_size;
+        const VideoCore::GpuPasses::ReadbackTally::Scope why{"indices"}; // AzaharFrame gpumerge
         FlushRegion(address, size);
 
         if (index_u16) {

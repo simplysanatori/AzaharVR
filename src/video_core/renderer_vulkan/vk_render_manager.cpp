@@ -26,9 +26,94 @@ constexpr u32 MinDrawsToFlush = 20;
 using VideoCore::PixelFormat;
 using VideoCore::SurfaceType;
 
+namespace {
+/// Records a pass's end and the barrier after it, for up to four images (empty ones skipped):
+/// what the next pass on any of them, or a read of them, waits for.
+void RecordPassEnd(Scheduler& scheduler, const std::array<vk::Image, 4>& images,
+                   const std::array<vk::ImageAspectFlags, 4>& aspects, bool shadow_rendering) {
+    scheduler.Record([images, aspects, shadow_rendering](vk::CommandBuffer cmdbuf) {
+        u32 num_barriers = 0;
+        vk::PipelineStageFlags pipeline_flags{};
+        vk::AccessFlags src_access_flags{};
+        std::array<vk::ImageMemoryBarrier, 4> barriers;
+        for (u32 i = 0; i < images.size(); i++) {
+            if (!images[i]) {
+                continue;
+            }
+            const bool is_color = static_cast<bool>(aspects[i] & vk::ImageAspectFlagBits::eColor);
+            // The next pass may draw into the same image: the render passes have no dependencies of
+            // their own, so without the attachment accesses here it could start from old contents
+            // (Kid Icarus: Uprising's ground, in one eye, once nothing waited for the GPU between).
+            vk::AccessFlags dst_access_flags =
+                vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eTransferRead;
+            if (is_color) {
+                dst_access_flags |= vk::AccessFlagBits::eColorAttachmentRead |
+                                    vk::AccessFlagBits::eColorAttachmentWrite;
+                pipeline_flags |= shadow_rendering
+                                      ? vk::PipelineStageFlagBits::eFragmentShader
+                                      : vk::PipelineStageFlagBits::eColorAttachmentOutput;
+                src_access_flags |= shadow_rendering ? vk::AccessFlagBits::eShaderWrite
+                                                     : vk::AccessFlagBits::eColorAttachmentWrite;
+            } else {
+                dst_access_flags |= vk::AccessFlagBits::eDepthStencilAttachmentRead |
+                                    vk::AccessFlagBits::eDepthStencilAttachmentWrite;
+                pipeline_flags |= vk::PipelineStageFlagBits::eEarlyFragmentTests |
+                                  vk::PipelineStageFlagBits::eLateFragmentTests;
+                src_access_flags |= vk::AccessFlagBits::eDepthStencilAttachmentWrite;
+            }
+            barriers[num_barriers++] = vk::ImageMemoryBarrier{
+                .srcAccessMask = src_access_flags,
+                .dstAccessMask = dst_access_flags,
+                .oldLayout = vk::ImageLayout::eGeneral,
+                .newLayout = vk::ImageLayout::eGeneral,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = images[i],
+                .subresourceRange{
+                    .aspectMask = aspects[i],
+                    .baseMipLevel = 0,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = VK_REMAINING_ARRAY_LAYERS,
+                },
+            };
+        }
+        cmdbuf.endRenderPass();
+        if (num_barriers == 0) {
+            return;
+        }
+        cmdbuf.pipelineBarrier(pipeline_flags,
+                               vk::PipelineStageFlagBits::eFragmentShader |
+                                   vk::PipelineStageFlagBits::eTransfer |
+                                   vk::PipelineStageFlagBits::eColorAttachmentOutput |
+                                   vk::PipelineStageFlagBits::eEarlyFragmentTests |
+                                   vk::PipelineStageFlagBits::eLateFragmentTests,
+                               vk::DependencyFlagBits::eByRegion, 0, nullptr, 0, nullptr,
+                               num_barriers, barriers.data());
+    });
+}
+} // namespace
+
 RenderManager::RenderManager(const Instance& instance, Scheduler& scheduler)
     : instance{instance}, scheduler{scheduler},
-      timing{scheduler.PassTimer().Enable()} {} // AzaharFrame gpupasses
+      timing{scheduler.PassTimer().Enable()} { // AzaharFrame gpupasses
+    ReadMergeSwitch();
+}
+
+// AzaharFrame gpumerge: the switch, once a game frame (a run never spans frames: the presentation
+// ends it).
+void RenderManager::ReadMergeSwitch() {
+    const auto value = Common::FrameTestSwitches::Value(VideoCore::GpuMerge::kSwitch);
+    const VideoCore::GpuMerge::Flags flags =
+        VideoCore::GpuMerge::Parse(value ? value->c_str() : nullptr);
+    if (!merge_read || flags != merge) {
+        LOG_INFO(Render_Vulkan, "gpu merge: eyes {}, fov {} ({}={})", flags.eyes ? "on" : "off",
+                 flags.fov ? "on" : "off", VideoCore::GpuMerge::kSwitch,
+                 value ? *value : std::string{"unset"});
+    }
+    merge = flags;
+    merge_read = true;
+}
 
 RenderManager::~RenderManager() {
     for (DensityImage& d : density_images) { // AzaharVR foveation
@@ -61,7 +146,10 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
             .height = draw_rect.GetHeight(),
         },
     };
-    if (framebuffer->fsr_picture) { // AzaharVR foveation: the gaze moves the full rate area
+    // AzaharVR foveation: the gaze moves the full rate area. gpumerge (fov): not while a pass on
+    // this framebuffer or a run is open (the update ends it); the next pass that begins moves it.
+    if (framebuffer->fsr_picture &&
+        !(merge.fov && pass.render_pass && (run || pass.framebuffer == framebuffer->Handle()))) {
         RefreshShadingRate(framebuffer->RateWidth(), framebuffer->RateHeight(), draw_rect);
     }
     const vk::ImageView density = Density(framebuffer); // AzaharVR foveation
@@ -77,7 +165,14 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
         .clear = {},
         .do_clear = false,
     };
-    images = framebuffer->Images();
+    const auto new_images = framebuffer->Images();
+    if (timing && pass.render_pass && open_images[0] && open_images[0] == new_images[0] &&
+        open_images[1] != new_images[1]) { // AzaharFrame gpumerge: the same colour image
+        next_why = !new_images[1]      ? VideoCore::GpuPasses::Why::DepthOff
+                   : !open_images[1]   ? VideoCore::GpuPasses::Why::DepthOn
+                                       : VideoCore::GpuPasses::Why::Target;
+    }
+    images = new_images;
     aspects = framebuffer->Aspects();
     shadow_rendering = framebuffer->shadow_rendering;
     next_framebuffer = framebuffer; // AzaharFrame gpupasses: a game pass (bookkeeping only)
@@ -86,14 +181,39 @@ void RenderManager::BeginRendering(const Framebuffer* framebuffer,
 
 void RenderManager::BeginRendering(const RenderPass& new_pass) {
     const Framebuffer* const framebuffer = std::exchange(next_framebuffer, nullptr);
+    const VideoCore::GpuPasses::Why why = std::exchange(next_why, VideoCore::GpuPasses::Why::None);
     if (pass == new_pass) [[likely]] {
         num_draws++;
         return;
     }
+    // AzaharFrame gpumerge (eyes): two passes open, one of them recorded aside (gpu_merge.h).
+    if (merge.eyes || run) {
+        const VideoCore::GpuMerge::Pass key = KeyOf(new_pass, framebuffer);
+        switch (VideoCore::GpuMerge::Decide(pass.render_pass ? &open_key : nullptr,
+                                            run ? &parked.key : nullptr, key, merge.eyes)) {
+        case VideoCore::GpuMerge::Step::Continue:
+            num_draws++;
+            return;
+        case VideoCore::GpuMerge::Step::Switch:
+            SwapOpen();
+            num_draws++;
+            return;
+        case VideoCore::GpuMerge::Step::Start:
+            StartRun(new_pass, framebuffer, key);
+            return;
+        case VideoCore::GpuMerge::Step::Close:
+            CloseRun(VideoCore::GpuPasses::Why::Target);
+            break;
+        case VideoCore::GpuMerge::Step::Begin:
+            break;
+        }
+    }
 
     // AzaharFrame gpupasses: why the pass in progress ends (bookkeeping only).
-    EndRendering(pass.framebuffer != new_pass.framebuffer ? VideoCore::GpuPasses::Why::Target
-                                                          : VideoCore::GpuPasses::Why::Area);
+    EndRendering(pass.framebuffer != new_pass.framebuffer
+                     ? (why != VideoCore::GpuPasses::Why::None ? why
+                                                               : VideoCore::GpuPasses::Why::Target)
+                     : VideoCore::GpuPasses::Why::Area);
     if (timing) {
         StartPass(new_pass, framebuffer); // before the pass: outside it
     }
@@ -109,9 +229,138 @@ void RenderManager::BeginRendering(const RenderPass& new_pass) {
     });
 
     pass = new_pass;
+    // AzaharFrame gpumerge: the open pass's attachments (`images` is emptied when a pass ends, so
+    // it holds them again only from the pass's second draw).
+    open_images = framebuffer ? framebuffer->Images() : std::array<vk::Image, 2>{};
+    open_aspects = framebuffer ? framebuffer->Aspects() : std::array<vk::ImageAspectFlags, 2>{};
+    open_shadow = framebuffer && framebuffer->shadow_rendering;
+    open_key = KeyOf(new_pass, framebuffer);
+}
+
+// AzaharFrame gpumerge (eyes): see gpu_merge.h.
+VideoCore::GpuMerge::Pass RenderManager::KeyOf(const RenderPass& p,
+                                               const Framebuffer* framebuffer) const {
+    const auto id = [](auto handle) {
+        u64 v = 0;
+        std::memcpy(&v, &handle, std::min(sizeof(v), sizeof(handle)));
+        return v;
+    };
+    VideoCore::GpuMerge::Pass key;
+    key.framebuffer = id(static_cast<VkFramebuffer>(p.framebuffer));
+    key.render_pass = id(static_cast<VkRenderPass>(p.render_pass));
+    key.area = {p.render_area.offset.x, p.render_area.offset.y, p.render_area.extent.width,
+                p.render_area.extent.height};
+    key.clear = p.do_clear != 0;
+    // A game's framebuffer as it is (a density map's pass is another framebuffer: never paired).
+    if (framebuffer && p.framebuffer == framebuffer->Handle()) {
+        const auto images = framebuffer->Images();
+        key.color = id(static_cast<VkImage>(images[0]));
+        key.depth = id(static_cast<VkImage>(images[1]));
+        key.width = framebuffer->RateWidth();
+        key.height = framebuffer->RateHeight();
+        key.game = true;
+        key.shadow = framebuffer->shadow_rendering;
+    }
+    return key;
+}
+
+void RenderManager::SwapOpen() {
+    std::swap(pass, parked.pass);
+    std::swap(open_images, parked.images);
+    std::swap(open_aspects, parked.aspects);
+    std::swap(open_shadow, parked.shadow);
+    std::swap(open_key, parked.key);
+    std::swap(timed.pass, parked.segment);
+    std::swap(timed.game, parked.game);
+    std::swap(timed.shadow, parked.seg_shadow);
+    std::swap(timed.screen, parked.screen);
+    std::swap(timed.target_screen, parked.target_screen);
+    std::swap(timed.world_draws, parked.world_draws);
+    std::swap(timed.pending, parked.pending);
+    on_aside = !on_aside;
+    scheduler.SetAside(on_aside);
+    // What is bound was bound in the other stream: the next draw binds all of it again.
+    scheduler.MakeDirty(StateFlags::Pipeline | StateFlags::DescriptorSets);
+}
+
+void RenderManager::StartRun(const RenderPass& new_pass, const Framebuffer* framebuffer,
+                             const VideoCore::GpuMerge::Pass& key) {
+    // The open pass stays open (parked); the new one is begun aside and becomes the open one.
+    parked = {};
+    parked.key = key;
+    run = true;
+    SwapOpen(); // the open pass to `parked`, recording aside from here
+    pass = {};
+    if (timing) {
+        StartPass(new_pass, framebuffer);
+    }
+    scheduler.Record([info = new_pass](vk::CommandBuffer cmdbuf) {
+        const vk::RenderPassBeginInfo renderpass_begin_info = {
+            .renderPass = info.render_pass,
+            .framebuffer = info.framebuffer,
+            .renderArea = info.render_area,
+            .clearValueCount = info.do_clear ? 1u : 0u,
+            .pClearValues = &info.clear,
+        };
+        cmdbuf.beginRenderPass(renderpass_begin_info, vk::SubpassContents::eInline);
+    });
+    pass = new_pass;
+    open_images = framebuffer->Images();
+    open_aspects = framebuffer->Aspects();
+    open_shadow = framebuffer->shadow_rendering;
+    open_key = key;
+}
+
+void RenderManager::EndOpen(VideoCore::GpuPasses::Why why) {
+    // Its own images, and those of the framebuffer asked for next (as the plain path's barrier).
+    RecordPassEnd(scheduler, {open_images[0], open_images[1], images[0], images[1]},
+                  {open_aspects[0], open_aspects[1], aspects[0], aspects[1]}, open_shadow);
+    pass.render_pass = VK_NULL_HANDLE;
+    open_images = {};
+    open_aspects = {};
+    open_shadow = false;
+    if (timing) {
+        EndPass(why);
+    }
+}
+
+void RenderManager::CloseRun(VideoCore::GpuPasses::Why why) {
+    if (!run) {
+        return;
+    }
+    // The stream's pass ends first, then the one recorded aside, which goes in after it.
+    if (on_aside) {
+        SwapOpen();
+    }
+    EndOpen(why);
+    SwapOpen(); // to the pass recorded aside, recording aside
+    EndOpen(why);
+    on_aside = false;
+    scheduler.SetAside(false);
+    scheduler.PlayAside();
+    scheduler.MakeDirty(StateFlags::Pipeline | StateFlags::DescriptorSets);
+    run = false;
+    parked = {};
+    pass = {};
+}
+
+void RenderManager::Sampling(std::span<const vk::Image> sampled) {
+    if (!run) {
+        return;
+    }
+    for (const vk::Image image : sampled) {
+        u64 v = 0;
+        const VkImage raw = image;
+        std::memcpy(&v, &raw, std::min(sizeof(v), sizeof(raw)));
+        if (VideoCore::GpuMerge::Samples(open_key, parked.key, v)) {
+            CloseRun(VideoCore::GpuPasses::Why::Target);
+            return;
+        }
+    }
 }
 
 void RenderManager::EndRendering(VideoCore::GpuPasses::Why why) {
+    CloseRun(why); // AzaharFrame gpumerge: both passes of a run end
     if (!pass.render_pass) {
         if (timing) {
             ExpectWork(why); // AzaharFrame gpupasses
@@ -183,6 +432,8 @@ void RenderManager::EndRendering(VideoCore::GpuPasses::Why why) {
 
     // Reset state.
     pass.render_pass = VK_NULL_HANDLE;
+    open_images = {}; // AzaharFrame gpumerge
+    open_shadow = false;
     images = {};
     aspects = {};
     shadow_rendering = false;
@@ -335,7 +586,8 @@ GP::Why RenderManager::EndPass(GP::Why why) {
     using W = GP::Why;
     // A reason announced while the pass was open wins over the generic ones.
     const bool generic = why == W::None || why == W::Target || why == W::Area ||
-                         why == W::Submit || why == W::Other;
+                         why == W::Submit || why == W::Other || why == W::DepthOff ||
+                         why == W::DepthOn;
     const W effective = timed.pending != W::None && generic ? timed.pending : why;
     timed.pending = W::None;
     GP::Segment& p = timed.pass;

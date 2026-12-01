@@ -205,6 +205,16 @@ private:
     VideoCore::KiuClear::Pictures kiu_pictures; ///< AzaharFrame kiuhs3
     KiuTalkDraws kiu_talk; ///< AzaharFrame kiutalk
     KiuHudFade kiu_hud_fade; ///< AzaharFrame kiuhs3a
+    /// AzaharFrame gpumerge: the images the draw being set up samples (RenderManager::Sampling).
+    std::array<vk::Image, 24> sampled{};
+    u32 num_sampled = 0;
+    void NoteSampled(const Surface& surface) {
+        for (const vk::Image image : {surface.Image(Type::Base), surface.Image(Type::Scaled)}) {
+            if (image && num_sampled < sampled.size()) {
+                sampled[num_sampled++] = image;
+            }
+        }
+    }
     struct ActivePass {
         PAddr color_addr{};
         PAddr depth_addr{};

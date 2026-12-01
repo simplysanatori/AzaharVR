@@ -19,9 +19,12 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <map>
+#include <mutex>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 #include "common/common_types.h"
@@ -46,7 +49,7 @@ constexpr std::size_t kBuckets = static_cast<std::size_t>(Bucket::Count);
 /// Why a render pass ended, or what kind of work comes next outside passes.
 enum class Why : u8 {
     None,
-    Target,    ///< the next draw has another framebuffer
+    Target,    ///< the next draw has another framebuffer (another colour image)
     Area,      ///< the same framebuffer, another render area (or a clear)
     Copy,      ///< a copy between surfaces
     Blit,      ///< a blit (scaled copy)
@@ -60,6 +63,8 @@ enum class Why : u8 {
     Submit,    ///< the command buffer was submitted
     Foveation, ///< the foveation rate image updated
     Other,
+    DepthOff,  ///< the same colour image, the next framebuffer without the depth attachment
+    DepthOn,   ///< the same colour image, the next framebuffer with a depth attachment
     Count,
 };
 constexpr std::size_t kWhys = static_cast<std::size_t>(Why::Count);
@@ -169,6 +174,8 @@ private:
         std::array<double, kBuckets> targets{};
         std::array<double, kWhys> ended{};
         std::array<double, kWhys> reopened{};
+        std::array<double, kWhys> top_ended{};    ///< of the top screen's passes
+        std::array<double, kWhys> top_reopened{}; ///< of the top screen's passes
         double scaled_ms = 0, scaled_mpx = 0, unscaled_ms = 0, unscaled_mpx = 0, outside_ms = 0;
         double marks = 0;
         void AddTo(Sums& into) const;
@@ -185,6 +192,8 @@ private:
     bool open = false;
     u64 frame = 0;
     Sums cur;
+    std::vector<Segment> cur_sequence;  ///< gpumerge: this frame's segments, in order
+    std::vector<Segment> last_sequence; ///< the last complete frame's
     std::array<std::vector<u64>, kBuckets> cur_targets;
     Sums window;
     std::array<std::vector<float>, kBuckets> per_frame;
@@ -194,8 +203,60 @@ private:
     u32 untimed = 0;
 };
 
+/// gpumerge: a frame's segments in order, one word each: a pass is its bucket (T3, T2, B, O),
+/// its target as a letter (a new one per target in the frame), "-" without depth, world/2D
+/// draws, and why it ended unless another target came next (|d- depth dropped, |d+ depth added,
+/// |area another render area); work outside passes in brackets.
+std::string Sequence(const std::vector<Segment>& segments);
+
 /// The traffic estimate of a pass's loads and stores, in bytes: its render area times the
 /// bytes a pixel of its attachments (the 3DS formats' sizes; the host format may be larger).
 double LoadStoreBytes(const Segment& s);
+
+/// The surface readbacks (the CPU waits for the GPU) by what was read and who asked, for the
+/// log every 10 s next to the pass lines. On only with AZAHARFRAME_GPU_PASSES=1.
+class ReadbackTally {
+public:
+    struct Key {
+        u32 addr;
+        u32 size;
+        u8 format;
+        u16 width;  ///< the surface's (unscaled)
+        u16 height;
+        const char* caller;
+        bool operator<(const Key& o) const { // the caller by its text
+            return std::tuple{addr, size, format, width, height, std::string_view{caller}} <
+                   std::tuple{o.addr, o.size, o.format, o.width, o.height,
+                              std::string_view{o.caller}};
+        }
+    };
+    void Note(const Key& key);
+    /// The window's line (empty when nothing was read back), then a new window. `frames`: game
+    /// frames in it.
+    std::vector<std::string> Report(u32 frames);
+
+    static constexpr std::size_t kMostKeys = 64;
+
+    /// The one tally, and whether it counts (set when the pass timer is on).
+    static ReadbackTally& Get();
+    static inline std::atomic_bool on{false};
+    /// What asked for the readbacks recorded on this thread now (a scope sets it).
+    static inline thread_local const char* caller = "other";
+    struct Scope {
+        const char* old;
+        explicit Scope(const char* who) : old{caller} {
+            caller = who;
+        }
+        ~Scope() {
+            caller = old;
+        }
+    };
+
+private:
+    std::mutex mutex; ///< Note on the emulation thread, Report on the worker
+    std::map<Key, u32> counts;
+    u32 total = 0;
+    u32 dropped = 0;
+};
 
 } // namespace VideoCore::GpuPasses
