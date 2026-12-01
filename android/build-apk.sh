@@ -131,11 +131,12 @@ if [[ "$FLAVOR" == xrelite ]]; then
         -e '/android.hardware.vr.headtracking/s/android:required="true"/android:required="false"/' \
         -e 's#^\( *\)<category android:name="com.oculus.intent.category.VR" />#\1<category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />#' \
         -e '/com.oculus.supportedDevices/d' \
-        -e 's#^\( *\)<meta-data android:name="com.oculus.vr.focusaware".*#\1<meta-data android:name="com.htc.vr.content.NumDoFHmd" android:value="6DoF" />\n\1<meta-data android:name="com.htc.vr.content.NumDoFController" android:value="6DoF" />\n\1<meta-data android:name="com.htc.vr.content.NumController" android:value="2" />#' \
+        -e 's#^\( *\)<meta-data android:name="com.oculus.vr.focusaware".*#\1<meta-data android:name="com.htc.vr.content.NumDoFHmd" android:value="6DoF" />\n\1<meta-data android:name="com.htc.vr.content.NumDoFController" android:value="6DoF" />\n\1<meta-data android:name="com.htc.vr.content.NumController" android:value="2" />\n\1<meta-data android:name="org.azaharvr.NO_PAGES_IN_VR" android:value="true" />#' \
         -e 's/Meta Quest Horizon OS metadata/VIVE metadata/' \
         -e '/com.oculus.feature.PASSTHROUGH/d' \
         "$MANIFEST"
-    if grep -q 'com\.oculus\|minSdkVersion="32"' "$MANIFEST"; then
+    if grep -q 'com\.oculus\|minSdkVersion="32"' "$MANIFEST" ||
+            ! grep -q 'org.azaharvr.NO_PAGES_IN_VR' "$MANIFEST"; then
         echo "error: the XR Elite manifest was not made right" >&2
         exit 1
     fi
