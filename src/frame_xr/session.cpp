@@ -964,13 +964,18 @@ int32_t Runtime::Acquire(VideoCore::XrScreen screen) {
     // thread, with the handoff thread drained and paused): no screens_mutex here.
     ScreenChain& chain = screens[i];
     // Never past the image on view: see frame_ends.h. The frames meanwhile are drawn aside.
-    // AzaharFrame frameblack: every runtime (was the standalone headsets' only).
-    if (WaitsForEnd(FrameEndsOn(Common::FrameTestSwitches::Value(kFrameEndsSwitch)),
-                    chain.has_image, chain.acquired, running.load(), detaching.load()) &&
-        FrameEnds::Get().Count() <= chain.released_at) {
-        stats.end_waits++; // no xrEndFrame since the release yet: a real wait
-        if (!FrameEnds::Get().WaitAfter(chain.released_at, std::chrono::milliseconds{40})) {
-            stats.end_wait_timeouts++;
+    // AzaharFrame frameblack: every runtime (was the standalone headsets' only), in the mode's
+    // strength (frame_ends.h).
+    {
+        const uint64_t ends_now = FrameEnds::Get().Count();
+        if (WaitsForEnd(FrameEndsFrom(Common::FrameTestSwitches::Value(kFrameEndsSwitch)),
+                        chain.has_image, chain.acquired, running.load(), detaching.load(),
+                        UnsentNow(chain.unsent_run, chain.released_at, ends_now),
+                        chain.images.size())) {
+            stats.end_waits++;
+            if (!FrameEnds::Get().WaitAfter(chain.released_at, std::chrono::milliseconds{40})) {
+                stats.end_wait_timeouts++;
+            }
         }
     }
     std::shared_lock chains_lock{chains_mutex}; // the swapchain stays until this returns
@@ -1061,6 +1066,9 @@ void Runtime::ReleaseFrame(bool gpu_finished, const VideoCore::XrContentPose& co
         const uint64_t ends_now = FrameEnds::Get().Count();
         if (ReleaseUnsent(chain.has_image, chain.released_at, ends_now)) {
             stats.unsent_releases[i]++;
+            chain.unsent_run++;
+        } else {
+            chain.unsent_run = 1;
         }
         chain.released_at = ends_now;
         if (set_release) {
