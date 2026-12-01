@@ -1930,15 +1930,16 @@ Second From106(const Row106& r, Xr106 xr) {
 
 constexpr int kMax106 = MaxDrop(6, 4, kFloorAtSetting, true); // 6x down to 2x
 
-// A controller at `factor` (6x the ceiling) past its settle and hold: seconds judged but neither
-// good nor bad (nothing timed).
+// A controller at `factor` (6x the ceiling) past its settle, hold and the start's own seconds:
+// seconds judged but neither good nor bad (nothing timed).
+constexpr int kQuiet106 = Controller::kSettle + BfiRules::kAfterStart + 1;
 Controller At106(int factor) {
     Controller c;
     c.Start(6 - factor);
     Second quiet{1.0, 120, kPeriod, 60, 0, 0.0, true};
     quiet.factor = factor;
     quiet.sixty_fps = true;
-    for (int i = 0; i < Controller::kSettle + Controller::kHoldAfterDown + 1; i++) {
+    for (int i = 0; i < kQuiet106; i++) {
         c.Judge(quiet, kMax106);
     }
     return c;
@@ -2066,7 +2067,7 @@ TEST_CASE("Dynamic Resolution: the XR side on every product", "[frame_xr][frameb
     Second quiet{1.0, 120, kPeriod, 60, 0, 0.0, true};
     quiet.factor = 4;
     quiet.sixty_fps = true;
-    for (int i = 0; i < Controller::kSettle + Controller::kHoldAfterDown + 1; i++) {
+    for (int i = 0; i < kQuiet106; i++) {
         fast.Judge(quiet, kMax106);
     }
     int t = 0;
@@ -2080,4 +2081,17 @@ TEST_CASE("Dynamic Resolution: the XR side on every product", "[frame_xr][frameb
     Second none = From106(kRows106[30], Xr106::None);
     CHECK_FALSE(XrRules::Pressed(none));
     CHECK(XrRules::Room(none, 4));
+}
+
+TEST_CASE("Dynamic Resolution: the XR side waits after a start", "[frame_xr][frameblack]") {
+    // A Load's burst (the mock: 9, 14 and 13 of 120 shown again) right after the start: not judged.
+    Controller c;
+    c.Start(0);
+    Second burst{1.0, 120, kPeriod, 60, 60, 1.5, true};
+    burst.xr_draws = 107;
+    burst.xr_repeats = 13;
+    CHECK(Run(c, burst, BfiRules::kAfterStart, 3) == 0);
+    // Past it, the same seconds step down.
+    CHECK(Run(c, burst, XrRules::kDownSeconds, 3) == 1);
+    CHECK(c.LastStepXr());
 }

@@ -169,7 +169,9 @@ struct Second {
 ///     kMinRefreshes of them), or, where the emulator's GPU time is measured, a game frame's GPU
 ///     time and one pass's at kLoadLine of the display period or more;
 ///   - kDownSeconds pressed seconds among the last kWindow judged ones step down one; the level
-///     left waits Controller::kRetryWait (longer when it was a step up that failed);
+///     left waits Controller::kRetryWait (longer when it was a step up that failed); none counts
+///     in BfiRules::kAfterStart judged seconds after a start or a Load, nor kAfterPause after a
+///     pause (report 106's mock: 9-14 shown again a second for 3 s after a Load);
 ///   - a step up only in a second with no more than kUpRepeatShare shown again and, where
 ///     measured, the next factor's load predicted under kLoadLine (the game frame's GPU time by
 ///     the pixels' ratio, plus the pass's).
