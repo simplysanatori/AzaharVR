@@ -28,6 +28,7 @@
 #include "video_core/renderer_vulkan/pica_to_vk.h"
 #include "video_core/renderer_vulkan/vk_foveation.h"
 #include "video_core/vr_immersive.h"
+#include "video_core/surface_sync.h" // AzaharFrame eyeshaders
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_render_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
@@ -128,13 +129,16 @@ u32 UnpackDepthStencil(const VideoCore::StagingData& data, vk::Format dest) {
     return depth_offset;
 }
 
+// AzaharFrame eyeshaders (surface_sync.h, init): with `sync` the layout comes before all that
+// follows (InitBarrierStage), not only before nothing.
 void MakeInitBarriers(vk::ImageAspectFlags aspect, u32 num_images,
                       std::span<const vk::Image> images,
-                      std::span<vk::ImageMemoryBarrier> out_barriers) {
+                      std::span<vk::ImageMemoryBarrier> out_barriers, bool sync = false) {
     for (u32 i = 0; i < num_images; i++) {
         out_barriers[i] = vk::ImageMemoryBarrier{
             .srcAccessMask = vk::AccessFlagBits::eNone,
-            .dstAccessMask = vk::AccessFlagBits::eNone,
+            .dstAccessMask = sync ? vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite
+                                  : vk::AccessFlagBits::eNone,
             .oldLayout = vk::ImageLayout::eUndefined,
             .newLayout = vk::ImageLayout::eGeneral,
             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -149,6 +153,10 @@ void MakeInitBarriers(vk::ImageAspectFlags aspect, u32 num_images,
             },
         };
     }
+}
+
+vk::PipelineStageFlags InitBarrierStage(bool sync) {
+    return sync ? vk::PipelineStageFlagBits::eAllCommands : vk::PipelineStageFlagBits::eTopOfPipe;
 }
 
 vk::ImageSubresourceRange MakeSubresourceRange(vk::ImageAspectFlags aspect, u32 level = 0,
@@ -817,11 +825,13 @@ Surface::Surface(TextureRuntime& runtime_, const VideoCore::SurfaceParams& param
     current = res_scale != 1 ? Type::Scaled : Type::Base;
 
     runtime.renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Other); // gpupasses: a new image
-    scheduler.Record([raw_images, num_images, aspect = traits.aspect](vk::CommandBuffer cmdbuf) {
+    scheduler.Record([raw_images, num_images, aspect = traits.aspect,
+                      sync = VideoCore::SurfaceSync::g_init.load(std::memory_order_relaxed)](
+                         vk::CommandBuffer cmdbuf) {
         std::array<vk::ImageMemoryBarrier, 3> barriers;
-        MakeInitBarriers(aspect, num_images, raw_images, barriers);
+        MakeInitBarriers(aspect, num_images, raw_images, barriers, sync);
         cmdbuf.pipelineBarrier(
-            vk::PipelineStageFlagBits::eTopOfPipe, vk::PipelineStageFlagBits::eTopOfPipe,
+            vk::PipelineStageFlagBits::eTopOfPipe, InitBarrierStage(sync),
             vk::DependencyFlagBits::eByRegion, 0, nullptr, 0, nullptr, num_images, barriers.data());
     });
 }
@@ -869,11 +879,13 @@ Surface::Surface(TextureRuntime& runtime_, const VideoCore::SurfaceBase& surface
     current = Type::Base;
 
     runtime.renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Other); // gpupasses: a new image
-    scheduler.Record([raw_images, num_images, aspect = traits.aspect](vk::CommandBuffer cmdbuf) {
+    scheduler.Record([raw_images, num_images, aspect = traits.aspect,
+                      sync = VideoCore::SurfaceSync::g_init.load(std::memory_order_relaxed)](
+                         vk::CommandBuffer cmdbuf) {
         std::array<vk::ImageMemoryBarrier, 3> barriers;
-        MakeInitBarriers(aspect, num_images, raw_images, barriers);
+        MakeInitBarriers(aspect, num_images, raw_images, barriers, sync);
         cmdbuf.pipelineBarrier(
-            vk::PipelineStageFlagBits::eTopOfPipe, vk::PipelineStageFlagBits::eTopOfPipe,
+            vk::PipelineStageFlagBits::eTopOfPipe, InitBarrierStage(sync),
             vk::DependencyFlagBits::eByRegion, 0, nullptr, 0, nullptr, num_images, barriers.data());
     });
 
@@ -1188,11 +1200,12 @@ void Surface::ScaleUp(u32 new_scale) {
 
     runtime.renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Scale); // AzaharFrame gpupasses
     scheduler.Record(
-        [raw_images = std::array{Image()}, aspect = traits.aspect](vk::CommandBuffer cmdbuf) {
+        [raw_images = std::array{Image()}, aspect = traits.aspect,
+         sync = VideoCore::SurfaceSync::g_init.load(std::memory_order_relaxed)](
+            vk::CommandBuffer cmdbuf) {
             std::array<vk::ImageMemoryBarrier, 1> barriers;
-            MakeInitBarriers(aspect, 1, raw_images, barriers);
-            cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTopOfPipe,
-                                   vk::PipelineStageFlagBits::eTopOfPipe,
+            MakeInitBarriers(aspect, 1, raw_images, barriers, sync);
+            cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTopOfPipe, InitBarrierStage(sync),
                                    vk::DependencyFlagBits::eByRegion, {}, {}, barriers);
         });
 
@@ -1217,6 +1230,17 @@ u32 Surface::GetInternalBytesPerPixel() const {
     return vk::blockSize(traits.native);
 }
 
+// AzaharFrame eyeshaders (surface_sync.h, first): a new surface's clear, copy or upload waits for its
+// first render pass too, not only once it has been a framebuffer.
+bool Surface::AttachmentStages() const noexcept {
+    const bool can_be_attachment = static_cast<bool>(
+        traits.usage & (vk::ImageUsageFlagBits::eColorAttachment |
+                        vk::ImageUsageFlagBits::eDepthStencilAttachment));
+    return VideoCore::SurfaceSync::AttachmentStages(
+        is_framebuffer, can_be_attachment,
+        VideoCore::SurfaceSync::g_first.load(std::memory_order_relaxed));
+}
+
 vk::AccessFlags Surface::AccessFlags() const noexcept {
     const bool is_color = static_cast<bool>(Aspect() & vk::ImageAspectFlagBits::eColor);
     const vk::AccessFlags attachment_flags =
@@ -1227,7 +1251,7 @@ vk::AccessFlags Surface::AccessFlags() const noexcept {
 
     return vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eTransferRead |
            vk::AccessFlagBits::eTransferWrite |
-           (is_framebuffer ? attachment_flags : vk::AccessFlagBits::eNone) |
+           (AttachmentStages() ? attachment_flags : vk::AccessFlagBits::eNone) |
            (is_storage ? vk::AccessFlagBits::eShaderWrite : vk::AccessFlagBits::eNone);
 }
 
@@ -1239,7 +1263,7 @@ vk::PipelineStageFlags Surface::PipelineStageFlags() const noexcept {
                        vk::PipelineStageFlagBits::eLateFragmentTests;
 
     return vk::PipelineStageFlagBits::eTransfer | vk::PipelineStageFlagBits::eFragmentShader |
-           (is_framebuffer ? attachment_flags : vk::PipelineStageFlagBits::eNone) |
+           (AttachmentStages() ? attachment_flags : vk::PipelineStageFlagBits::eNone) |
            (is_storage ? vk::PipelineStageFlagBits::eComputeShader
                        : vk::PipelineStageFlagBits::eNone);
 }
@@ -1275,7 +1299,9 @@ vk::ImageView Surface::CopyImageView(std::span<const vk::Rect2D> parts) noexcept
     }
 
     scheduler.Record([params, copy_layout, levels = this->levels, width = GetScaledWidth(),
-                      height = GetScaledHeight(), only](vk::CommandBuffer cmdbuf) {
+                      height = GetScaledHeight(), only,
+                      sync = VideoCore::SurfaceSync::g_copy.load(std::memory_order_relaxed)](
+                         vk::CommandBuffer cmdbuf) {
         std::array pre_barriers = {
             vk::ImageMemoryBarrier{
                 .srcAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
@@ -1301,7 +1327,10 @@ vk::ImageView Surface::CopyImageView(std::span<const vk::Rect2D> parts) noexcept
         std::array post_barriers = {
             vk::ImageMemoryBarrier{
                 .srcAccessMask = vk::AccessFlagBits::eTransferRead,
-                .dstAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+                // AzaharFrame eyeshaders (surface_sync.h, copy): the next pass loads it too
+                .dstAccessMask = sync ? vk::AccessFlagBits::eColorAttachmentRead |
+                                            vk::AccessFlagBits::eColorAttachmentWrite
+                                      : vk::AccessFlagBits::eColorAttachmentWrite,
                 .oldLayout = vk::ImageLayout::eTransferSrcOptimal,
                 .newLayout = vk::ImageLayout::eGeneral,
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
