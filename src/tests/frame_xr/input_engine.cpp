@@ -151,18 +151,26 @@ TEST_CASE("FrameXr engine: default profile devices follow the pad", "[frame_xr]"
         // Keys mapped over some VR bindings in the dialog, saved profile still VR
         Settings::InputProfile shown = vr;
         shown.buttons[Settings::NativeButton::L] = "code:81,engine:keyboard";
-        REQUIRE(Fx::RestoreVrDefaults(shown, vr));
+        REQUIRE(Fx::RestoreVrDefaults(shown, vr, false));
         REQUIRE(shown.buttons == defaults.buttons);
         REQUIRE(shown.analogs == defaults.analogs);
 
         // Every VR binding cleared in the dialog, saved profile still VR
         Settings::InputProfile cleared;
-        REQUIRE(Fx::RestoreVrDefaults(cleared, vr));
+        REQUIRE(Fx::RestoreVrDefaults(cleared, vr, false));
         REQUIRE(Fx::ProfileUsesFrameXr(cleared));
+
+        // Clear All saves at once, so both are empty: only VR running tells it is the VR profile
+        Settings::InputProfile empty_shown;
+        const Settings::InputProfile empty_saved{};
+        REQUIRE(Fx::RestoreVrDefaults(empty_shown, empty_saved, true));
+        REQUIRE(empty_shown.buttons == defaults.buttons);
+        Settings::InputProfile flat_shown;
+        REQUIRE_FALSE(Fx::RestoreVrDefaults(flat_shown, empty_saved, false));
 
         // A keyboard profile: Azahar's own Restore Defaults
         Settings::InputProfile kb = keyboard;
-        REQUIRE_FALSE(Fx::RestoreVrDefaults(kb, keyboard));
+        REQUIRE_FALSE(Fx::RestoreVrDefaults(kb, keyboard, false));
         REQUIRE(kb.buttons == keyboard.buttons);
     }
 }
