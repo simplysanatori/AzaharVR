@@ -138,10 +138,9 @@ private:
     /// AzaharFrame kiuhs3: the picture's colour cleared before its first world draw (kiu_clear.h), in the
     /// render pass just begun.
     void ClearKiuPicture(bool world, const Common::Rectangle<u32>& rect);
-    /// AzaharVR: after a draw into a cleared picture: the sky's colour noted (kiu_sky.h), sampled
-    /// only for a sky that could not be kept.
-    void NoteKiuSky(bool sky, bool kept, const Framebuffer* framebuffer,
-                    const Common::Rectangle<u32>& rect);
+    /// AzaharVR: after a draw into a cleared picture: the sky's colour noted and now and then
+    /// sampled (kiu_sky.h).
+    void NoteKiuSky(bool sky, const Framebuffer* framebuffer, const Common::Rectangle<u32>& rect);
     /// AzaharVR: whether this draw may be a sky (kiu_sky.h Candidate).
     bool KiuSkyDraw() const;
     /// AzaharVR: at a picture's first draw through the world's camera, before its pass begins: the

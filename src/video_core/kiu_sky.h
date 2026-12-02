@@ -14,9 +14,12 @@
 /// out for about ten frames where an air battle's section changes (Chapter 1: the canyon, the
 /// grass before the city), with its own camera too. The flat game never clears its colour, so the
 /// last frame's sky stays there; Angel's Aim clears what nothing draws (kiu_clear.h), which was
-/// black. With this on, that clear is the sky's colour instead: the average of a picture just after
-/// its sky was drawn (sampled on the GPU now and then, read back once done, never waited for), held
-/// while the sky is missing, dropped after kExpirePictures pictures without one.
+/// black. With this on, each eye's last sky draw is kept and drawn first in a picture without one
+/// (Candidate, LooksLikeSky, Ages; vk_kiu_sky.h), for up to Ages::kExpirePictures pictures. The
+/// clear under it is the sky's colour: the average of a picture just after its sky was drawn
+/// (sampled on the GPU now and then, read back once done, never waited for), held while the sky
+/// is missing, dropped after Hold::kExpirePictures pictures without one; it shows where the kept sky
+/// cannot be drawn (its pipeline not built for this picture) or has expired.
 namespace VideoCore::KiuSky {
 
 /// Set by frame_xr/kiu_hooks.cpp: First Person, unless AZAHARFRAME_KIU_KEEP_SKY=0.
