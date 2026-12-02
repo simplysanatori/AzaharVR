@@ -145,7 +145,7 @@ void ConfigurePerGame::RetranslateUI() {
 
 void ConfigurePerGame::HandleApplyButtonClicked() {
     ApplyConfiguration();
-    if (ui->tabWidget->currentWidget() == cheat_tab.get()) {
+    if (FrameFit::PageOf(ui->tabWidget->currentWidget()) == cheat_tab.get()) { // AzaharFrame qtfit
         cheat_tab->ApplyConfiguration();
     }
 }
