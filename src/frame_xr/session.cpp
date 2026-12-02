@@ -27,6 +27,8 @@
 #include "frame_xr/controls.h"
 #include "frame_xr/screen_handover.h" // AzaharFrame flash3
 #include "frame_xr/frame_ends.h"
+#include "common/file_util.h"
+#include "frame_xr/passthrough_guard.h" // AzaharVR ptguard
 #include "frame_xr/session.h"
 #include "frame_xr/xr_loader.h"
 #include "video_core/renderer_vulkan/vk_common.h" // projb: the queue idle before a swapchain goes
@@ -767,6 +769,10 @@ void Runtime::DestroySession() {
         xr.xrDestroyPassthroughHTC(htc_passthrough);
     }
     htc_passthrough = XR_NULL_HANDLE;
+    if (pt_guard_on) { // AzaharVR ptguard: it ended without a crash
+        PassthroughGuard::Proven(FileUtil::GetUserPath(FileUtil::UserPath::UserDir));
+        pt_guard_on = false;
+    }
     if (view_space && xr.xrDestroySpace) {
         xr.xrDestroySpace(view_space);
     }

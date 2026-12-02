@@ -41,6 +41,7 @@
 #include "frame_xr/frame_ends.h"
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiuview
 #include "frame_xr/auto_shape.h" // AzaharFrame fixes7
+#include "common/file_util.h" // AzaharVR ptguard
 #include "frame_xr/controls.h"
 #include "frame_xr/dynamic_resolution.h" // AzaharFrame menuux
 #include "frame_xr/immersive.h" // AzaharFrame immersive mode
@@ -49,6 +50,7 @@
 #include "frame_xr/layer_slots.h"     // AzaharFrame flash
 #include "frame_xr/retired_swapchains.h" // AzaharFrame projdef
 #include "frame_xr/motion_clarity.h"   // AzaharFrame flash
+#include "frame_xr/passthrough_guard.h" // AzaharVR ptguard
 #include "frame_xr/perf_line.h"        // AzaharFrame bfidr
 #include "frame_xr/session.h"
 #include "frame_xr/test_switches.h" // AzaharFrame integ9: the switch file, live
@@ -1323,9 +1325,39 @@ void Runtime::FrameLoop() {
         // Extension passthrough (XR_FB_passthrough on Meta Quest, XR_HTC_passthrough on VIVE XR
         // Elite) takes precedence over alpha_blend environment mode (Quest advertises alpha_blend
         // but requires XR_FB_passthrough for actual camera passthrough).
+        // AzaharVR ptguard: the last run ended while it started: Background back to its default,
+        // so a crash there doesn't come back at every start (passthrough_guard.h).
+        const std::string& guard_dir = FileUtil::GetUserPath(FileUtil::UserPath::UserDir);
+        if (!pt_guard_checked && ExtensionPassthroughAvailable()) {
+            pt_guard_checked = true;
+            if (PassthroughGuard::TakeLastRunCrashed(guard_dir) &&
+                Settings::values.vr_background.GetValue() == 1) {
+                LOG_WARNING(Frontend, "xr: the last run ended while passthrough started: "
+                                      "Background set back to its default");
+                Settings::values.vr_background.SetValue(0);
+                if (ui) {
+                    ui->RequestSetting(MenuSetting::Background, 0);
+                }
+            }
+        }
         const bool ext_passthrough =
             fs.shouldRender && ExtensionPassthroughAvailable() &&
             SyncExtensionPassthrough(Settings::values.vr_background.GetValue() == 1);
+        if (fs.shouldRender && ext_passthrough != pt_guard_on) {
+            pt_guard_on = ext_passthrough;
+            pt_guard_proven = !ext_passthrough;
+            if (ext_passthrough) {
+                pt_guard_since = std::chrono::steady_clock::now();
+                PassthroughGuard::Started(guard_dir);
+            } else {
+                PassthroughGuard::Proven(guard_dir);
+            }
+        } else if (pt_guard_on && !pt_guard_proven &&
+                   std::chrono::steady_clock::now() - pt_guard_since >
+                       std::chrono::duration<double>(PassthroughGuard::kProvenSeconds)) {
+            pt_guard_proven = true;
+            PassthroughGuard::Proven(guard_dir);
+        }
         // AzaharVR passthrough: See-Through Sky's mode, for the renderer's next pictures and for
         // the top screen's layers here (video_core/vr_see_through.h).
         namespace ST = VideoCore::SeeThrough;

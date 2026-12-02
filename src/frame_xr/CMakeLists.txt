@@ -26,6 +26,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     overlays.cpp
     pacing.cpp # AzaharFrame pacing
     pacing.h
+    passthrough_guard.cpp # AzaharVR ptguard
+    passthrough_guard.h
     perf_line.h # AzaharFrame bfidr
     bfi_helpers.h # AzaharFrame bfidr
     session.cpp
