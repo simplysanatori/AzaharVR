@@ -12,9 +12,12 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 #include "common/logging/log.h"
+#include "common/settings.h"
+#include "core/frontend/frame_desktop_pads.h"
 #include "frame_xr/input/devices.h"
 #include "frame_xr/input/gamepads.h"
 #include "frame_xr/menu/pad_editor.h"
@@ -120,17 +123,25 @@ private:
 ConfigureFrameGamepads::ConfigureFrameGamepads(QWidget* parent)
     : QWidget(parent), backend(std::make_unique<SystemPadBackend>()),
       editor(std::make_unique<Menu::PadEditor>(*backend)) {
+    setObjectName(QStringLiteral("ConfigureFrameGamepads")); // the test driver finds it
     auto* layout = new QVBoxLayout(this);
 
     auto* top = new QHBoxLayout;
     top->addWidget(new QLabel(tr("Gamepad")));
     device_combo = new QComboBox;
     device_combo->setToolTip(
-        tr("A gamepad's controls in VR. The same as Edit Controls in the VR menu."));
+        tr("A gamepad's controls, on the desktop and in VR. The same as Edit Controls in the "
+           "VR menu."));
     device_combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     top->addWidget(device_combo, 1);
     use_device = new QCheckBox(tr("Use This Device"));
     top->addWidget(use_device);
+    input_page_note = new QLabel;
+    input_page_note->setPixmap(
+        style()->standardIcon(QStyle::SP_MessageBoxInformation).pixmap(QSize(16, 16)));
+    input_page_note->setToolTip(tr("This profile maps a gamepad on the Input page: on the "
+                                   "desktop, those controls are used, these in VR."));
+    top->addWidget(input_page_note);
     layout->addLayout(top);
 
     none_label = new QLabel(tr("No Gamepads Connected"));
@@ -285,7 +296,7 @@ void ConfigureFrameGamepads::Tick() {
     const Menu::Remap::Event e = editor->Update(seconds);
     if (e == Menu::Remap::Event::Moved || e == Menu::Remap::Event::Swapped) {
         revision = In::Devices::Revision(); // our own change: no refresh for it
-        LOG_INFO(Frontend, "Configure: VR Gamepads: {} {}", editor->Selected(),
+        LOG_INFO(Frontend, "Configure: Gamepads: {} {}", editor->Selected(),
                  e == Menu::Remap::Event::Swapped ? "swapped" : "moved");
     }
     if (editor->Listening() < 0) {
@@ -297,6 +308,14 @@ void ConfigureFrameGamepads::Tick() {
 void ConfigureFrameGamepads::UpdateChips() {
     const bool have = !editor->Selected().empty();
     none_label->setVisible(!have);
+    // A VR profile is VR's (its gamepads are these); a desktop one with a gamepad of its own
+    // leaves these to VR. Read when the page shows, so a profile changed meanwhile counts.
+    const auto& profile = Settings::values.current_input_profile;
+    bool vr_profile = false;
+    for (const std::string& b : profile.buttons) {
+        vr_profile = vr_profile || b.find("engine:frame_xr") != std::string::npos;
+    }
+    input_page_note->setVisible(!vr_profile && !Input::FrameDesktopPads::Applies(profile));
     chips_box->setVisible(have);
     reset_button->setEnabled(have);
     use_device->setEnabled(have);

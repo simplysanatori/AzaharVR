@@ -66,9 +66,9 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_, Cor
     ui->tabWidget->addTab(new FrameFit::PageArea(storage_tab.get(), this), tr("Storage"));
     ui->tabWidget->addTab(new FrameFit::PageArea(web_tab.get(), this), tr("Network"));
     ui->tabWidget->addTab(new FrameFit::PageArea(ui_tab.get(), this), tr("UI"));
-#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit: Controls > VR Gamepads
+#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit: Controls > Gamepads
     gamepads_tab = std::make_unique<ConfigureFrameGamepads>(this);
-    ui->tabWidget->addTab(new FrameFit::PageArea(gamepads_tab.get(), this), tr("VR Gamepads"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(gamepads_tab.get(), this), tr("Gamepads"));
 #endif
 
     hotkeys_tab->Populate(registry);
@@ -212,7 +212,7 @@ void ConfigureDialog::UpdateVisibleTabs() {
         {web_tab.get(), tr("Network")},
         {ui_tab.get(), tr("UI")},
 #ifdef ENABLE_FRAME_XR // AzaharFrame qtfit
-        {gamepads_tab.get(), tr("VR Gamepads")},
+        {gamepads_tab.get(), tr("Gamepads")},
 #endif
     };
 
