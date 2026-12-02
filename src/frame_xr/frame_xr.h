@@ -485,6 +485,9 @@ enum class MenuSetting {
     KiuPowerMenuAcross, ///< `value` a slider, -40 to 40 degrees (vr_kiu_power_menu_across)
     KiuPowerMenuHeight, ///< `value` a slider, -40 to 40 degrees (vr_kiu_power_menu_height)
     KiuPowerMenuOpacity, ///< `value` percent, 20 to 100 (vr_kiu_power_menu_opacity)
+    KiuBottomHudHearts, ///< AzaharFrame kiuhud2: `value` 0 or 1 (vr_kiu_bottom_hud_hearts)
+    KiuBottomHudItems,  ///< `value` 0 or 1 (vr_kiu_bottom_hud_items)
+    KiuBottomHudPopup,  ///< `value` 0 or 1 (vr_kiu_bottom_hud_popup)
     AngelsAimIntroShown, ///< AzaharFrame kiuweap2: `value` 1 (vr_angels_aim_intro_shown, global)
     /// AzaharFrame bfidr: what Black Frame Insertion turned on (bfi_helpers.h): `value` bit 0
     /// vr_bfi_set_dynamic_resolution, bit 1 vr_bfi_set_panel

@@ -371,6 +371,15 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
         f(v.vr_kiu_talk_portraits);
         return true;
+    case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
+        f(v.vr_kiu_bottom_hud_hearts);
+        return true;
+    case Id::KiuBottomHudItems:
+        f(v.vr_kiu_bottom_hud_items);
+        return true;
+    case Id::KiuBottomHudPopup:
+        f(v.vr_kiu_bottom_hud_popup);
+        return true;
     case Id::KiuTalkPortraitsOpacity:
         f(v.vr_kiu_talk_portraits_opacity);
         return true;

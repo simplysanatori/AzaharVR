@@ -6659,6 +6659,15 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::KiuTalkPortraits: // AzaharFrame kiuaim
         set(v.vr_kiu_talk_portraits, r.value != 0);
         break;
+    case S::KiuBottomHudHearts: // AzaharFrame kiuhud2
+        set(v.vr_kiu_bottom_hud_hearts, r.value != 0);
+        break;
+    case S::KiuBottomHudItems:
+        set(v.vr_kiu_bottom_hud_items, r.value != 0);
+        break;
+    case S::KiuBottomHudPopup:
+        set(v.vr_kiu_bottom_hud_popup, r.value != 0);
+        break;
     case S::KiuTalkPortraitsOpacity:
         set(v.vr_kiu_talk_portraits_opacity, std::clamp<u32>(u, 20, 100));
         break;

@@ -1239,8 +1239,8 @@ struct Values {
     SwitchableSetting<u32, true> vr_kiu_talk_portraits_opacity{50, 20, 100,
                                                                "vr_kiu_talk_portraits_opacity"};
     // AzaharFrame kiuhud2: Bottom Screen HUD, the bottom screen's pieces under the HUD with Bottom
-    // Screen Off (PROPOSED; no rows yet, AZAHARFRAME_KIU_HUD2=1 turns it on): Hearts and
-    // Intensity, Items (the item box, power icon, item held), Treasure Pop-up.
+    // Screen Off (frame_xr/kiu_hud2.h OnFor): Hearts and Intensity, Items (the item box, power
+    // icon, item held), Treasure Pop-up. Angel's Aim's rows, per game.
     SwitchableSetting<bool> vr_kiu_bottom_hud_hearts{true, "vr_kiu_bottom_hud_hearts"};
     SwitchableSetting<bool> vr_kiu_bottom_hud_items{true, "vr_kiu_bottom_hud_items"};
     SwitchableSetting<bool> vr_kiu_bottom_hud_popup{true, "vr_kiu_bottom_hud_popup"};

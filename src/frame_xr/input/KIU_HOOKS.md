@@ -1306,9 +1306,10 @@ in both builds by its code; no code or layout of it is used.
   (4), the hub (3) and back; the Cauldron (5): a drag along the intensity bar (155,22 to 93,22: 4.0 to 2.2) and Move Out, the
   battle, Retreat, the hub again. A grip on the panel moved nothing. Not run: the rooms past the hub, a swap, a re-centre, a wrist turned up (the mock's wrist screen did not come up), the stick and buttons.
 
-### Bottom-screen HUD (AzaharFrame kiuhud2; test switches, all off)
+### Bottom-screen HUD (AzaharFrame kiuhud2)
 
-With Bottom Screen Off the hearts, the item box, the power icon, the item held and the "You got treasure!"
+In Angel's Aim's first person with Bottom Screen Off (`Hud2::OnFor`; nothing with it In View or on the
+Wrist) the hearts, the item box, the power icon, the item held and the "You got treasure!"
 pop-up are cut out of the bottom screen's picture (drawn every frame whatever is shown) and shown under the
 HUD's row: one quad (an eye's in the words' plane) of a part under the bottom screen's XR image.
 Each piece is its own sprites, drawn again with the game's textures and alpha into the see-through part (no
@@ -1317,11 +1318,11 @@ backdrop): the rasterizer keeps the battle UI's bottom draws whose bounds fall i
 tab). TEVs seen: texture times colour; the words (colour, alpha the texture's red); an icon on white (ETC1:
 alpha twice (1 - red) + (1 - green)). Drawn premultiplied with the talk's pipelines.
 
-- **Switches.** `AZAHARFRAME_KIU_HUD2=1` on; `AZAHARFRAME_KIU_HUD2_HEARTS`, `_ITEM`, `_POWER`, `_HELD`, `_POPUP`
+- **Switches.** `AZAHARFRAME_KIU_HUD2=0` off, `=1` on whatever the Bottom Screen; `AZAHARFRAME_KIU_HUD2_HEARTS`, `_ITEM`, `_POWER`, `_HELD`, `_POPUP`
   `=0` or `=1` win over the settings; `AZAHARFRAME_KIU_HUD2_TRACE=1` logs the fields, the pieces and the runs.
-- **Settings (Bottom Screen HUD, PROPOSED, no rows yet; all On).** `vr_kiu_bottom_hud_hearts` (Hearts and
-  Intensity), `vr_kiu_bottom_hud_items` (Items: the item box, the power icon, the item held),
-  `vr_kiu_bottom_hud_popup` (Treasure Pop-up). Global, read live.
+- **Settings (Angel's Aim, Bottom Screen page, under its Bottom Screen HUD heading while Bottom Screen is
+  Off; all On).** `vr_kiu_bottom_hud_hearts` (Hearts and Intensity), `vr_kiu_bottom_hud_items` (Items: the
+  item box, the power icon, the item held), `vr_kiu_bottom_hud_popup` (Treasure Pop-up). Per game, read live.
 - **Read only (`kiu_hud2.h`).** No stub: a stub may not write the game's memory. 22 code words (EUR, USA
   Rev 1; MAP.md rows `hud2`) are checked first. Each VBlank: the bottom UI's fields say what the game draws
   (its own tests in EUR 0xA181F4), the 2D list's runs after the top pass (`first >= [ctx+0x128]`) say where.

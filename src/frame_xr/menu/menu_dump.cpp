@@ -3313,6 +3313,19 @@ int main(int argc, char** argv) {
         ok &= shot("kiuaim-22-weapon-more-off", kw, av);
         av.scroll[static_cast<std::size_t>(Tab::Mods)] = 9999.0f;
         ok &= shot("kiuaim-23-weapon-more-end", ka, av);
+        // AzaharFrame kiuhud2: Bottom Screen Off: Bottom Screen HUD's heading and rows (Items
+        // off), the front view, and a row's tip.
+        MenuModel kh = ka;
+        kh.kiu_bottom_screen = 0;
+        kh.kiu_bottom_hud_items = false;
+        av.scroll[static_cast<std::size_t>(Tab::Mods)] = 0.0f;
+        av.aim_more = false;
+        av.aim_group = static_cast<int>(AimGroup::BottomScreen);
+        ok &= shot("kiuaim-24-bottom-screen-hud", kh, av);
+        av.aim_group = -1;
+        ok &= shot("kiuaim-25-front-bottom-off", kh, av);
+        ok &= shot("kiuaim-26-bottom-hud-tip", kh,
+                   on_page(kh, Id::KiuBottomHudHearts, Id::KiuBottomHudHearts, kLabelIndex, true));
     }
     // AzaharFrame kiu132: the Angel's Aim page (Kid Icarus: Uprising, European, in Angel's Aim,
     // Direct Aim and everything on), and the tabs in Kid Icarus against another game, another
