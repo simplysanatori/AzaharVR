@@ -385,3 +385,12 @@ TEST_CASE("Layer slots: every path switch starts a new list", "[frame_xr][projde
     CHECK_FALSE(Carries(
         HudFrame(mc, LS::ContextKey(3, true, true, 2), {{G::Ui, "stats"}, {G::Top, "beam"}}), 'e'));
 }
+
+TEST_CASE("Quest runtime: 16 layers a frame, whatever it reports", "[frame_xr][layers]") {
+    using FrameXr::LayerSlots::LayerLimitFor;
+    CHECK(LayerLimitFor("Oculus Quest2", 32) == 16);
+    CHECK(LayerLimitFor("Meta Quest 3", 32) == 16);
+    CHECK(LayerLimitFor("Oculus Quest2", 12) == 12);
+    CHECK(LayerLimitFor("SteamVR/OpenXR : lighthouse", 32) == 32);
+    CHECK(LayerLimitFor("VIVE XR Elite", 32) == 32);
+}
