@@ -3,13 +3,13 @@
 // Refer to the license.txt file included.
 
 // AzaharFrame eyeshaders: barriers a new surface's first render pass waits on (EYE-SHADERS.md).
-// Kid Icarus: Uprising draws its glow into targets inside the right eye's depth buffer; the cache
-// makes them again each frame (more often while the GPU is behind, when a freed one cannot be
-// taken back yet), and each new one went into its first render pass with nothing waiting for:
+// Kid Icarus: Uprising draws its glow into targets at 0x18300000-0x18358000 (inside a depth
+// buffer); the cache makes them new in many frames (a freed one is taken back only once the GPU
+// is done with it), and each new one went into its first render pass with nothing waiting for:
 //
-// first: what a clear, copy or upload wrote into it. A surface's barriers named the attachment
-//        stages only once it had been a framebuffer, so the fill before its first pass was made
-//        visible to transfers and shaders, not to the pass that loads it.
+// first: what a transfer (clear, copy, upload) wrote into it. A surface's barriers named the
+//        attachment stages only once it had been a framebuffer, so that write was made visible
+//        to transfers and shaders, not to the pass that loads it.
 // init:  its image's first layout (undefined to general), ordered before nothing after it.
 // copy:  the copy for a draw that samples its own target: the target's barrier after it let the
 //        next pass write, not load (both eyes' pictures).
