@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "frame_xr/vis/controller_diagram.h"
+#include "frame_xr/vis/controls_picture.h"
 #include "frame_xr/vis/help_content.h"
 #include "frame_xr/vis/help_layout.h"
 #include "frame_xr/vis/panel_art.h"
@@ -53,6 +54,9 @@ struct StripView {
 
 /// Draws into `atlas` (kAtlasWidth x kAtlasHeight): each part only when asked.
 void DrawHelp(PanelArt& atlas, const HelpPage& page);
+/// AzaharVR ctlpng: the Controls panel as `picture` (controls_picture.h: the README's, when
+/// these controllers have no models), with the title and the close button.
+void DrawHelpPicture(PanelArt& atlas, const ControlsPicture& picture);
 /// Only the close button (under the ray or not), cheap enough to draw on any frame.
 void DrawHelpClose(PanelArt& atlas, bool close_hot);
 void DrawStrip(PanelArt& atlas, const StripView& view);

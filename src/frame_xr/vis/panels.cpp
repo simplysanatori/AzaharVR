@@ -71,6 +71,20 @@ void DrawHelpClose(PanelArt& a, bool close_hot) {
     a.Line(x + kCloseX - c, y + kCloseY + c, x + kCloseX + c, y + kCloseY - c, 3.5f, Ink::kText);
 }
 
+void DrawHelpPicture(PanelArt& a, const ControlsPicture& picture) {
+    const AtlasRect R = kHelpRect;
+    a.ClearRect(R.x, R.y, R.w, R.h);
+    const float x = static_cast<float>(R.x), y = static_cast<float>(R.y);
+    a.FillRRect(x + 2, y + 2, x + R.w - 2, y + R.h - 2, 36.0f, Ink::kSheet);
+    a.Text(x + 44, y + 76, 40.0f, true, Ink::kText, "Controls");
+    DrawHelpClose(a, false);
+    // Between the title and the bottom edge, centred.
+    const int top = R.y + 100, room_w = R.w - 48, room_h = R.h - 100 - 24;
+    const ControlsPicture fit = FitControlsPicture(picture, room_w, room_h);
+    a.PutOver(R.x + (R.w - fit.width) / 2, top + (room_h - fit.height) / 2, fit.rgba.data(),
+              fit.width, fit.height);
+}
+
 void DrawHelp(PanelArt& a, const HelpPage& page) {
     const AtlasRect R = kHelpRect;
     a.ClearRect(R.x, R.y, R.w, R.h);

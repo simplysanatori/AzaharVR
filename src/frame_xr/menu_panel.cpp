@@ -45,6 +45,7 @@
 #include "frame_xr/vis/controller_models.h"
 #include "frame_xr/vis/help_content.h"
 #include "frame_xr/vis/help_layout.h" // AzaharVR pchelp
+#include "frame_xr/vis/controls_picture.h" // AzaharVR ctlpng
 #include "frame_xr/vis/menu_diagram.h"
 #include "frame_xr/vis/visuals.h"
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiu131: Bottom Screen
@@ -1298,9 +1299,11 @@ void MenuPanel::BuildModel(const Host& host) {
     m.controller_type = static_cast<int>(std::min<u32>(v.vr_controller_type.GetValue(), 4));
     m.controls_scheme = static_cast<uint8_t>(scheme);
     // The Frame's build keeps an empty picture without drawings, as before.
+    const bool force_picture =
+        Vis::ForceControlsPicture() && Vis::ControlsPictureFor(scheme) != nullptr; // AzaharVR ctlpng
     const bool art_none = Common::FrameProduct::kHasControllerSchemes &&
                           shared->art_for.load(std::memory_order_acquire) == static_cast<int>(scheme) &&
-                          !shared->art_ok.load(std::memory_order_relaxed);
+                          (!shared->art_ok.load(std::memory_order_relaxed) || force_picture);
     if (view.tab == Menu::Tab::Controls && art_none) {
         const Vis::HelpBindings bindings = Vis::CurrentHelpBindings();
         const Vis::HelpContext ctx{.face_by_position = m.face_buttons == 0,
@@ -1321,6 +1324,9 @@ void MenuPanel::BuildModel(const Host& host) {
             text_rows_counted = true;
         }
         m.controls_text_rows = text_rows;
+        if (Vis::ControlsPictureFor(scheme) != nullptr) {
+            m.controls_text_rows[0] = 0; // AzaharVR ctlpng: In Game is the README's picture
+        }
     }
     m.motion_controls = static_cast<int>(std::min<u32>(v.vr_motion_controls.GetValue(), 3));
     m.gyro_aim = static_cast<int>(std::min<u32>(v.vr_gyro_aim.GetValue(), 2)); // AzaharFrame kiugyro
@@ -4096,8 +4102,14 @@ void MenuPanel::Worker() {
         if (!have_diagram || !art_tried || art_scheme != scheme_drawn) {
             return; // the drawings of these controllers are still to come
         }
-        if (art_ok) {
+        const bool force_picture =
+            Vis::ForceControlsPicture() && Vis::ControlsPictureFor(scheme_drawn) != nullptr;
+        if (art_ok && !force_picture) {
             Vis::DrawMenuDiagram(k, area, diagram, static_cast<Vis::DiagramPageId>(page), art);
+        } else if (const Vis::ControlsPicture* picture = Vis::ControlsPictureFor(scheme_drawn);
+                   page == 0 && picture != nullptr) {
+            // AzaharVR ctlpng: no models of these controllers: the README's picture of them
+            Vis::DrawControlsPicture(k, area, *picture);
         } else if (Common::FrameProduct::kHasControllerSchemes) {
             DrawMenuHelpRows(k, area, page == 0 ? text_page.game : text_page.window);
         }

@@ -78,6 +78,8 @@ add_executable(tests
     ../frame_xr/vis/beam.cpp # AzaharFrame vrvis
     ../frame_xr/vis/controller_diagram.cpp # AzaharFrame ctrldiag
     ../frame_xr/vis/scheme_models.cpp # AzaharVR pcdiag
+    ../frame_xr/vis/controls_picture.cpp # AzaharVR ctlpng
+    frame_xr/controls_picture.cpp # AzaharVR ctlpng
     ../frame_xr/vis/help_content.cpp # AzaharFrame vrvis
     ../frame_xr/vis/help_layout.cpp # AzaharFrame screenswap
     ../frame_xr/vis/model_file.cpp # AzaharFrame vrvis
@@ -260,6 +262,11 @@ include(${PROJECT_SOURCE_DIR}/CMakeModules/EmbedBytes.cmake)
 embed_bytes(tests pit_arm_images.inc
     kPitArmColourPng ${PROJECT_SOURCE_DIR}/src/frame_xr/vis/pit_arm_colour.png
     kPitArmSurfacePng ${PROJECT_SOURCE_DIR}/src/frame_xr/vis/pit_arm_surface.png)
+if (AZAHARVR_PC OR AZAHARVR_QUEST) # AzaharVR ctlpng
+    embed_bytes(tests controls_pictures.inc
+        kControlsQuestPng ${PROJECT_SOURCE_DIR}/docs/images/controls-quest.png
+        kControlsXrElitePng ${PROJECT_SOURCE_DIR}/docs/images/controls-xr-elite.png)
+endif()
 target_link_libraries(tests PRIVATE json-headers) # AzaharFrame jsoncrash: pack_config.h; emfallback: the recipe parser header
 target_link_libraries(tests PRIVATE tsl::robin_map) # AzaharFrame savemem: rasterizer_cache_clear.cpp
 target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} catch2 nihstro-headers Threads::Threads)

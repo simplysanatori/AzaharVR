@@ -43,6 +43,7 @@
 #include "frame_xr/toast_fit.h"          // AzaharFrame menuux
 #include "frame_xr/immersive_names.h"    // AzaharFrame integ8
 #include "frame_xr/vis/help_content.h"
+#include "frame_xr/vis/controls_picture.h" // AzaharVR ctlpng
 #include "frame_xr/vis/help_layout.h"
 #include "frame_xr/vis/menu_diagram.h"
 #include "frame_xr/vis/model_file.h"
@@ -435,10 +436,13 @@ int main(int argc, char** argv) {
     // the SteamVR at DIR (default: the one found as at run time), for the README.
     Input::ControllerScheme scheme = Input::ControllerScheme::Frame;
     std::string steamvr;
+    bool picture_only = false;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         if (a == "--diagram-only") {
             diagram_only = true;
+        } else if (a == "--picture") {
+            picture_only = true; // AzaharVR ctlpng: --scheme's built-in picture, no models
         } else if (a == "--page" && i + 1 < argc) {
             window_page = std::string(argv[i + 1]) == "window";
             i++;
@@ -477,7 +481,15 @@ int main(int argc, char** argv) {
     const Vis::HelpDiagram diagram = Vis::BuildHelpDiagram(
         Vis::DefaultHelpBindings(),
         {.face_by_position = true, .in_menu = true, .game_running = true, .scheme = scheme});
-    if (scheme != Input::ControllerScheme::Frame) {
+    const Vis::ControlsPicture* picture =
+        picture_only ? Vis::ControlsPictureFor(scheme) : nullptr;
+    if (picture_only && picture == nullptr) {
+        std::fprintf(stderr, "--picture: no picture for this --scheme in this build\n");
+        return 1;
+    }
+    if (picture != nullptr) {
+        // AzaharVR ctlpng: as menu_panel.cpp draws a headset without models
+    } else if (scheme != Input::ControllerScheme::Frame) {
         // AzaharVR: converted into OUT_DIR/models-cache (scratch; never committed).
         std::vector<std::string> roots =
             steamvr.empty() ? FrameControllerModels::SteamVrRoots() : std::vector{steamvr};
@@ -500,6 +512,12 @@ int main(int argc, char** argv) {
         }
     }
     menu.SetDiagram([&](Kit& k, const Rect& area, int page) {
+        if (picture != nullptr) {
+            if (page == 0) {
+                Vis::DrawControlsPicture(k, area, *picture);
+            }
+            return;
+        }
         Vis::DrawMenuDiagram(k, area, diagram, static_cast<Vis::DiagramPageId>(page), art);
     });
 
