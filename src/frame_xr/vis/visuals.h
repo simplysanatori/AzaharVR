@@ -112,7 +112,7 @@ public:
     /// AzaharFrame ctrlfront: app.cpp, each frame: the screens and panels under the models (LOCAL),
     /// whose depth the next picture of the models is drawn against.
     void SetOccluders(std::vector<Occluder>&& occluders);
-    /// The runtime's limit of layers a frame (XrSystemGraphicsProperties::maxLayerCount).
+    /// The runtime's limit of layers a frame (maxLayerCount, LayerLimitFor).
     std::size_t MaxLayers() const;
     /// AzaharFrame projscreen (proj_screen.h): before Frame, AZAHARFRAME_XR_SCREENS_IN_PROJECTION
     /// and the eye buffer's scale; then, once the screens are placed, the layer with the top screen

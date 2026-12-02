@@ -34,8 +34,18 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <string_view>
 
 namespace FrameXr::LayerSlots {
+/// AzaharVR: the layers a frame the runtime really takes. Meta's Quest runtime reports 32 but
+/// fails xrEndFrame (XR_ERROR_LAYER_LIMIT_EXCEEDED, the whole frame dropped) above 16.
+inline std::size_t LayerLimitFor(std::string_view system_name, std::size_t reported) {
+    const bool meta = system_name.find("Oculus") != std::string_view::npos ||
+                      system_name.find("Meta") != std::string_view::npos ||
+                      system_name.find("Quest") != std::string_view::npos;
+    return meta && reported > 16 ? 16 : reported;
+}
+
 
 /// The groups, in drawing order (lower first). Screens are not slotted here (app.cpp puts them
 /// first, in a fixed order).

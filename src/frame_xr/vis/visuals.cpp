@@ -29,6 +29,7 @@
 #include "frame_xr/vis/panels.h"
 #include "frame_xr/vis/stats_place.h"
 #include "frame_xr/vis/visuals.h"
+#include "frame_xr/layer_slots.h" // AzaharVR: LayerLimitFor
 #include "frame_xr/xr_loader.h"
 
 namespace FrameXr::Vis {
@@ -482,7 +483,11 @@ void Visuals::Create(Runtime& rt) {
     XrSystemProperties sys{XR_TYPE_SYSTEM_PROPERTIES};
     if (XR_SUCCEEDED(Xr().xrGetSystemProperties(rt.instance, rt.system, &sys)) &&
         sys.graphicsProperties.maxLayerCount > 0) {
-        m.max_layers = sys.graphicsProperties.maxLayerCount;
+        m.max_layers = LayerSlots::LayerLimitFor(sys.systemName, sys.graphicsProperties.maxLayerCount);
+        if (m.max_layers != sys.graphicsProperties.maxLayerCount) {
+            LOG_INFO(Frontend, "xr: vis: {} layers a frame (the runtime says {}, takes {})",
+                     m.max_layers, sys.graphicsProperties.maxLayerCount, m.max_layers);
+        }
     }
     LOG_INFO(Frontend, "xr: vis: 2 swapchains (help, buttons and beams; stats), and 1 for the "
                        "controller models once they show");
