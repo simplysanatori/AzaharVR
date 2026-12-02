@@ -22,21 +22,13 @@ mkdir -p "$STATE" 2> /dev/null
 LAUNCHER=${AZAHARFRAME_APP:-$HOME/Games/AzaharFrame/app}/azaharframe.sh
 
 # A FrameDrop unpack can lose the executable bits; give them back to programs and scripts.
-python3 -I - "$HERE" << 'PY' 2> /dev/null
-import os, stat, sys
-for d, _, files in os.walk(sys.argv[1]):
-    for n in files:
-        p = os.path.join(d, n)
-        try:
-            if os.path.islink(p):
-                continue
-            with open(p, "rb") as f:
-                h = f.read(4)
-            if h == b"\x7fELF" or h[:2] == b"#!":
-                os.chmod(p, os.stat(p).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        except OSError:
-            pass
-PY
+# (Plain sh: the emulator itself may be one of them.)
+find "$HERE" -type f -exec sh -c '
+for p do
+    case "$(head -c 4 "$p" 2> /dev/null | tr -d "\177\000")" in
+        ELF | "#!"*) chmod a+x "$p" 2> /dev/null ;;
+    esac
+done' sh {} +
 
 if [ ! -x "$LAUNCHER" ] || [ "$(cat "$STATE/installed-version" 2> /dev/null)" != "$VERSION" ]; then
     echo "Azahar for Frame $VERSION: installing (log: $LOG)"
