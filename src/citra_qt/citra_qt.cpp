@@ -246,6 +246,8 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include "frame_xr/per_game_keys.h" // AzaharFrame fixa
 #include "frame_xr/shader_notice.h" // AzaharFrame stall
 #include "frame_xr/swkbd.h" // AzaharFrame kbd
+#include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
+#include "frame_xr/input/devices.h"            // AzaharFrame qtfit
 #include "input_common/frame_xr.h"
 
 namespace {
@@ -1348,6 +1350,20 @@ GMainWindow::GMainWindow(Core::System& system_)
         system.ApplySettings();
         UpdateFrameVrButton();
     }
+    // AzaharFrame qtfit: gamepads on a desktop start go to the 3DS as Configure > Controls >
+    // Gamepads maps them (core/frontend/frame_desktop_pads.h); in VR the hub merges them itself.
+    Input::FrameDesktopPads::SetSource([](Input::FrameDesktopPads::State& out) {
+        const FrameXr::Input::ThreeDsPadState three =
+            FrameXr::Input::Devices::Hub().DesktopPads();
+        for (std::size_t b = 0; b < out.buttons.size() && b < three.buttons.size(); b++) {
+            out.buttons[b] = three.buttons[b];
+        }
+        for (std::size_t a = 0; a < out.analogs.size() && a < three.analogs.size(); a++) {
+            out.analogs[a] = {three.analogs[a].x, three.analogs[a].y};
+        }
+        return true;
+    });
+
     // Test driver (AzaharFrame qtfit): AZAHARFRAME_TEST_CONFIGURE="DIR:SECONDS" opens
     // Configure as the Emulation menu does, shows each page and tab, saves it
     // (configure-<page>-<tab>.png), then the same for a game's Properties
@@ -1472,7 +1488,8 @@ GMainWindow::GMainWindow(Core::System& system_)
                         }
                     }
                     for (int t = 0; tabs && t < tabs->count(); ++t) {
-                        if (tabs->tabText(t) == tr("VR Gamepads")) {
+                        if (tabs->widget(t)->findChild<QWidget*>(
+                                QStringLiteral("ConfigureFrameGamepads"))) {
                             tabs->setCurrentIndex(t);
                         }
                     }
@@ -1503,6 +1520,27 @@ GMainWindow::GMainWindow(Core::System& system_)
                     SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 0);
                     wait(300);
                     chips("after X");
+                    // The 3DS's A as HID builds it from the profile in use: its key, or the pad
+                    {
+                        namespace Pads = Input::FrameDesktopPads;
+                        const auto& profile = Settings::values.current_input_profile;
+                        const auto a_device = Pads::WrapButton(
+                            Input::CreateDevice<Input::ButtonDevice>(
+                                profile.buttons[Settings::NativeButton::A]),
+                            Settings::NativeButton::A, Pads::Applies(profile));
+                        wait(100);
+                        const bool idle = a_device->GetStatus();
+                        SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 1);
+                        wait(300);
+                        const bool held = a_device->GetStatus();
+                        SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 0);
+                        wait(300);
+                        LOG_INFO(Frontend,
+                                 "xr test: pad: profile {} (gamepads {}): 3DS A idle {}, pad X held "
+                                 "{}, after {}",
+                                 profile.name, Pads::Applies(profile) ? "on" : "off", idle, held,
+                                 a_device->GetStatus());
+                    }
                     d.grab().save(dir + QStringLiteral("/configure-controls-vr_gamepads-pad.png"));
                     QFile mappings(QString::fromStdString(
                         FileUtil::GetUserPath(FileUtil::UserPath::UserDir) +
