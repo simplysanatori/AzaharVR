@@ -19,7 +19,9 @@
 #include "common/alt_core_types.h"
 #include "common/param_package.h"
 #include "core/core.h"
-#include "frame_xr/frame_xr.h"         // AzaharFrame qtfit: Restore Defaults in a VR profile
+#ifdef ENABLE_FRAME_XR // AzaharVR: builds with ENABLE_FRAME_XR off
+#include "frame_xr/frame_xr.h" // AzaharFrame qtfit: Restore Defaults in a VR profile
+#endif
 #include "input_common/frame_xr.h"   // AzaharFrame qtfit
 #include "ui_configure_input.h"
 
@@ -608,8 +610,13 @@ void ConfigureInput::RestoreDefaults() {
     for (int i = 0; i < Settings::NativeAnalog::NumAnalogs; ++i) {
         shown.analogs[i] = analogs_param[i].Serialize();
     }
+#ifdef ENABLE_FRAME_XR
+    const bool vr_running = FrameXr::IsStarted();
+#else
+    const bool vr_running = false; // AzaharVR: a build without VR
+#endif
     if (InputCommon::FrameXr::RestoreVrDefaults(shown, Settings::values.current_input_profile,
-                                                 FrameXr::IsStarted())) {
+                                                 vr_running)) {
         for (int i = 0; i < Settings::NativeButton::NumButtons; ++i) {
             buttons_param[i] = Common::ParamPackage{shown.buttons[i]};
         }
