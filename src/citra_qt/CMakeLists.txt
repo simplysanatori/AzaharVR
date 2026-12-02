@@ -351,6 +351,8 @@ if (ENABLE_FRAME_XR) # AzaharFrame
     # AzaharFrame qtfit: Configure > Controls > VR Gamepads (controller-mappings.txt)
     target_sources(citra_qt PRIVATE configuration/configure_frame_gamepads.cpp
                                     configuration/configure_frame_gamepads.h
+                                    frame_pad_keyboard.cpp # AzaharFrame qtfit
+                                    frame_pad_keyboard.h
                                     frame_menu_sweep.cpp # AzaharFrame qtfit
                                     frame_menu_sweep.h
                                     frame_pad_nav.cpp # AzaharFrame qtfit
