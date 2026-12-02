@@ -1417,6 +1417,72 @@ GMainWindow::GMainWindow(Core::System& system_)
         const int ms = static_cast<int>(nav_test.mid(colon + 1).toDouble() * 1000.0);
         QTimer::singleShot(ms, this, [this, dir] { FramePadNavTest(dir); });
     }
+    // Test driver (AzaharFrame online): AZAHARFRAME_TEST_ROOM="host|join:PORT:SECONDS" fills in
+    // Multiplayer's own Create Room (host, Unlisted, the first game) or Direct Connect (join,
+    // 127.0.0.1) and presses it, logs the room's members each second ("xr test: room ...") and
+    // quits after SECONDS.
+    if (const QStringList room_test = FrameTestEnv("AZAHARFRAME_TEST_ROOM").split(QLatin1Char(':'));
+        room_test.size() == 3) {
+        const bool host = room_test[0] == QStringLiteral("host");
+        const QString port = room_test[1];
+        const int secs = room_test[2].toInt();
+        QTimer::singleShot(host ? 4000 : 9000, this, [this, host, port] {
+            (host ? ui->action_Start_Room : ui->action_Connect_To_Room)->trigger();
+            QTimer::singleShot(1500, this, [host, port] {
+                const char* cls = host ? "HostRoomWindow" : "DirectConnectWindow";
+                for (QWidget* w : QApplication::topLevelWidgets()) {
+                    if (!w->isVisible() || std::strcmp(w->metaObject()->className(), cls) != 0) {
+                        continue;
+                    }
+                    const auto line = [w](const char* name) {
+                        return w->findChild<QLineEdit*>(QString::fromLatin1(name));
+                    };
+                    if (host) {
+                        line("room_name")->setText(QStringLiteral("Loopback Test"));
+                        line("username")->setText(QStringLiteral("HostTest"));
+                        w->findChild<QComboBox*>(QStringLiteral("host_type"))->setCurrentIndex(1);
+                        auto* games = w->findChild<QComboBox*>(QStringLiteral("game_list"));
+                        if (games->count() > 0) {
+                            games->setCurrentIndex(0);
+                        }
+                        LOG_INFO(Frontend, "xr test: room: host window, {} games, host types {}",
+                                 games->count(),
+                                 w->findChild<QComboBox*>(QStringLiteral("host_type"))->count());
+                    } else {
+                        line("ip")->setText(QStringLiteral("127.0.0.1"));
+                        line("nickname")->setText(QStringLiteral("JoinTest"));
+                    }
+                    line("port")->setText(port);
+                    line("port")->setModified(true);
+                    w->findChild<QPushButton*>(QString::fromLatin1(host ? "host" : "connect"))
+                        ->click();
+                    LOG_INFO(Frontend, "xr test: room: {} pressed", host ? "Host" : "Connect");
+                    return;
+                }
+                LOG_INFO(Frontend, "xr test: room: no {} window", cls);
+            });
+        });
+        auto* tick = new QTimer(this);
+        connect(tick, &QTimer::timeout, this, [] {
+            const auto member = Network::GetRoomMember().lock();
+            if (!member) {
+                return;
+            }
+            std::string names;
+            for (const auto& m : member->GetMemberInformation()) {
+                names += (names.empty() ? "" : ", ") + m.nickname;
+            }
+            LOG_INFO(Frontend, "xr test: room: state {}, members [{}]",
+                     static_cast<int>(member->GetState()), names);
+        });
+        tick->start(1000);
+        QTimer::singleShot(secs * 1000, this, [] {
+            if (const auto member = Network::GetRoomMember().lock()) {
+                member->Leave();
+            }
+            QCoreApplication::exit(0);
+        });
+    }
     // Test driver (AzaharFrame qtfit): AZAHARFRAME_TEST_MENU_SWEEP="DIR:SECONDS" goes through
     // every menu bar action (frame_menu_sweep.cpp) and quits.
     if (const QString sweep = FrameTestEnv("AZAHARFRAME_TEST_MENU_SWEEP");
