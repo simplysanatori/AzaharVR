@@ -8,7 +8,10 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include "common/logging/backend.h"
+#include "common/frame_product.h"
 #include "common/param_package.h"
+#include "common/settings.h"
+#include "frame_xr/input/controller_choice.h"
 #include "core/frontend/input.h"
 #include "frame_xr/input/default_bindings.h"
 #include "input_common/frame_xr.h"
@@ -179,8 +182,10 @@ TEST_CASE("FrameXr engine: texts and pollers for the Controls dialog", "[frame_x
     EngineScope scope;
     const Common::ParamPackage menu{{"engine", "frame_xr"},
                                     {"button", std::to_string(static_cast<int>(Control::Menu))}};
-    REQUIRE(Fx::ButtonToText(menu) == "Frame Menu");
-    REQUIRE(InputCommon::ButtonToText(menu) == "Frame Menu");
+    // AzaharFrame qtfit: named after the controllers (ButtonToText's own test below)
+    const std::string menu_text = Fx::ButtonToText(menu);
+    REQUIRE(menu_text.ends_with(" Menu"));
+    REQUIRE(InputCommon::ButtonToText(menu) == menu_text);
     REQUIRE(Fx::ButtonToText(Common::ParamPackage{}) == "[not set]");
 
     std::vector<std::unique_ptr<InputCommon::Polling::DevicePoller>> pollers;
@@ -269,4 +274,77 @@ TEST_CASE("frame_xr engine: a profile for VR and one for a normal start", "[fram
     REQUIRE_FALSE(Fx::FindProfile({vr}, false));
     REQUIRE(Fx::FindProfile({keyboard, vr}, true) == 1);
     REQUIRE(Fx::FindProfile({vr, keyboard, keyboard}, false) == 1);
+}
+
+TEST_CASE("FrameXr engine: Controls dialog names the button you press", "[frame_xr]") {
+    // AzaharFrame qtfit
+    namespace Fx = InputCommon::FrameXr;
+    namespace In = ::FrameXr::Input;
+    auto& v = Settings::values;
+    const u32 type = v.vr_controller_type.GetValue();
+    const u32 faces = v.vr_face_buttons.GetValue();
+    const u32 pc_faces = v.vr_pc_face_buttons.GetValue();
+    const bool seen = In::g_profile_seen.load();
+    const auto scheme = In::g_active_scheme.load();
+    const auto text = [](Control c) {
+        return Fx::ButtonToText(
+            Common::ParamPackage{{"engine", "frame_xr"}, {"button", std::to_string(static_cast<int>(c))}});
+    };
+    const Common::ParamPackage stick{{"engine", "frame_xr"},
+                                     {"analog", std::to_string(static_cast<int>(AnalogControl::StickL))}};
+
+    if constexpr (Common::FrameProduct::kHasControllerSchemes) {
+        v.vr_controller_type.SetValue(2); // Meta Quest
+        v.vr_pc_face_buttons.SetValue(0); // by label
+        REQUIRE(text(Control::A) == "Quest A");
+        REQUIRE(text(Control::BumperL) == "Quest Left Grip");
+        REQUIRE(text(Control::View) == "Quest Right Stick Click");
+        REQUIRE(text(Control::Menu) == "Quest Menu");
+        REQUIRE(Fx::AnalogToText(stick, "up") == "Quest Left Stick Up");
+        REQUIRE(Fx::BindingSource(stick) == "Meta Quest Controllers");
+        v.vr_pc_face_buttons.SetValue(1); // by position: the 3DS A is the bottom button, A... B
+        REQUIRE(text(Control::A) == "Quest B");
+        REQUIRE(text(Control::X) == "Quest Y");
+        v.vr_pc_face_buttons.SetValue(2); // alternate: B and Y swapped
+        REQUIRE(text(Control::A) == "Quest A");
+        REQUIRE(text(Control::B) == "Quest Y");
+        REQUIRE(text(Control::Y) == "Quest B");
+
+        v.vr_controller_type.SetValue(3); // Valve Index
+        v.vr_pc_face_buttons.SetValue(0);
+        REQUIRE(text(Control::Menu) == "Index Right Trackpad");
+
+        v.vr_controller_type.SetValue(1); // Steam Frame: its own Face Buttons setting
+        v.vr_face_buttons.SetValue(0);
+        REQUIRE(text(Control::A) == "Frame B");
+        REQUIRE(text(Control::BumperL) == "Frame Left Bumper");
+        REQUIRE(text(Control::Menu) == "Frame Menu");
+        REQUIRE(Fx::BindingSource(stick) == "Steam Frame Controllers");
+
+        if constexpr (!Common::FrameProduct::kQuest) {
+            v.vr_controller_type.SetValue(0); // Automatic, before VR has seen the controllers
+            In::g_profile_seen.store(false);
+            REQUIRE(text(Control::A) == "VR A");
+            REQUIRE(Fx::BindingSource(stick) == "VR Controllers");
+            In::g_profile_seen.store(true);
+            In::g_active_scheme.store(In::ControllerScheme::Index);
+            REQUIRE(text(Control::B) == "Index B");
+        }
+    } else {
+        v.vr_face_buttons.SetValue(0); // by position
+        REQUIRE(text(Control::A) == "Frame B");
+        v.vr_face_buttons.SetValue(1); // by label
+        REQUIRE(text(Control::A) == "Frame A");
+        REQUIRE(text(Control::BumperL) == "Frame Left Bumper");
+        REQUIRE(Fx::BindingSource(stick) == "Frame Controllers");
+    }
+    REQUIRE(Fx::BindingSource(Common::ParamPackage{{"engine", "keyboard"}, {"code", "65"}}) ==
+            "Keyboard");
+    REQUIRE(Fx::BindingSource(Common::ParamPackage{}).empty());
+
+    v.vr_controller_type.SetValue(type);
+    v.vr_face_buttons.SetValue(faces);
+    v.vr_pc_face_buttons.SetValue(pc_faces);
+    In::g_profile_seen.store(seen);
+    In::g_active_scheme.store(scheme);
 }

@@ -180,6 +180,10 @@ ProfileRoutes GetProfileRoutes();
 /// Display text for the Controls dialog (used by InputCommon::ButtonToText / AnalogToText).
 std::string ButtonToText(const Common::ParamPackage& param);
 std::string AnalogToText(const Common::ParamPackage& param, const std::string& dir);
+/// AzaharFrame qtfit: what a binding comes from, for its tooltip in the Controls dialog: "Meta
+/// Quest Controllers" (the VR controllers, ControllersDeviceName), "Keyboard", "Gamepad"...;
+/// empty for no binding.
+std::string BindingSource(const Common::ParamPackage& param);
 
 /// Adds the frame_xr poller for the given type to the list (so a VR button can be recorded in the
 /// Controls dialog). Touchpad has none.

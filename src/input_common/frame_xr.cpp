@@ -7,6 +7,9 @@
 #include <atomic>
 #include <mutex>
 #include <optional>
+#include "common/frame_product.h"                 // AzaharFrame qtfit
+#include "common/settings.h"                      // AzaharFrame qtfit
+#include "frame_xr/input/controller_choice.h"     // AzaharFrame qtfit
 #include "frame_xr/input/default_bindings.h"
 #include "frame_xr/input/stick_route.h"
 #include "input_common/frame_xr.h"
@@ -466,12 +469,113 @@ ProfileRoutes GetProfileRoutes() {
     return defaults;
 }
 
+// AzaharFrame qtfit: Configure > Controls names a VR binding after the button you press: the
+// controllers' short name and the physical button, as Edit Controls does in VR. Draft strings.
+namespace {
+
+using ::FrameXr::Input::ControllerScheme;
+
+// The controllers the bindings are for: the Frame's on the Frame; on PC and Quest the Controllers
+// setting, else the ones VR last saw; nothing before VR has seen any.
+std::optional<ControllerScheme> KnownScheme() {
+    if (!Common::FrameProduct::kHasControllerSchemes) {
+        return ControllerScheme::Frame;
+    }
+    const u32 type = Settings::values.vr_controller_type.GetValue();
+    if (type != 0) {
+        return ::FrameXr::Input::ChosenScheme(type, ControllerScheme::Touch, true);
+    }
+    if (Common::FrameProduct::kQuest ||
+        ::FrameXr::Input::g_profile_seen.load(std::memory_order_relaxed)) {
+        return ::FrameXr::Input::g_active_scheme.load(std::memory_order_relaxed);
+    }
+    return std::nullopt;
+}
+
+const char* ShortName(std::optional<ControllerScheme> scheme) {
+    if (!scheme) {
+        return "VR";
+    }
+    switch (*scheme) {
+    case ControllerScheme::Touch:
+        return "Quest";
+    case ControllerScheme::Index:
+        return "Index";
+    case ControllerScheme::Focus3:
+        return "Vive";
+    case ControllerScheme::Frame:
+    default:
+        return "Frame";
+    }
+}
+
+// The face button you press for the virtual pad's `c`: Face Buttons by position swaps A and B, X
+// and Y (mapper.cpp); Alternate swaps B and Y (pc_scheme.cpp). input_bridge.cpp picks the setting.
+Control PhysicalFace(Control c, std::optional<ControllerScheme> scheme) {
+    const bool pc = scheme && *scheme != ControllerScheme::Frame;
+    const bool pc_unknown = !scheme && Common::FrameProduct::kHasControllerSchemes;
+    bool by_position = false;
+    bool alternate = false;
+    if (pc || pc_unknown) {
+        const u32 faces = Settings::values.vr_pc_face_buttons.GetValue();
+        by_position = faces == 1;
+        alternate = faces == 2;
+    } else {
+        by_position = Settings::values.vr_face_buttons.GetValue() == 0;
+    }
+    if (alternate) {
+        c = c == Control::B ? Control::Y : c == Control::Y ? Control::B : c;
+    }
+    if (by_position) {
+        switch (c) {
+        case Control::A:
+            return Control::B;
+        case Control::B:
+            return Control::A;
+        case Control::X:
+            return Control::Y;
+        case Control::Y:
+            return Control::X;
+        default:
+            break;
+        }
+    }
+    return c;
+}
+
+std::string ControlText(Control c, std::optional<ControllerScheme> scheme) {
+    c = PhysicalFace(c, scheme);
+    // PC controllers (pc_scheme.h, Edit Controls' PcVrName): the grips are L and R, Select the
+    // right stick click, Start the Menu role. Before VR has seen the controllers, as most of them.
+    const bool pc = scheme ? *scheme != ControllerScheme::Frame
+                           : Common::FrameProduct::kHasControllerSchemes;
+    if (pc) {
+        switch (c) {
+        case Control::BumperL:
+            return "Left Grip";
+        case Control::BumperR:
+            return "Right Grip";
+        case Control::View:
+            return "Right Stick Click";
+        case Control::Menu:
+            return scheme == ControllerScheme::Index ? "Right Trackpad" : "Menu";
+        default:
+            break;
+        }
+    }
+    return ::FrameXr::Input::ControlName(c);
+}
+
+} // namespace
+
 std::string ButtonToText(const Common::ParamPackage& param) {
     const int index = param.Get("button", -1);
     if (index < 0 || index >= kNumControls) {
         return "[not set]";
     }
-    return std::string("Frame ") + ::FrameXr::Input::ControlName(static_cast<Control>(index));
+    const auto scheme = KnownScheme();
+    return std::string(ShortName(scheme)) + " " +
+           ControlText(static_cast<Control>(index), scheme);
 }
 
 std::string AnalogToText(const Common::ParamPackage& param, const std::string& dir) {
@@ -482,20 +586,50 @@ std::string AnalogToText(const Common::ParamPackage& param, const std::string& d
     if (dir == "modifier") {
         return "[unused]";
     }
-    const char* name = ::FrameXr::Input::AnalogControlName(static_cast<AnalogControl>(index));
+    const std::string name =
+        std::string(ShortName(KnownScheme())) + " " +
+        ::FrameXr::Input::AnalogControlName(static_cast<AnalogControl>(index));
     if (dir == "left") {
-        return std::string("Frame ") + name + " Left";
+        return name + " Left";
     }
     if (dir == "right") {
-        return std::string("Frame ") + name + " Right";
+        return name + " Right";
     }
     if (dir == "up") {
-        return std::string("Frame ") + name + " Up";
+        return name + " Up";
     }
     if (dir == "down") {
-        return std::string("Frame ") + name + " Down";
+        return name + " Down";
     }
     return {};
+}
+
+std::string BindingSource(const Common::ParamPackage& param) {
+    const std::string engine = param.Get("engine", "");
+    if (engine.empty()) {
+        return {};
+    }
+    if (engine == "frame_xr") {
+        const auto scheme = KnownScheme();
+        if (!scheme) {
+            return "VR Controllers";
+        }
+        return ::FrameXr::Input::ControllersDeviceName(*scheme,
+                                                       Common::FrameProduct::kHasControllerSchemes);
+    }
+    if (engine == "keyboard") {
+        return "Keyboard";
+    }
+    if (engine == "sdl") {
+        return "Gamepad";
+    }
+    if (engine == "gcpad") {
+        return "GameCube Adapter";
+    }
+    if (engine == "analog_from_button") {
+        return {}; // each direction says its own
+    }
+    return engine;
 }
 
 void AppendPollers(std::vector<std::unique_ptr<Polling::DevicePoller>>& pollers,
