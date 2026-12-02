@@ -1,0 +1,57 @@
+# Points the SideQuest listing (app 64833) at a new release's Quest APK. The APK is signed off
+# GitHub and attached to the release by hand, so this waits for the release to be published and
+# checks the file is there. SideQuest's version webhook takes the version code and the APK link;
+# its token is the SIDEQUEST_WEBHOOK secret (the URL App Studio's "Copy webhook URL" gives).
+# Pre-releases are left alone. Run it by hand with a tag to send a release again.
+name: sidequest
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, like v1.5.1
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the Quest APK to SideQuest
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          PRERELEASE: ${{ github.event.release.prerelease || false }}
+          WEBHOOK: ${{ secrets.SIDEQUEST_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$PRERELEASE" = "true" ]; then
+            echo "$TAG is a pre-release: SideQuest left as it is"
+            exit 0
+          fi
+          if [ -z "$WEBHOOK" ]; then
+            echo "::error::The SIDEQUEST_WEBHOOK secret is not set"
+            exit 1
+          fi
+          TOKEN="${WEBHOOK##*/}"
+          echo "::add-mask::$TOKEN"
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::$TAG is not a vX.Y.Z tag"
+            exit 1
+          fi
+          # Same version code as android/build-apk.sh
+          CODE=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+          APK="azahar-vr-${TAG#v}-quest.apk"
+          if ! gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[].name' | grep -qx "$APK"; then
+            echo "::error::$APK is not on release $TAG. Attach it, then run this workflow with the tag."
+            exit 1
+          fi
+          URL="https://github.com/$REPO/releases/download/$TAG/$APK"
+          curl -fsS -X POST "https://sdq.st/version-webhook/$CODE/$TOKEN" \
+            -H 'Content-Type: application/json' --data "{\"url\":\"$URL\"}" -o /dev/null
+          echo "SideQuest: version code $CODE, $URL"
