@@ -139,6 +139,9 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_kiu_portraits_linked);
     f(v.vr_kiu_portraits_across);
     f(v.vr_kiu_portraits_height);
+    f(v.vr_kiu_bottom_hud_hearts); // AzaharFrame kiuhud2
+    f(v.vr_kiu_bottom_hud_items);
+    f(v.vr_kiu_bottom_hud_popup);
     f(v.vr_kiu_power_menu); // AzaharFrame kiupowers
     f(v.vr_kiu_power_menu_opacity);
     f(v.vr_kiu_power_menu_across);

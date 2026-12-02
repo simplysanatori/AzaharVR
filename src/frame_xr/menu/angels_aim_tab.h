@@ -136,6 +136,16 @@ inline constexpr const char* kBottomScreenOpacityTip =
     "How solid the Bottom Screen looks. Lower lets you see through it.";
 inline constexpr const char* kBottomScreenResetRow = "Reset Bottom Screen Position";
 inline constexpr const char* kBottomScreenResetTip = "Puts the Bottom Screen back below your view.";
+/// AzaharFrame kiuhud2: Bottom Screen HUD, a heading on the Bottom Screen page while it is Off,
+/// and its rows (vr_kiu_bottom_hud_hearts, _items, _popup; frame_xr/kiu_hud2.h). "Bottom Screen"
+/// is a hardware-bound exception. Approved by the owner (2026-12-01), the tips too.
+inline constexpr const char* kKiuBottomHudHeading = "Bottom Screen HUD";
+inline constexpr const char* kKiuBottomHudHeartsRow = "Hearts and Intensity";
+inline constexpr const char* kKiuBottomHudHeartsTip = "Heart count and Intensity card under the score.";
+inline constexpr const char* kKiuBottomHudItemsRow = "Items";
+inline constexpr const char* kKiuBottomHudItemsTip = "Item box, power icon and held item.";
+inline constexpr const char* kKiuBottomHudPopupRow = "Treasure Pop-up";
+inline constexpr const char* kKiuBottomHudPopupTip = "The item you just picked up.";
 inline constexpr const char* kReticleSizeRow = "Reticle Size";
 inline constexpr const char* kReticleSizeTip = "How big the game's reticle is.";
 inline constexpr const char* kMarkerSizeRow = "Markers"; // AzaharVR
