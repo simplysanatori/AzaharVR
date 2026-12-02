@@ -68,6 +68,38 @@ struct Scene {
     }
 };
 
+TEST_CASE("KiuSky: a layer candidate is the world's textured, depth tested mesh, any blend",
+          "[video_core][kiu]") {
+    using VideoCore::KiuSky::LayerCandidate;
+    CHECK(LayerCandidate(true, 1056, true, true)); // Chapter 1's clouds, blended
+    CHECK_FALSE(LayerCandidate(false, 1056, true, true));
+    CHECK_FALSE(LayerCandidate(true, 30, true, true));
+    CHECK_FALSE(LayerCandidate(true, 22371, true, true)); // the town's houses: not shaped
+    CHECK_FALSE(LayerCandidate(true, 1056, false, true));
+    CHECK_FALSE(LayerCandidate(true, 1056, true, false)); // 2D
+}
+
+TEST_CASE("KiuSky: each mesh shaped once as a layer or not", "[video_core][kiu]") {
+    using VideoCore::KiuSky::Seen;
+    Seen seen;
+    const u64 clouds = Seen::Key(0x1846CF80, 1056, 0x18400000, 0x1200);
+    const u64 hill = Seen::Key(0x184A5980, 3888, 0x18400000, 0x3400);
+    CHECK(clouds != hill);
+    CHECK(clouds != 0);
+    CHECK(seen.Find(clouds) == -1);
+    seen.Note(clouds, true);
+    seen.Note(hill, false);
+    CHECK(seen.Find(clouds) == 1);
+    CHECK(seen.Find(hill) == 0);
+    for (u32 i = 0; i < Seen::kSize; ++i) { // the oldest replaced first
+        seen.Note(Seen::Key(0x22000000 + i, 100, 0, 0), false);
+    }
+    CHECK(seen.Find(clouds) == -1);
+    seen.Note(clouds, true);
+    seen.Reset();
+    CHECK(seen.Find(clouds) == -1);
+}
+
 TEST_CASE("KiuSky: a matrix's inverse", "[video_core][kiu]") {
     Scene s;
     float inv[4][4];
