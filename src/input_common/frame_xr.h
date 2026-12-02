@@ -152,6 +152,12 @@ bool UseFrameMotionDevice(Settings::InputProfile& profile);
 /// earlier), so VR start-up can leave their bindings alone.
 bool ProfileUsesFrameXr(const Settings::InputProfile& profile);
 
+/// AzaharFrame qtfit: Restore Defaults in Configure > Controls. When the profile being edited
+/// (`shown`, with the dialog's unsaved changes) or the one saved (`saved`) is a VR profile, fills
+/// `shown` with the VR controllers' defaults (ApplyDefaultProfile) and returns true; Azahar's
+/// keyboard defaults there left VR with no controls. False, and `shown` untouched, otherwise.
+bool RestoreVrDefaults(Settings::InputProfile& shown, const Settings::InputProfile& saved);
+
 /// AzaharVR: the index of the first profile that uses the VR controllers (`vr`) or does not;
 /// nothing when there is none. The PC app keeps one of each, for VR and for a normal start.
 std::optional<int> FindProfile(const std::vector<Settings::InputProfile>& profiles, bool vr);

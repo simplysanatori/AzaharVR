@@ -19,6 +19,7 @@
 #include "common/alt_core_types.h"
 #include "common/param_package.h"
 #include "core/core.h"
+#include "input_common/frame_xr.h" // AzaharFrame qtfit: Restore Defaults in a VR profile
 #include "ui_configure_input.h"
 
 enum class AnalogSubButtons {
@@ -598,6 +599,26 @@ void ConfigureInput::LoadConfiguration() {
 }
 
 void ConfigureInput::RestoreDefaults() {
+    // AzaharFrame qtfit: a VR profile gets the VR controllers' defaults back, not the keyboard's
+    Settings::InputProfile shown = Settings::values.current_input_profile;
+    for (int i = 0; i < Settings::NativeButton::NumButtons; ++i) {
+        shown.buttons[i] = buttons_param[i].Serialize();
+    }
+    for (int i = 0; i < Settings::NativeAnalog::NumAnalogs; ++i) {
+        shown.analogs[i] = analogs_param[i].Serialize();
+    }
+    if (InputCommon::FrameXr::RestoreVrDefaults(shown, Settings::values.current_input_profile)) {
+        for (int i = 0; i < Settings::NativeButton::NumButtons; ++i) {
+            buttons_param[i] = Common::ParamPackage{shown.buttons[i]};
+        }
+        for (int i = 0; i < Settings::NativeAnalog::NumAnalogs; ++i) {
+            analogs_param[i] = Common::ParamPackage{shown.analogs[i]};
+        }
+        UpdateButtonLabels();
+        ApplyConfiguration();
+        return;
+    }
+
     for (int button_id = 0; button_id < Settings::NativeButton::NumButtons; button_id++) {
         buttons_param[button_id] = Common::ParamPackage{QtConfig::DefaultButtonParam(button_id)};
     }
