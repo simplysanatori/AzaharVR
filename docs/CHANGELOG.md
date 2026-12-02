@@ -8,6 +8,10 @@
 - In Immersive Mode the Secondary Screen is on your wrist, hidden without a tracked controller.
 - DS **Primary Screen**: **3D Screen** keeps the screen with the 3D picture as the Primary Screen. Dragon Quest IX starts with it.
 
+### Angel's Aim
+
+- **Bottom Screen HUD** rows on the **Bottom Screen** page, with **Bottom Screen** on **Off**: **Hearts and Intensity**, **Items** and **Treasure Pop-up** under the HUD.
+
 ### Quest, XR Elite and Index controllers
 
 - Stick clicks as on the Steam Frame: right click Swap Screens, held Select. Left click Hide or Show Secondary Screen.
