@@ -844,7 +844,9 @@ void ConfigureInput::keyPressEvent(QKeyEvent* event) {
     if (!input_setter) {
         // AzaharFrame qtfit: no binding waits, so the key goes on (Escape or a pad's B closes
         // Configure from this page too)
-        QWidget::keyPressEvent(event);
+        if (!event->isAutoRepeat()) { // not a held key's repeats (one just bound)
+            QWidget::keyPressEvent(event);
+        }
         return;
     }
 

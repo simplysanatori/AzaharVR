@@ -8,12 +8,12 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
 #include <sstream>
 #include <utility>
-#include <sys/stat.h>
 
 namespace FrameInputProfile {
 
@@ -266,8 +266,8 @@ int RunCli(const std::vector<std::string>& args) {
         return 1;
     }
     const std::string& conf = args[0];
-    struct stat st{};
-    if (stat(conf.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(conf, ec)) {
         return 0; // the emulator writes it on its first start
     }
     std::string text;
@@ -315,7 +315,8 @@ int RunCli(const std::vector<std::string>& args) {
             return 1;
         }
     }
-    if (std::rename(tmp.c_str(), conf.c_str()) != 0) {
+    std::filesystem::rename(tmp, conf, ec); // over the old file, on every system
+    if (ec) {
         std::fprintf(stderr, "input profile: cannot replace %s\n", conf.c_str());
         std::remove(tmp.c_str());
         return 1;
