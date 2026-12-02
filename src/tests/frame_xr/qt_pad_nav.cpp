@@ -119,3 +119,34 @@ TEST_CASE("PadNav: triggers page, the right stick scrolls", "[frame_xr]") {
     nav.Update(s, false, t += 16 * kMs);
     REQUIRE(nav.Scroll() == 0.0f);
 }
+
+TEST_CASE("PadNav: A's release is no press after a chord or a hand-over", "[frame_xr][pad_nav]") {
+    PadNav nav;
+    InputCommon::SDLPadState s{};
+    int64_t t = 0;
+    nav.Update(s, false, t); // the first read
+
+    // A held, B pressed: Back now, and letting A go afterwards does nothing
+    s.buttons[0] = true;
+    REQUIRE(nav.Update(s, false, t += 16 * kMs).empty());
+    s.buttons[1] = true;
+    REQUIRE(Has(nav.Update(s, false, t += 16 * kMs), NavAction::Back));
+    s.buttons[1] = false;
+    nav.Update(s, false, t += 16 * kMs);
+    s.buttons[0] = false;
+    REQUIRE_FALSE(Has(nav.Update(s, false, t += 16 * kMs), NavAction::Accept));
+
+    // A pressed, the windows give the pad away (no reads), A let go meanwhile, then they take it
+    // back: no stale Accept
+    s.buttons[0] = true;
+    nav.Update(s, false, t += 16 * kMs);
+    s.buttons[0] = false;
+    nav.Swallow();
+    REQUIRE(nav.Update(s, false, t += 500 * kMs).empty());
+
+    // A plain press and release still accepts
+    s.buttons[0] = true;
+    nav.Update(s, false, t += 16 * kMs);
+    s.buttons[0] = false;
+    REQUIRE(Has(nav.Update(s, false, t += 16 * kMs), NavAction::Accept));
+}

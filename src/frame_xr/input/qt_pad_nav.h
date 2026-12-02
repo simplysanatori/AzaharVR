@@ -10,6 +10,7 @@
 // opens the focused item's menu, the bumpers change tabs, the triggers page, View tapped opens the
 // menu bar. Buttons are read by their labels (a Switch pad's A is its A wherever SDL puts it).
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -140,6 +141,7 @@ inline std::vector<NavAction> PadNav::Update(const InputCommon::SDLPadState& s, 
     if (swallow_) {
         swallow_ = false;
         swallowed_ = held;
+        down_ = {}; // an A let go while the windows did not have the pad is no press
         view_swallowed_ = view;
     }
     for (std::size_t i = 0; i < kNumNavActions; i++) {
@@ -170,6 +172,12 @@ inline std::vector<NavAction> PadNav::Update(const InputCommon::SDLPadState& s, 
             next_ns_[i] = now_ns + timing_.repeat_ns;
             out.push_back(a);
         }
+    }
+    // Anything else while A is held (B closing the window, say): A's release is no press
+    constexpr auto kAccept = static_cast<std::size_t>(NavAction::Accept);
+    if (held[kAccept] && down_[kAccept] &&
+        std::any_of(out.begin(), out.end(), [](NavAction a) { return a != NavAction::Accept; })) {
+        swallowed_[kAccept] = true;
     }
     // View: a tap (let go soon, nothing else pressed meanwhile) opens the menu bar; a hold
     // or a chord is Flat's (stop the game, switch modes).
