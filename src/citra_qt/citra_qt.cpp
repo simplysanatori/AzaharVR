@@ -248,6 +248,7 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include "frame_xr/per_game_keys.h" // AzaharFrame fixa
 #include "frame_xr/shader_notice.h" // AzaharFrame stall
 #include "frame_xr/swkbd.h" // AzaharFrame kbd
+#include "citra_qt/frame_menu_sweep.h" // AzaharFrame qtfit
 #include "citra_qt/frame_pad_nav.h" // AzaharFrame qtfit
 #include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
 #include "frame_xr/input/devices.h"            // AzaharFrame qtfit
@@ -1410,6 +1411,29 @@ GMainWindow::GMainWindow(Core::System& system_)
         const QString dir = nav_test.left(colon);
         const int ms = static_cast<int>(nav_test.mid(colon + 1).toDouble() * 1000.0);
         QTimer::singleShot(ms, this, [this, dir] { FramePadNavTest(dir); });
+    }
+    // Test driver (AzaharFrame qtfit): AZAHARFRAME_TEST_MENU_SWEEP="DIR:SECONDS" goes through
+    // every menu bar action (frame_menu_sweep.cpp) and quits.
+    if (const QString sweep = FrameTestEnv("AZAHARFRAME_TEST_MENU_SWEEP");
+        sweep.lastIndexOf(QLatin1Char(':')) > 0) {
+        const int colon = static_cast<int>(sweep.lastIndexOf(QLatin1Char(':')));
+        const QString dir = sweep.left(colon);
+        const int ms = static_cast<int>(sweep.mid(colon + 1).toDouble() * 1000.0);
+        QTimer::singleShot(ms, this, [this, dir] {
+            FrameMenuSweep::Run(this, dir);
+            // A game's Properties too (any file name: the pages need no game)
+            Settings::SetConfiguringGlobal(false);
+            {
+                ConfigurePerGame d(this, 0, dir + QStringLiteral("/frame-test.3ds"), gl_renderer,
+                                   physical_devices, system);
+                d.show();
+                QCoreApplication::processEvents();
+                FrameMenuSweep::CheckPages(&d, QStringLiteral("Properties"));
+                d.reject();
+            }
+            Settings::SetConfiguringGlobal(true);
+            QTimer::singleShot(0, this, &QWidget::close);
+        });
     }
 #endif
 
@@ -3252,6 +3276,10 @@ void GMainWindow::InitializeDebugWidgets() {
     registersWidget = new RegistersWidget(system, this);
     addDockWidget(Qt::RightDockWidgetArea, registersWidget);
     registersWidget->hide();
+    if (registersWidget->windowTitle().isEmpty()) {
+        // AzaharFrame qtfit: its .ui has no title, so its View > Debugging entry had no name
+        registersWidget->setWindowTitle(tr("ARM Registers"));
+    }
     debug_menu->addAction(registersWidget->toggleViewAction());
     connect(this, &GMainWindow::EmulationStarting, registersWidget,
             &RegistersWidget::OnEmulationStarting);
@@ -3960,6 +3988,9 @@ void GMainWindow::ConnectMenuEvents() {
         QDesktopServices::openUrl(QUrl(QStringLiteral("https://azahar-emu.org/pages/faq/")));
     });
     connect_menu(ui->action_About, &GMainWindow::OnMenuAboutCitra, QAction::AboutRole);
+    // AzaharFrame qtfit: the build's own name (main.ui says Azahar for Frame; the PC build is
+    // Azahar VR)
+    ui->action_About->setText(tr("About %1").arg(QString::fromUtf8(Common::FrameProduct::kName)));
 #ifdef ENABLE_FRAME_XR
     // AzaharFrame crashreport: Report a Problem... over About (the VR menu's About Azahar for
     // Frame is FrameCrashDialog::ShowAbout). The screenshot is the game's top and bottom screens (Tools > Capture Screenshot's

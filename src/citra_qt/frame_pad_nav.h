@@ -20,6 +20,7 @@
 #include <vector>
 #include <QObject>
 #include <QPointer>
+#include <QStringList>
 #include "frame_xr/input/flat_pads.h"
 #include "frame_xr/input/qt_pad_nav.h"
 
@@ -53,6 +54,10 @@ public:
     /// That window: an open menu, else a modal dialog, else the active window; on VR's window
     /// (no active window there) the main window. nullptr when Azahar is not in front.
     QWidget* Target() const;
+
+    /// The tests (frame_menu_sweep.cpp): how many of `window`'s controls that take focus the
+    /// D-pad reaches from its focus (or its first control); `missed` names the others.
+    static int Reachable(QWidget* window, int* total, QStringList* missed);
 
     /// Whether the windows have the pads now (Tick's last decision).
     bool Active() const {
