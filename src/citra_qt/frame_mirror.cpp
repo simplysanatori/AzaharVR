@@ -1129,6 +1129,10 @@ FrameXr::Input::ListNavState FrameMirror::ListState() const {
     return s;
 }
 
+bool FrameMirror::ListTakesPad() const {
+    return FrameXr::Input::ListNavAllowed(ListState());
+}
+
 void FrameMirror::UpdateListNav() {
     const FrameXr::Input::ListNavState s = ListState();
     const bool allowed = FrameXr::Input::ListNavAllowed(s);

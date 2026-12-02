@@ -18,7 +18,9 @@
 #include <QAbstractButton> // AzaharFrame qtfit
 #include <QDialogButtonBox> // AzaharFrame qtfit: the Configure test pictures
 #include <QListWidget>      // AzaharFrame qtfit
-#include <QScreen>          // AzaharFrame qtfit
+#include <QScreen>
+#include <QScrollArea> // AzaharFrame qtfit: the pad nav test
+#include <QScrollBar>
 #include <QTabWidget>       // AzaharFrame qtfit
 #include <QFileDialog>
 #include <QFutureWatcher>
@@ -246,6 +248,7 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include "frame_xr/per_game_keys.h" // AzaharFrame fixa
 #include "frame_xr/shader_notice.h" // AzaharFrame stall
 #include "frame_xr/swkbd.h" // AzaharFrame kbd
+#include "citra_qt/frame_pad_nav.h" // AzaharFrame qtfit
 #include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
 #include "frame_xr/input/devices.h"            // AzaharFrame qtfit
 #include "input_common/frame_xr.h"
@@ -1364,6 +1367,51 @@ GMainWindow::GMainWindow(Core::System& system_)
         }
         return true;
     });
+
+#ifdef HAVE_SDL2
+    {
+        // AzaharFrame qtfit: any gamepad moves through the windows when no game takes it
+        // (frame_pad_nav.h), on the desktop, in Flat and on VR's window.
+        FramePadNav::Hooks nav;
+        nav.game_takes_pads = [this] {
+            if (!emulation_running || (g_frame_mirror && g_frame_mirror->MenuOpen())) {
+                return false;
+            }
+            return !emu_thread || emu_thread->IsRunning(); // no emu_thread: a DS/GBA core
+        };
+        const auto flat = [] { return FrameXr::IsStarted() && !FrameXr::VrShowing(); };
+        nav.flat_takes_back = [this, flat] {
+            return flat() && emulation_running && g_frame_mirror && g_frame_mirror->MenuOpen();
+        };
+        nav.flat_takes_list = [flat] {
+            return flat() && g_frame_mirror && g_frame_mirror->ListTakesPad();
+        };
+        nav.flat_takes_all = [flat] {
+            return flat() && g_frame_vr_prompt && g_frame_vr_prompt->isVisible();
+        };
+        nav.back = [](bool main_window) {
+            if (!g_frame_mirror || !FrameXr::IsStarted()) {
+                return false;
+            }
+            if (!main_window || g_frame_mirror->MenuOpen()) {
+                g_frame_mirror->Back();
+            }
+            return true;
+        };
+        (new FramePadNav(this, std::move(nav), this))->Start();
+    }
+    // Test driver (AzaharFrame qtfit): AZAHARFRAME_TEST_PAD_NAV="DIR:SECONDS" attaches an SDL
+    // virtual pad (AZAHARFRAME_TEST_CONFIGURE_PAD's kinds), opens Configure as the Emulation
+    // menu does and moves through it with the pad, then the menu bar; logs where the focus is
+    // after each step ("xr test: nav ...") and quits.
+    if (const QString nav_test = FrameTestEnv("AZAHARFRAME_TEST_PAD_NAV");
+        nav_test.lastIndexOf(QLatin1Char(':')) > 0) {
+        const int colon = static_cast<int>(nav_test.lastIndexOf(QLatin1Char(':')));
+        const QString dir = nav_test.left(colon);
+        const int ms = static_cast<int>(nav_test.mid(colon + 1).toDouble() * 1000.0);
+        QTimer::singleShot(ms, this, [this, dir] { FramePadNavTest(dir); });
+    }
+#endif
 
     // Test driver (AzaharFrame qtfit): AZAHARFRAME_TEST_CONFIGURE="DIR:SECONDS" opens
     // Configure as the Emulation menu does, shows each page and tab, saves it
@@ -8095,6 +8143,173 @@ void GMainWindow::FrameOfferSaveRescue(u64 title_id) {
                      }
                  });
     });
+}
+
+void GMainWindow::FramePadNavTest(const QString& dir) {
+#if defined(ENABLE_FRAME_XR) && defined(HAVE_SDL2)
+    const auto wait = [](int ms) {
+        QElapsedTimer t;
+        t.start();
+        while (t.elapsed() < ms) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            QThread::msleep(5);
+        }
+    };
+    SDL_LockJoysticks();
+    SDL_VirtualJoystickDesc desc{};
+    desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+    desc.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+    desc.naxes = SDL_CONTROLLER_AXIS_MAX;
+    desc.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
+    const QString kind = FrameTestEnv("AZAHARFRAME_TEST_CONFIGURE_PAD");
+    if (kind == QStringLiteral("switch")) {
+        desc.vendor_id = 0x057e;
+        desc.product_id = 0x2009;
+        desc.name = "AzaharFrame Test Pad (Switch Pro)";
+    } else if (kind == QStringLiteral("dinput")) {
+        desc.vendor_id = 0x0079;
+        desc.product_id = 0x0006;
+        desc.name = "AzaharFrame Test Pad (DInput)";
+    } else {
+        desc.vendor_id = 0x045e;
+        desc.product_id = 0x028e;
+        desc.name = "AzaharFrame Test Pad";
+    }
+    const int index = SDL_JoystickAttachVirtualEx(&desc);
+    SDL_Joystick* js = index >= 0 ? SDL_JoystickOpen(index) : nullptr;
+    SDL_UnlockJoysticks();
+    LOG_INFO(Frontend, "xr test: nav: pad attached ({})", js ? "yes" : SDL_GetError());
+    if (!js) {
+        QTimer::singleShot(0, this, &QWidget::close);
+        return;
+    }
+    const auto press = [&](SDL_GameControllerButton b) {
+        SDL_JoystickSetVirtualButton(js, b, 1);
+        wait(80);
+        SDL_JoystickSetVirtualButton(js, b, 0);
+        wait(200);
+    };
+    const auto axis = [&](SDL_GameControllerAxis a, Sint16 v, int ms) {
+        SDL_JoystickSetVirtualAxis(js, a, v);
+        wait(ms);
+        SDL_JoystickSetVirtualAxis(js, a, 0);
+        wait(200);
+    };
+    const auto where = [&](const QString& step) {
+        QWidget* f = QApplication::focusWidget();
+        QString what = QStringLiteral("none");
+        if (f) {
+            what = QString::fromLatin1(f->metaObject()->className());
+            if (!f->objectName().isEmpty()) {
+                what += QLatin1Char(' ') + f->objectName();
+            }
+            if (auto* b = qobject_cast<QAbstractButton*>(f)) {
+                what += QStringLiteral(" \"") + b->text() + QLatin1Char('"');
+                if (b->isCheckable()) {
+                    what += b->isChecked() ? QStringLiteral(" on") : QStringLiteral(" off");
+                }
+            } else if (auto* c = qobject_cast<QComboBox*>(f)) {
+                what += QStringLiteral(" \"") + c->currentText() + QLatin1Char('"');
+            } else if (auto* l = qobject_cast<QAbstractItemView*>(f); l && l->currentIndex().isValid()) {
+                what += QStringLiteral(" \"") + l->currentIndex().data().toString() +
+                        QLatin1Char('"');
+            }
+        }
+        QString page;
+        if (QWidget* m = QApplication::activeModalWidget()) {
+            auto* list = m->findChild<QListWidget*>(QStringLiteral("selectorList"));
+            auto* tabs = m->findChild<QTabWidget*>(QStringLiteral("tabWidget"));
+            if (list && list->currentItem()) {
+                page = list->currentItem()->text();
+            }
+            if (tabs) {
+                page += QStringLiteral(" > ") + tabs->tabText(tabs->currentIndex());
+            }
+        }
+        QWidget* popup = QApplication::activePopupWidget();
+        QString bar;
+        if (menuBar()->activeAction()) {
+            bar = menuBar()->activeAction()->text();
+        }
+        LOG_INFO(Frontend, "xr test: nav {}: focus {}; page {}; popup {}; menu bar {}",
+                 step.toStdString(), what.toStdString(), page.toStdString(),
+                 popup ? popup->metaObject()->className() : "none", bar.toStdString());
+    };
+    wait(1500);
+    Settings::SetConfiguringGlobal(true);
+    {
+        ConfigureDialog d(this, hotkey_registry, system, gl_renderer, physical_devices, true);
+        d.setWindowModality(Qt::ApplicationModal);
+        d.show();
+        d.activateWindow();
+        wait(800);
+        where(QStringLiteral("open"));
+        for (int i = 0; i < 4; i++) {
+            press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+            where(QStringLiteral("down %1").arg(i + 1));
+        }
+        press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+        where(QStringLiteral("right"));
+        press(SDL_CONTROLLER_BUTTON_A);
+        where(QStringLiteral("A"));
+        if (QApplication::activePopupWidget()) {
+            press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+            where(QStringLiteral("down in the popup"));
+            press(SDL_CONTROLLER_BUTTON_B);
+            where(QStringLiteral("B closes the popup"));
+        }
+        for (int i = 0; i < 3; i++) {
+            press(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+            where(QStringLiteral("RB %1").arg(i + 1));
+        }
+        press(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        where(QStringLiteral("LB"));
+        for (int i = 0; i < 12; i++) {
+            press(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+            where(QStringLiteral("RB more %1").arg(i + 1));
+        }
+        for (int i = 0; i < 3; i++) {
+            press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+        }
+        where(QStringLiteral("down 3 in the page"));
+        const auto scroll = [&]() -> QString {
+            for (auto* area : d.findChildren<QAbstractScrollArea*>()) {
+                if (area->isVisible() && area->verticalScrollBar()->maximum() > 0) {
+                    return QString::fromLatin1(area->metaObject()->className()) +
+                           QStringLiteral(" %1/%2")
+                        .arg(area->verticalScrollBar()->value())
+                        .arg(area->verticalScrollBar()->maximum());
+                }
+            }
+            return QStringLiteral("no scroll");
+        };
+        LOG_INFO(Frontend, "xr test: nav scroll before: {}", scroll().toStdString());
+        axis(SDL_CONTROLLER_AXIS_RIGHTY, 30000, 400);
+        LOG_INFO(Frontend, "xr test: nav scroll after the right stick down: {}",
+                 scroll().toStdString());
+        axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, 32767, 100);
+        LOG_INFO(Frontend, "xr test: nav scroll after LT: {}", scroll().toStdString());
+        d.grab().save(dir + QStringLiteral("/nav-configure.png"));
+        press(SDL_CONTROLLER_BUTTON_B);
+        LOG_INFO(Frontend, "xr test: nav B: Configure {}", d.isVisible() ? "still open" : "closed");
+    }
+    Settings::SetConfiguringGlobal(false);
+    activateWindow();
+    wait(500);
+    press(SDL_CONTROLLER_BUTTON_BACK);
+    where(QStringLiteral("View tapped"));
+    press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+    where(QStringLiteral("down in the menu"));
+    press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+    where(QStringLiteral("right: the next menu"));
+    grab().save(dir + QStringLiteral("/nav-menu.png"));
+    press(SDL_CONTROLLER_BUTTON_B);
+    where(QStringLiteral("B"));
+    SDL_JoystickClose(js);
+    QTimer::singleShot(0, this, &QWidget::close);
+#else
+    (void)dir;
+#endif
 }
 
 void GMainWindow::OnConfigure() {

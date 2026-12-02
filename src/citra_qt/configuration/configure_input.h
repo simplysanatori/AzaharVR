@@ -50,6 +50,11 @@ public:
 
     /// Save all button configurations to settings file
     void ApplyConfiguration();
+
+    /// AzaharFrame qtfit: a binding waits for a key or a gamepad press (FramePadNav steps aside)
+    bool IsPolling() const {
+        return input_setter.has_value();
+    }
     void RetranslateUI();
 
     /// Load configuration settings.

@@ -86,6 +86,8 @@ public:
     /// AzaharFrame flat4: B in the Flat menu, as in VR's: Escape to the open menu or dialog, else
     /// the close handler. GUI thread.
     void Back();
+    /// AzaharFrame qtfit: the game list takes the controller's steps now (ListNavAllowed).
+    bool ListTakesPad() const;
 
 protected:
     bool eventFilter(QObject* object, QEvent* event) override;

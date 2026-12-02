@@ -515,6 +515,14 @@ public:
     /// Menu, View and the stick clicks), -1 none. Merge leaves those four inputs of it to the
     /// frame, so a Menu hold that opens the Flat menu is not the game's Start meanwhile.
     void SetFlatDriver(int sdl_id);
+    /// AzaharFrame qtfit: a gamepad editor (Edit Controls, the Gamepads page) waits for a press.
+    bool Listening();
+    /// AzaharFrame qtfit: the pad with this SDL id was found to be Steam's echo of the Frame.
+    bool IsEchoPad(int sdl_id);
+    /// AzaharFrame qtfit: Azahar's windows have the gamepads (citra_qt/frame_pad_nav.h):
+    /// DesktopPads gives the game nothing meanwhile, and what is held when they let go stays
+    /// away from it until released.
+    void SetWindowsHavePads(bool have);
     /// Everything held now stays away from the game until let go (the menu closed, a new game).
     void Release();
 
@@ -600,6 +608,7 @@ private:
     std::string listen_id_;
     bool listening_ = false;
     int flat_driver_ = -1; ///< AzaharFrame qtfit: SetFlatDriver
+    bool windows_have_pads_ = false; ///< AzaharFrame qtfit: SetWindowsHavePads
     std::array<bool, kNumPadInputs> listen_held_{};
     int listen_ignore_ = -1; ///< AzaharFrame input2
     ListenResult listen_result_;

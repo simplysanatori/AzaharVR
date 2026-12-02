@@ -9,6 +9,7 @@ add_executable(tests
     frame_xr/screens_state.cpp
     frame_xr/touchpad_touch.cpp # AzaharFrame touchpad
     frame_xr/gamepads.cpp # AzaharFrame pads
+    frame_xr/qt_pad_nav.cpp # AzaharFrame qtfit
     frame_xr/mouse.cpp # AzaharFrame padsui
     frame_xr/reticle.cpp # AzaharFrame mouse
     frame_xr/keyboard_layout.cpp # AzaharFrame

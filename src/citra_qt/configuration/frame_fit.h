@@ -35,6 +35,7 @@ public:
     explicit PageArea(QWidget* page, QWidget* parent) : QScrollArea(parent) {
         setWidgetResizable(true);
         setFrameShape(QFrame::NoFrame);
+        setFocusPolicy(Qt::NoFocus); // Tab (and a gamepad) go from the tabs into the page
         setWidget(page);
         // The wheel scrolls the page; a combo box, spin box or slider takes it only once
         // clicked (VR's stick wheel goes to whatever the beam is on, and a mouse wheel moving
