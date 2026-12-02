@@ -525,6 +525,16 @@ bool Runtime::CreateXrInstance(bool renew) {
                                xr.xrPassthroughStartFB && xr.xrPassthroughLayerResumeFB;
     htc_passthrough_supported = HasExtension(XR_HTC_PASSTHROUGH_EXTENSION_NAME) &&
                                 xr.xrCreatePassthroughHTC && xr.xrDestroyPassthroughHTC;
+    // AzaharVR xrept: on the XR Elite (VIVE Wave) the GPU stops about a second after
+    // XR_HTC_passthrough starts and the app dies, every time (issue #7's logs, 1.5.0 and 1.5.1,
+    // at Azahar's window with no game). Not offered until that is understood; the test switch
+    // AZAHARFRAME_HTC_PASSTHROUGH=1 tries it again.
+    if (htc_passthrough_supported &&
+        Common::FrameTestSwitches::Value("AZAHARFRAME_HTC_PASSTHROUGH") != "1") {
+        htc_passthrough_supported = false;
+        LOG_WARNING(Frontend, "xr: XR_HTC_passthrough not used (it stops the GPU on the XR Elite; "
+                              "AZAHARFRAME_HTC_PASSTHROUGH=1 tries it)");
+    }
     if (fb_passthrough_supported || htc_passthrough_supported) {
         LOG_INFO(Frontend, "xr: extension passthrough available ({})",
                  fb_passthrough_supported ? "XR_FB_passthrough" : "XR_HTC_passthrough");
