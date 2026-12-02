@@ -673,6 +673,17 @@ bool Actions::Sync(XrSession session, XrSpace base, XrTime time, InputFrame& out
     frame.x = GetBool(session, s.x, XR_NULL_PATH);
     frame.y = GetBool(session, s.y, XR_NULL_PATH);
     frame.menu = GetBool(session, s.menu, XR_NULL_PATH);
+    {
+        // AzaharVR menulog: the first presses of the Menu action, so a log tells a Menu button the
+        // runtime keeps (SteamVR's dashboard) from one that reaches us.
+        static bool was_down = false;
+        static int said = 0;
+        if (frame.menu && !was_down && said < 5) {
+            said++;
+            LOG_INFO(Input, "xr: Menu action pressed ({} of the first 5)", said);
+        }
+        was_down = frame.menu;
+    }
     frame.view = GetBool(session, s.view, XR_NULL_PATH);
     frame.dpad_up = GetBool(session, s.dpad_up, XR_NULL_PATH);
     frame.dpad_down = GetBool(session, s.dpad_down, XR_NULL_PATH);
