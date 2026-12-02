@@ -2,8 +2,8 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
-// AzaharFrame kiuhud2: Kid Icarus: Uprising's bottom-screen battle HUD in Angel's Aim's view (test
-// switch AZAHARFRAME_KIU_HUD2, off by default; frame_xr/kiu_hud2.h reads what the game draws).
+// AzaharFrame kiuhud2: Kid Icarus: Uprising's bottom-screen battle HUD in Angel's Aim's view, with
+// its Bottom Screen Off (frame_xr/kiu_hud2.h OnFor, which reads what the game draws).
 // The pieces are cut out of the bottom screen's picture, which is drawn whatever is shown of it,
 // and drawn together into one transparent part of the bottom screen's XR image, under everything
 // else in it (the powers' strip, the talk's). That part is one layer (an eye's, in the words'

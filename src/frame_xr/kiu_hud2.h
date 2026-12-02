@@ -4,7 +4,7 @@
 
 // AzaharFrame kiuhud2: Kid Icarus: Uprising's bottom-screen battle HUD (the heart count, the item
 // box, the power icon, the item held and the "You got treasure!" pop-up) for Angel's Aim with the
-// Secondary Screen out of view (test switch AZAHARFRAME_KIU_HUD2, off by default; KIU_HOOKS.md
+// Bottom Screen Off (OnFor; test switch AZAHARFRAME_KIU_HUD2 0 or 1 over it; KIU_HOOKS.md
 // "Bottom-screen HUD"). Read each VBlank from the game's memory, never written:
 //
 // - whether a piece is drawn: the tests its call in the bottom screen's UI drawing makes (EUR
@@ -28,9 +28,11 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 #include "frame_xr/input/kiu_turn.h"
+#include "frame_xr/kiu_first_person.h"
 #include "frame_xr/kiu_ui.h"
 #include "video_core/kiu_hud2.h"
 
@@ -324,8 +326,22 @@ inline std::size_t PieceOf(const Run& r, bool powers_here) {
     return kPieces;
 }
 
-/// What is asked: AZAHARFRAME_KIU_HUD2=1, each piece unless its own switch is 0, and the item box
-/// only without the Power Menu (which shows the same).
+/// Whether the HUD is drawn: AZAHARFRAME_KIU_HUD2 "0" never, "1" always (test overrides);
+/// otherwise with Angel's Aim's first person on and its Bottom Screen Off (with the Bottom Screen
+/// in view or on the wrist the game's own pieces are there: no doubles). `hud2`: the switch, null
+/// unset.
+inline bool OnFor(const char* hud2, bool first_person, FirstPerson::BottomScreen bottom) {
+    if (hud2 && std::string_view{hud2} == "0") {
+        return false;
+    }
+    if (hud2 && std::string_view{hud2} == "1") {
+        return true;
+    }
+    return first_person && bottom == FirstPerson::BottomScreen::Off;
+}
+
+/// What is asked: OnFor, each piece by Bottom Screen HUD's rows unless its own switch is 0 or 1,
+/// and the item box only without the Power Menu (which shows the same).
 struct Asked {
     bool on = false;
     std::array<bool, kPieces> piece{true, true, true, true, true};
@@ -399,14 +415,15 @@ private:
     std::array<int, kPieces> held_{};
 };
 
-/// Live, any thread: the switches (AZAHARFRAME_KIU_HUD2, AZAHARFRAME_KIU_HUD2_HEARTS and the rest)
-/// and the Power Menu's setting.
+/// Live, any thread: OnFor with Angel's Aim's first person and its Bottom Screen now
+/// (FirstPerson::BottomScreenNow), the rows' settings, the switches (AZAHARFRAME_KIU_HUD2_HEARTS
+/// and the rest) and the Power Menu's setting.
 Asked AskedNow();
 inline bool Wanted() {
     return AskedNow().on;
 }
-/// Each VBlank while the game runs: the part in the bottom screen's image, by the switch alone (so
-/// the image is not remade as battles come and go).
+/// Each VBlank while the game runs: the part in the bottom screen's image, by OnFor alone (so the
+/// image is not remade as battles come and go).
 void Part(bool game);
 
 } // namespace FrameXr::Kiu::Hud2
