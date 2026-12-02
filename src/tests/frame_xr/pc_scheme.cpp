@@ -23,6 +23,8 @@ struct Runner {
     PanelGeometry panels = StandardPanels();
     int64_t now = 0;
     PcSchemeOut last_pc;
+    bool for_game = false; ///< AzaharVR trigswap: also PcScheme::ForGame, as InputBridge
+    bool aiming = false;
 
     explicit Runner(ControllerScheme scheme) {
         pc.SetScheme(scheme);
@@ -41,6 +43,9 @@ struct Runner {
         const InputFrame game = pc.Game(frame, last_pc);
         MapperOutput out = mapper.Update(game, panels);
         PcScheme::Merge(last_pc, out);
+        if (for_game) {
+            PcScheme::ForGame(pc.scheme(), aiming, out.controls);
+        }
         return out;
     }
 
@@ -692,4 +697,66 @@ TEST_CASE("AzaharVR Move Screens: the paused game gets the screens' moves only",
     CHECK(only.commands.top_scale_stick == 0.5f);
     CHECK_FALSE(only.commands.quick_save);
     CHECK_FALSE(only.commands.menu_toggle);
+}
+
+TEST_CASE("AzaharVR trigswap: the game sees the triggers as L/R and the grips as ZL/ZR, nothing else "
+          "changes",
+          "[frame_xr][pcvr][trigswap]") {
+    for (const ControllerScheme scheme :
+         {ControllerScheme::Touch, ControllerScheme::Index, ControllerScheme::Focus3}) {
+        INFO("scheme " << static_cast<int>(scheme));
+        Runner r(scheme);
+        r.for_game = true;
+        // A trigger off the screens: L; a grip: ZL (and the right hand's R / ZR)
+        InputFrame f = IdleFrame();
+        f.hand[0].trigger = 1.0f;
+        MapperOutput out = r.Step(f);
+        CHECK(out.controls.Get(Control::BumperL));
+        CHECK_FALSE(out.controls.Get(Control::TriggerL));
+        r.Step(IdleFrame());
+        f = IdleFrame();
+        f.hand[1].trigger = 1.0f;
+        CHECK(r.Step(f).controls.Get(Control::BumperR));
+        r.Step(IdleFrame());
+        f = IdleFrame();
+        f.hand[0].grip = 1.0f;
+        out = r.Step(f);
+        CHECK(out.controls.Get(Control::TriggerL));
+        CHECK_FALSE(out.controls.Get(Control::BumperL));
+        r.Step(IdleFrame());
+        // A trigger on the Secondary Screen touches it, and sends neither L nor ZL
+        f = IdleFrame();
+        Point(f, Hand::Right, Vec3f{0.0f, -0.8f, -1.5f});
+        f.hand[1].trigger = 1.0f;
+        out = r.Step(f);
+        CHECK(out.touch_event_count > 0);
+        CHECK_FALSE(out.controls.Get(Control::BumperR));
+        CHECK_FALSE(out.controls.Get(Control::TriggerR));
+        r.Step(IdleFrame());
+        // Menu + right grip is still Quick Save, and the game gets neither R nor ZR
+        f = IdleFrame();
+        f.menu = true;
+        r.Hold(f, 5, Control::Menu);
+        f.hand[1].grip = 1.0f;
+        bool any = false;
+        for (int i = 0; i < 20; i++) {
+            out = r.Step(f);
+            any = any || out.controls.Get(Control::BumperR) || out.controls.Get(Control::TriggerR);
+        }
+        f.hand[1].grip = 0.0f;
+        CHECK(r.Step(f).commands.quick_save);
+        CHECK_FALSE(any);
+        r.Step(IdleFrame());
+        // Aiming on: as before (Kid Icarus' trigger layouts take the triggers as ZL / ZR)
+        r.aiming = true;
+        f = IdleFrame();
+        f.hand[0].trigger = 1.0f;
+        CHECK(r.Step(f).controls.Get(Control::TriggerL));
+    }
+    // The Frame: its bumpers stay L and R
+    ControlState c;
+    c.Set(Control::BumperL, true);
+    PcScheme::ForGame(ControllerScheme::Frame, false, c);
+    CHECK(c.Get(Control::BumperL));
+    CHECK_FALSE(c.Get(Control::TriggerL));
 }

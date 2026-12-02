@@ -47,6 +47,10 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
         const InputFrame game = pc_.Game(frame, pc_out_);
         last_ = mapper_.Update(game, panels);
         PcScheme::Merge(pc_out_, last_);
+        // AzaharVR trigswap: the triggers are L and R, the grips ZL and ZR; with Aiming on, Kid
+        // Icarus' trigger layouts below take them as they were.
+        PcScheme::ForGame(pc_.scheme(), gyro_aim && gyro_aim->mode != GyroAimMode::Off,
+                          last_.controls);
     } else {
         pc_out_ = {};
         mapper_.SetFaceButtonsByPosition(by_position);

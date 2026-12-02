@@ -297,7 +297,8 @@ TEST_CASE("FrameXr engine: Controls dialog names the button you press", "[frame_
         v.vr_controller_type.SetValue(2); // Meta Quest
         v.vr_pc_face_buttons.SetValue(0); // by label
         REQUIRE(text(Control::A) == "Quest A");
-        REQUIRE(text(Control::BumperL) == "Quest Left Grip");
+        REQUIRE(text(Control::BumperL) == "Quest Left Trigger"); // AzaharVR trigswap
+        REQUIRE(text(Control::TriggerL) == "Quest Left Grip");
         REQUIRE(text(Control::View) == "Quest Right Stick Click");
         REQUIRE(text(Control::Menu) == "Quest Menu");
         REQUIRE(Fx::AnalogToText(stick, "up") == "Quest Left Stick Up");

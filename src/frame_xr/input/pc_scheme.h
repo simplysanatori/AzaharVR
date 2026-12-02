@@ -101,6 +101,11 @@ public:
     }
 
     /// Puts the scheme's part (Game's `out`) into the Mapper's output.
+    /// AzaharVR trigswap: what the game sees: the triggers as L and R, the grips as ZL and ZR
+    /// (triggers_are_lr), after Merge. The shortcuts, pointing and touch were taken from the
+    /// physical controls before; with Aiming on (`aiming`) Kid Icarus' layouts keep them as
+    /// they were.
+    static void ForGame(ControllerScheme scheme, bool aiming, ControlState& c);
     static void Merge(const PcSchemeOut& pc, MapperOutput& out);
 
     /// The left stick is the D-pad (Touch, Focus 3); remembered per game by the caller.

@@ -937,7 +937,10 @@ void MenuPanel::EditInput(const Input::InputFrame& frame, bool have_input, float
         pos ? Control::B : Control::A, pos ? Control::Y : Control::X,
         alt ? Control::B : pos ? Control::X : Control::Y,
         Control::Menu,     Control::View,   Control::DpadUp,  Control::DpadDown,
-        Control::DpadLeft, Control::DpadRight, Control::BumperL, Control::BumperR};
+        Control::DpadLeft, Control::DpadRight,
+        // AzaharVR trigswap: the grips are ZL and ZR there
+        pc && Input::SchemeTable(scheme).triggers_are_lr ? Control::TriggerL : Control::BumperL,
+        pc && Input::SchemeTable(scheme).triggers_are_lr ? Control::TriggerR : Control::BumperR};
     // AzaharFrame pads: a gamepad being edited: its own next press (devices.h); the Frame's
     // buttons are not its buttons (B still cancels, the beam still clicks).
     if (remap.Source() == Menu::RemapSource::Mouse) {
