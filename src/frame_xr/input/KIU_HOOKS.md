@@ -320,7 +320,7 @@ them.
 | `AZAHARFRAME_KIU_WRIST_SCREEN=0\|1` | Angel's Aim's Secondary Screen on the off hand's wrist (default 0, off; unset: the setting Bottom Screen's Wrist, `vr_kiu_bottom_screen`, AzaharFrame kiu131; before it Secondary Screen on Wrist; `1` wins over Persistent): shown while the wrist is turned up, touched by the aiming hand's beam without a shot ("The Secondary Screen on the wrist" below) |
 | `AZAHARFRAME_KIU_FP_FACTOR=<f>` | the most the game draws past its own frame on either axis in first person (1 to 8, default 6); past it the screen is smaller on that axis ("The screen in first person" below) |
 | `AZAHARFRAME_KIU_CLEAR=0\|1` | what nothing draws in the picture is black (default 1 in first person): the game fills each eye's depth, never its colour, and past its frame a colour buffer kept the bottom screen's pieces (EUR 18000000) or the last pictures'; a picture that starts with a world draw (after the fills) is cleared first (`video_core/kiu_clear.h`; AzaharFrame kiuhs3). V (Chapter 2, the eye 60 units under the floor, 30 and 60): the pieces and smears gone in both eyes, the hub's picture the same on and off; the game's own exposure (from the whole picture) goes up over the black |
-| `AZAHARFRAME_KIU_KEEP_SKY=0` | what nothing draws is cleared black, as before; without it (First Person) that clear is the sky's colour while the game leaves its sky out (`video_core/kiu_sky.h`, "The sky kept" below). `=<RRGGBB>`: a test aid, the clear in that colour |
+| `AZAHARFRAME_KIU_KEEP_SKY=0` | what nothing draws is cleared black, as before; without it (First Person) a picture the game leaves its sky out of gets the sky it drew last, else the last sky colour (`video_core/kiu_sky.h`, "The sky kept" below). `=<RRGGBB>`: a test aid, the clear in that colour |
 | `AZAHARFRAME_KIU_HIDE_TRAILS=0` | the game's cone of streaks round the camera (a dark one, 18402B00, 128x128 ETC1, and a bright one, 1843B080, 64x64 RGB8; 36 vertices, no depth test) drawn in Angel's Aim's First Person; without it the cone is not drawn there (Third Person and the Game's Camera always draw it; `video_core/kiu_view_tap.h` `CameraConeHidden`). Desktop, Chapter 1's grassland, head 60° left: drawn, a band of light streaks up the view; hidden, none |
 | `AZAHARFRAME_KIU_PROBE_TEX=<hex>[,<hex>...]` | a test aid, with the draw log (`AZAHARFRAME_KIU_DRAW_LOG`): each draw with one of these textures (up to 4) logs its 96 float uniforms as the game set them and 48 of its vertices shaded on the CPU, in and out (`kiu probe`; `pica_core.cpp` ProbeDraw) |
 | `AZAHARFRAME_KIU_PAGE=0`, `AZAHARFRAME_KIU_HUD_EXACT=0` | off: the 2D as before ("Single screen" below; AzaharFrame kiuhud); on without them, first person only, live |
@@ -528,15 +528,24 @@ screen. A ray that leaves the game's view holds the reticle at the screen's edge
   colour, so the frame before's sky stays; our clear (`AZAHARFRAME_KIU_CLEAR`) made it black. The dome itself is
   centred on the camera across (model rows 29 to 31 of its shader: x and y at the world's 0, z with the camera, then
   at the world's origin in the next section); its projection has no far plane, nor has the world's (`AZAHARFRAME_KIU_PROBE_TEX`, run P1).
-- **The fix.** The dome is its draw: through the world's camera, textured, opaque, depth written, 1440 indices (all
-  three of Chapter 1's domes, three textures). About every 0.25 s, right after a picture's dome and before anything
-  else, the picture is averaged on the GPU (one blit to 16x16, halved to 1x1, copied to a mapped buffer) and read once
-  the GPU is past it (never waited for). The clear takes that colour; held while the dome is missing, dropped after
-  120 pictures (about 2 s) without one. Cost: a render pass break after the dome four times a second.
-- **Seen (V, desktop).** Both gaps filled with the held colour (the top centre patch 78,160,191 and 49,89,134 instead
-  of 0,0,0); the player's position the same at every VBlank, on and off, over 25 s of game time (the game runs the same
-  by its own time). Not seen: other chapters' skies, land battles (their dome's mesh is not known: with another one the
-  clear stays black).
+- **The sky drawn again (lane/kiu-sky2).** A sky is a picture's first world draw that is textured, opaque, depth
+  written, at least 36 indices, and far: 32 of its vertices shaded on the CPU (`PicaCore::SampleClip`) and taken back
+  through the inverse projection are all at least 200 near planes away and around the camera (no gap in yaw wider than
+  120 degrees). Chapter 1's domes (1846CF80, 1846E480) and Chapter 2's air sky (18439480, 240 indices) pass. Land skies
+  drawn after the buildings are not kept: Chapter 1's town (18450F00 and 1844BA00, from 508 away, run Q6) and the city
+  Chapter 1's air battle reaches (its sky covers the kept one, run Q11). Each eye keeps its last sky: vertices, indices,
+  uniforms, pipeline state, sampler, and copies of its textures (`vk_kiu_sky.h`). A picture that starts without one
+  draws the kept sky first, with this picture's projection and view rows (it turns with the head), through the pipeline
+  cache's own pipeline (never built there). Kept for 60 pictures of that eye (about 2 s). The sky's colour is still
+  sampled now and then: the clear under it, and alone where the kept sky has expired or its pipeline is not there
+  (Dynamic Resolution or foveation changing the picture mid-gap: by construction, not seen).
+- **Seen (V, desktop, reports/105 runs Q1 to Q14, b2 with the hold aid).** The canyon gap held (VBlank 124 after slot 8):
+  the dome in both eyes like the game's last one (VBlank 118), merge on and off (0.3% of pixels differ, by 7 at most), no
+  test colour left. A normal frame held: not one pixel differs with the switch on, 0 or ff00ff. The player's position
+  the same at every VBlank on and off over 31 s of game time (Q5, Q7). The dome hidden at a normal moment (HIDE_TEX, Q14):
+  the kept one in its place for 15 pictures, clouds and all. Open: in the first grass gap (slot 7, VBlanks 1995 to 2032)
+  the kept dome shows as a blue gradient without its clouds (Q8, Q11 to Q13); copies made at every keep (Q13) and the
+  kept LUT offsets do not change it, and the dome uses neither fog nor lighting. Pictures sky9 to sky14.
 
 ### The wide camera (AzaharFrame kiuwide)
 
