@@ -141,7 +141,7 @@ ConfigureFrameGamepads::ConfigureFrameGamepads(QWidget* parent)
     input_page_note->setPixmap(
         style()->standardIcon(QStyle::SP_MessageBoxInformation).pixmap(QSize(16, 16)));
     input_page_note->setToolTip(tr("This profile maps a gamepad on the Input page: on the "
-                                   "desktop, those controls are used, these in VR."));
+                                   "desktop, those controls are used, these in Flat and VR."));
     top->addWidget(input_page_note);
     layout->addLayout(top);
 

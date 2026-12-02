@@ -6,9 +6,9 @@
 
 // AzaharFrame qtfit: a gamepad moving through Azahar's windows (citra_qt/frame_pad_nav.h does
 // the moving). This is the timing: one pad's SDL state in, the steps due now out. The D-pad and
-// the left stick are directions, repeating while held; A goes in, B goes back, X opens the
-// focused item's menu, the bumpers change tabs, the triggers page, View tapped opens the menu
-// bar. Buttons are read by their labels (a Switch pad's A is its A wherever SDL puts it).
+// the left stick are directions, repeating while held; A goes in (when let go), B goes back, X
+// opens the focused item's menu, the bumpers change tabs, the triggers page, View tapped opens the
+// menu bar. Buttons are read by their labels (a Switch pad's A is its A wherever SDL puts it).
 
 #include <array>
 #include <cmath>
@@ -144,6 +144,11 @@ inline std::vector<NavAction> PadNav::Update(const InputCommon::SDLPadState& s, 
     }
     for (std::size_t i = 0; i < kNumNavActions; i++) {
         if (!held[i]) {
+            // A acts when let go: a binding it starts (the Gamepads page, the Controls page's
+            // buttons) then listens with nothing held, so the A that picked it is no answer
+            if (static_cast<NavAction>(i) == NavAction::Accept && down_[i] && !swallowed_[i]) {
+                out.push_back(NavAction::Accept);
+            }
             swallowed_[i] = false;
             down_[i] = false;
             continue;
@@ -158,7 +163,9 @@ inline std::vector<NavAction> PadNav::Update(const InputCommon::SDLPadState& s, 
         if (!down_[i]) {
             down_[i] = true;
             next_ns_[i] = now_ns + timing_.repeat_delay_ns;
-            out.push_back(a);
+            if (a != NavAction::Accept) { // A: on its release (below)
+                out.push_back(a);
+            }
         } else if (repeats && now_ns >= next_ns_[i]) {
             next_ns_[i] = now_ns + timing_.repeat_ns;
             out.push_back(a);
