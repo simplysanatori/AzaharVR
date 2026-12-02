@@ -22,8 +22,9 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMouseEvent>
+#include <QPainter>
 #include <QPlainTextEdit>
-#include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTabBar>
@@ -129,6 +130,100 @@ int NextListRow(const QListView* list, int row, int step) {
     return -1;
 }
 
+/// Where a widget is in its window.
+QRect InWindow(const QWidget* w, const QWidget* window) {
+    return QRect(w->mapTo(window, QPoint(0, 0)), w->size());
+}
+
+/// The D-pad's step: the nearest widget that takes focus in that direction (as it looks, not
+/// the .ui files' Tab order). nullptr when there is none.
+QWidget* SpatialNext(QWidget* window, QWidget* focus, NavAction action) {
+    const QRect from = InWindow(focus, window);
+    QWidget* best = nullptr;
+    long long best_score = 0;
+    for (QWidget* w : window->findChildren<QWidget*>()) {
+        if (w == focus || !w->isVisible() || !w->isEnabled() ||
+            !(w->focusPolicy() & Qt::TabFocus) || w->focusProxy() ||
+            w->objectName() == QStringLiteral("framePadFocusRing") || focus->isAncestorOf(w) ||
+            w->isAncestorOf(focus)) {
+            continue;
+        }
+        const QRect r = InWindow(w, window);
+        if (r.isEmpty()) {
+            continue;
+        }
+        long long along = 0;  // how far in the direction
+        long long across = 0; // how far off to the side (0 when they overlap)
+        const auto gap = [](int a0, int a1, int b0, int b1) {
+            return b1 < a0 ? a0 - b1 : (b0 > a1 ? b0 - a1 : 0);
+        };
+        switch (action) {
+        case NavAction::Down:
+            if (r.center().y() <= from.center().y() || r.bottom() <= from.bottom()) {
+                continue;
+            }
+            along = std::max(0, r.top() - from.bottom());
+            across = gap(from.left(), from.right(), r.left(), r.right());
+            break;
+        case NavAction::Up:
+            if (r.center().y() >= from.center().y() || r.top() >= from.top()) {
+                continue;
+            }
+            along = std::max(0, from.top() - r.bottom());
+            across = gap(from.left(), from.right(), r.left(), r.right());
+            break;
+        case NavAction::Right:
+            if (r.center().x() <= from.center().x() || r.right() <= from.right()) {
+                continue;
+            }
+            along = std::max(0, r.left() - from.right());
+            across = gap(from.top(), from.bottom(), r.top(), r.bottom());
+            break;
+        case NavAction::Left:
+            if (r.center().x() >= from.center().x() || r.left() >= from.left()) {
+                continue;
+            }
+            along = std::max(0, from.left() - r.right());
+            across = gap(from.top(), from.bottom(), r.top(), r.bottom());
+            break;
+        default:
+            return nullptr;
+        }
+        if ((action == NavAction::Left || action == NavAction::Right) && across > 0) {
+            continue; // Left and Right stay in the row
+        }
+        // Off to the side counts more than far on: a row's next widget before a far one
+        // straight ahead, the next row's nearest before the end of this one.
+        const long long score = along + across * 3;
+        if (!best || score < best_score) {
+            best = w;
+            best_score = score;
+        }
+    }
+    return best;
+}
+
+/// The pad's focus ring: drawn over the focused widget, never in the mouse's way.
+class FocusRing : public QWidget {
+public:
+    explicit FocusRing(QWidget* parent) : QWidget(parent) {
+        setObjectName(QStringLiteral("framePadFocusRing"));
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setAttribute(Qt::WA_TranslucentBackground);
+        setFocusPolicy(Qt::NoFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(palette().color(QPalette::Highlight), 3.0));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5), 4.0, 4.0);
+    }
+};
+
 } // namespace
 
 FramePadNav::FramePadNav(QWidget* main_window, Hooks hooks_, QObject* parent)
@@ -147,6 +242,52 @@ void FramePadNav::Start() {
     timer->setInterval(16);
     connect(timer, &QTimer::timeout, this, &FramePadNav::Tick);
     timer->start();
+    qApp->installEventFilter(this);
+}
+
+bool FramePadNav::eventFilter(QObject* object, QEvent* event) {
+    if (ring_wanted && (event->type() == QEvent::MouseButtonPress ||
+                        event->type() == QEvent::Wheel)) {
+        ring_wanted = false; // the mouse (or VR's beam) has it now
+        if (ring) {
+            ring->hide();
+        }
+    }
+    return QObject::eventFilter(object, event);
+}
+
+void FramePadNav::UpdateRing() {
+    QWidget* target = active && ring_wanted ? Target() : nullptr;
+    QWidget* window = target ? target->window() : nullptr;
+    QWidget* focus = window && !QApplication::activePopupWidget() ? window->focusWidget() : nullptr;
+    if (!focus || focus == window || !focus->isVisible() || focus->inherits("GRenderWindow")) {
+        if (ring) {
+            ring->hide();
+        }
+        return;
+    }
+    if (!ring || ring->window() != window) {
+        delete ring.data();
+        ring = new FocusRing(window);
+    }
+    QRect r(focus->mapTo(window, QPoint(0, 0)), focus->size());
+    r.adjust(-3, -3, 3, 3);
+    // Within the scroll area the focus is in (a page's edge clips it, as it clips the widget)
+    for (QWidget* w = focus->parentWidget(); w && w != window; w = w->parentWidget()) {
+        if (auto* area = qobject_cast<QAbstractScrollArea*>(w)) {
+            QWidget* vp = area->viewport();
+            r &= QRect(vp->mapTo(window, QPoint(0, 0)), vp->size());
+        }
+    }
+    if (r.isEmpty()) {
+        ring->hide();
+        return;
+    }
+    if (ring->geometry() != r) {
+        ring->setGeometry(r);
+    }
+    ring->raise();
+    ring->show();
 }
 
 QWidget* FramePadNav::Target() const {
@@ -218,6 +359,9 @@ void FramePadNav::Tick() {
         nav.Swallow(); // what is held when the windows take the pads (or give them back) waits
         LOG_INFO(Frontend, "xr: windows: gamepads {}", on ? "move through the windows" : "off");
     }
+    if (ring && ring->isVisible()) {
+        UpdateRing(); // scrolled, or the window changed under it
+    }
     const int id = picker.Update(allowed, now);
     if (!on || id < 0) {
         return;
@@ -257,6 +401,9 @@ void FramePadNav::Apply(NavAction action) {
     if (!target) {
         return;
     }
+    ring_wanted = true;
+    // after the step (a dialog it opened or closed is the window then)
+    QTimer::singleShot(0, this, &FramePadNav::UpdateRing);
     QWidget* window = target->window();
     const bool popup = QApplication::activePopupWidget() != nullptr;
     QWidget* focus = popup ? QApplication::focusWidget() : window->focusWidget();
@@ -318,7 +465,16 @@ void FramePadNav::Move(QWidget* window, QWidget* focus, NavAction action) {
     const bool left = action == NavAction::Left;
     const bool right = action == NavAction::Right;
     const int arrow = up ? Qt::Key_Up : down ? Qt::Key_Down : left ? Qt::Key_Left : Qt::Key_Right;
+    // Leaving the focused widget: the nearest one that way, else the Tab order.
     const auto tab = [&](bool forward) {
+        if (focus) {
+            // At the window's edge it stays (Tab would wrap around to the far side).
+            if (QWidget* next = SpatialNext(window, focus, action)) {
+                next->setFocus(forward ? Qt::TabFocusReason : Qt::BacktabFocusReason);
+                ShowFocus(window);
+            }
+            return;
+        }
         Key(focus ? focus->window() : window, forward ? Qt::Key_Tab : Qt::Key_Backtab,
             forward ? Qt::NoModifier : Qt::ShiftModifier);
         ShowFocus(window);
@@ -389,16 +545,6 @@ void FramePadNav::Move(QWidget* window, QWidget* focus, NavAction action) {
         } else {
             tab(down);
         }
-        return;
-    }
-    if (qobject_cast<QRadioButton*>(focus)) {
-        // A group's radio buttons take the arrows (Tab skips to the next group); at its end the
-        // arrow does nothing, so then it is Tab.
-        Key(window, up || left ? Qt::Key_Up : Qt::Key_Down);
-        if (window->focusWidget() == focus) {
-            tab(down || right);
-        }
-        ShowFocus(window);
         return;
     }
     tab(down || right);

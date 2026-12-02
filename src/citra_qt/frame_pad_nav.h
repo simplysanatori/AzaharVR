@@ -59,8 +59,12 @@ public:
         return active;
     }
 
+protected:
+    bool eventFilter(QObject* object, QEvent* event) override;
+
 private:
     void Tick();
+    void UpdateRing();
     void Key(QWidget* window, int key, Qt::KeyboardModifiers mods = Qt::NoModifier);
     void Move(QWidget* window, QWidget* focus, FrameXr::Input::NavAction action);
     void Accept(QWidget* window, QWidget* focus);
@@ -84,4 +88,8 @@ private:
     std::uint64_t generation = ~std::uint64_t{0};
     std::int64_t last_ns = 0;
     float scroll_rest = 0.0f;
+    /// The pad's focus, drawn around the focused widget: a dialog in VR is never the active
+    /// window (the main window keeps it for gamescope), so Qt draws no focus there.
+    QPointer<QWidget> ring;
+    bool ring_wanted = false; ///< since the pad's last step; a click hides it
 };
