@@ -72,7 +72,7 @@ inline bool LayerCandidate(bool world, u32 indices, bool textured, bool depth_te
 /// each is shaped once.
 class Seen {
 public:
-    static constexpr u32 kSize = 32;
+    static constexpr u32 kSize = 128;
     static u64 Key(u32 texture, u32 indices, u32 vertices_at, u32 indices_at) {
         u64 k = (static_cast<u64>(texture) << 32) ^ indices;
         k ^= (static_cast<u64>(vertices_at) << 17) ^ (static_cast<u64>(indices_at) << 3);

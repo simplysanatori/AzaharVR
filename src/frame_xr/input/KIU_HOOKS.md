@@ -549,10 +549,12 @@ screen. A ray that leaves the game's view holds the reticle at the screen's edge
   (Chapter 1's grass: 18485980 and 18495980, 912 indices, and 18476480, 120; the canyon: 18481900, 18491900,
   18474F80), left out with the dome in a gap; hiding only the dome (Q14) kept them, so they showed there. Now the
   picture that keeps its sky keeps its next far draws too (`LayerCandidate`: through the world's camera, textured,
-  depth tested, any blend, 36 to 4096 indices; far as the sky; each mesh shaped once), up to three, drawn after the
-  kept dome in their order. Seen: the first grass gap (V1998, 2010, 2030), the second (V2100) and the canyon (V124)
-  with their clouds in both eyes; merge on and off at 2010 and 2030: not one pixel differs; a normal frame (V60) with
-  the switch 0 and 1: not one pixel differs; the city (V2580) looks as with the switch at 0 (Q11). Pictures sky9 to sky16.
+  depth tested, any blend, 36 to 4096 indices; far as the sky; each mesh shaped once per load), up to five (the city
+  has four), drawn after the kept dome in their order, writing no depth (a sky the game draws late covers them).
+  Seen: the first grass gap (V1998, 2010, 2030), the second (V2100) and the canyon (V124) with their clouds in both
+  eyes; merge on and off at 2010 and 2030: not one pixel differs; a normal frame (V60) and the city (V2580, Q17), each
+  with the switch 0 and 1: not one pixel differs. Left: at V2100 a faint straight edge where the clouds' meshes end
+  near the horizon. Pictures sky9 to sky17.
 
 ### The wide camera (AzaharFrame kiuwide)
 

@@ -1035,10 +1035,14 @@ bool RasterizerVulkan::KiuSkyPrepare(u32 slot) {
             }
         }
         r.sets = {live_sets[0], set, live_sets[2]};
-        // Its pipeline for this picture's attachments and foveation.
+        // Its pipeline for this picture's attachments and foveation. A layer writes no depth
+        // where that is dynamic: a sky the game draws late still covers it.
         r.info = k.info;
         r.info.state.attachments = pipeline_info.state.attachments;
         r.info.density = pipeline_info.density;
+        if (l > 0 && instance.IsExtendedDynamicStateSupported()) {
+            r.info.state.depth_stencil.depth_write_enable.Assign(0);
+        }
         r.ready = true;
         sky = sky || l == 0;
     }
