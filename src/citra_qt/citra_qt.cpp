@@ -15,6 +15,7 @@
 #include <thread>
 #include <unordered_map>
 #include <QBuffer>
+#include <QAbstractButton> // AzaharFrame qtfit
 #include <QDialogButtonBox> // AzaharFrame qtfit: the Configure test pictures
 #include <QListWidget>      // AzaharFrame qtfit
 #include <QScreen>          // AzaharFrame qtfit
@@ -1413,6 +1414,29 @@ GMainWindow::GMainWindow(Core::System& system_)
                 d.show();
                 settle();
                 pages(&d, QStringLiteral("configure-"));
+                // With AZAHARFRAME_TEST_CONFIGURE_RESTORE=1: Clear All, then Restore Defaults,
+                // on the Controls page; logs a button's label after each
+                if (!FrameTestEnv("AZAHARFRAME_TEST_CONFIGURE_RESTORE").isEmpty()) {
+                    const auto click = [&](const char* name) {
+                        if (auto* b = d.findChild<QAbstractButton*>(QLatin1String(name))) {
+                            b->click();
+                            settle();
+                        }
+                    };
+                    const auto label = [&](const char* step) {
+                        auto* a = d.findChild<QAbstractButton*>(QStringLiteral("buttonA"));
+                        auto* l = d.findChild<QAbstractButton*>(QStringLiteral("buttonL"));
+                        LOG_INFO(Frontend, "xr test: restore {}: A {}; L {}", step,
+                                 a ? a->text().toStdString() : "?",
+                                 l ? l->text().toStdString() : "?");
+                    };
+                    label("before");
+                    click("buttonClearAll");
+                    label("after Clear All");
+                    click("buttonRestoreDefaults");
+                    label("after Restore Defaults");
+                    d.grab().save(dir + QStringLiteral("/configure-controls-restored.png"));
+                }
             }
             {
                 ConfigurePerGame d(this, 0, dir + QStringLiteral("/frame-test.3ds"),
