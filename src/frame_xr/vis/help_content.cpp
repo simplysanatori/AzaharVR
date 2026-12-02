@@ -381,12 +381,17 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
         Row(g, "Hold Right Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
             OrNothing(ThreeDs(b, Control::View))); // Select
     }
+    // AzaharVR trigswap: the triggers send the bumpers' controls, the grips the triggers'.
+    const Control grip_l = t.triggers_are_lr ? Control::TriggerL : Control::BumperL;
+    const Control grip_r = t.triggers_are_lr ? Control::TriggerR : Control::BumperR;
+    const Control trig_l = t.triggers_are_lr ? Control::BumperL : Control::TriggerL;
+    const Control trig_r = t.triggers_are_lr ? Control::BumperR : Control::TriggerR;
     if (t.grips_are_lr) {
-        Row(g, "Left Grip", OrNothing(ThreeDs(b, Control::BumperL)));
-        Row(g, "Right Grip", OrNothing(ThreeDs(b, Control::BumperR)));
+        Row(g, "Left Grip", OrNothing(ThreeDs(b, grip_l)));
+        Row(g, "Right Grip", OrNothing(ThreeDs(b, grip_r)));
     }
-    Row(g, "Left Trigger", With("Touch on Secondary Screen", ThreeDs(b, Control::TriggerL)));
-    Row(g, "Right Trigger", With("Touch on Secondary Screen", ThreeDs(b, Control::TriggerR)));
+    Row(g, "Left Trigger", With("Touch on Secondary Screen", ThreeDs(b, trig_l)));
+    Row(g, "Right Trigger", With("Touch on Secondary Screen", ThreeDs(b, trig_r)));
     Row(g, n.MenuPress(), OrNothing(ThreeDs(b, Control::Menu))); // Start
     Row(g, n.MenuHold(), "In-Game Menu");
     if (t.both_clicks) {
@@ -458,11 +463,16 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
     // ---- In Game ----
     DiagramPage& g = d.pages[static_cast<std::size_t>(DiagramPageId::Game)];
     g.name = "In Game";
-    Label(g, kLeft, {CtrlPart::Trigger}, TriggerLines("Left Trigger", ThreeDs(b, Control::TriggerL)));
-    Label(g, kRight, {CtrlPart::Trigger}, TriggerLines("Right Trigger", ThreeDs(b, Control::TriggerR)));
+    // AzaharVR trigswap: the triggers send the bumpers' controls, the grips the triggers'.
+    const Control grip_l = t.triggers_are_lr ? Control::TriggerL : Control::BumperL;
+    const Control grip_r = t.triggers_are_lr ? Control::TriggerR : Control::BumperR;
+    const Control trig_l = t.triggers_are_lr ? Control::BumperL : Control::TriggerL;
+    const Control trig_r = t.triggers_are_lr ? Control::BumperR : Control::TriggerR;
+    Label(g, kLeft, {CtrlPart::Trigger}, TriggerLines("Left Trigger", ThreeDs(b, trig_l)));
+    Label(g, kRight, {CtrlPart::Trigger}, TriggerLines("Right Trigger", ThreeDs(b, trig_r)));
     if (t.grips_are_lr) {
-        Label(g, kLeft, {CtrlPart::Grip}, {Title("Left Grip", OrNothing(ThreeDs(b, Control::BumperL)))});
-        Label(g, kRight, {CtrlPart::Grip}, {Title("Right Grip", OrNothing(ThreeDs(b, Control::BumperR)))});
+        Label(g, kLeft, {CtrlPart::Grip}, {Title("Left Grip", OrNothing(ThreeDs(b, grip_l)))});
+        Label(g, kRight, {CtrlPart::Grip}, {Title("Right Grip", OrNothing(ThreeDs(b, grip_r)))});
     }
     // The D-pad's lines: the 3DS's D-pad, and a line for each direction the profile changed.
     const auto dpad_lines = [&](std::vector<DiagramLine>& lines, const std::string& key,

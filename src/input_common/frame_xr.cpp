@@ -550,11 +550,17 @@ std::string ControlText(Control c, std::optional<ControllerScheme> scheme) {
     const bool pc = scheme ? *scheme != ControllerScheme::Frame
                            : Common::FrameProduct::kHasControllerSchemes;
     if (pc) {
+        const bool swapped = // AzaharVR trigswap
+            !scheme || ::FrameXr::Input::SchemeTable(*scheme).triggers_are_lr;
         switch (c) {
         case Control::BumperL:
-            return "Left Grip";
+            return swapped ? "Left Trigger" : "Left Grip";
         case Control::BumperR:
-            return "Right Grip";
+            return swapped ? "Right Trigger" : "Right Grip";
+        case Control::TriggerL:
+            return swapped ? "Left Grip" : "Left Trigger";
+        case Control::TriggerR:
+            return swapped ? "Right Grip" : "Right Trigger";
         case Control::View:
             return "Right Stick Click";
         case Control::Menu:

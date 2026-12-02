@@ -81,10 +81,11 @@ TEST_CASE("PC help: Touch and Focus 3 rows follow the scheme's table", "[vishelp
             CHECK(ActionFor(pos.game, "A") == "3DS B");
             CHECK(ActionFor(pos.game, "X") == "3DS Y");
         }
-        CHECK(ActionFor(g, "Left Grip") == "3DS L");
-        CHECK(ActionFor(g, "Right Grip") == "3DS R");
-        CHECK(ActionFor(g, "Left Trigger") == "3DS ZL, Touch on Secondary Screen");
-        CHECK(ActionFor(g, "Right Trigger") == "3DS ZR, Touch on Secondary Screen");
+        // AzaharVR trigswap: the triggers are L and R, the grips ZL and ZR
+        CHECK(ActionFor(g, "Left Grip") == "3DS ZL");
+        CHECK(ActionFor(g, "Right Grip") == "3DS ZR");
+        CHECK(ActionFor(g, "Left Trigger") == "3DS L, Touch on Secondary Screen");
+        CHECK(ActionFor(g, "Right Trigger") == "3DS R, Touch on Secondary Screen");
         CHECK(ActionFor(g, "Left Stick") == "Circle Pad");
         CHECK(ActionFor(g, "Right Stick") == "C-Stick");
         CHECK(ActionFor(g, "Left Stick Click") == "Hide or Show Secondary Screen");
@@ -141,7 +142,7 @@ TEST_CASE("PC help: Index's trackpads and left-hand A and B", "[vishelp][pchelp]
 
 TEST_CASE("PC help: Edit Controls remaps and the thresholds show", "[vishelp][pchelp]") {
     HelpBindings b = DefaultHelpBindings();
-    b.buttons[NB::L] = Bound(Input::Control::TriggerL); // L moved to the left trigger
+    b.buttons[NB::ZL] = Bound(Input::Control::BumperL); // ZL moved to the left trigger (trigswap)
     b.buttons[NB::Up] = "engine:sdl,button:3";          // D-pad up off the VR controllers
     b.profile_name = "Mine";
     for (const ControllerScheme scheme : kPcSchemes) {
@@ -180,8 +181,8 @@ TEST_CASE("PC help: the diagram's labels point at the right parts", "[vishelp][p
         REQUIRE(lgrip != nullptr);
         REQUIRE(rgrip != nullptr);
         CHECK(lgrip->lines.front().key == "Left Grip");
-        CHECK(lgrip->lines.front().action == "3DS L");
-        CHECK(rgrip->lines.front().action == "3DS R");
+        CHECK(lgrip->lines.front().action == "3DS ZL"); // AzaharVR trigswap
+        CHECK(rgrip->lines.front().action == "3DS ZR");
         // The Menu role: the left Menu button, or Index's right trackpad.
         const DiagramLabel* menu = index ? FindDiagramLabel(g, 1, DiagramTrackpadPart(1))
                                          : FindDiagramLabel(g, 0, CtrlPart::Menu);

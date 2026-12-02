@@ -39,7 +39,7 @@ A tap of **Menu** is Start and a tap of **View** is Select, sent when you let go
 
 On a PC and on a standalone headset, Azahar VR plays with Meta Quest (Touch and Touch Plus), Valve Index and Vive XR Elite / Focus 3 controllers. The controls are the same on both. It picks the layout from the controllers the headset reports. If it picks the wrong one, choose yours in **Controllers** on the in-game menu's **Controls** tab: **Automatic**, **Steam Frame**, **Meta Quest**, **Valve Index** or **Vive XR Elite / Focus 3**. The controls help and the **Controls** tab draw your controllers, made from SteamVR's own models, with a line from each button to what it does.
 
-The face buttons always go by their labels. The grips are L and R, so screens move with **Move Screens** instead (below). The Meta, Index System and Vive buttons belong to SteamVR and are never bound.
+The face buttons always go by their labels. The triggers are L and R and the grips ZL and ZR, so screens move with **Move Screens** instead (below). With **Aiming** on in Angel's Aim, the triggers follow **Trigger Layout** instead. The Meta, Index System and Vive buttons belong to SteamVR and are never bound.
 
 ### Meta Quest and Vive XR Elite
 
@@ -50,10 +50,10 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 | Controller | 3DS or action | Notes |
 |---|---|---|
 | **A**, **B** (right), **X**, **Y** (left) | A, B, X, Y | By label. **Face Buttons** changes it per game, see below |
-| Left grip | L | |
-| Right grip | R | |
-| Left trigger | ZL | Aimed at the Secondary Screen it is a touch instead |
-| Right trigger | ZR | The same |
+| Left trigger | L | Aimed at the Secondary Screen it is a touch instead |
+| Right trigger | R | The same |
+| Left grip | ZL | |
+| Right grip | ZR | |
 | Left stick | Circle Pad | |
 | Left stick click, tap | Hide or Show Secondary Screen | As on the Steam Frame |
 | Left stick click, held for 1 second | Switch Circle Pad / D-pad | In D-pad mode the left stick is the D-pad |
@@ -80,10 +80,10 @@ The face buttons always go by their labels. The grips are L and R, so screens mo
 |---|---|---|
 | Right **A**, right **B** | A, B | |
 | Left **A** (lower), left **B** (upper) | X, Y | As the 3DS's X and Y on the left |
-| Left grip | L | Squeeze |
-| Right grip | R | Squeeze |
-| Left trigger | ZL | Aimed at the Secondary Screen it is a touch instead |
-| Right trigger | ZR | The same |
+| Left trigger | L | Aimed at the Secondary Screen it is a touch instead |
+| Right trigger | R | The same |
+| Left grip | ZL | Squeeze |
+| Right grip | ZR | Squeeze |
 | Left stick | Circle Pad | |
 | Left trackpad press | D-pad | Press up, down, left or right of the middle |
 | Left stick click, tap | Hide or Show Secondary Screen | As on the Steam Frame |

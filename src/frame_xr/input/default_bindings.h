@@ -97,17 +97,22 @@ struct ControllerSchemeTable {
     bool stick_clicks_for_game;
     /// Face buttons by label (A is A): the button letters are the 3DS's own.
     bool face_buttons_by_label;
+    /// AzaharVR trigswap: the triggers are the bumpers' controls (L and R) and the grips the
+    /// triggers' (ZL and ZR), as an XR Elite player asked: the triggers are the main buttons.
+    /// Pointing, Touch on Secondary Screen and the Menu shortcuts stay on the physical
+    /// controls; Aiming on (Kid Icarus' layouts) keeps them as they were.
+    bool triggers_are_lr;
 };
 
 inline constexpr std::array<ControllerSchemeTable, 4> kControllerSchemes{{
     {ControllerScheme::Frame, "/interaction_profiles/valve/frame_controller", "Steam Frame",
-     MenuSource::MenuButton, DpadSource::FrameDpad, false, false, false, false},
+     MenuSource::MenuButton, DpadSource::FrameDpad, false, false, false, false, false},
     {ControllerScheme::Touch, "/interaction_profiles/oculus/touch_controller", "Touch",
-     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true},
+     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true, true},
     {ControllerScheme::Index, "/interaction_profiles/valve/index_controller", "Index",
-     MenuSource::RightTrackpadPress, DpadSource::LeftTrackpadPress, true, true, true, true},
+     MenuSource::RightTrackpadPress, DpadSource::LeftTrackpadPress, true, true, true, true, true},
     {ControllerScheme::Focus3, "/interaction_profiles/htc/vive_focus3_controller", "Vive Focus 3",
-     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true},
+     MenuSource::MenuButton, DpadSource::LeftStickToggle, true, true, true, true, true},
 }};
 
 inline const ControllerSchemeTable& SchemeTable(ControllerScheme scheme) {
@@ -127,6 +132,15 @@ inline ControllerScheme SchemeForProfile(std::string_view profile) {
         }
     }
     return ControllerScheme::Touch;
+}
+
+/// AzaharVR trigswap: the bumpers' controls and the triggers' trade places (triggers_are_lr).
+inline void SwapTriggersAndBumpers(ControlState& c) {
+    const bool bl = c.Get(Control::BumperL), br = c.Get(Control::BumperR);
+    c.Set(Control::BumperL, c.Get(Control::TriggerL));
+    c.Set(Control::BumperR, c.Get(Control::TriggerR));
+    c.Set(Control::TriggerL, bl);
+    c.Set(Control::TriggerR, br);
 }
 
 inline ThreeDsPadState ApplyDefaultBindings(const ControlState& controls) {

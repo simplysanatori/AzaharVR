@@ -342,6 +342,12 @@ void PcScheme::Merge(const PcSchemeOut& pc, MapperOutput& out) {
     }
 }
 
+void PcScheme::ForGame(ControllerScheme scheme, bool aiming, ControlState& c) {
+    if (SchemeTable(scheme).triggers_are_lr && !aiming) {
+        SwapTriggersAndBumpers(c);
+    }
+}
+
 // AzaharVR: Edit Controls' listening with a PC scheme (pc_scheme.h).
 InputFrame PcScheme::ListenFrame(ControllerScheme scheme, const InputFrame& in,
                                  const InputFrame& prev, const PcSchemeConfig& config) {
