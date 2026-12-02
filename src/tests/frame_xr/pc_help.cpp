@@ -434,3 +434,28 @@ TEST_CASE("PC help: texts name the controllers in use", "[vishelp][pchelp]") {
     FrameXr::Input::g_profile_seen = seen;
     FrameXr::Input::g_pc_scheme_active = pc;
 }
+
+TEST_CASE("PC help: the diagram follows Face Buttons (Alternate moves Y's job)", "[frame_xr][pchelp]") {
+    using namespace FrameXr::Vis;
+    auto keys = [](int faces) {
+        HelpContext ctx;
+        ctx.game_running = true;
+        ctx.scheme = FrameXr::Input::ControllerScheme::Touch;
+        ctx.pc_faces = faces;
+        const HelpDiagram d = BuildHelpDiagram(DefaultHelpBindings(), ctx);
+        std::string all;
+        for (const DiagramLabel& l : d.pages[0].labels) {
+            all += std::to_string(l.hand) + ":";
+            for (const auto p : l.parts) {
+                all += std::to_string(static_cast<int>(p)) + ",";
+            }
+            for (const DiagramLine& line : l.lines) {
+                all += line.key + "/" + line.action + ";";
+            }
+            all += "\n";
+        }
+        return all;
+    };
+    CHECK(keys(0) != keys(2));
+    CHECK(keys(0) != keys(1));
+}
