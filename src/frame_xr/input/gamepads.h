@@ -511,6 +511,10 @@ public:
     /// each analog the pad's that is pushed furthest. Nothing while a pad is listening (Edit
     /// Controls); a press listening took stays away until let go.
     ThreeDsPadState DesktopPads();
+    /// AzaharFrame qtfit: in Flat, the SDL pad (id) that drives Flat's gestures (its frame:
+    /// Menu, View and the stick clicks), -1 none. Merge leaves those four inputs of it to the
+    /// frame, so a Menu hold that opens the Flat menu is not the game's Start meanwhile.
+    void SetFlatDriver(int sdl_id);
     /// Everything held now stays away from the game until let go (the menu closed, a new game).
     void Release();
 
@@ -595,6 +599,7 @@ private:
     // Listening.
     std::string listen_id_;
     bool listening_ = false;
+    int flat_driver_ = -1; ///< AzaharFrame qtfit: SetFlatDriver
     std::array<bool, kNumPadInputs> listen_held_{};
     int listen_ignore_ = -1; ///< AzaharFrame input2
     ListenResult listen_result_;

@@ -834,3 +834,45 @@ TEST_CASE("Gamepads: a desktop start's 3DS pad (DesktopPads)", "[frame_xr]") {
     REQUIRE(pad.buttons[NB::A]);
     REQUIRE(pad.buttons[NB::B]);
 }
+
+TEST_CASE("Gamepads: Flat with another pad driving (SetFlatDriver)", "[frame_xr]") {
+    // AzaharFrame qtfit: the pad that drives Flat keeps Menu, View and the stick clicks for
+    // Flat's gestures; the rest of it plays through its own mapping, and with nothing to tell
+    // it apart from (an empty frame) it never becomes an echo of itself.
+    namespace NB = Settings::NativeButton;
+    Rig rig;
+    rig.source.Add(1, kDs4Guid, "DualShock 4", PadType::PS4, 0x054c, 0x09cc);
+    GamepadMapping m = EmptyMapping();
+    m.buttons[NB::A] = static_cast<int8_t>(P(PadInput::East));
+    m.buttons[NB::Start] = static_cast<int8_t>(P(PadInput::Start));
+    REQUIRE(rig.hub.SetMapping(kDs4Guid, m));
+    rig.hub.SetFlatDriver(1);
+    rig.Step(); // seen, nothing held
+    const int a_control = rig.routes.buttons[NB::A];
+    const int start_control = rig.routes.buttons[NB::Start];
+    REQUIRE(a_control >= 0);
+    REQUIRE(start_control >= 0);
+
+    for (int i = 0; i < 6; i++) { // more presses than the echo verdict takes
+        rig.source.State(1).buttons[1] = true; // SDL's B: East
+        rig.source.State(1).buttons[6] = true; // Start
+        rig.Step();
+        const ControlState held = rig.Step(true, 100 * kMs); // a press is held a moment first
+        REQUIRE(held.buttons[static_cast<std::size_t>(a_control)]);
+        REQUIRE_FALSE(held.buttons[static_cast<std::size_t>(start_control)]); // Flat's Menu
+        rig.source.State(1).buttons[1] = false;
+        rig.source.State(1).buttons[6] = false;
+        rig.Step(true, 100 * kMs);
+    }
+    bool listed = false;
+    for (const auto& d : rig.hub.Devices(rig.now)) {
+        listed = listed || d.id == kDs4Guid;
+    }
+    REQUIRE(listed); // not taken for an echo
+
+    // Not the driver (VR, or the Frame's controllers drive Flat): its Start is the game's
+    rig.hub.SetFlatDriver(-1);
+    rig.source.State(1).buttons[6] = true;
+    rig.Step();
+    REQUIRE(rig.Step(true, 100 * kMs).buttons[static_cast<std::size_t>(start_control)]);
+}
