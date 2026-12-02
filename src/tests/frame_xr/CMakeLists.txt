@@ -6,6 +6,7 @@ add_executable(frame_xr_picker_tests
     tab_menu.cpp # AzaharFrame tabmenu
     mods_rows.cpp # AzaharFrame fixes7
     remap.cpp # AzaharFrame remap
+    pad_editor.cpp # AzaharFrame qtfit
     cheat_entry.cpp # AzaharFrame ui2
     list_scroll.cpp # AzaharFrame scroll
     utf8_text.cpp # AzaharFrame utf8
