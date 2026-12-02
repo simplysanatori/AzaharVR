@@ -96,3 +96,120 @@ TEST_CASE("Passthrough: the transfer's mapping, as the blit's", "[passthrough]")
         CHECK(m.offset_y == 100.0f);
     }
 }
+
+namespace {
+/// A colour buffer whose last transfer made a mask (an eye's picture after the first frame).
+ST::SkyTrack KeyedTrack() {
+    ST::SkyTrack t;
+    ST::NoteTransfer(t, true);
+    return t;
+}
+} // namespace
+
+TEST_CASE("Passthrough: a depth clear within the frame keeps the world drawn before it",
+          "[passthrough]") {
+    // Super Mario 3D Land: the world, a depth clear, then the HUD and Mario's silhouette.
+    ST::SkyTrack t = KeyedTrack();
+    ST::NoteDraw(t); // the world
+    REQUIRE(ST::ShouldKeep(ST::Mode::Chroma, t));
+    ST::NoteLoss(t, true);
+    ST::NoteDraw(t); // the HUD and the silhouette, into the cleared depth
+    const ST::MaskFrom from = ST::MaskSource(t);
+    CHECK(from == ST::MaskFrom::DepthOrKept);
+    // A world pixel: the depth is the clear value now, the kept mask holds it.
+    CHECK_FALSE(ST::IsSkyFrom(from, true, true));
+    // The silhouette: depth written after the clear.
+    CHECK_FALSE(ST::IsSkyFrom(from, false, false));
+    // The sky: neither.
+    CHECK(ST::IsSkyFrom(from, true, false));
+
+    // The transfer starts the next frame's record: the next frame's own clear keeps nothing.
+    ST::NoteTransfer(t, true);
+    CHECK(ST::MaskSource(t) == ST::MaskFrom::None);
+    CHECK_FALSE(ST::ShouldKeep(ST::Mode::Chroma, t));
+    ST::NoteLoss(t, false);
+    ST::NoteDraw(t);
+    CHECK(ST::MaskSource(t) == ST::MaskFrom::Depth);
+}
+
+TEST_CASE("Passthrough: a fill of the whole depth, then the next frame", "[passthrough]") {
+    // The fill unregisters the depth surface (kept as it goes); the record stays, keyed.
+    ST::SkyTrack t = KeyedTrack();
+    ST::NoteDraw(t);
+    REQUIRE(ST::ShouldKeep(ST::Mode::Chroma, t));
+    ST::NoteLoss(t, true);
+    // Nothing writes depth before the transfer: the kept mask alone (no depth surface left).
+    CHECK(ST::MaskSource(t) == ST::MaskFrom::Kept);
+    ST::NoteTransfer(t, true);
+    // The frame start's fills (colour and depth) unregister both surfaces: nothing drawn, so
+    // nothing kept, and the record carries keyed into the next frame's world.
+    CHECK_FALSE(ST::ShouldKeep(ST::Mode::Chroma, t));
+    ST::NoteLoss(t, false);
+    ST::NoteDraw(t);
+    CHECK(ST::ShouldKeep(ST::Mode::Chroma, t));
+}
+
+TEST_CASE("Passthrough: nothing is kept with See-Through Sky off or for an unkeyed buffer",
+          "[passthrough]") {
+    ST::SkyTrack t = KeyedTrack();
+    ST::NoteDraw(t);
+    CHECK_FALSE(ST::ShouldKeep(ST::Mode::Off, t));
+    CHECK(ST::ShouldKeep(ST::Mode::Alpha, t));
+
+    ST::SkyTrack never_transferred; // an off-screen target: never keyed
+    ST::NoteDraw(never_transferred);
+    CHECK_FALSE(ST::ShouldKeep(ST::Mode::Chroma, never_transferred));
+
+    // Without a keep the mask is the depth's, as before.
+    ST::NoteLoss(t, false);
+    ST::NoteDraw(t);
+    CHECK(ST::MaskSource(t) == ST::MaskFrom::Depth);
+    CHECK(ST::IsSkyFrom(ST::MaskFrom::Depth, true, true));
+    CHECK_FALSE(ST::IsSkyFrom(ST::MaskFrom::Depth, false, false));
+}
+
+TEST_CASE("Passthrough: one depth buffer shared by both eyes", "[passthrough]") {
+    // Left eye into A, depth clear, right eye into B, then both transfers.
+    ST::SkyTrack a = KeyedTrack();
+    ST::SkyTrack b = KeyedTrack();
+    ST::NoteDraw(a);
+    // The clear: both pairs use that depth; only A drew into it.
+    CHECK(ST::ShouldKeep(ST::Mode::Chroma, a));
+    CHECK_FALSE(ST::ShouldKeep(ST::Mode::Chroma, b));
+    ST::NoteLoss(a, true);
+    ST::NoteLoss(b, false);
+    ST::NoteDraw(b);
+    // A's mask is its own kept world only, never the right eye's depth.
+    CHECK(ST::MaskSource(a) == ST::MaskFrom::Kept);
+    CHECK(ST::IsSkyFrom(ST::MaskFrom::Kept, false, false)); // the right eye's world
+    CHECK_FALSE(ST::IsSkyFrom(ST::MaskFrom::Kept, true, true));
+    CHECK(ST::MaskSource(b) == ST::MaskFrom::Depth);
+
+    // A second clear before A draws again keeps nothing more into A.
+    CHECK_FALSE(ST::ShouldKeep(ST::Mode::Chroma, a));
+}
+
+TEST_CASE("Passthrough: a colour buffer drawn on with another depth keeps the first",
+          "[passthrough]") {
+    ST::SkyTrack t = KeyedTrack();
+    ST::NoteDraw(t); // the world, with depth D
+    REQUIRE(ST::ShouldKeep(ST::Mode::Chroma, t));
+    ST::NoteLoss(t, true); // the pair moves to depth D2
+    ST::NoteDraw(t);       // the HUD, with D2
+    CHECK(ST::MaskSource(t) == ST::MaskFrom::DepthOrKept);
+}
+
+TEST_CASE("Passthrough: keeps between transfers are bounded", "[passthrough]") {
+    ST::SkyTrack t = KeyedTrack();
+    int keeps = 0;
+    for (int i = 0; i < 20; i++) {
+        ST::NoteDraw(t);
+        const bool keep = ST::ShouldKeep(ST::Mode::Chroma, t);
+        keeps += keep ? 1 : 0;
+        ST::NoteLoss(t, keep);
+    }
+    CHECK(keeps == ST::kMostKeeps);
+    ST::NoteTransfer(t, true);
+    ST::NoteDraw(t);
+    CHECK(ST::ShouldKeep(ST::Mode::Chroma, t));
+}

@@ -18,6 +18,7 @@
 #include "video_core/rasterizer_cache/surface_base.h" // AzaharFrame xfergpu: SurfaceRegions
 #include "video_core/rasterizer_cache/surface_params.h"
 #include "video_core/rasterizer_cache/texture_cube.h"
+#include "video_core/vr_see_through.h" // AzaharVR passthrough
 
 namespace Memory {
 class MemorySystem;
@@ -225,15 +226,24 @@ private:
     /// After a display transfer's blit: the mask of its output, or none.
     void MakeSkyMask(const SurfaceParams& src_params, SurfaceId dst_id,
                      const SurfaceParams& dst_params, const TextureBlit& blit, bool flip);
+    /// Before a fill clears this depth surface: keep it for the colour surfaces drawn with it.
+    void KeepSkyBeforeClear(const Surface& depth);
 
 private:
     /// AzaharVR passthrough: the depth surface each colour surface was last drawn with, and
-    /// whether a draw with depth came since its last display transfer.
+    /// its record since its last display transfer (vr_see_through.h SkyTrack). A fill of a
+    /// whole buffer unregisters its surface, so a record outlives its surfaces (their ids null)
+    /// and is found again by the colour buffer's address.
     struct SkyPair {
         SurfaceId color_id;
         SurfaceId depth_id;
-        bool drawn = false;
+        PAddr color_addr = 0;
+        PAddr color_end = 0;
+        VideoCore::SeeThrough::SkyTrack track;
     };
+    /// Keep the pair's depth into its colour surface's kept mask, when it should be (`why`:
+    /// what loses it, for the log).
+    void KeepSky(SkyPair& pair, const char* why);
     std::vector<SkyPair> sky_pairs;
 
     Memory::MemorySystem& memory;
