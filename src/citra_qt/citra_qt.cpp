@@ -1437,6 +1437,93 @@ GMainWindow::GMainWindow(Core::System& system_)
                     label("after Restore Defaults");
                     d.grab().save(dir + QStringLiteral("/configure-controls-restored.png"));
                 }
+#if defined(ENABLE_FRAME_XR) && defined(HAVE_SDL2)
+                // With AZAHARFRAME_TEST_CONFIGURE_PAD=1: an SDL virtual pad (an Xbox 360 one) on
+                // Controls > VR Gamepads; the 3DS's A is picked and the pad's X pressed. Logs
+                // the chips before and after and the mapping file's line for the pad.
+                if (!FrameTestEnv("AZAHARFRAME_TEST_CONFIGURE_PAD").isEmpty()) {
+                    const auto wait = [](int ms) {
+                        QElapsedTimer t;
+                        t.start();
+                        while (t.elapsed() < ms) {
+                            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                            QThread::msleep(5);
+                        }
+                    };
+                    SDL_LockJoysticks();
+                    SDL_VirtualJoystickDesc desc{};
+                    desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+                    desc.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+                    desc.naxes = SDL_CONTROLLER_AXIS_MAX;
+                    desc.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
+                    desc.vendor_id = 0x045e;
+                    desc.product_id = 0x028e;
+                    desc.name = "AzaharFrame Test Pad";
+                    const int index = SDL_JoystickAttachVirtualEx(&desc);
+                    SDL_Joystick* js = index >= 0 ? SDL_JoystickOpen(index) : nullptr;
+                    SDL_UnlockJoysticks();
+                    LOG_INFO(Frontend, "xr test: pad: attached ({})", js ? "yes" : SDL_GetError());
+                    wait(1500);
+                    auto* list = d.findChild<QListWidget*>(QStringLiteral("selectorList"));
+                    auto* tabs = d.findChild<QTabWidget*>(QStringLiteral("tabWidget"));
+                    for (int r = 0; list && r < list->count(); ++r) {
+                        if (list->item(r)->text() == tr("Controls")) {
+                            list->setCurrentRow(r);
+                        }
+                    }
+                    for (int t = 0; tabs && t < tabs->count(); ++t) {
+                        if (tabs->tabText(t) == tr("VR Gamepads")) {
+                            tabs->setCurrentIndex(t);
+                        }
+                    }
+                    wait(1500);
+                    const auto chip = [&](int target) {
+                        auto* b = d.findChild<QAbstractButton*>(
+                            QStringLiteral("padChip%1").arg(target));
+                        return b;
+                    };
+                    const auto chips = [&](const char* step) {
+                        auto* a = chip(0);
+                        auto* y = chip(3);
+                        auto* combo = tabs ? tabs->currentWidget()->findChild<QComboBox*>() : nullptr;
+                        LOG_INFO(Frontend, "xr test: pad {}: device {}; A {}; Y {}", step,
+                                 combo ? combo->currentText().toStdString() : "?",
+                                 a ? a->text().toStdString() : "?",
+                                 y ? y->text().toStdString() : "?");
+                    };
+                    chips("before");
+                    if (auto* a = chip(0)) {
+                        a->click();
+                    }
+                    wait(300);
+                    chips("listening");
+                    d.grab().save(dir + QStringLiteral("/configure-controls-vr_gamepads-listening.png"));
+                    SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 1);
+                    wait(300);
+                    SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 0);
+                    wait(300);
+                    chips("after X");
+                    d.grab().save(dir + QStringLiteral("/configure-controls-vr_gamepads-pad.png"));
+                    QFile mappings(QString::fromStdString(
+                        FileUtil::GetUserPath(FileUtil::UserPath::UserDir) +
+                        "controller-mappings.txt"));
+                    if (mappings.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                        LOG_INFO(Frontend, "xr test: pad: controller-mappings.txt: {}",
+                                 mappings.readAll().simplified().toStdString());
+                    } else {
+                        LOG_INFO(Frontend, "xr test: pad: no controller-mappings.txt");
+                    }
+                    SDL_LockJoysticks();
+                    for (int i = 0; js && i < SDL_NumJoysticks(); i++) {
+                        if (SDL_JoystickGetDeviceInstanceID(i) == SDL_JoystickInstanceID(js)) {
+                            SDL_JoystickClose(js);
+                            SDL_JoystickDetachVirtual(i);
+                            js = nullptr;
+                        }
+                    }
+                    SDL_UnlockJoysticks();
+                }
+#endif
             }
             {
                 ConfigurePerGame d(this, 0, dir + QStringLiteral("/frame-test.3ds"),
