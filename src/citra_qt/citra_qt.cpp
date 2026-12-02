@@ -8302,6 +8302,10 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
                                     .arg(r->height());
             }
         }
+        QWidget* active_window = QApplication::activeWindow();
+        what += QStringLiteral(" (active %1)")
+                    .arg(active_window ? QString::fromLatin1(active_window->metaObject()->className())
+                                       : QStringLiteral("none"));
         LOG_INFO(Frontend, "xr test: nav {}: focus {}; page {}; popup {}; menu bar {}; ring {}",
                  step.toStdString(), what.toStdString(), page.toStdString(),
                  popup ? popup->metaObject()->className() : "none", bar.toStdString(),
@@ -8378,6 +8382,43 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
     grab().save(dir + QStringLiteral("/nav-menu.png"));
     press(SDL_CONTROLLER_BUTTON_B);
     where(QStringLiteral("B"));
+    {
+        // The pad's keyboard: A on a text field, "1", right, "2", down 3 and right 6 to ".", OK
+        QDialog t(this);
+        t.setWindowTitle(QStringLiteral("Keyboard Test"));
+        auto* field = new QLineEdit(&t);
+        (new QVBoxLayout(&t))->addWidget(field);
+        t.setWindowModality(Qt::ApplicationModal);
+        t.show();
+        t.activateWindow();
+        field->setFocus(Qt::TabFocusReason);
+        wait(600);
+        press(SDL_CONTROLLER_BUTTON_A);
+        wait(300);
+        QWidget* kb = QApplication::activeModalWidget();
+        LOG_INFO(Frontend, "xr test: nav keyboard: {}",
+                 kb ? kb->objectName().toStdString() : "none");
+        press(SDL_CONTROLLER_BUTTON_A);
+        press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+        press(SDL_CONTROLLER_BUTTON_A);
+        for (int i = 0; i < 3; i++) {
+            press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+        }
+        for (int i = 0; i < 6; i++) {
+            press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+        }
+        press(SDL_CONTROLLER_BUTTON_A);
+        if (kb && kb->objectName() == QStringLiteral("FramePadKeyboard")) {
+            kb->grab().save(dir + QStringLiteral("/nav-keyboard.png"));
+            if (auto* box = kb->findChild<QDialogButtonBox*>()) {
+                box->button(QDialogButtonBox::Ok)->setFocus(Qt::TabFocusReason);
+            }
+            press(SDL_CONTROLLER_BUTTON_A);
+        }
+        wait(300);
+        LOG_INFO(Frontend, "xr test: nav keyboard typed: \"{}\"", field->text().toStdString());
+        t.reject();
+    }
     // With AZAHARFRAME_TEST_PAD_NAV_SWITCH=1 (Flat or VR): Configure open, then the other mode
     if (!FrameTestEnv("AZAHARFRAME_TEST_PAD_NAV_SWITCH").isEmpty() && FrameXr::IsStarted() &&
         g_frame_xr_switch) {
