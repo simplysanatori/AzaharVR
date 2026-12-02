@@ -715,6 +715,31 @@ void ConfigureInput::UpdateButtonLabels() {
 
     ui->buttonCircleMod->setText(AnalogToText(analogs_param[0], "modifier"));
 
+    // AzaharFrame qtfit: each binding's tooltip says what it comes from, with the whole label
+    // (a long one is cut off on its button)
+    const auto tip = [](QPushButton* b, const Common::ParamPackage& param) {
+        if (!b) {
+            return;
+        }
+        const std::string from = InputCommon::FrameXr::BindingSource(param);
+        b->setToolTip(from.empty() ? QString{}
+                                   : QStringLiteral("%1: %2").arg(QString::fromStdString(from),
+                                                                  b->text()));
+    };
+    for (int button = 0; button < Settings::NativeButton::NumButtons; button++) {
+        tip(button_map[button], buttons_param[button]);
+    }
+    for (int analog_id = 0; analog_id < Settings::NativeAnalog::NumAnalogs; analog_id++) {
+        const auto& param = analogs_param[analog_id];
+        const bool keys = param.Get("engine", "") == "analog_from_button";
+        for (int sub_button_id = 0; sub_button_id < ANALOG_SUB_BUTTONS_NUM; sub_button_id++) {
+            const std::string& sub = analog_sub_buttons[sub_button_id];
+            tip(analog_map_buttons[analog_id][sub_button_id],
+                keys ? Common::ParamPackage{param.Get(sub, "")} : param);
+        }
+    }
+    tip(ui->buttonCircleMod, Common::ParamPackage{analogs_param[0].Get("modifier", "")});
+
     EmitInputKeysChanged();
 }
 
