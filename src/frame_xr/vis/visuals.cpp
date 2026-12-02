@@ -22,6 +22,7 @@
 #include "frame_xr/input/controller_choice.h" // AzaharVR pchelp
 #include "frame_xr/input/geometry.h"
 #include "frame_xr/session.h"
+#include "frame_xr/vis/controls_picture.h"
 #include "frame_xr/vis/async_overlay.h"
 #include "frame_xr/vis/controller_models.h"
 #include "frame_xr/vis/help_content.h"
@@ -787,7 +788,9 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
             // AzaharVR pchelp: the drawings of the scheme's controllers (made again when the
             // controllers change); none for them: the list.
             m.StartHelpArt(ctx.scheme);
-            const HelpArt* art = m.HelpArtReady(ctx.scheme);
+            const HelpArt* art = ForceControlsPicture() && ControlsPictureFor(ctx.scheme)
+                                     ? nullptr
+                                     : m.HelpArtReady(ctx.scheme);
             const bool waiting = m.help_art_scheme == ctx.scheme && m.help_art_state == 1 &&
                                  std::chrono::steady_clock::now() - m.help_art_started <
                                      std::chrono::seconds(3);
@@ -806,9 +809,15 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
                 // Nothing yet: the panel shows once the drawings are made.
             } else if (!m.help_drawn || !(key == m.help_key)) {
                 // A few milliseconds of drawing, only when what it says changes.
+                // AzaharVR ctlpng: no models of these controllers: in a game, the README's
+                // picture of them (the list at Azahar's window, whose controls it lacks).
+                const ControlsPicture* picture =
+                    key.diagram || !key.game ? nullptr : ControlsPictureFor(ctx.scheme);
                 if (key.diagram) {
                     m.help_diagram = BuildHelpDiagram(bindings, ctx);
                     DrawHelpDiagram(m.atlas_art, m.help_diagram, key.page, *art);
+                } else if (picture != nullptr) {
+                    DrawHelpPicture(m.atlas_art, *picture);
                 } else {
                     DrawHelp(m.atlas_art, BuildHelp(bindings, ctx));
                 }

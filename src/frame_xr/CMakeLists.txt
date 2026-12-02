@@ -162,6 +162,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/controller_diagram.cpp
     vis/controller_diagram.h
     vis/scheme_models.cpp # AzaharVR pcdiag
+    vis/controls_picture.cpp # AzaharVR ctlpng
+    vis/controls_picture.h
     vis/controller_models.cpp
     vis/controller_models.h
     vis/help_content.cpp
@@ -241,6 +243,12 @@ include(${PROJECT_SOURCE_DIR}/CMakeModules/EmbedBytes.cmake)
 embed_bytes(frame_xr pit_arm_images.inc
     kPitArmColourPng ${PROJECT_SOURCE_DIR}/src/frame_xr/vis/pit_arm_colour.png
     kPitArmSurfacePng ${PROJECT_SOURCE_DIR}/src/frame_xr/vis/pit_arm_surface.png)
+# AzaharVR ctlpng: the README's Controls pictures, for headsets with no models to draw from
+if (AZAHARVR_PC OR AZAHARVR_QUEST)
+    embed_bytes(frame_xr controls_pictures.inc
+        kControlsQuestPng ${PROJECT_SOURCE_DIR}/docs/images/controls-quest.png
+        kControlsXrElitePng ${PROJECT_SOURCE_DIR}/docs/images/controls-xr-elite.png)
+endif()
 # AzaharFrame menuux: Edit Controls' click plays through SDL's audio (ui_sound.cpp).
 if (ENABLE_SDL2)
     target_link_libraries(frame_xr PRIVATE SDL2::SDL2)
@@ -269,8 +277,14 @@ add_executable(frame_xr_menu_dump EXCLUDE_FROM_ALL
     vis/menu_diagram.cpp
     vis/model_file.cpp
     vis/scheme_models.cpp # AzaharVR: --scheme, the PC controllers' README pictures
+    vis/controls_picture.cpp # AzaharVR ctlpng: --picture
     ../core/frame_controller_models.cpp
 )
+if (AZAHARVR_PC OR AZAHARVR_QUEST)
+    embed_bytes(frame_xr_menu_dump controls_pictures.inc
+        kControlsQuestPng ${PROJECT_SOURCE_DIR}/docs/images/controls-quest.png
+        kControlsXrElitePng ${PROJECT_SOURCE_DIR}/docs/images/controls-xr-elite.png)
+endif()
 target_include_directories(frame_xr_menu_dump PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(frame_xr_menu_dump PRIVATE frame_xr_menu lodepng citra_common json-headers fmt)
 
