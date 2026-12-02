@@ -909,6 +909,9 @@ void MenuPanel::EditInput(const Input::InputFrame& frame, bool have_input, float
     edit_prev_in = in;
     const bool pos = pc ? model.pc_face_buttons == 1 // AzaharVR: their own Face Buttons
                         : model.face_buttons == 0;
+    // AzaharVR: Alternate swaps B and Y in the game (PcScheme::Game), so Y binds B's job (B
+    // itself still cancels here, as A does By Position).
+    const bool alt = pc && model.pc_face_buttons == 2;
     const std::array<bool, 11> now = {
         have_input && in.a,
         have_input && in.x,
@@ -924,7 +927,8 @@ void MenuPanel::EditInput(const Input::InputFrame& frame, bool have_input, float
     };
     // By position the Frame's A drives the pad's B (mapper.cpp), and so on.
     const std::array<Control, 11> as = {
-        pos ? Control::B : Control::A, pos ? Control::Y : Control::X, pos ? Control::X : Control::Y,
+        pos ? Control::B : Control::A, pos ? Control::Y : Control::X,
+        alt ? Control::B : pos ? Control::X : Control::Y,
         Control::Menu,     Control::View,   Control::DpadUp,  Control::DpadDown,
         Control::DpadLeft, Control::DpadRight, Control::BumperL, Control::BumperR};
     // AzaharFrame pads: a gamepad being edited: its own next press (devices.h); the Frame's
