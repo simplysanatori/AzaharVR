@@ -1353,8 +1353,9 @@ GMainWindow::GMainWindow(Core::System& system_)
     // AzaharFrame qtfit: gamepads on a desktop start go to the 3DS as Configure > Controls >
     // Gamepads maps them (core/frontend/frame_desktop_pads.h); in VR the hub merges them itself.
     Input::FrameDesktopPads::SetSource([](Input::FrameDesktopPads::State& out) {
-        const FrameXr::Input::ThreeDsPadState three =
-            FrameXr::Input::Devices::Hub().DesktopPads();
+        auto& hub = FrameXr::Input::Devices::Hub();
+        hub.SetFaceButtonsByPosition(Settings::values.vr_face_buttons.GetValue() == 0);
+        const FrameXr::Input::ThreeDsPadState three = hub.DesktopPads();
         for (std::size_t b = 0; b < out.buttons.size() && b < three.buttons.size(); b++) {
             out.buttons[b] = three.buttons[b];
         }
@@ -1551,6 +1552,23 @@ GMainWindow::GMainWindow(Core::System& system_)
                         SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 1);
                         wait(300);
                         const bool held = a_device->GetStatus();
+                        {   // every 3DS face button and the D-pad as the profile's devices
+                            // read them now (two at once: the pad reaches the game twice)
+                            std::string on;
+                            for (int b = Settings::NativeButton::A;
+                                 b <= Settings::NativeButton::Right; ++b) {
+                                const auto dev = Pads::WrapButton(
+                                    Input::CreateDevice<Input::ButtonDevice>(profile.buttons[b]),
+                                    b, Pads::Applies(profile));
+                                wait(30);
+                                if (dev->GetStatus()) {
+                                    on += Settings::NativeButton::mapping[b];
+                                    on += ' ';
+                                }
+                            }
+                            LOG_INFO(Frontend, "xr test: pad: pad X held: 3DS buttons on: {}",
+                                     on.empty() ? std::string("none") : on);
+                        }
                         SDL_JoystickSetVirtualButton(js, SDL_CONTROLLER_BUTTON_X, 0);
                         wait(300);
                         LOG_INFO(Frontend,

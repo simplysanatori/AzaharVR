@@ -20,6 +20,7 @@
 #include "common/file_util.h"
 #include "common/logging/log.h"
 #include "frame_xr/input/devices.h"
+#include "common/settings.h" // AzaharFrame qtfit: Face Buttons
 #include "input_common/frame_xr.h"
 #include "input_common/main.h"
 
@@ -575,6 +576,9 @@ GamepadHub& Hub() {
     static SystemSource source;
     static GamepadHub hub(source, SystemStorage());
     static const bool configured = [] {
+        // AzaharFrame qtfit: Face Buttons from the start (VR's frames set it again; a desktop
+        // start has none, and the defaults follow it)
+        hub.SetFaceButtonsByPosition(Settings::values.vr_face_buttons.GetValue() == 0);
         const char* env = std::getenv("AZAHARFRAME_PADS");
         if (env && std::string{env} == "0") {
             hub.SetMergeEnabled(false);

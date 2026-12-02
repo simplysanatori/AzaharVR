@@ -5,6 +5,7 @@
 #include <fmt/ranges.h>
 #include "common/alignment.h"
 #include "common/settings.h"
+#include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
 #include "core/core_timing.h"
 #include "core/hle/service/hid/hid.h"
 #include "core/hle/service/ir/extra_hid.h"
@@ -291,6 +292,12 @@ void ExtraHID::LoadInputDevices() {
         Settings::values.current_input_profile.buttons[Settings::NativeButton::ZR]);
     c_stick = Input::CreateDevice<Input::AnalogDevice>(
         Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CStick]);
+    // AzaharFrame qtfit: gamepads on a desktop start, on top of the keys (frame_desktop_pads.h)
+    namespace Pads = Input::FrameDesktopPads;
+    const bool pads = Pads::Applies(Settings::values.current_input_profile);
+    zl = Pads::WrapButton(std::move(zl), Settings::NativeButton::ZL, pads);
+    zr = Pads::WrapButton(std::move(zr), Settings::NativeButton::ZR, pads);
+    c_stick = Pads::WrapAnalog(std::move(c_stick), Settings::NativeAnalog::CStick, pads);
 }
 
 } // namespace Service::IR
