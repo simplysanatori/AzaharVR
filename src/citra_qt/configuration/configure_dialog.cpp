@@ -19,6 +19,7 @@
 #include "citra_qt/configuration/configure_storage.h"
 #include "citra_qt/configuration/configure_system.h"
 #include "citra_qt/configuration/configure_ui.h"
+#include "citra_qt/configuration/frame_fit.h" // AzaharFrame qtfit
 #include "citra_qt/hotkeys.h"
 #include "common/settings.h"
 #include "core/core.h"
@@ -47,20 +48,21 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_, Cor
 
     ui->setupUi(this);
 
-    ui->tabWidget->addTab(general_tab.get(), tr("General"));
-    ui->tabWidget->addTab(system_tab.get(), tr("System"));
-    ui->tabWidget->addTab(input_tab.get(), tr("Input"));
-    ui->tabWidget->addTab(hotkeys_controller_tab.get(), tr("Controller Hotkeys"));
-    ui->tabWidget->addTab(hotkeys_tab.get(), tr("Keyboard Hotkeys"));
-    ui->tabWidget->addTab(graphics_tab.get(), tr("Graphics"));
-    ui->tabWidget->addTab(enhancements_tab.get(), tr("Enhancements"));
-    ui->tabWidget->addTab(layout_tab.get(), tr("Layout"));
-    ui->tabWidget->addTab(audio_tab.get(), tr("Audio"));
-    ui->tabWidget->addTab(camera_tab.get(), tr("Camera"));
-    ui->tabWidget->addTab(debug_tab.get(), tr("Debug"));
-    ui->tabWidget->addTab(storage_tab.get(), tr("Storage"));
-    ui->tabWidget->addTab(web_tab.get(), tr("Network"));
-    ui->tabWidget->addTab(ui_tab.get(), tr("UI"));
+    // AzaharFrame qtfit: each page in a scroll area (configuration/frame_fit.h)
+    ui->tabWidget->addTab(new FrameFit::PageArea(general_tab.get(), this), tr("General"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(system_tab.get(), this), tr("System"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(input_tab.get(), this), tr("Input"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(hotkeys_controller_tab.get(), this), tr("Controller Hotkeys"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(hotkeys_tab.get(), this), tr("Keyboard Hotkeys"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(graphics_tab.get(), this), tr("Graphics"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(enhancements_tab.get(), this), tr("Enhancements"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(layout_tab.get(), this), tr("Layout"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(audio_tab.get(), this), tr("Audio"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(camera_tab.get(), this), tr("Camera"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(debug_tab.get(), this), tr("Debug"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(storage_tab.get(), this), tr("Storage"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(web_tab.get(), this), tr("Network"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(ui_tab.get(), this), tr("UI"));
 
     hotkeys_tab->Populate(registry);
     hotkeys_controller_tab->Populate(registry);
@@ -70,7 +72,7 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_, Cor
     connect(ui->selectorList, &QListWidget::itemSelectionChanged, this,
             &ConfigureDialog::UpdateVisibleTabs);
 
-    adjustSize();
+    FrameFit::ToScreen(this); // AzaharFrame qtfit: was adjustSize(), taller than any screen
     ui->selectorList->setCurrentRow(0);
 
     // Set up used key list synchronisation
@@ -202,6 +204,9 @@ void ConfigureDialog::UpdateVisibleTabs() {
 
     const QList<QWidget*> tabs = qvariant_cast<QList<QWidget*>>(items[0]->data(Qt::UserRole));
 
-    for (const auto tab : tabs)
-        ui->tabWidget->addTab(tab, widgets.at(tab));
+    for (const auto tab : tabs) {
+        // AzaharFrame qtfit: the page's scroll area, so the page stays in it
+        QWidget* const area = FrameFit::AreaOf(tab);
+        ui->tabWidget->addTab(area ? area : tab, widgets.at(tab));
+    }
 }

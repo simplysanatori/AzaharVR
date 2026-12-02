@@ -22,6 +22,7 @@
 #include "citra_qt/configuration/configure_layout.h"
 #include "citra_qt/configuration/configure_per_game.h"
 #include "citra_qt/configuration/configure_system.h"
+#include "citra_qt/configuration/frame_fit.h" // AzaharFrame qtfit
 #include "citra_qt/util/util.h"
 #include "common/file_util.h"
 #include "core/core.h"
@@ -53,14 +54,15 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const QString
 
     ui->setupUi(this);
 
-    ui->tabWidget->addTab(general_tab.get(), tr("General"));
-    ui->tabWidget->addTab(system_tab.get(), tr("System"));
-    ui->tabWidget->addTab(enhancements_tab.get(), tr("Enhancements"));
-    ui->tabWidget->addTab(layout_tab.get(), tr("Layout"));
-    ui->tabWidget->addTab(graphics_tab.get(), tr("Graphics"));
-    ui->tabWidget->addTab(audio_tab.get(), tr("Audio"));
-    ui->tabWidget->addTab(debug_tab.get(), tr("Debug"));
-    ui->tabWidget->addTab(cheat_tab.get(), tr("Cheats"));
+    // AzaharFrame qtfit: each page in a scroll area (configuration/frame_fit.h)
+    ui->tabWidget->addTab(new FrameFit::PageArea(general_tab.get(), this), tr("General"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(system_tab.get(), this), tr("System"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(enhancements_tab.get(), this), tr("Enhancements"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(layout_tab.get(), this), tr("Layout"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(graphics_tab.get(), this), tr("Graphics"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(audio_tab.get(), this), tr("Audio"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(debug_tab.get(), this), tr("Debug"));
+    ui->tabWidget->addTab(new FrameFit::PageArea(cheat_tab.get(), this), tr("Cheats"));
 
     setFocusPolicy(Qt::ClickFocus);
     setWindowTitle(tr("Properties"));
@@ -81,12 +83,13 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const QString
             &ConfigurePerGame::HandleAcceptedEvent);
 
     LoadConfiguration();
+    FrameFit::ToScreen(this); // AzaharFrame qtfit: never taller than the screen
 }
 
 ConfigurePerGame::~ConfigurePerGame() = default;
 
 void ConfigurePerGame::ShowCheatsTab() {
-    ui->tabWidget->setCurrentWidget(cheat_tab.get());
+    ui->tabWidget->setCurrentWidget(FrameFit::AreaOf(cheat_tab.get())); // AzaharFrame qtfit
 }
 
 void ConfigurePerGame::ResetDefaults() {
@@ -107,7 +110,7 @@ void ConfigurePerGame::ResetDefaults() {
 }
 
 void ConfigurePerGame::HandleAcceptedEvent() {
-    if (ui->tabWidget->currentWidget() == cheat_tab.get()) {
+    if (FrameFit::PageOf(ui->tabWidget->currentWidget()) == cheat_tab.get()) { // AzaharFrame qtfit
         cheat_tab->ApplyConfiguration();
     }
     accept();

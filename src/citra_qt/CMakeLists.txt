@@ -56,6 +56,7 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
     configuration/configure_layout_cycle.ui
     configuration/configure_dialog.cpp
     configuration/configure_dialog.h
+    configuration/frame_fit.h # AzaharFrame qtfit
     configuration/configure_general.cpp
     configuration/configure_general.h
     configuration/configure_general.ui
