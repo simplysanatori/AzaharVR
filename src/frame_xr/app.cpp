@@ -2228,7 +2228,9 @@ void Runtime::FrameLoop() {
                     layer_ptrs.begin(),
                     reinterpret_cast<const XrCompositionLayerBaseHeader*>(&fb_pt_layer));
             } else if (htc_passthrough) {
-                htc_pt_layer.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+                // AzaharVR xrept: no flags, as WiVRn's client has it on Vive headsets (with the
+                // alpha bit the XR Elite's GPU stopped about a second in, issue #7's logs).
+                htc_pt_layer.layerFlags = 0;
                 htc_pt_layer.space = XR_NULL_HANDLE;
                 htc_pt_layer.passthrough = htc_passthrough;
                 htc_pt_layer.color = {XR_TYPE_PASSTHROUGH_COLOR_HTC, nullptr, 1.0f};
