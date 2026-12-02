@@ -19,7 +19,8 @@
 #include "common/alt_core_types.h"
 #include "common/param_package.h"
 #include "core/core.h"
-#include "input_common/frame_xr.h" // AzaharFrame qtfit: Restore Defaults in a VR profile
+#include "frame_xr/frame_xr.h"         // AzaharFrame qtfit: Restore Defaults in a VR profile
+#include "input_common/frame_xr.h"   // AzaharFrame qtfit
 #include "ui_configure_input.h"
 
 enum class AnalogSubButtons {
@@ -607,7 +608,8 @@ void ConfigureInput::RestoreDefaults() {
     for (int i = 0; i < Settings::NativeAnalog::NumAnalogs; ++i) {
         shown.analogs[i] = analogs_param[i].Serialize();
     }
-    if (InputCommon::FrameXr::RestoreVrDefaults(shown, Settings::values.current_input_profile)) {
+    if (InputCommon::FrameXr::RestoreVrDefaults(shown, Settings::values.current_input_profile,
+                                                 FrameXr::IsStarted())) {
         for (int i = 0; i < Settings::NativeButton::NumButtons; ++i) {
             buttons_param[i] = Common::ParamPackage{shown.buttons[i]};
         }

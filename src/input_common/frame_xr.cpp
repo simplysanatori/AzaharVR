@@ -402,8 +402,9 @@ bool ProfileUsesFrameXr(const Settings::InputProfile& profile) {
     return false;
 }
 
-bool RestoreVrDefaults(Settings::InputProfile& shown, const Settings::InputProfile& saved) {
-    if (!ProfileUsesFrameXr(shown) && !ProfileUsesFrameXr(saved)) {
+bool RestoreVrDefaults(Settings::InputProfile& shown, const Settings::InputProfile& saved,
+                       bool vr_running) {
+    if (!vr_running && !ProfileUsesFrameXr(shown) && !ProfileUsesFrameXr(saved)) {
         return false;
     }
     ApplyDefaultProfile(shown);
