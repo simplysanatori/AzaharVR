@@ -8,7 +8,7 @@ on:
     inputs:
       version:
         description: Version of the APKs
-        default: '1.5.0'
+        default: '1.5.1'
   push:
     branches: ['ci/**']
     tags: ['v*']

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.5.1 (December 2026)
+
+The Secondary Screen on your wrist, new Quest, XR Elite and Index controls, and Kid Icarus fixes.
 
 ### Screens
 
@@ -8,21 +10,36 @@
 - In Immersive Mode the Secondary Screen is on your wrist, hidden without a tracked controller.
 - DS **Primary Screen**: **3D Screen** keeps the screen with the 3D picture as the Primary Screen. Dragon Quest IX starts with it.
 
-### Angel's Aim
+### Kid Icarus: Uprising
 
-- **Bottom Screen HUD** rows on the **Bottom Screen** page, with **Bottom Screen** on **Off**: **Hearts and Intensity**, **Items** and **Treasure Pop-up** under the HUD.
+- **Bottom Screen HUD** on the **Bottom Screen** page, with **Bottom Screen** on **Off**: **Hearts and Intensity**, **Items** and **Treasure Pop-up**, drawn without the Bottom Screen's background.
+- No flight trails across the view in First Person.
+- Fixed: the sky going black for a moment at section changes (Chapter 1's first air battle). The game's own sky and clouds are drawn instead.
 
 ### Quest, XR Elite and Index controllers
 
 - Stick clicks as on the Steam Frame: right click Swap Screens, held Select. Left click Hide or Show Secondary Screen.
 - Both stick clicks: Screen Layout. Held 1 second: In-Game Menu.
-- **Face Buttons**, per game: **By Label**, **By Position** or **Alternate** (B and Y swapped).
+- **Face Buttons**, per game: **By Label**, **By Position** or **Alternate** (B and Y swapped). The **Controls** tab's picture follows it.
 - Tooltips name the controllers in use.
 
 ### XR Elite
 
 - No Android permission page in VR at the first start. **File Access Is Off** says where to allow it.
 - The update message says how to install the APK on the headset.
+
+### All versions
+
+- **Dynamic Resolution** steps down when frames repeat, and waits a minute before stepping up again. It also works on Quest and XR Elite.
+- Super Mario 3D Land starts with **World Scale** 40%, for stronger 3D.
+- Fixed: **Dynamic Resolution** climbing to resolutions the headset couldn't hold.
+- Fixed: parts of the picture could flash black under heavy GPU load.
+
+### Known issues
+
+- Quest and XR Elite: the controllers aren't drawn, only their beams.
+- Quest and XR Elite: no **Send Report**: use **Save Report**.
+- Kid Icarus: Uprising: a faint horizon edge in Chapter 1's second grass gap.
 
 ## 1.5.0 (November 2026)
 
