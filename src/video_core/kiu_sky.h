@@ -14,8 +14,9 @@
 /// out for about ten frames where an air battle's section changes (Chapter 1: the canyon, the
 /// grass before the city), with its own camera too. The flat game never clears its colour, so the
 /// last frame's sky stays there; Angel's Aim clears what nothing draws (kiu_clear.h), which was
-/// black. With this on, each eye's last sky draw is kept and drawn first in a picture without one
-/// (Candidate, LooksLikeSky, Ages; vk_kiu_sky.h), for up to Ages::kExpirePictures pictures. The
+/// black. With this on, each eye's last sky draw, and the sky's layers after it (LayerCandidate), are
+/// kept and drawn first in a picture without one (Candidate, LooksLikeSky, Ages; vk_kiu_sky.h), for
+/// up to Ages::kExpirePictures pictures. The
 /// clear under it is the sky's colour: the average of a picture just after its sky was drawn
 /// (sampled on the GPU now and then, read back once done, never waited for), held while the sky
 /// is missing, dropped after Hold::kExpirePictures pictures without one; it shows where the kept sky
@@ -58,6 +59,50 @@ inline std::atomic<u32> g_test_colour{0};
 inline bool Candidate(bool world, u32 indices, bool textured, bool opaque, bool depth_write) {
     return world && indices >= 36 && textured && opaque && depth_write;
 }
+
+/// A later draw of a picture that began with its sky that may be one of the sky's layers (Chapter
+/// 1's clouds: 1846CF80, 1056 indices, blended over the dome after the scenery, left out with it;
+/// reports/105 run Q2): through the world's camera, textured, depth tested, any blend. Whether it
+/// is one is its shape's, as the sky's.
+inline bool LayerCandidate(bool world, u32 indices, bool textured, bool depth_test) {
+    return world && indices >= 36 && indices <= 4096 && textured && depth_test;
+}
+
+/// The draws already shaped as layers or not, by mesh (texture, vertices, indices' address), so
+/// each is shaped once.
+class Seen {
+public:
+    static constexpr u32 kSize = 32;
+    static u64 Key(u32 texture, u32 indices, u32 vertices_at, u32 indices_at) {
+        u64 k = (static_cast<u64>(texture) << 32) ^ indices;
+        k ^= (static_cast<u64>(vertices_at) << 17) ^ (static_cast<u64>(indices_at) << 3);
+        return k | 1; // never 0 (an empty entry)
+    }
+    /// The verdict noted for `key`: 1 a layer, 0 not, -1 not shaped yet.
+    int Find(u64 key) const {
+        for (const Entry& e : entries) {
+            if (e.key == key) {
+                return e.layer ? 1 : 0;
+            }
+        }
+        return -1;
+    }
+    void Note(u64 key, bool layer) {
+        entries[next] = {key, layer};
+        next = (next + 1) % kSize;
+    }
+    void Reset() {
+        *this = Seen{};
+    }
+
+private:
+    struct Entry {
+        u64 key = 0;
+        bool layer = false;
+    };
+    std::array<Entry, kSize> entries{};
+    u32 next = 0;
+};
 
 /// A 4x4 matrix's inverse (rows), false if it has none.
 inline bool Invert(const float m[4][4], float out[4][4]) {

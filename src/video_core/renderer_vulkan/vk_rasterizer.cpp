@@ -780,45 +780,98 @@ void RasterizerVulkan::NoteKiuSky(bool sky, const Framebuffer* framebuffer,
 void RasterizerVulkan::KiuSkyDrop() {
     kiu_sky_ages.Reset();
     kiu_sky_kept = {};
+    kiu_sky_layers = {};
+    kiu_sky_open = 0;
+    kiu_sky_seen.Reset();
     kiu_sky_replays = {};
     kiu_sky_textures.Reset();
+}
+
+bool RasterizerVulkan::KiuSkyCopyTextures(u32 slot, u32 layer) {
+    // Kept only as the GPU can draw it again: plain textures (copied now), no texture of the
+    // picture itself, no procedural texture.
+    if (kiu_sky_unit3 || regs.texturing.main_config.texture3_enable ||
+        regs.framebuffer.IsShadowRendering()) {
+        return false;
+    }
+    // The copies other eyes' kept draws name, and this one's layers kept before this one.
+    std::array<bool, KiuSkyTextures::kCopies> in_use{};
+    for (u32 i = 0; i < kiu_sky_kept.size(); ++i) {
+        const u32 upto = i == slot ? layer : kiu_sky_ages.Fresh(i) ? kiu_sky_layers[i] : 0;
+        for (u32 l = 0; l < upto; ++l) {
+            for (const s32 t : kiu_sky_kept[i][l].textures) {
+                if (t >= 0) {
+                    in_use[t] = true;
+                }
+            }
+        }
+    }
+    kiu_sky_copies = {-1, -1, -1};
+    for (u32 u = 0; u < kiu_sky_units.size(); ++u) {
+        const KiuSkyUnit& unit = kiu_sky_units[u];
+        if (unit.kind == KiuSkyUnit::Kind::Other) {
+            return false;
+        }
+        if (unit.kind == KiuSkyUnit::Kind::Plain) {
+            Surface& surface = res_cache.GetTextureSurface(regs.texturing.GetTextures()[u]);
+            kiu_sky_copies[u] = kiu_sky_textures.Get(surface, in_use);
+            if (kiu_sky_copies[u] < 0) {
+                return false;
+            }
+            in_use[kiu_sky_copies[u]] = true;
+        }
+    }
+    return true;
+}
+
+VideoCore::KiuSky::Step RasterizerVulkan::KiuSkyLayer(bool is_indexed, PAddr colour) {
+    namespace KS = VideoCore::KiuSky;
+    const u32 slot = kiu_sky_slot;
+    const u32 layer = kiu_sky_layers[slot];
+    if (kiu_sky_open == 0 || colour != kiu_sky_open || layer == 0 || layer >= kKiuSkyLayers ||
+        !KS::LayerCandidate(vr_world_uniforms, regs.pipeline.num_vertices,
+                            regs.texturing.main_config.texture0_enable != 0,
+                            regs.framebuffer.output_merger.depth_test_enable != 0)) {
+        return KS::Step::None;
+    }
+    const u32 texture = regs.texturing.texture0.GetPhysicalAddress();
+    const u32 vertices_at = regs.pipeline.vertex_attributes.GetPhysicalBaseAddress();
+    const u64 key = KS::Seen::Key(texture, regs.pipeline.num_vertices, vertices_at,
+                                  regs.pipeline.index_array.offset);
+    int seen = kiu_sky_seen.Find(key);
+    if (seen < 0) {
+        seen = KiuSkyShape(is_indexed, colour, false) ? 1 : 0;
+        kiu_sky_seen.Note(key, seen == 1);
+        if (seen == 1) {
+            LOG_INFO(Render, "kiu sky: tex {:08X} verts {} kept as a layer of the sky", texture,
+                     regs.pipeline.num_vertices);
+        }
+    }
+    if (seen != 1 || !KiuSkyCopyTextures(slot, layer)) {
+        return KS::Step::None;
+    }
+    kiu_sky_layer = layer;
+    return KS::Step::Keep;
 }
 
 VideoCore::KiuSky::Step RasterizerVulkan::KiuSkyBefore(bool is_indexed, PAddr colour,
                                                        PAddr depth) {
     namespace KS = VideoCore::KiuSky;
     if (Pica::f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f != 240.0f ||
-        Pica::f24::FromRaw(regs.rasterizer.viewport_size_y).ToFloat32() * 2.0f != 400.0f ||
-        !kiu_pictures.Peek(depth, true)) {
+        Pica::f24::FromRaw(regs.rasterizer.viewport_size_y).ToFloat32() * 2.0f != 400.0f) {
         return KS::Step::None;
     }
+    if (!kiu_pictures.Peek(depth, true)) {
+        return KiuSkyLayer(is_indexed, colour);
+    }
     const bool log = VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed);
+    kiu_sky_open = 0;
     const u32 slot = kiu_sky_ages.Begin(colour);
     kiu_sky_slot = slot;
     // A sky: a candidate whose shape round the game's eye is one (its vertices on the CPU).
-    const int vm = vr_world_view_index;
     bool sky = false;
-    if (KiuSkyDraw() && vm >= 4 && vm + 2 < 96 && regs.pipeline.use_gs == Pica::PipelineRegs::UseGS::No) {
-        std::array<std::array<float, 4>, KS::kSamples> clip{};
-        const u32 n = pica.SampleClip(is_indexed, clip.data(), KS::kSamples);
-        float p[4][4];
-        const auto& f = pica.vs_setup.uniforms.f;
-        for (int i = 0; i < 4; ++i) {
-            p[i][0] = f[vm - 4 + i].x.ToFloat32();
-            p[i][1] = f[vm - 4 + i].y.ToFloat32();
-            p[i][2] = f[vm - 4 + i].z.ToFloat32();
-            p[i][3] = f[vm - 4 + i].w.ToFloat32();
-        }
-        const KS::Shape shape = KS::ShapeOf(p, clip.data(), n);
-        const float near = KS::NearOf(p);
-        sky = KS::LooksLikeSky(shape, near);
-        if (log) { // test aid
-            LOG_INFO(Render,
-                     "kiu sky: shape tex {:08X} verts {} colour {:08X} | n {} near {:.1f}..{:.1f} "
-                     "(near plane {:.2f}) behind {:.2f} gap {:.0f} | sky {}",
-                     regs.texturing.texture0.GetPhysicalAddress(), regs.pipeline.num_vertices,
-                     colour, shape.n, shape.near, shape.far, near, shape.behind, shape.gap, sky);
-        }
+    if (KiuSkyDraw()) {
+        sky = KiuSkyShape(is_indexed, colour, true);
     } else if (log) {
         LOG_INFO(Render, "kiu sky: first draw tex {:08X} verts {} colour {:08X}: no candidate",
                  regs.texturing.main_config.texture0_enable
@@ -828,36 +881,11 @@ VideoCore::KiuSky::Step RasterizerVulkan::KiuSkyBefore(bool is_indexed, PAddr co
     }
     KS::Step step = KS::Decide(sky, kiu_sky_ages.Fresh(slot));
     if (step == KS::Step::Keep) {
-        // Kept only as the GPU can draw it again: plain textures (copied now), no texture of
-        // the picture itself, no procedural texture.
-        bool ok = !kiu_sky_unit3 && !regs.texturing.main_config.texture3_enable &&
-                  !regs.framebuffer.IsShadowRendering();
-        std::array<bool, KiuSkyTextures::kCopies> in_use{};
-        for (u32 i = 0; i < kiu_sky_kept.size(); ++i) {
-            if (i == slot || !kiu_sky_ages.Fresh(i)) {
-                continue;
-            }
-            for (const s32 t : kiu_sky_kept[i].textures) {
-                if (t >= 0) {
-                    in_use[t] = true;
-                }
-            }
-        }
-        kiu_sky_copies = {-1, -1, -1};
-        for (u32 u = 0; u < kiu_sky_units.size() && ok; ++u) {
-            const KiuSkyUnit& unit = kiu_sky_units[u];
-            if (unit.kind == KiuSkyUnit::Kind::Other) {
-                ok = false;
-            } else if (unit.kind == KiuSkyUnit::Kind::Plain) {
-                Surface& surface = res_cache.GetTextureSurface(regs.texturing.GetTextures()[u]);
-                kiu_sky_copies[u] = kiu_sky_textures.Get(surface, in_use);
-                ok = kiu_sky_copies[u] >= 0;
-                if (ok) {
-                    in_use[kiu_sky_copies[u]] = true;
-                }
-            }
-        }
-        if (!ok) {
+        kiu_sky_layer = 0;
+        kiu_sky_layers[slot] = 0; // the sky's layers kept again after it
+        if (KiuSkyCopyTextures(slot, 0)) {
+            kiu_sky_open = colour; // its layers are kept as they come
+        } else {
             if (log) {
                 LOG_INFO(Render, "kiu sky: not kept (its textures or state)");
             }
@@ -876,144 +904,204 @@ VideoCore::KiuSky::Step RasterizerVulkan::KiuSkyBefore(bool is_indexed, PAddr co
     return step;
 }
 
-bool RasterizerVulkan::KiuSkyPrepare(u32 slot) {
-    using namespace Pica::Shader::Generator;
-    const KiuSkyKept& k = kiu_sky_kept[slot];
-    const int vm = k.view_index;
-    if (vm != vr_world_view_index || vm < 4 || vm + 2 >= 96 || k.bindings == 0 || k.count == 0 ||
-        k.vertices.empty()) {
+bool RasterizerVulkan::KiuSkyShape(bool is_indexed, PAddr colour, bool first) {
+    namespace KS = VideoCore::KiuSky;
+    const int vm = vr_world_view_index;
+    if (vm < 4 || vm + 2 >= 96 || regs.pipeline.use_gs != Pica::PipelineRegs::UseGS::No) {
         return false;
     }
-    for (u32 u = 0; u < 3; ++u) {
-        if (k.textures[u] >= 0 && !kiu_sky_textures.View(k.textures[u])) {
-            return false;
-        }
+    std::array<std::array<float, 4>, KS::kSamples> clip{};
+    const u32 n = pica.SampleClip(is_indexed, clip.data(), KS::kSamples);
+    float p[4][4];
+    const auto& f = pica.vs_setup.uniforms.f;
+    for (int i = 0; i < 4; ++i) {
+        p[i][0] = f[vm - 4 + i].x.ToFloat32();
+        p[i][1] = f[vm - 4 + i].y.ToFloat32();
+        p[i][2] = f[vm - 4 + i].z.ToFloat32();
+        p[i][3] = f[vm - 4 + i].w.ToFloat32();
     }
-    auto& r = kiu_sky_replay;
-    // This draw's camera (the rows as patched for this eye now) and the live values that follow
-    // the picture's size, read before anything else is mapped.
-    VSPicaUniformData vs_pica = k.vs_pica;
-    {
-        const auto* now = reinterpret_cast<const VSPicaUniformData*>(
-            uniform_buffer.MappedAt(pipeline_cache.Offsets()[0]));
-        VideoCore::KiuSky::SpliceRows(reinterpret_cast<float(*)[4]>(vs_pica.f.data()),
-                                      reinterpret_cast<const float(*)[4]>(now->f.data()), vm - 4,
-                                      7);
+    const KS::Shape shape = KS::ShapeOf(p, clip.data(), n);
+    const float near = KS::NearOf(p);
+    const bool sky = KS::LooksLikeSky(shape, near);
+    if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) { // test aid
+        LOG_INFO(Render,
+                 "kiu sky: shape{} tex {:08X} verts {} colour {:08X} | n {} near {:.1f}..{:.1f} "
+                 "(near plane {:.2f}) behind {:.2f} gap {:.0f} | sky {}",
+                 first ? "" : " later", regs.texturing.texture0.GetPhysicalAddress(),
+                 regs.pipeline.num_vertices, colour, shape.n, shape.near, shape.far, near,
+                 shape.behind, shape.gap, sky);
     }
-    VSUniformData vs = k.vs;
-    vs.vr_immersive_mode_factor = vs_data.vr_immersive_mode_factor;
-    vs.vr_immersive_mode_factor_y = vs_data.vr_immersive_mode_factor_y;
-    FSUniformData fs = k.fs;
-    fs.framebuffer_scale = fs_data.framebuffer_scale;
-    fs.scissor_x1 = fs_data.scissor_x1;
-    fs.scissor_y1 = fs_data.scissor_y1;
-    fs.scissor_x2 = fs_data.scissor_x2;
-    fs.scissor_y2 = fs_data.scissor_y2;
-    fs.fog_lut_offset = fs_data.fog_lut_offset;
-    std::memcpy(fs.lighting_lut_offset, fs_data.lighting_lut_offset, sizeof(fs.lighting_lut_offset));
+    return sky;
+}
 
-    // The vertices, each binding 16-aligned.
-    u32 total = 0;
-    for (u32 b = 0; b < k.bindings; ++b) {
-        total += Common::AlignUp(k.sizes[b], 16u);
+bool RasterizerVulkan::KiuSkyPrepare(u32 slot) {
+    using namespace Pica::Shader::Generator;
+    const u32 layers = kiu_sky_layers[slot];
+    const int vm = vr_world_view_index;
+    if (layers == 0 || vm < 4 || vm + 2 >= 96) {
+        return false;
     }
-    {
-        auto [ptr, offset, _] = stream_buffer.Map(total, 16);
-        u32 at = 0;
-        for (u32 b = 0; b < k.bindings; ++b) {
-            std::memcpy(ptr + at, k.vertices.data() + k.starts[b], k.sizes[b]);
-            r.bindings[b] = offset + at;
-            at += Common::AlignUp(k.sizes[b], 16u);
-        }
-        stream_buffer.Commit(total);
-    }
-    r.binding_count = k.bindings;
-    if (k.indexed) {
-        const u32 size = static_cast<u32>(k.indices.size());
-        auto [ptr, offset, _] = stream_buffer.Map(size, 4);
-        std::memcpy(ptr, k.indices.data(), size);
-        stream_buffer.Commit(size);
-        r.index_offset = offset;
-    }
-    {
-        const u32 size =
-            uniform_size_aligned_vs_pica + uniform_size_aligned_vs + uniform_size_aligned_fs;
-        auto [ptr, offset, _] = uniform_buffer.Map(size, uniform_buffer_alignment);
-        std::memcpy(ptr, &vs_pica, sizeof(vs_pica));
-        std::memcpy(ptr + uniform_size_aligned_vs_pica, &vs, sizeof(vs));
-        std::memcpy(ptr + uniform_size_aligned_vs_pica + uniform_size_aligned_vs, &fs, sizeof(fs));
-        uniform_buffer.Commit(size);
-        r.offsets = {offset, offset + uniform_size_aligned_vs_pica,
-                     offset + uniform_size_aligned_vs_pica + uniform_size_aligned_vs};
-    }
-    // Its textures' copies, in a set of its own (this draw's stays bound).
-    const vk::DescriptorSet set = pipeline_cache.CommitUnbound(DescriptorHeapType::Texture);
-    for (u32 u = 0; u < 3; ++u) {
-        if (k.textures[u] >= 0) {
-            update_queue.AddImageSampler(set, u, 0, kiu_sky_textures.View(k.textures[u]),
-                                         k.samplers[u]);
+    // This draw's camera (the rows as patched for this eye now), read before anything is mapped.
+    const VSPicaUniformData now = *reinterpret_cast<const VSPicaUniformData*>(
+        uniform_buffer.MappedAt(pipeline_cache.Offsets()[0]));
+    const auto& bound = pipeline_cache.BoundSets();
+    const std::array<vk::DescriptorSet, 3> live_sets{bound[0], bound[1], bound[2]};
+    bool sky = false;
+    for (u32 l = 0; l < kKiuSkyLayers; ++l) {
+        auto& r = kiu_sky_replay[l];
+        r.ready = false;
+        if (l >= layers) {
             continue;
         }
-        const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
-        if (instance.IsNullDescriptorSupported()) {
-            update_queue.AddImageSampler(set, u, 0, vk::ImageView{}, null_sampler.Handle());
-        } else {
-            Surface& null_surface = res_cache.GetSurface(VideoCore::NULL_SURFACE_ID);
-            update_queue.AddImageSampler(set, u, 0, null_surface.ImageView(),
-                                         null_sampler.Handle());
+        const KiuSkyKept& k = kiu_sky_kept[slot][l];
+        bool ok = k.view_index == vm && k.bindings != 0 && k.count != 0 && !k.vertices.empty();
+        for (u32 u = 0; u < 3 && ok; ++u) {
+            ok = k.textures[u] < 0 || kiu_sky_textures.View(k.textures[u]);
         }
+        if (!ok) {
+            if (l == 0) {
+                return false; // no layer without its sky
+            }
+            continue;
+        }
+        VSPicaUniformData vs_pica = k.vs_pica;
+        VideoCore::KiuSky::SpliceRows(reinterpret_cast<float(*)[4]>(vs_pica.f.data()),
+                                      reinterpret_cast<const float(*)[4]>(now.f.data()), vm - 4,
+                                      7);
+        VSUniformData vs = k.vs;
+        vs.vr_immersive_mode_factor = vs_data.vr_immersive_mode_factor;
+        vs.vr_immersive_mode_factor_y = vs_data.vr_immersive_mode_factor_y;
+        // The live values that follow the picture's size.
+        FSUniformData fs = k.fs;
+        fs.framebuffer_scale = fs_data.framebuffer_scale;
+        fs.scissor_x1 = fs_data.scissor_x1;
+        fs.scissor_y1 = fs_data.scissor_y1;
+        fs.scissor_x2 = fs_data.scissor_x2;
+        fs.scissor_y2 = fs_data.scissor_y2;
+        fs.fog_lut_offset = fs_data.fog_lut_offset;
+        std::memcpy(fs.lighting_lut_offset, fs_data.lighting_lut_offset,
+                    sizeof(fs.lighting_lut_offset));
+
+        // The vertices, each binding 16-aligned.
+        u32 total = 0;
+        for (u32 b = 0; b < k.bindings; ++b) {
+            total += Common::AlignUp(k.sizes[b], 16u);
+        }
+        {
+            auto [ptr, offset, _] = stream_buffer.Map(total, 16);
+            u32 at = 0;
+            for (u32 b = 0; b < k.bindings; ++b) {
+                std::memcpy(ptr + at, k.vertices.data() + k.starts[b], k.sizes[b]);
+                r.bindings[b] = offset + at;
+                at += Common::AlignUp(k.sizes[b], 16u);
+            }
+            stream_buffer.Commit(total);
+        }
+        r.binding_count = k.bindings;
+        if (k.indexed) {
+            const u32 size = static_cast<u32>(k.indices.size());
+            auto [ptr, offset, _] = stream_buffer.Map(size, 4);
+            std::memcpy(ptr, k.indices.data(), size);
+            stream_buffer.Commit(size);
+            r.index_offset = offset;
+        }
+        {
+            const u32 size =
+                uniform_size_aligned_vs_pica + uniform_size_aligned_vs + uniform_size_aligned_fs;
+            auto [ptr, offset, _] = uniform_buffer.Map(size, uniform_buffer_alignment);
+            std::memcpy(ptr, &vs_pica, sizeof(vs_pica));
+            std::memcpy(ptr + uniform_size_aligned_vs_pica, &vs, sizeof(vs));
+            std::memcpy(ptr + uniform_size_aligned_vs_pica + uniform_size_aligned_vs, &fs,
+                        sizeof(fs));
+            uniform_buffer.Commit(size);
+            r.offsets = {offset, offset + uniform_size_aligned_vs_pica,
+                         offset + uniform_size_aligned_vs_pica + uniform_size_aligned_vs};
+        }
+        // Its textures' copies, in a set of its own (this draw's stays bound).
+        const vk::DescriptorSet set = pipeline_cache.CommitUnbound(DescriptorHeapType::Texture);
+        for (u32 u = 0; u < 3; ++u) {
+            if (k.textures[u] >= 0) {
+                update_queue.AddImageSampler(set, u, 0, kiu_sky_textures.View(k.textures[u]),
+                                             k.samplers[u]);
+                continue;
+            }
+            const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
+            if (instance.IsNullDescriptorSupported()) {
+                update_queue.AddImageSampler(set, u, 0, vk::ImageView{}, null_sampler.Handle());
+            } else {
+                Surface& null_surface = res_cache.GetSurface(VideoCore::NULL_SURFACE_ID);
+                update_queue.AddImageSampler(set, u, 0, null_surface.ImageView(),
+                                             null_sampler.Handle());
+            }
+        }
+        r.sets = {live_sets[0], set, live_sets[2]};
+        // Its pipeline for this picture's attachments and foveation.
+        r.info = k.info;
+        r.info.state.attachments = pipeline_info.state.attachments;
+        r.info.density = pipeline_info.density;
+        r.ready = true;
+        sky = sky || l == 0;
     }
-    const auto& bound = pipeline_cache.BoundSets();
-    r.sets = {bound[0], set, bound[2]};
-    // Its pipeline for this picture's attachments and foveation.
-    r.info = k.info;
-    r.info.state.attachments = pipeline_info.state.attachments;
-    r.info.density = pipeline_info.density;
-    return true;
+    return sky;
 }
 
 void RasterizerVulkan::KiuSkyReplay(const Common::Rectangle<s32>& viewport,
                                     const Common::Rectangle<u32>& scissor) {
-    auto& r = kiu_sky_replay;
-    const KiuSkyKept& k = kiu_sky_kept[kiu_sky_slot];
-    r.info.dynamic_info.viewport = viewport;
-    r.info.dynamic_info.scissor = scissor;
     const bool log = VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed);
-    if (!pipeline_cache.BindKept(r.info, r.sets, r.offsets)) {
-        if (log || kiu_sky_replays[kiu_sky_slot] == 0) {
-            LOG_INFO(Render, "kiu sky: the kept sky's pipeline is not there for this picture");
+    for (u32 l = 0; l < kKiuSkyLayers; ++l) {
+        auto& r = kiu_sky_replay[l];
+        if (!r.ready) {
+            continue;
         }
-        return;
+        const KiuSkyKept& k = kiu_sky_kept[kiu_sky_slot][l];
+        r.info.dynamic_info.viewport = viewport;
+        r.info.dynamic_info.scissor = scissor;
+        if (!pipeline_cache.BindKept(r.info, r.sets, r.offsets)) {
+            if (log || kiu_sky_replays[kiu_sky_slot] == 0) {
+                LOG_INFO(Render, "kiu sky: the kept sky's pipeline ({}) is not there for this "
+                                 "picture",
+                         l);
+            }
+            if (l == 0) {
+                return; // no layer without its sky
+            }
+            continue;
+        }
+        if (l == 0) {
+            ++kiu_sky_replays[kiu_sky_slot];
+            if (log) { // test aid
+                LOG_INFO(Render,
+                         "kiu sky: the kept sky drawn first in {:08X} (kept {} pictures ago, "
+                         "{} layers)",
+                         regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress(),
+                         kiu_sky_ages.Since(kiu_sky_slot), kiu_sky_layers[kiu_sky_slot] - 1);
+            }
+        }
+        scheduler.Record([buffer = stream_buffer.Handle(), bindings = r.bindings,
+                          binding_count = r.binding_count, indexed = k.indexed,
+                          index_offset = r.index_offset, index_type = k.index_type,
+                          count = k.count,
+                          vertex_offset = k.vertex_offset](vk::CommandBuffer cmdbuf) {
+            std::array<vk::Buffer, 16> buffers;
+            buffers.fill(buffer);
+            std::array<vk::DeviceSize, 16> offsets{};
+            for (u32 b = 0; b < binding_count; ++b) {
+                offsets[b] = bindings[b];
+            }
+            cmdbuf.bindVertexBuffers(0, binding_count, buffers.data(), offsets.data());
+            if (indexed) {
+                cmdbuf.bindIndexBuffer(buffer, index_offset, index_type);
+                cmdbuf.drawIndexed(count, 1, 0, vertex_offset, 0);
+            } else {
+                cmdbuf.draw(count, 1, 0, 0);
+            }
+        });
     }
-    ++kiu_sky_replays[kiu_sky_slot];
-    if (log) { // test aid
-        LOG_INFO(Render, "kiu sky: the kept sky drawn first in {:08X} (kept {} pictures ago)",
-                 regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress(),
-                 kiu_sky_ages.Since(kiu_sky_slot));
-    }
-    scheduler.Record([buffer = stream_buffer.Handle(), bindings = r.bindings,
-                      binding_count = r.binding_count, indexed = k.indexed,
-                      index_offset = r.index_offset, index_type = k.index_type, count = k.count,
-                      vertex_offset = k.vertex_offset](vk::CommandBuffer cmdbuf) {
-        std::array<vk::Buffer, 16> buffers;
-        buffers.fill(buffer);
-        std::array<vk::DeviceSize, 16> offsets{};
-        for (u32 b = 0; b < binding_count; ++b) {
-            offsets[b] = bindings[b];
-        }
-        cmdbuf.bindVertexBuffers(0, binding_count, buffers.data(), offsets.data());
-        if (indexed) {
-            cmdbuf.bindIndexBuffer(buffer, index_offset, index_type);
-            cmdbuf.drawIndexed(count, 1, 0, vertex_offset, 0);
-        } else {
-            cmdbuf.draw(count, 1, 0, 0);
-        }
-    });
 }
 
 void RasterizerVulkan::KiuSkyKeep(bool is_indexed) {
     using namespace Pica::Shader::Generator;
-    KiuSkyKept& k = kiu_sky_kept[kiu_sky_slot];
+    KiuSkyKept& k = kiu_sky_kept[kiu_sky_slot][kiu_sky_layer];
     k.info = pipeline_info; // its shaders' ids set by BindPipeline
     k.bindings = pipeline_info.state.vertex_layout.binding_count;
     u32 total = 0;
@@ -1044,7 +1132,10 @@ void RasterizerVulkan::KiuSkyKeep(bool is_indexed) {
     for (u32 u = 0; u < 3; ++u) {
         k.samplers[u] = kiu_sky_units[u].sampler;
     }
-    kiu_sky_ages.Kept(kiu_sky_slot);
+    kiu_sky_layers[kiu_sky_slot] = kiu_sky_layer + 1;
+    if (kiu_sky_layer == 0) {
+        kiu_sky_ages.Kept(kiu_sky_slot);
+    }
 }
 
 bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
@@ -1322,7 +1413,8 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         }
         if (using_color_fb && VideoCore::KiuSky::g_on.load(std::memory_order_relaxed) &&
             VideoCore::KiuClear::g_on.load(std::memory_order_relaxed)) {
-            NoteKiuSky(kiu_sky_step == VideoCore::KiuSky::Step::Keep, framebuffer, draw_rect);
+            NoteKiuSky(kiu_sky_step == VideoCore::KiuSky::Step::Keep && kiu_sky_layer == 0,
+                       framebuffer, draw_rect);
         }
     } else {
         if (using_color_fb) {

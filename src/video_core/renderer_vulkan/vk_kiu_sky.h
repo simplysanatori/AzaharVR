@@ -54,7 +54,7 @@ struct KiuSkyKept {
 /// freed or overwritten while it leaves its sky out). Made again only when the texture changes.
 class KiuSkyTextures {
 public:
-    static constexpr u32 kCopies = 6;
+    static constexpr u32 kCopies = 16;
 
     KiuSkyTextures(const Instance& instance, Scheduler& scheduler, RenderManager& renderpass_cache);
     ~KiuSkyTextures();

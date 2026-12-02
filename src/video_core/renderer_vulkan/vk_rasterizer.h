@@ -146,11 +146,19 @@ private:
     /// AzaharVR: at a picture's first draw through the world's camera, before its pass begins: the
     /// sky kept (its textures copied now), or the one kept for this eye made ready to draw first.
     VideoCore::KiuSky::Step KiuSkyBefore(bool is_indexed, PAddr colour, PAddr depth);
+    /// AzaharVR: whether this candidate's shape is a sky's (kiu_sky.h LooksLikeSky), logged.
+    bool KiuSkyShape(bool is_indexed, PAddr colour, bool first);
+    /// AzaharVR: a later draw of a picture that began with its sky: one of the sky's layers (its
+    /// textures copied now), kept too.
+    VideoCore::KiuSky::Step KiuSkyLayer(bool is_indexed, PAddr colour);
+    /// AzaharVR: the draw being set up's textures copied for `slot`'s layer `layer`; false if one
+    /// cannot be.
+    bool KiuSkyCopyTextures(u32 slot, u32 layer);
     /// AzaharVR: the kept sky's data uploaded for this picture (its camera this draw's).
     bool KiuSkyPrepare(u32 slot);
-    /// AzaharVR: the kept sky drawn, in the pass just begun, after the clear.
+    /// AzaharVR: the kept sky and its layers drawn, in the pass just begun, after the clear.
     void KiuSkyReplay(const Common::Rectangle<s32>& viewport, const Common::Rectangle<u32>& scissor);
-    /// AzaharVR: the sky just drawn kept for its eye.
+    /// AzaharVR: the sky (or its layer) just drawn kept for its eye.
     void KiuSkyKeep(bool is_indexed);
     /// AzaharVR: every kept sky dropped.
     void KiuSkyDrop();
@@ -267,20 +275,28 @@ private:
     vk::IndexType index_type_now = vk::IndexType::eUint16;
     bool draw_recorded = false; ///< AccelerateDrawBatchInternal recorded its draw
     VideoCore::KiuSky::Ages kiu_sky_ages;
-    std::array<KiuSkyKept, VideoCore::KiuSky::Ages::kSlots> kiu_sky_kept{};
+    static constexpr u32 kKiuSkyLayers = 4; ///< the sky and up to three layers
+    std::array<std::array<KiuSkyKept, kKiuSkyLayers>, VideoCore::KiuSky::Ages::kSlots>
+        kiu_sky_kept{};
+    std::array<u32, VideoCore::KiuSky::Ages::kSlots> kiu_sky_layers{}; ///< kept per slot
+    u32 kiu_sky_layer = 0;   ///< the one KiuSkyKeep keeps (0: the sky)
+    PAddr kiu_sky_open = 0;  ///< the picture whose sky was kept: its layers are kept too
+    VideoCore::KiuSky::Seen kiu_sky_seen;
     KiuSkyTextures kiu_sky_textures;
     VideoCore::KiuSky::Step kiu_sky_step = VideoCore::KiuSky::Step::None;
     u32 kiu_sky_slot = 0;
     std::array<s32, 3> kiu_sky_copies{-1, -1, -1};
     std::array<u32, VideoCore::KiuSky::Ages::kSlots> kiu_sky_replays{}; ///< this gap's, per slot
-    struct {
+    struct KiuSkyReplayData {
         PipelineInfo info{};
         std::array<u32, 16> bindings{};
         u32 binding_count = 0;
         u32 index_offset = 0;
         std::array<vk::DescriptorSet, 3> sets{};
         std::array<u32, 3> offsets{};
-    } kiu_sky_replay;
+        bool ready = false;
+    };
+    std::array<KiuSkyReplayData, kKiuSkyLayers> kiu_sky_replay{};
     struct ActivePass {
         PAddr color_addr{};
         PAddr depth_addr{};
