@@ -1324,8 +1324,9 @@ void MenuPanel::BuildModel(const Host& host) {
             text_rows_counted = true;
         }
         m.controls_text_rows = text_rows;
-        if (Vis::ControlsPictureFor(scheme) != nullptr) {
+        if (const Vis::ControlsPicture* picture = Vis::ControlsPictureFor(scheme)) {
             m.controls_text_rows[0] = 0; // AzaharVR ctlpng: In Game is the README's picture
+            m.controls_picture_aspect = static_cast<float>(picture->height) / picture->width;
         }
     }
     m.motion_controls = static_cast<int>(std::min<u32>(v.vr_motion_controls.GetValue(), 3));

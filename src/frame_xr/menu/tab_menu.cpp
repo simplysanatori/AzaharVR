@@ -3835,8 +3835,14 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
     // they need.
     const int text_rows =
         model.controls_text_rows[static_cast<std::size_t>(std::clamp(model.controls_page, 0, 1))];
+    const bool picture_page = model.controls_page == 0 && model.controls_picture_aspect > 0.0f;
     const float picture_h =
-        buttons ? (text_rows > 0 ? ControlsTextHeight(text_rows) : 320.0f) : 0.0f;
+        !buttons       ? 0.0f
+        : picture_page // as wide as the pane, one row still showing under it
+            ? std::min((pane.x1 - pane.x0 - 16.0f) * model.controls_picture_aspect,
+                       list.y1 - list.y0 - pages_h - 4.0f - kChoiceH - 8.0f)
+        : text_rows > 0 ? ControlsTextHeight(text_rows)
+                        : 320.0f;
     const float button_rows_h =
         buttons ? kChoiceH * ((model.show_controllers ? 3.0f : 2.0f) +
                               (model.controller_type_row ? 1.0f : 0.0f))

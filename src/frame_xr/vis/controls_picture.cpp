@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <mutex>
 
 #include <lodepng.h>
@@ -21,6 +22,49 @@
 #endif
 
 namespace FrameXr::Vis {
+
+/// The card's empty margins cut off (the picture is drawn as large as fits).
+static void TrimMargins(ControlsPicture& p) {
+    if (p.width < 32 || p.height < 32) {
+        return;
+    }
+    // The card's colour, halfway down its left edge; what differs from it is the drawing.
+    const uint8_t* bg = &p.rgba[(static_cast<std::size_t>(p.height / 2) * p.width + 8) * 4];
+    int x0 = p.width, y0 = p.height, x1 = -1, y1 = -1;
+    for (int y = 0; y < p.height; y++) {
+        for (int x = 0; x < p.width; x++) {
+            const uint8_t* q = &p.rgba[(static_cast<std::size_t>(y) * p.width + x) * 4];
+            if (q[3] < 200) {
+                continue; // the card's rounded corners
+            }
+            const int d = std::max({std::abs(q[0] - bg[0]), std::abs(q[1] - bg[1]),
+                                    std::abs(q[2] - bg[2])});
+            if (d > 24) {
+                x0 = std::min(x0, x);
+                x1 = std::max(x1, x);
+                y0 = std::min(y0, y);
+                y1 = std::max(y1, y);
+            }
+        }
+    }
+    if (x1 < x0 || y1 < y0) {
+        return;
+    }
+    constexpr int kMargin = 12;
+    x0 = std::max(0, x0 - kMargin);
+    y0 = std::max(0, y0 - kMargin);
+    x1 = std::min(p.width - 1, x1 + kMargin);
+    y1 = std::min(p.height - 1, y1 + kMargin);
+    const int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    std::vector<uint8_t> out(static_cast<std::size_t>(w) * h * 4);
+    for (int y = 0; y < h; y++) {
+        std::copy_n(&p.rgba[(static_cast<std::size_t>(y0 + y) * p.width + x0) * 4],
+                    static_cast<std::size_t>(w) * 4, &out[static_cast<std::size_t>(y) * w * 4]);
+    }
+    p.rgba = std::move(out);
+    p.width = w;
+    p.height = h;
+}
 
 const ControlsPicture* ControlsPictureFor(ControllerScheme scheme) {
 #ifdef AZAHARVR_CONTROLS_PICTURES
@@ -57,6 +101,7 @@ const ControlsPicture* ControlsPictureFor(ControllerScheme scheme) {
         } else {
             out->width = static_cast<int>(w);
             out->height = static_cast<int>(h);
+            TrimMargins(*out);
         }
     }
     return out->rgba.empty() ? nullptr : out;

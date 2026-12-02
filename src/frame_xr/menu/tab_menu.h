@@ -565,6 +565,9 @@ struct MenuModel {
     /// the picture is the help's rows as text, this many on each page (In Game, Azahar's
     /// Window); {0, 0} with drawings.
     std::array<int, 2> controls_text_rows{};
+    /// AzaharVR ctlpng: In Game is a picture this tall for its width (0: none), as wide as the
+    /// pane.
+    float controls_picture_aspect = 0.0f;
     uint8_t controls_scheme = 0; ///< AzaharVR pchelp: the Input::ControllerScheme they are for
     int touchpad_touch = 0; ///< AzaharFrame menuux: 0 Tap for Input, 1 Click for Input
     int bottom_screen_reticle = 0; ///< AzaharFrame mouse: 0 Off, 1 Left, 2 Right, 3 Headset
