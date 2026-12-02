@@ -95,10 +95,12 @@ double Ms(Clock::duration d) {
 
 std::string PhasesText(const LoopPhases& p) {
     return fmt::format("waitFrame {:.1f}, beginFrame {:.1f} + queue lock {:.1f}, frame work {:.1f}, "
-                       "screens lock {:.1f}, layers {:.1f}, endFrame {:.1f} + queue lock {:.1f}, "
-                       "events {:.1f}",
-                       p.wait_ms, p.begin_ms, p.begin_lock_ms, p.frame_ms, p.screens_lock_ms,
-                       p.layers_ms, p.end_ms, p.end_lock_ms, p.poll_ms);
+                       "(views {:.1f}, callbacks {:.1f}, input {:.1f}, screens {:.1f}, visuals "
+                       "{:.1f}), screens lock {:.1f}, layers {:.1f}, endFrame {:.1f} + queue lock "
+                       "{:.1f}, events {:.1f}",
+                       p.wait_ms, p.begin_ms, p.begin_lock_ms, p.frame_ms, p.views_ms,
+                       p.callbacks_ms, p.ui_input_ms, p.ui_screens_ms, p.ui_visuals_ms,
+                       p.screens_lock_ms, p.layers_ms, p.end_ms, p.end_lock_ms, p.poll_ms);
 }
 
 const char* StateName(XrSessionState s) {
@@ -1160,6 +1162,7 @@ void Runtime::FrameLoop() {
         Watchdog::Beat("frame work (views, callbacks, controls, panels)");
 
         LocateViews(fs.predictedDisplayTime);
+        phases.views_ms = Ms(Clock::now() - mark); // AzaharVR xreblue
 
         FrameInfo info{instance,
                        session,
@@ -1187,9 +1190,11 @@ void Runtime::FrameLoop() {
                     callbacks.push_back(cb);
                 }
             }
+            const auto cb_mark = Clock::now(); // AzaharVR xreblue
             for (auto& cb : callbacks) {
                 cb(info);
             }
+            phases.callbacks_ms = Ms(Clock::now() - cb_mark);
         }
         ui_quads.clear();
         // AzaharFrame projdef: the top screen's path from the settings (vis/proj_path.h), after the
@@ -1219,6 +1224,9 @@ void Runtime::FrameLoop() {
         if (ui) {
             ui->SetScreensInProjection(want_proj, test_proj_scale); // AzaharFrame projscreen
             ui->Frame(*this, info, ui_quads);
+            phases.ui_input_ms = ui->split_ms[0]; // AzaharVR xreblue
+            phases.ui_screens_ms = ui->split_ms[1];
+            phases.ui_visuals_ms = ui->split_ms[2];
         }
 
         // Layers. screens_mutex keeps the swapchains alive through xrEndFrame.

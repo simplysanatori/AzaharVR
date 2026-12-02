@@ -84,6 +84,9 @@ public:
     /// XR thread, once per frame after the views were located. Applies drags to the
     /// screen placement and appends the picker / pointer quads to `layers`.
     void Frame(Runtime& runtime, const FrameInfo& info, std::vector<Quad>& layers);
+    /// AzaharVR xreblue: the last Frame's input, screen/menu frame and visuals, in ms (the frame
+    /// loop's "frame work" split, app.cpp PhasesText).
+    double split_ms[3]{};
     /// AzaharFrame vrvis, app.cpp after Frame: the controller models' layer (or null) and the
     /// beams and pointer dots that go over it.
     const XrCompositionLayerBaseHeader* TopLayers(std::vector<Quad>& top, std::size_t used) const {

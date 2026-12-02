@@ -128,6 +128,10 @@ struct LoopPhases {
     double period_ms = 0;
     double begin_lock_ms = 0, begin_ms = 0; ///< xrBeginFrame: waiting for the queue lock, the call
     double frame_ms = 0;                    ///< views, callbacks, controls, panels
+    /// AzaharVR xreblue: frame_ms split (the XR Elite's 35-75 ms stalls): xrLocateViews and
+    /// xrLocateSpace, the frame callbacks (Immersive::OnFrame), and VrUi::Frame's input
+    /// (xrSyncActions, hands, gaze), screen/menu frame and visuals (models' pass, beams).
+    double views_ms = 0, callbacks_ms = 0, ui_input_ms = 0, ui_screens_ms = 0, ui_visuals_ms = 0;
     double screens_lock_ms = 0, layers_ms = 0;
     double end_lock_ms = 0, end_ms = 0;     ///< xrEndFrame: waiting for the queue lock, the call
     double poll_ms = 0, wait_ms = 0;        ///< xrPollEvent and the session, xrWaitFrame

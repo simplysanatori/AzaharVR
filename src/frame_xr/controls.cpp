@@ -1825,6 +1825,12 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
         SaveVrSettingSoon();
     }
     const bool focused = info.state == XR_SESSION_STATE_FOCUSED;
+    // AzaharVR xreblue: where this frame's time goes (split_ms; app.cpp PhasesText).
+    using SplitClock = std::chrono::steady_clock;
+    const auto since_ms = [](SplitClock::time_point from) {
+        return std::chrono::duration<double, std::milli>(SplitClock::now() - from).count();
+    };
+    auto split_mark = SplitClock::now();
     Input::InputFrame in;
     in.time_ns = info.display_time;
     const bool have_input = focused && actions_ok &&
@@ -1837,6 +1843,8 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
                            in.hand[static_cast<std::size_t>(pit_arm_hand)]);
     }
     SampleFoveationGaze(rt, info, actions, actions_ok && focused); // AzaharVR foveation
+    this->split_ms[0] = since_ms(split_mark);
+    split_mark = SplitClock::now();
     // AzaharVR: the controller scheme of the profile in use, looked up when it changes (PC
     // builds; the Frame's build keeps the Frame's scheme whatever the profile).
     if (rt.profile_changes != profile_changes_seen) {
@@ -2001,9 +2009,12 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
     if (reticle_hand >= 0) {
         vis_in.hand[static_cast<std::size_t>(reticle_hand)].reticle = true;
     }
+    this->split_ms[1] = since_ms(split_mark);
+    split_mark = SplitClock::now();
     GuardDrawnPoses(info, vis_in, have_input); // AzaharFrame ctrlglitch
     visuals.Frame(rt, info, where, window, stats_screens, vis_in, have_input, layers,
                   cursor_chain.handle, dim_chain.handle);
+    this->split_ms[2] = since_ms(split_mark);
     AddMouseRing(info, layers); // AzaharFrame padsui
     // Continuous controller rumble for cores that request it (GBA rumble cart / DS Rumble Pak);
     // suppressed whenever the menu or keyboard is open, focus is lost, or no game is running.
