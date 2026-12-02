@@ -802,6 +802,18 @@ void NdsCore::RunFrame(FrameOutput& out) {
     const uint32_t ds_mask = (~(impl->input.buttons & 0xFFFu)) & 0xFFFu;
     impl->nds->SetKeyMask(ds_mask);
 
+    {
+        // AzaharVR dstouch: the first touches the game gets (or doesn't), for issue #11's logs.
+        static bool was_touching = false;
+        static int said = 0;
+        if (impl->input.touching && !was_touching && said < 8) {
+            said++;
+            LOG_INFO(Core, "NdsCore: touch {},{} ({}), {} of the first 8", impl->input.touch_x,
+                     impl->input.touch_y, impl->touch_enabled ? "to the game" : "touch is off",
+                     said);
+        }
+        was_touching = impl->input.touching;
+    }
     if (impl->touch_enabled && impl->input.touching) {
         const auto tx = static_cast<melonDS::u16>(std::min<uint16_t>(impl->input.touch_x, kDsWidth - 1));
         const auto ty = static_cast<melonDS::u16>(std::min<uint16_t>(impl->input.touch_y, kDsHeight - 1));
