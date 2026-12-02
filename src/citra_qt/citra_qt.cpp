@@ -1375,6 +1375,11 @@ GMainWindow::GMainWindow(Core::System& system_)
         // (frame_pad_nav.h), on the desktop, in Flat and on VR's window.
         FramePadNav::Hooks nav;
         nav.game_takes_pads = [this] {
+            // VR's in-game tab menu (not this window) has the pads, as the game would
+            if (emulation_running && g_frame_mirror && g_frame_mirror->MenuOpen() &&
+                FrameXr::VrShowing() && !g_frame_mirror->MenuWindow()) {
+                return true;
+            }
             if (!emulation_running || (g_frame_mirror && g_frame_mirror->MenuOpen())) {
                 return false;
             }
@@ -8344,6 +8349,45 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
         for (int i = 0; i < 12; i++) {
             press(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
             where(QStringLiteral("RB more %1").arg(i + 1));
+        }
+        // Binding with the pad alone: back to Controls > Gamepads, a chip, A held a moment
+        // (as a thumb holds it) and let go, then the pad's X. The chip must say X (not A), and
+        // X must not also open a menu. Then the same on the Input page's A binding.
+        const auto hold = [&](SDL_GameControllerButton b, int ms) {
+            SDL_JoystickSetVirtualButton(js, b, 1);
+            wait(ms);
+            SDL_JoystickSetVirtualButton(js, b, 0);
+            wait(400);
+        };
+        press(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        press(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        where(QStringLiteral("back to the Gamepads page"));
+        if (auto* chip = d.findChild<QAbstractButton*>(QStringLiteral("padChip0"))) {
+            chip->setFocus(Qt::TabFocusReason);
+            const QString before = chip->text();
+            hold(SDL_CONTROLLER_BUTTON_A, 250);
+            const QString listening = chip->text();
+            hold(SDL_CONTROLLER_BUTTON_X, 150);
+            wait(800);
+            LOG_INFO(Frontend,
+                     "xr test: nav pad binding: chip \"{}\", listening \"{}\", after X \"{}\"; "
+                     "popup {}",
+                     before.toStdString(), listening.toStdString(), chip->text().toStdString(),
+                     QApplication::activePopupWidget() ? "OPEN" : "none");
+        }
+        press(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        if (auto* bind = d.findChild<QAbstractButton*>(QStringLiteral("buttonA"))) {
+            bind->setFocus(Qt::TabFocusReason);
+            const QString before = bind->text();
+            hold(SDL_CONTROLLER_BUTTON_A, 250);
+            const QString listening = bind->text();
+            hold(SDL_CONTROLLER_BUTTON_X, 150);
+            wait(800);
+            LOG_INFO(Frontend,
+                     "xr test: nav input binding: A \"{}\", listening \"{}\", after X \"{}\"; "
+                     "popup {}",
+                     before.toStdString(), listening.toStdString(), bind->text().toStdString(),
+                     QApplication::activePopupWidget() ? "OPEN" : "none");
         }
         for (int i = 0; i < 3; i++) {
             press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);

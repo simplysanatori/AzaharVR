@@ -29,8 +29,10 @@ TEST_CASE("PadNav: presses, repeats and what was held before", "[frame_xr]") {
     s.buttons[0] = false;
     REQUIRE(nav.Update(s, false, t += 16 * kMs).empty());
     s.buttons[0] = true;
+    REQUIRE(nav.Update(s, false, t += 16 * kMs).empty());  // A acts when let go
+    REQUIRE(nav.Update(s, false, t += 500 * kMs).empty()); // and never repeats
+    s.buttons[0] = false;
     REQUIRE(Has(nav.Update(s, false, t += 16 * kMs), NavAction::Accept));
-    REQUIRE(nav.Update(s, false, t += 500 * kMs).empty()); // A never repeats
 
     // D-pad down: at once, again after the delay, then at the repeat rate
     s.buttons[0] = false;
@@ -59,8 +61,9 @@ TEST_CASE("PadNav: buttons by their labels", "[frame_xr]") {
     int64_t t = 1000 * kMs;
     nav.Update(s, true, t);
     s.buttons[1] = true; // SDL's B on a Nintendo pad by position: the button labelled A
-    REQUIRE(Has(nav.Update(s, true, t += 16 * kMs), NavAction::Accept));
+    nav.Update(s, true, t += 16 * kMs);
     s.buttons[1] = false;
+    REQUIRE(Has(nav.Update(s, true, t += 16 * kMs), NavAction::Accept));
     s.buttons[0] = true; // SDL's A there: labelled B
     REQUIRE(Has(nav.Update(s, true, t += 16 * kMs), NavAction::Back));
     s.buttons[0] = false;
