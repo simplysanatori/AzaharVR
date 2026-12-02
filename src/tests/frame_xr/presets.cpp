@@ -83,7 +83,7 @@ TEST_CASE("FrameXr presets: measured angles, eyes and depth", "[frame_xr]") {
     REQUIRE(mk7->place_distance == 3.0f);
     REQUIRE(mk7->world_scale == 10.0f);
     REQUIRE(mk7->immersive_depth == 85);
-    REQUIRE(sm3dl->world_scale == 0.0f); // the others keep World Scale and 3D Depth
+    REQUIRE(sm3dl->world_scale == 40.0f); // the owner's (2026-12-01); 3D Depth kept
     REQUIRE(sm3dl->immersive_depth == -1);
     REQUIRE(sm3dl->factor_3d == 100);
     REQUIRE(sm3dl->resolution == 4);

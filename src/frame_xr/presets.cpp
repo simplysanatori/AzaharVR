@@ -89,7 +89,10 @@ constexpr ImmersivePreset kSuperMario3DLand{.name = "Super Mario 3D Land",
                                             .scale_y = 40,
                                             .own_placement = true,
                                             .place_pitch_deg = -7.15f,
-                                            .place_distance = 3.0f};
+                                            .place_distance = 3.0f,
+                                            // AzaharVR: the owner's World Scale (Quest, 2026-12-01):
+                                            // the migrated 133 % looked nearly flat.
+                                            .world_scale = 40.0f};
 // Ocarina of Time 3D and Majora's Mask 3D: CitraVR's mode 2 (made for them; the view matrix is
 // register 4). The picture is one flat screen, so the multiplier only moves the camera when
 // you lean: Link is about 56 units tall, so 10x at a 3D Depth of 30 is life size, 10x at 50
