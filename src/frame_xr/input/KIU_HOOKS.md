@@ -545,10 +545,14 @@ screen. A ray that leaves the game's view holds the reticle at the screen's edge
   merge on and off alike (0.3% of pixels differ, by 7 at most). A normal frame held: not one pixel differs with the
   switch on, 0 or ff00ff. The player's position the same at every VBlank on and off over 31 s of game time (Q5, Q7). The
   dome hidden at a normal moment (HIDE_TEX, Q14): the kept one in its place for 15 pictures, clouds and all.
-- **Open.** In both real gaps the kept dome shows as a blue gradient without its clouds (Q3, Q8, Q11 to Q13), while the
-  same replay with the dome merely hidden keeps them (Q14). Not the cause: stale copies (copied again at every keep,
-  Q13), fog or lighting (the dome uses neither), a camera jump (none in Q7). Next: when the game's dome returns, compare
-  its uniform block and fs values with the kept, spliced ones. Pictures sky9 to sky14.
+- **The clouds (Q15, Q16, b6).** They are the sky's own later draws, blended over the dome after the scenery
+  (Chapter 1's grass: 18485980 and 18495980, 912 indices, and 18476480, 120; the canyon: 18481900, 18491900,
+  18474F80), left out with the dome in a gap; hiding only the dome (Q14) kept them, so they showed there. Now the
+  picture that keeps its sky keeps its next far draws too (`LayerCandidate`: through the world's camera, textured,
+  depth tested, any blend, 36 to 4096 indices; far as the sky; each mesh shaped once), up to three, drawn after the
+  kept dome in their order. Seen: the first grass gap (V1998, 2010, 2030), the second (V2100) and the canyon (V124)
+  with their clouds in both eyes; merge on and off at 2010 and 2030: not one pixel differs; a normal frame (V60) with
+  the switch 0 and 1: not one pixel differs; the city (V2580) looks as with the switch at 0 (Q11). Pictures sky9 to sky16.
 
 ### The wide camera (AzaharFrame kiuwide)
 
