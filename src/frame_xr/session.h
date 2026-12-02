@@ -261,6 +261,11 @@ public:
     XrPassthroughLayerFB fb_passthrough_layer = XR_NULL_HANDLE;
     bool fb_passthrough_running = false;
     XrPassthroughHTC htc_passthrough = XR_NULL_HANDLE;
+    // AzaharVR ptguard (passthrough_guard.h): checked once; when it last started; marker gone
+    bool pt_guard_checked = false;
+    bool pt_guard_on = false;
+    bool pt_guard_proven = false;
+    std::chrono::steady_clock::time_point pt_guard_since{};
     std::vector<std::string> enabled_extensions; ///< chosen once, the same for every instance
     StartOptions start_options;                  ///< AzaharFrame flat2: for a new instance
     InstanceSessions instance_sessions;          ///< AzaharFrame flat2 (XR thread once it runs)

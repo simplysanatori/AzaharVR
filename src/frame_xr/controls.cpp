@@ -1519,9 +1519,41 @@ void VrUi::WritePlacementFile() {
     }
 }
 
+void VrUi::RequestSetting(MenuSetting setting, int value) {
+    MenuRequest r;
+    r.command = MenuCommand::SetSetting;
+    r.setting = setting;
+    r.value = value;
+    std::scoped_lock lock{hooks_mutex};
+    if (hooks.menu_request) {
+        hooks.menu_request(r);
+    }
+}
+
 void VrUi::AddCursor(const XrPosef& pose, float size_m, std::vector<Quad>& layers) {
     if (!cursor_chain.has_image) {
         return;
+    }
+    // AzaharVR xredot: a report of a huge dot filling the view on the XR Elite. The test switch
+    // AZAHARFRAME_NO_POINTER_DOT=1 draws none (a circle still there is the runtime's own), and
+    // a dot that would look large (wide, or near the eyes) is logged, a few times a run.
+    if (Common::FrameTestSwitches::Value("AZAHARFRAME_NO_POINTER_DOT") == "1") {
+        return;
+    }
+    if (const ViewPose view = LatestViewPose(); view.valid) {
+        const float dx = pose.position.x - view.head.position.x;
+        const float dy = pose.position.y - view.head.position.y;
+        const float dz = pose.position.z - view.head.position.z;
+        const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+        static int said = 0;
+        if ((size_m > 0.06f || dist < 0.25f || !std::isfinite(dist)) && said < 8) {
+            said++;
+            LOG_WARNING(Frontend,
+                        "xr: pointer dot {:.3f} m wide, {:.3f} m from the head at ({:.2f}, "
+                        "{:.2f}, {:.2f}), head ({:.2f}, {:.2f}, {:.2f})",
+                        size_m, dist, pose.position.x, pose.position.y, pose.position.z,
+                        view.head.position.x, view.head.position.y, view.head.position.z);
+        }
     }
     Quad q;
     q.swapchain = cursor_chain.handle;

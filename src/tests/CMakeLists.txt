@@ -80,6 +80,8 @@ add_executable(tests
     ../frame_xr/vis/scheme_models.cpp # AzaharVR pcdiag
     ../frame_xr/vis/controls_picture.cpp # AzaharVR ctlpng
     frame_xr/controls_picture.cpp # AzaharVR ctlpng
+    ../frame_xr/passthrough_guard.cpp # AzaharVR ptguard
+    frame_xr/passthrough_guard.cpp # AzaharVR ptguard
     ../frame_xr/vis/help_content.cpp # AzaharFrame vrvis
     ../frame_xr/vis/help_layout.cpp # AzaharFrame screenswap
     ../frame_xr/vis/model_file.cpp # AzaharFrame vrvis

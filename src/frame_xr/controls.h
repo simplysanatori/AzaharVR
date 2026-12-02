@@ -161,6 +161,8 @@ public:
 
     // GUI thread.
     void SetFrontendHooks(FrontendHooks hooks);
+    /// AzaharVR ptguard: a global setting changed from the XR side, for the Qt side to save.
+    void RequestSetting(MenuSetting setting, int value);
     void SetGameRunning(bool running);
     void SetLibraryDirs(const std::vector<LibraryDir>& dirs);
     // Any thread: the mirrored Qt window replaces the picker (frame_xr/qt_mirror).
