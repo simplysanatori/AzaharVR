@@ -53,7 +53,10 @@ TEST_CASE("FrameFit: the wheel scrolls the page, not a setting under it", "[fram
     dialog.show();
     QCoreApplication::processEvents();
 
+    combo->clearFocus(); // not clicked (an earlier test may have left the focus here)
+    QCoreApplication::processEvents();
     REQUIRE(combo->focusPolicy() == Qt::StrongFocus);
+    REQUIRE_FALSE(combo->hasFocus());
     REQUIRE(area->verticalScrollBar()->value() == 0);
     Wheel(combo, -120); // down
     QCoreApplication::processEvents();
