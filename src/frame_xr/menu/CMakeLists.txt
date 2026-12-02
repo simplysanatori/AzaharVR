@@ -41,6 +41,8 @@ add_library(frame_xr_menu STATIC
     mods_tab.cpp
     mods_tab.h
     name_chip.h # AzaharFrame fixd
+    pad_editor.cpp # AzaharFrame qtfit: Edit Controls for a gamepad on the desktop
+    pad_editor.h
     remap.cpp
     remap.h
     tab_menu.cpp
