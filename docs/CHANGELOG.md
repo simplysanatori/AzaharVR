@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.5.2 (December 2026)
+
+Gamepad control of Azahar's windows, XR Elite fixes, and triggers as L and R on Quest, XR Elite and Index controllers.
+
+### Quest, XR Elite and Index controllers
+
+- The triggers are now L and R, and the grips ZL and ZR. The grips keep their hotkeys.
+- In Angel's Aim with **Aiming** on, the triggers follow **Trigger Layout**.
+- Quest and XR Elite: the **Controls** tab and the in-game Controls panel show a picture of the controls.
+
+### XR Elite
+
+- Fixed: **Passthrough** crashing Azahar VR at every start. After a crash, **Background** goes back to **Black**.
+- Fixed: in Super Mario 3D Land with **Chroma Key** and **See-Through Sky**, some frames turned the whole world blue.
+
+### Gamepads
+
+- Gamepads move through Azahar's windows on the desktop, in Flat and in VR. D-pad or left stick to move, A to choose, B to go back, X for an item's menu, bumpers for tabs, View for the menu bar.
+- A on a text field opens an on-screen keyboard, for the Artic Base address, Direct Connect and room names.
+- **Configure** > **Controls** > **Gamepads** edits a gamepad's controls on the desktop, like **Edit Controls** in VR.
+- On the desktop, gamepads play with their **Gamepads** controls, along with the keyboard.
+- Flat: every gamepad other than the Frame's controllers plays with its own controls.
+- Fixed: Switch controllers had A and B swapped in Flat.
+
+### Desktop
+
+- **Configure** and **Properties** fit the screen, and their pages scroll.
+- The **Controls** page names VR controls by the button you press, like Quest A or Index Right Trackpad.
+- Fixed: **Restore Defaults** in a VR profile left VR with no controls.
+- Fixed: the mouse wheel changed settings while scrolling a page.
+
+### Frame
+
+- The launcher no longer needs Python.
+
+### Known issues
+
+- Quest and XR Elite: the controllers aren't drawn, only their beams.
+- Quest and XR Elite: no **Send Report**. Use **Save Report**.
+- PC VR: DS games may not respond to touches ([#11](https://github.com/simplysanatori/AzaharVR/issues/11)).
+
 ## 1.5.1 (December 2026)
 
 Additional Secondary Screen placement on the wrist, improved Quest, XR Elite and Index controls, and Kid Icarus: Uprising (Angel's Aim) updates.
