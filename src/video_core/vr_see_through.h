@@ -10,7 +10,15 @@
 //     screen's framebuffer (RasterizerCache::AccelerateDisplayTransfer): the transfer drops depth,
 //     so a pass reads the depth buffer last drawn with that colour buffer, right after the blit,
 //     into an R8 image the size of the transfer's output (vk_sky_mask.h). The 3DS's fills are
-//     applied lazily by the cache, so the depth is still this frame's then.
+//     applied lazily by the cache, so a fill for the next frame has not reached the depth yet.
+//   - A game may clear its depth within the frame, after the world and before what it draws last
+//     (Super Mario 3D Land: the HUD and Mario's silhouette behind a wall), or go on drawing into
+//     the same colour buffer with another depth buffer. The depth is then kept first, merged into
+//     the colour buffer's kept mask (its world: 1, R8, the depth's size), and the transfer's mask
+//     counts as world what the depth or the kept mask holds (SkyTrack below). A fill of the whole
+//     depth unregisters its surface at once (RasterizerCache::InvalidateRegion), so it is kept
+//     there; a partial one when its clear is applied (CopySurface). The records outlive their
+//     surfaces: a fill of a whole buffer each frame would otherwise start them anew.
 //   - The XR present pass (vk_xr_target.cpp XR_PRESENT_FRAG) reads it with the screen's own
 //     texture coordinates: Passthrough writes the colour premultiplied by the mask and the mask
 //     as alpha (the top screen's layers blend by alpha); Chroma Key puts the key colour there,
@@ -166,6 +174,79 @@ constexpr Mapping MapTransfer(const Rect& src, const Rect& dst) {
     m.offset_x = static_cast<float>(src.left) - static_cast<float>(dst.left) * m.scale_x;
     m.offset_y = static_cast<float>(src.bottom) - static_cast<float>(dst.bottom) * m.scale_y;
     return m;
+}
+
+/// Where a transfer's mask comes from (the mask pass's `kept` code).
+enum class MaskFrom : int {
+    None = -1,       ///< no mask: no draw writing depth since the last transfer
+    Depth = 0,       ///< the depth buffer
+    DepthOrKept = 1, ///< world where the depth or the kept mask holds it
+    Kept = 2,        ///< the kept mask only: the depth now holds another colour buffer's draws
+};
+
+/// At most this many keeps between a colour buffer's transfers (a full-screen pass each).
+inline constexpr int kMostKeeps = 8;
+
+/// A colour buffer's record between its display transfers (RasterizerCache's sky pairs).
+struct SkyTrack {
+    bool drawn = false;      ///< a draw writing depth since the last transfer
+    bool since_loss = false; ///< ...into its depth since that depth was last cleared or left
+    bool kept = false;       ///< its kept mask holds world kept since the last transfer
+    bool keyed = false;      ///< its last transfer made a mask (an eye's picture)
+    int keeps = 0;           ///< keeps since the last transfer
+};
+
+/// A draw writing depth into the colour buffer.
+constexpr void NoteDraw(SkyTrack& t) {
+    t.drawn = true;
+    t.since_loss = true;
+}
+
+/// The colour buffer's depth is about to be lost (a fill clears it, or the colour buffer is next
+/// drawn with another depth): keep it first? Only for a picture that is keyed, with draws of its
+/// own in that depth since it was last cleared (one depth buffer shared by both eyes: the left eye
+/// is kept at the clear before the right eye, never the right eye into the left).
+constexpr bool ShouldKeep(Mode mode, const SkyTrack& t) {
+    return mode != Mode::Off && t.keyed && t.drawn && t.since_loss && t.keeps < kMostKeeps;
+}
+
+/// After the loss: `kept_now`, the depth was merged into the kept mask.
+constexpr void NoteLoss(SkyTrack& t, bool kept_now) {
+    t.since_loss = false;
+    if (kept_now) {
+        t.kept = true;
+        t.keeps++;
+    }
+}
+
+/// Where the mask of a transfer of the colour buffer comes from.
+constexpr MaskFrom MaskSource(const SkyTrack& t) {
+    if (!t.drawn) {
+        return MaskFrom::None;
+    }
+    if (!t.kept) {
+        return MaskFrom::Depth;
+    }
+    return t.since_loss ? MaskFrom::DepthOrKept : MaskFrom::Kept;
+}
+
+/// At the colour buffer's transfer: a new frame's record (`keyed`: a mask was made).
+constexpr void NoteTransfer(SkyTrack& t, bool keyed) {
+    t = SkyTrack{};
+    t.keyed = keyed;
+}
+
+/// A pixel of the transfer's mask is sky: `depth_sky` IsSky of its depth, `kept_world` its kept
+/// mask holds world.
+constexpr bool IsSkyFrom(MaskFrom from, bool depth_sky, bool kept_world) {
+    switch (from) {
+    case MaskFrom::DepthOrKept:
+        return depth_sky && !kept_world;
+    case MaskFrom::Kept:
+        return !kept_world;
+    default:
+        return depth_sky;
+    }
 }
 
 } // namespace VideoCore::SeeThrough

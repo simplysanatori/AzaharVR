@@ -28,6 +28,8 @@ namespace ST = VideoCore::SeeThrough;
 namespace {
 
 constexpr std::size_t kMaxEntries = 4; ///< the top screen's framebuffers: two per eye
+constexpr std::size_t kMaxKept = 4;    ///< the colour buffers the eyes are drawn into
+constexpr u32 kNoColor = ~0u;          ///< a kept mask whose colour surface went
 
 constexpr std::string_view VERT = R"(
 #version 450 core
@@ -41,20 +43,30 @@ void main() {
 
 // map: the source pixel of an output pixel (vr_see_through.h MapTransfer): x = map.x + map.y *
 // out.x, y = map.z + map.w * out.y. depth: the clear value, the tolerance, the depth image's size.
-// The mask as vr_see_through.h IsSky and MaskValue.
+// kept.x: vr_see_through.h MaskFrom (0 the depth, 1 the depth or the kept mask, 2 the kept mask);
+// the kept mask has the depth's size. The mask as vr_see_through.h IsSkyFrom and MaskValue.
 constexpr std::string_view FRAG = R"(
 #version 450 core
 
 layout (location = 0) out vec4 mask;
 layout (set = 0, binding = 0) uniform sampler2D depth_tex;
+layout (set = 0, binding = 1) uniform sampler2D kept_tex;
 layout (push_constant, std140) uniform Info {
     vec4 map;
     vec4 depth;
+    vec4 kept;
 };
 
 bool Sky(vec2 p) {
     ivec2 t = clamp(ivec2(floor(p)), ivec2(0), ivec2(depth.zw) - 1);
-    return abs(texelFetch(depth_tex, t, 0).r - depth.x) <= depth.y;
+    if (kept.x > 1.5) {
+        return texelFetch(kept_tex, t, 0).r < 0.5;
+    }
+    bool sky = abs(texelFetch(depth_tex, t, 0).r - depth.x) <= depth.y;
+    if (kept.x > 0.5 && sky) {
+        sky = texelFetch(kept_tex, t, 0).r < 0.5;
+    }
+    return sky;
 }
 
 void main() {
@@ -74,14 +86,32 @@ void main() {
 }
 )";
 
-constexpr std::array<vk::DescriptorSetLayoutBinding, 1> BINDINGS = {{
-    {0, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
-}};
+// The kept mask (vk_sky_mask.h): 1 where the depth (the kept mask's size) is not the sky, the rest
+// left as it is (cleared to 0 by the first keep since the transfer).
+constexpr std::string_view KEEP_FRAG = R"(
+#version 450 core
 
-struct PushConstants {
-    std::array<float, 4> map;
-    std::array<float, 4> depth;
+layout (location = 0) out vec4 world;
+layout (set = 0, binding = 0) uniform sampler2D depth_tex;
+layout (push_constant, std140) uniform Info {
+    vec4 map;
+    vec4 depth;
+    vec4 kept;
 };
+
+void main() {
+    ivec2 t = clamp(ivec2(floor(gl_FragCoord.xy)), ivec2(0), ivec2(depth.zw) - 1);
+    if (abs(texelFetch(depth_tex, t, 0).r - depth.x) <= depth.y) {
+        discard;
+    }
+    world = vec4(1.0);
+}
+)";
+
+constexpr std::array<vk::DescriptorSetLayoutBinding, 2> BINDINGS = {{
+    {0, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
+    {1, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
+}};
 
 constexpr vk::ImageSubresourceRange kColorRange{
     .aspectMask = vk::ImageAspectFlagBits::eColor,
@@ -103,6 +133,9 @@ SkyMask::~SkyMask() {
     for (Entry& e : entries) {
         retired.emplace_back(e.image, 0);
     }
+    for (Kept& k : kept) {
+        retired.emplace_back(k.image, 0);
+    }
     retired.emplace_back(opaque, 0);
     for (auto& [image, tick] : retired) {
         if (image.framebuffer) {
@@ -117,10 +150,12 @@ SkyMask::~SkyMask() {
     }
     if (layout) {
         device.destroyPipeline(pipeline);
+        device.destroyPipeline(keep_pipeline);
         device.destroyPipelineLayout(layout);
         device.destroyRenderPass(render_pass);
         device.destroyShaderModule(vertex);
         device.destroyShaderModule(fragment);
+        device.destroyShaderModule(keep_fragment);
         device.destroySampler(sampler);
     }
 }
@@ -129,8 +164,8 @@ void SkyMask::Build() {
     const vk::Device device = instance.GetDevice();
     vertex = Compile(VERT, vk::ShaderStageFlagBits::eVertex, device);
     fragment = Compile(FRAG, vk::ShaderStageFlagBits::eFragment, device);
-    const vk::PushConstantRange range{vk::ShaderStageFlagBits::eFragment, 0,
-                                      sizeof(PushConstants)};
+    keep_fragment = Compile(KEEP_FRAG, vk::ShaderStageFlagBits::eFragment, device);
+    const vk::PushConstantRange range{vk::ShaderStageFlagBits::eFragment, 0, sizeof(Push)};
     layout = device.createPipelineLayout({.setLayoutCount = 1,
                                           .pSetLayouts = &heap.Layout(),
                                           .pushConstantRangeCount = 1,
@@ -161,7 +196,7 @@ void SkyMask::Build() {
                                            .pAttachments = &attachment,
                                            .subpassCount = 1,
                                            .pSubpasses = &subpass});
-    const std::array stages = {
+    std::array stages = {
         vk::PipelineShaderStageCreateInfo{
             .stage = vk::ShaderStageFlagBits::eVertex, .module = vertex, .pName = "main"},
         vk::PipelineShaderStageCreateInfo{
@@ -204,6 +239,10 @@ void SkyMask::Build() {
     const auto [result, made] = device.createGraphicsPipeline({}, info);
     ASSERT_MSG(result == vk::Result::eSuccess, "Unable to build the sky mask's pipeline");
     pipeline = made;
+    stages[1].module = keep_fragment;
+    const auto [keep_result, keep_made] = device.createGraphicsPipeline({}, info);
+    ASSERT_MSG(keep_result == vk::Result::eSuccess, "Unable to build the kept mask's pipeline");
+    keep_pipeline = keep_made;
 }
 
 SkyMask::Image SkyMask::MakeImage(u32 width, u32 height, bool framebuffer) {
@@ -309,9 +348,10 @@ void SkyMask::Collect() {
     }
 }
 
-void SkyMask::Make(Surface& depth, int depth_bits, const Common::Rectangle<u32>& src_rect,
-                   u32 dst_id, u32 dst_width, u32 dst_height,
-                   const Common::Rectangle<u32>& dst_rect) {
+void SkyMask::Make(Surface* depth, int depth_bits, u32 src_width, u32 src_height,
+                   const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
+                   u32 dst_height, const Common::Rectangle<u32>& dst_rect, u32 color_id,
+                   ST::MaskFrom from) {
     Collect();
     auto it = std::find_if(entries.begin(), entries.end(),
                            [&](const Entry& e) { return e.surface_id == dst_id; });
@@ -338,41 +378,128 @@ void SkyMask::Make(Surface& depth, int depth_bits, const Common::Rectangle<u32>&
     }
     entry.valid = true;
 
+    // The colour surface's kept mask, when one is asked for and fits; used up here.
+    vk::ImageView kept_view{};
+    if (from == ST::MaskFrom::DepthOrKept || from == ST::MaskFrom::Kept) {
+        const auto k = std::find_if(kept.begin(), kept.end(),
+                                    [&](const Kept& e) { return e.color_id == color_id; });
+        if (k != kept.end() && k->valid && k->image.width == src_width &&
+            k->image.height == src_height) {
+            kept_view = k->image.view;
+            k->valid = false;
+        } else {
+            from = ST::MaskFrom::Depth;
+        }
+    }
+    if (!depth && !kept_view) { // nothing to make it from: the screen stays whole
+        entry.valid = false;
+        return;
+    }
+    if (!kept_view) {
+        kept_view = Opaque(); // not read: the binding only has to hold an image
+    }
+
     const ST::Mapping map = ST::MapTransfer({src_rect.left, src_rect.top, src_rect.right,
                                              src_rect.bottom},
                                             {dst_rect.left, dst_rect.top, dst_rect.right,
                                              dst_rect.bottom});
-    const PushConstants push{
+    const Push push{
         .map = {map.offset_x, map.scale_x, map.offset_y, map.scale_y},
-        .depth = {depth.sky_clear_depth, ST::SkyTolerance(depth_bits),
-                  static_cast<float>(depth.GetScaledWidth()),
-                  static_cast<float>(depth.GetScaledHeight())},
+        .depth = {depth ? depth->sky_clear_depth : 0.0f, ST::SkyTolerance(depth_bits),
+                  static_cast<float>(src_width), static_cast<float>(src_height)},
+        .kept = {static_cast<float>(from), 0.0f, 0.0f, 0.0f},
     };
     static int said = 0;
-    if (said < 3) { // the first few, for the log
+    static int said_kept = 0;
+    if (said < 3 || (from != ST::MaskFrom::Depth && said_kept < 3)) { // the first few, for the log
         said++;
+        said_kept += from != ST::MaskFrom::Depth ? 1 : 0;
         LOG_INFO(Render_Vulkan,
                  "See-Through Sky: mask {}x{} of surface {}, depth {}x{} cleared to {} ({} bits), "
-                 "source ({},{})-({},{}), output ({},{})-({},{})",
-                 dst_width, dst_height, dst_id, depth.GetScaledWidth(), depth.GetScaledHeight(),
-                 depth.sky_clear_depth, depth_bits, src_rect.left, src_rect.bottom, src_rect.right,
-                 src_rect.top, dst_rect.left, dst_rect.bottom, dst_rect.right, dst_rect.top);
+                 "source ({},{})-({},{}), output ({},{})-({},{}), from {}",
+                 dst_width, dst_height, dst_id, src_width, src_height,
+                 depth ? depth->sky_clear_depth : -1.0f, depth_bits, src_rect.left,
+                 src_rect.bottom, src_rect.right,
+                 src_rect.top, dst_rect.left, dst_rect.bottom, dst_rect.right, dst_rect.top,
+                 static_cast<int>(from));
     }
     const vk::Rect2D area{
         .offset = {static_cast<s32>(std::min(dst_rect.left, dst_rect.right)),
                    static_cast<s32>(std::min(dst_rect.bottom, dst_rect.top))},
         .extent = {dst_rect.GetWidth(), dst_rect.GetHeight()},
     };
+    Pass(pipeline, depth, entry.image, area, kept_view, push, false);
+}
+
+bool SkyMask::Keep(Surface& depth, int depth_bits, u32 color_id, bool first) {
+    Collect();
+    const u32 width = depth.GetScaledWidth();
+    const u32 height = depth.GetScaledHeight();
+    auto it = std::find_if(kept.begin(), kept.end(),
+                           [&](const Kept& k) { return k.color_id == color_id; });
+    if (it == kept.end()) {
+        // A colour surface made anew (a fill of the whole buffer each frame) takes the image of
+        // one that went, of its size if there is one: no new image each frame.
+        it = std::find_if(kept.begin(), kept.end(), [&](const Kept& k) {
+            return k.color_id == kNoColor && k.image.width == width && k.image.height == height;
+        });
+        if (it == kept.end()) {
+            it = std::find_if(kept.begin(), kept.end(),
+                              [](const Kept& k) { return k.color_id == kNoColor; });
+        }
+        if (it == kept.end()) {
+            if (kept.size() >= kMaxKept) {
+                it = std::min_element(kept.begin(), kept.end(), [](const Kept& a, const Kept& b) {
+                    return a.used < b.used;
+                });
+            } else {
+                it = kept.emplace(kept.end());
+            }
+        }
+        it->color_id = color_id;
+        it->valid = false;
+    }
+    Kept& k = *it;
+    k.used = ++uses;
+    if (k.image.width != width || k.image.height != height) {
+        Retire(k.image);
+        k.image = MakeImage(width, height, true);
+        k.valid = false;
+    }
+    if (!k.image.image) {
+        k.valid = false;
+        return false;
+    }
+    // What it held is another frame's (or a transfer used it up): it starts empty.
+    first = first || !k.valid;
+    k.valid = true;
+
+    const Push push{
+        .map = {0.0f, 1.0f, 0.0f, 1.0f},
+        .depth = {depth.sky_clear_depth, ST::SkyTolerance(depth_bits), static_cast<float>(width),
+                  static_cast<float>(height)},
+        .kept = {0.0f, 0.0f, 0.0f, 0.0f},
+    };
+    const vk::Rect2D area{.offset = {0, 0}, .extent = {width, height}};
+    Pass(keep_pipeline, &depth, k.image, area, Opaque(), push, first);
+    return true;
+}
+
+void SkyMask::Pass(vk::Pipeline pass_pipeline, Surface* depth, const Image& image,
+                   const vk::Rect2D& area, vk::ImageView kept_view, const Push& push, bool clear) {
     const auto set = heap.Commit();
-    const vk::ImageView depth_view = depth.type == VideoCore::SurfaceType::DepthStencil
-                                         ? depth.DepthView()
-                                         : depth.ImageView();
+    const vk::ImageView depth_view = !depth ? kept_view
+                                     : depth->type == VideoCore::SurfaceType::DepthStencil
+                                         ? depth->DepthView()
+                                         : depth->ImageView();
     update_queue.AddImageSampler(set, 0, 0, depth_view, sampler);
+    update_queue.AddImageSampler(set, 1, 0, kept_view, sampler);
 
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Convert);
-    scheduler.Record([this, push, area, set, depth_image = depth.Image(),
-                      depth_aspect = depth.Aspect(), image = entry.image](
-                         vk::CommandBuffer cmdbuf) {
+    scheduler.Record([this, pass_pipeline, push, area, set, clear,
+                      depth_image = depth ? depth->Image() : vk::Image{},
+                      depth_aspect = depth ? depth->Aspect() : vk::ImageAspectFlags{},
+                      image](vk::CommandBuffer cmdbuf) {
         const std::array before = {
             vk::ImageMemoryBarrier{
                 .srcAccessMask = vk::AccessFlagBits::eDepthStencilAttachmentWrite |
@@ -402,18 +529,30 @@ void SkyMask::Make(Surface& depth, int depth_bits, const Common::Rectangle<u32>&
                 .subresourceRange = kColorRange,
             },
         };
+        // Without a depth surface only the target's barrier (the kept mask's was at its keep).
+        const u32 skip = depth_image ? 0 : 1;
         cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eLateFragmentTests |
                                    vk::PipelineStageFlagBits::eEarlyFragmentTests |
                                    vk::PipelineStageFlagBits::eTransfer |
                                    vk::PipelineStageFlagBits::eFragmentShader,
                                vk::PipelineStageFlagBits::eFragmentShader |
                                    vk::PipelineStageFlagBits::eColorAttachmentOutput,
-                               vk::DependencyFlagBits::eByRegion, {}, {}, before);
+                               vk::DependencyFlagBits::eByRegion, {}, {},
+                               vk::ArrayProxy<const vk::ImageMemoryBarrier>(
+                                   static_cast<u32>(before.size()) - skip, before.data() + skip));
         cmdbuf.beginRenderPass({.renderPass = render_pass,
                                 .framebuffer = image.framebuffer,
                                 .renderArea = area},
                                vk::SubpassContents::eInline);
-        cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+        if (clear) {
+            const vk::ClearAttachment none{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .colorAttachment = 0,
+                .clearValue = vk::ClearColorValue{std::array{0.0f, 0.0f, 0.0f, 0.0f}},
+            };
+            cmdbuf.clearAttachments(none, vk::ClearRect{area, 0, 1});
+        }
+        cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pass_pipeline);
         cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, layout, 0, set, {});
         cmdbuf.pushConstants(layout, vk::ShaderStageFlagBits::eFragment, 0, sizeof(push), &push);
         cmdbuf.setViewport(0, vk::Viewport{0.0f, 0.0f, static_cast<float>(image.width),
@@ -453,6 +592,12 @@ void SkyMask::Forget(u32 surface_id) {
             it = entries.erase(it);
         } else {
             ++it;
+        }
+    }
+    for (Kept& k : kept) {
+        if (k.color_id == surface_id) {
+            k.color_id = kNoColor; // its image stays for the next colour surface
+            k.valid = false;
         }
     }
 }

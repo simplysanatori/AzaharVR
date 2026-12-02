@@ -426,18 +426,78 @@ void RasterizerCache<T>::NoteSkyPair(SurfaceId color_id, SurfaceId depth_id) {
         depth_id.index <= NULL_SURFACE_CUBE_ID.index) {
         return;
     }
-    for (SkyPair& p : sky_pairs) {
-        if (p.color_id == color_id) {
-            p.depth_id = depth_id;
-            p.drawn = true;
-            return;
+    const Surface& color = slot_surfaces[color_id];
+    auto pair = std::find_if(sky_pairs.begin(), sky_pairs.end(),
+                             [&](const SkyPair& p) { return p.color_id == color_id; });
+    if (pair == sky_pairs.end()) {
+        // The record of the same colour buffer whose surface went (a fill of it, each frame).
+        pair = std::find_if(sky_pairs.begin(), sky_pairs.end(), [&](const SkyPair& p) {
+            return !p.color_id && p.color_addr == color.addr && p.color_end == color.end;
+        });
+        if (pair != sky_pairs.end()) {
+            pair->color_id = color_id;
         }
+    }
+    if (pair != sky_pairs.end()) {
+        if (pair->depth_id != depth_id) {
+            if (pair->depth_id) {
+                KeepSky(*pair, "a change of depth"); // the old depth's world stays
+            }
+            pair->depth_id = depth_id;
+        }
+        SeeThrough::NoteDraw(pair->track);
+        return;
     }
     constexpr std::size_t kMostPairs = 8;
     if (sky_pairs.size() >= kMostPairs) {
-        sky_pairs.erase(sky_pairs.begin());
+        // The oldest record of a colour buffer that went, else the oldest
+        const auto gone = std::find_if(sky_pairs.begin(), sky_pairs.end(),
+                                       [](const SkyPair& p) { return !p.color_id; });
+        sky_pairs.erase(gone != sky_pairs.end() ? gone : sky_pairs.begin());
     }
-    sky_pairs.push_back({color_id, depth_id, true});
+    sky_pairs.push_back({color_id, depth_id, color.addr, color.end, {}});
+    SeeThrough::NoteDraw(sky_pairs.back().track);
+}
+
+template <class T>
+void RasterizerCache<T>::KeepSkyBeforeClear(const Surface& depth) {
+    if (SeeThrough::CurrentMode() == SeeThrough::Mode::Off) {
+        return;
+    }
+    for (SkyPair& p : sky_pairs) {
+        if (p.depth_id && &slot_surfaces[p.depth_id] == &depth) {
+            KeepSky(p, "a clear");
+        }
+    }
+}
+
+template <class T>
+void RasterizerCache<T>::KeepSky(SkyPair& pair, const char* why) {
+    if constexpr (requires(Runtime& r) { r.GetSkyMask(); }) {
+        if (!pair.color_id || !pair.depth_id ||
+            !SeeThrough::ShouldKeep(SeeThrough::CurrentMode(), pair.track)) {
+            SeeThrough::NoteLoss(pair.track, false);
+            return;
+        }
+        Surface& color = slot_surfaces[pair.color_id];
+        Surface& depth = slot_surfaces[pair.depth_id];
+        bool kept = false;
+        if (depth.GetScaledWidth() == color.GetScaledWidth() &&
+            depth.GetScaledHeight() == color.GetScaledHeight()) {
+            const int bits = depth.pixel_format == PixelFormat::D16 ? 16 : 24;
+            kept = runtime.GetSkyMask().Keep(depth, bits, pair.color_id.index, !pair.track.kept);
+        }
+        static int said = 0;
+        if (said < 4) { // the first few, for the log: which of the two losses this game has
+            said++;
+            LOG_INFO(Render, "See-Through Sky: depth {} of colour surface {} kept before {}: {}",
+                     pair.depth_id.index, pair.color_id.index, why,
+                     kept ? "done" : "not possible");
+        }
+        SeeThrough::NoteLoss(pair.track, kept);
+    } else {
+        SeeThrough::NoteLoss(pair.track, false);
+    }
 }
 
 template <class T>
@@ -450,25 +510,34 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
         // own made for the transfer (another address, stride or size), so the pair is found by
         // the drawn surface that holds the transfer's input.
         const auto pair = std::find_if(sky_pairs.begin(), sky_pairs.end(), [&](const SkyPair& p) {
+            if (!p.color_id) {
+                return false;
+            }
             const Surface& color = slot_surfaces[p.color_id];
             return color.type == SurfaceType::Color && color.addr <= src_params.addr &&
                    src_params.end <= color.end && color.CanSubRect(src_params);
         });
-        const bool drawn = pair != sky_pairs.end() && pair->drawn;
+        // A transfer without a draw with depth before it gets no mask; the record starts anew.
+        SeeThrough::MaskFrom from = SeeThrough::MaskFrom::None;
         if (pair != sky_pairs.end()) {
-            pair->drawn = false; // a transfer without a draw with depth before it gets no mask
+            from = SeeThrough::MaskSource(pair->track);
+            SeeThrough::NoteTransfer(pair->track, false);
         }
-        if (SeeThrough::CurrentMode() == SeeThrough::Mode::Off || !drawn ||
+        if (SeeThrough::CurrentMode() == SeeThrough::Mode::Off ||
+            from == SeeThrough::MaskFrom::None ||
             !SeeThrough::IsTopScreenSize(dst_params.width, dst_params.height) ||
             blit.dst_level != 0) {
             masks.Invalidate(dst_id.index);
             return;
         }
         Surface& color = slot_surfaces[pair->color_id];
-        Surface& depth = slot_surfaces[pair->depth_id];
+        // Null when the depth surface went since (a fill of the whole depth): then only the kept
+        // mask can tell (MaskFrom::Kept).
+        Surface* depth = pair->depth_id ? &slot_surfaces[pair->depth_id] : nullptr;
         Surface& dst = slot_surfaces[dst_id];
-        if (depth.GetScaledWidth() != color.GetScaledWidth() ||
-            depth.GetScaledHeight() != color.GetScaledHeight() ||
+        if ((!depth && from != SeeThrough::MaskFrom::Kept) ||
+            (depth && (depth->GetScaledWidth() != color.GetScaledWidth() ||
+                       depth->GetScaledHeight() != color.GetScaledHeight())) ||
             color.LevelOf(src_params.addr) != 0) {
             masks.Invalidate(dst_id.index);
             return;
@@ -481,9 +550,11 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
         if (flip) {
             std::swap(src_rect.top, src_rect.bottom);
         }
-        const int bits = depth.pixel_format == PixelFormat::D16 ? 16 : 24;
-        masks.Make(depth, bits, src_rect, dst_id.index, dst.GetScaledWidth(),
-                   dst.GetScaledHeight(), blit.dst_rect);
+        const int bits = depth && depth->pixel_format == PixelFormat::D16 ? 16 : 24;
+        masks.Make(depth, bits, color.GetScaledWidth(), color.GetScaledHeight(), src_rect,
+                   dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect,
+                   pair->color_id.index, from);
+        pair->track.keyed = true;
     }
 }
 
@@ -589,7 +660,10 @@ void RasterizerCache<T>::CopySurface(Surface& src_surface, Surface& dst_surface,
         };
         if (dst_surface.type == SurfaceType::Depth ||
             dst_surface.type == SurfaceType::DepthStencil) {
-            dst_surface.sky_clear_depth = clear.value.depth; // AzaharVR passthrough
+            // AzaharVR passthrough: a clear within the frame first keeps the world's depth (with
+            // the old clear value), then the new clear value is the sky's
+            KeepSkyBeforeClear(dst_surface);
+            dst_surface.sky_clear_depth = clear.value.depth;
         }
         runtime.ClearTexture(dst_surface, clear);
         return;
@@ -1865,10 +1939,18 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
         surfaces.erase(vector_it);
     });
 
-    // AzaharVR passthrough: a pair or a mask of a surface that goes
-    std::erase_if(sky_pairs, [&](const SkyPair& p) {
-        return p.color_id == surface_id || p.depth_id == surface_id;
-    });
+    // AzaharVR passthrough: a surface that goes leaves the records it is in (they outlive it), and
+    // a depth surface is first kept for the colour surfaces drawn with it: a fill of the whole
+    // depth within the frame unregisters it here, and its clear reaches only the next surface.
+    for (SkyPair& p : sky_pairs) {
+        if (p.depth_id == surface_id) {
+            KeepSky(p, "its surface goes");
+            p.depth_id = {};
+        }
+        if (p.color_id == surface_id) {
+            p.color_id = {};
+        }
+    }
     if constexpr (requires(Runtime& r) { r.GetSkyMask(); }) {
         runtime.GetSkyMask().Forget(surface_id.index);
     }
@@ -1885,6 +1967,7 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
 template <class T>
 void RasterizerCache<T>::UnregisterAll() {
     FlushAll();
+    sky_pairs.clear(); // AzaharVR passthrough: nothing to keep when everything goes
     for (auto& [page, surfaces] : page_table) {
         while (!surfaces.empty()) {
             UnregisterSurface(surfaces.back());
