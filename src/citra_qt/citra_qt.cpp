@@ -8196,7 +8196,10 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
         wait(200);
     };
     const auto where = [&](const QString& step) {
-        QWidget* f = QApplication::focusWidget();
+        // the focus in the window the pad works in (in VR that is not Qt's active window)
+        QWidget* f = QApplication::activePopupWidget()   ? QApplication::focusWidget()
+                     : QApplication::activeModalWidget() ? QApplication::activeModalWidget()->focusWidget()
+                                                         : QApplication::focusWidget();
         QString what = QStringLiteral("none");
         if (f) {
             what = QString::fromLatin1(f->metaObject()->className());
@@ -8231,9 +8234,27 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
         if (menuBar()->activeAction()) {
             bar = menuBar()->activeAction()->text();
         }
-        LOG_INFO(Frontend, "xr test: nav {}: focus {}; page {}; popup {}; menu bar {}",
+        QString ring = QStringLiteral("hidden");
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (auto* r = w->findChild<QWidget*>(QStringLiteral("framePadFocusRing"));
+                r && r->isVisible() && r->window() == w) {
+                const bool around = f && r->geometry().contains(
+                                             QRect(f->mapTo(w, QPoint(0, 0)), f->size())
+                                                 .intersected(r->geometry())
+                                                 .center());
+                ring = around ? QStringLiteral("around it")
+                              : QStringLiteral("elsewhere (in %1 at %2,%3 %4x%5)")
+                                    .arg(QString::fromLatin1(w->metaObject()->className()))
+                                    .arg(r->x())
+                                    .arg(r->y())
+                                    .arg(r->width())
+                                    .arg(r->height());
+            }
+        }
+        LOG_INFO(Frontend, "xr test: nav {}: focus {}; page {}; popup {}; menu bar {}; ring {}",
                  step.toStdString(), what.toStdString(), page.toStdString(),
-                 popup ? popup->metaObject()->className() : "none", bar.toStdString());
+                 popup ? popup->metaObject()->className() : "none", bar.toStdString(),
+                 ring.toStdString());
     };
     wait(1500);
     Settings::SetConfiguringGlobal(true);
@@ -8250,6 +8271,7 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
         }
         press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
         where(QStringLiteral("right"));
+        d.grab().save(dir + QStringLiteral("/nav-focus.png"));
         press(SDL_CONTROLLER_BUTTON_A);
         where(QStringLiteral("A"));
         if (QApplication::activePopupWidget()) {
