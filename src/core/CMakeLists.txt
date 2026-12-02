@@ -102,6 +102,8 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     frame_controller_models.cpp # AzaharFrame cpphelpers
     frame_controller_models.h # AzaharFrame cpphelpers
     frame_dock_icon.cpp # AzaharFrame cpphelpers
+    frame_input_profile.cpp # AzaharFrame cpphelpers
+    frame_input_profile.h # AzaharFrame cpphelpers
     frame_dock_icon.h # AzaharFrame cpphelpers
     frame_weapon_models.cpp # AzaharFrame kiuguns
     frame_weapon_models.h # AzaharFrame kiuguns

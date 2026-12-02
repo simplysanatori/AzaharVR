@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <catch2/catch_test_macros.hpp>
+#include "core/frame_input_profile.h"
 #include "core/frame_controller_models.h"
 #include "core/frame_dock_icon.h"
 #include "core/homebrew/emerald3ds_build.h"
@@ -188,4 +189,95 @@ TEST_CASE("Controller models: area-average scaling", "[cpphelpers]") {
     FrameControllerModels::Model m;
     CHECK_FALSE(FrameControllerModels::Convert("left", "/nonexistent", 256, nullptr, &m, &err));
     CHECK_FALSE(err.empty());
+}
+
+TEST_CASE("Input profile: Flat Gamepad added and chosen, as the launcher's Python did", "[cpphelpers]") {
+    // Expected text: the old azaharframe.sh Python's output for the same file
+    const std::string in = "[Controls]\nprofiles\\1\\name=Default\nprofiles\\size=1\nprofile=0\n"
+                           "[UI]\nx=2\n";
+    const std::string want = R"INI([Controls]
+profiles\1\name=Default
+profiles\size=2
+profile=1
+profiles\2\name=Flat Gamepad
+profiles\2\name\default=false
+profiles\2\input_maptype=0
+profiles\2\input_maptype\default=false
+profiles\2\button_a="api:controller,button:1,engine:sdl,maptype:all,name:B"
+profiles\2\button_a\default=false
+profiles\2\button_b="api:controller,button:0,engine:sdl,maptype:all,name:A"
+profiles\2\button_b\default=false
+profiles\2\button_x="api:controller,button:3,engine:sdl,maptype:all,name:Y"
+profiles\2\button_x\default=false
+profiles\2\button_y="api:controller,button:2,engine:sdl,maptype:all,name:X"
+profiles\2\button_y\default=false
+profiles\2\button_up="api:controller,button:11,engine:sdl,maptype:all,name:D-Pad Up"
+profiles\2\button_up\default=false
+profiles\2\button_down="api:controller,button:12,engine:sdl,maptype:all,name:D-Pad Down"
+profiles\2\button_down\default=false
+profiles\2\button_left="api:controller,button:13,engine:sdl,maptype:all,name:D-Pad Left"
+profiles\2\button_left\default=false
+profiles\2\button_right="api:controller,button:14,engine:sdl,maptype:all,name:D-Pad Right"
+profiles\2\button_right\default=false
+profiles\2\button_l="api:controller,button:9,engine:sdl,maptype:all,name:LB"
+profiles\2\button_l\default=false
+profiles\2\button_r="api:controller,button:10,engine:sdl,maptype:all,name:RB"
+profiles\2\button_r\default=false
+profiles\2\button_zl="api:controller,axis:4,direction:+,engine:sdl,maptype:all,name:Left Trigger,threshold:0.500000"
+profiles\2\button_zl\default=false
+profiles\2\button_zr="api:controller,axis:5,direction:+,engine:sdl,maptype:all,name:Right Trigger,threshold:0.500000"
+profiles\2\button_zr\default=false
+profiles\2\button_start="api:controller,button:6,engine:sdl,maptype:all,name:Start"
+profiles\2\button_start\default=false
+profiles\2\button_select="api:controller,button:4,engine:sdl,maptype:all,name:Back/Select"
+profiles\2\button_select\default=false
+profiles\2\button_home=[empty]
+profiles\2\button_home\default=false
+profiles\2\circle_pad="api:controller,axis_x:0,axis_y:1,engine:sdl,maptype:all,name_x:Left Stick X,name_y:Left Stick Y"
+profiles\2\circle_pad\default=false
+profiles\2\c_stick="api:controller,axis_x:2,axis_y:3,engine:sdl,maptype:all,name_x:Right Stick X,name_y:Right Stick Y"
+profiles\2\c_stick\default=false
+profile\default=false
+[UI]
+x=2
+)INI";
+    std::vector<std::string> notes;
+    const auto out = FrameInputProfile::Prepare(in, "flat", &notes);
+    REQUIRE(out);
+    CHECK(*out == want);
+    REQUIRE(notes.size() == 2);
+    CHECK(notes[0] == "added the input profile 'Flat Gamepad'");
+    CHECK(notes[1] == "input profile: Flat Gamepad");
+
+    // VR picks the first other profile; the result is stable on a second run
+    notes.clear();
+    const auto vr = FrameInputProfile::Prepare(*out, "vr", &notes);
+    REQUIRE(vr);
+    CHECK(vr->find("\nprofile=0\n") != std::string::npos);
+    notes.clear();
+    CHECK(FrameInputProfile::Prepare(*vr, "vr", &notes) == vr);
+    CHECK(notes.empty());
+}
+
+TEST_CASE("Input profile: old Home binding dropped, profile kept, bad count refused",
+          "[cpphelpers]") {
+    const std::string in =
+        "[Controls]\nprofile=2\nprofile\\default=true\nprofiles\\1\\name=Default\n"
+        "profiles\\2\\name=\"Flat Gamepad\"\nprofiles\\2\\button_home=\"api:controller,"
+        "button:7,engine:sdl,maptype:all,name:LS Click\"\nprofiles\\size=2\n";
+    std::vector<std::string> notes;
+    const auto out = FrameInputProfile::Prepare(in, "vr", &notes);
+    REQUIRE(out);
+    CHECK(*out == "[Controls]\nprofile=2\nprofile\\default=true\nprofiles\\1\\name=Default\n"
+                  "profiles\\2\\name=\"Flat Gamepad\"\nprofiles\\2\\button_home=[empty]\n"
+                  "profiles\\size=2\n");
+    REQUIRE(notes.size() == 1);
+    CHECK(notes[0] == "removed Home from the input profile 'Flat Gamepad'");
+
+    notes.clear();
+    CHECK_FALSE(FrameInputProfile::Prepare("[Controls]\nprofiles\\size=two\n", "vr", &notes));
+    // No [Controls] (a first start): it is added at the end
+    const auto fresh = FrameInputProfile::Prepare("", "vr", &notes);
+    REQUIRE(fresh);
+    CHECK(fresh->rfind("\n[Controls]\n\nprofiles\\1\\name=Default\n", 0) == 0);
 }

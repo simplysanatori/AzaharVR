@@ -23,6 +23,7 @@
 #endif
 #include "core/frame_controller_models.h"
 #include "core/frame_dock_icon.h"
+#include "core/frame_input_profile.h" // the launcher's profile step
 #include "core/frame_weapon_models.h" // AzaharFrame kiuguns
 #include "core/steam_cef.h"
 
@@ -75,6 +76,9 @@ std::optional<int> Run(int argc, char* argv[]) {
     }
     if (mode == "--frame-dock-icon") {
         return FrameDockIcon::RunCli(args);
+    }
+    if (mode == "--frame-input-profile") { // QT_CONFIG_INI flat|vr (azaharframe.sh)
+        return FrameInputProfile::RunCli(args);
     }
     if (mode == "--frame-steam-shortcut") {
         return SteamCef::RunShortcutCli(args);
