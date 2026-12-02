@@ -92,7 +92,7 @@ inline bool PadNavSwapLabels(const InputCommon::SDLPadInfo& info) {
 
 inline const char* NavActionName(NavAction a) {
     static constexpr std::array<const char*, kNumNavActions> kNames{
-        "Up",      "Down",    "Left",   "Right",    "Accept",   "Back",
+        "Up",      "Down",    "Left",    "Right",  "Accept",   "Back",
         "Options", "PrevTab", "NextTab", "PageUp", "PageDown", "MenuBar"};
     return kNames[static_cast<std::size_t>(a)];
 }
@@ -100,8 +100,8 @@ inline const char* NavActionName(NavAction a) {
 inline std::vector<NavAction> PadNav::Update(const InputCommon::SDLPadState& s, bool swap_labels,
                                              int64_t now_ns) {
     // SDL_GameControllerButton and SDL_GameControllerAxis numbers (input_common/main.h)
-    constexpr std::size_t kA = 0, kB = 1, kX = 2, kY = 3, kBack = 4, kLB = 9, kRB = 10,
-                          kUp = 11, kDown = 12, kLeft = 13, kRight = 14;
+    constexpr std::size_t kA = 0, kB = 1, kX = 2, kY = 3, kBack = 4, kLB = 9, kRB = 10, kUp = 11,
+                          kDown = 12, kLeft = 13, kRight = 14;
     constexpr std::size_t kLX = 0, kLY = 1, kRY = 3, kLT = 4, kRT = 5;
     const auto hyst = [this](int now, float v) {
         if (now > 0 && v < timing_.stick_off) {

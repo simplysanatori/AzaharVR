@@ -77,8 +77,7 @@ TEST_CASE("PadNav: buttons by their labels", "[frame_xr]") {
     REQUIRE_FALSE(FrameXr::Input::PadNavSwapLabels(xbox));
 }
 
-TEST_CASE("PadNav: View tapped opens the menu bar, held or in a chord it does not",
-          "[frame_xr]") {
+TEST_CASE("PadNav: View tapped opens the menu bar, held or in a chord it does not", "[frame_xr]") {
     PadNav nav;
     InputCommon::SDLPadState s;
     int64_t t = 1000 * kMs;

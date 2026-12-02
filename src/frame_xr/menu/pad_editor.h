@@ -39,7 +39,8 @@ public:
     virtual bool Enabled(const std::string& id) = 0;
     virtual bool SetEnabled(const std::string& id, bool enabled) = 0;
     /// The 3DS buttons and sticks the editor changed; the pad's other entries stay. Saves.
-    virtual bool Save(const std::string& id, const RemapTable& table, const RemapSticks& sticks) = 0;
+    virtual bool Save(const std::string& id, const RemapTable& table,
+                      const RemapSticks& sticks) = 0;
     /// Back to the default; saves.
     virtual bool Reset(const std::string& id) = 0;
 
@@ -58,9 +59,9 @@ class PadEditor {
 public:
     /// The 3DS buttons the page shows, in its order, then the two sticks.
     static constexpr std::array<int, 15> kButtons{
-        DsButton::A,    DsButton::B,     DsButton::X,     DsButton::Y,      DsButton::Up,
-        DsButton::Down, DsButton::Left,  DsButton::Right, DsButton::L,      DsButton::R,
-        DsButton::ZL,   DsButton::ZR,    DsButton::Start, DsButton::Select, DsButton::Home};
+        DsButton::A,    DsButton::B,    DsButton::X,     DsButton::Y,      DsButton::Up,
+        DsButton::Down, DsButton::Left, DsButton::Right, DsButton::L,      DsButton::R,
+        DsButton::ZL,   DsButton::ZR,   DsButton::Start, DsButton::Select, DsButton::Home};
     static constexpr std::array<int, 2> kSticks{DsButton::CirclePad, DsButton::CStick};
 
     explicit PadEditor(PadBackend& backend) : backend(backend) {}

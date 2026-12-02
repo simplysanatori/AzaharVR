@@ -826,6 +826,13 @@ void VrUi::FlatMenuFrame(const Input::InputFrame& in, int64_t now_ns) {
         flat_back_down = in.b; // a B held from before is no press
         LOG_INFO(Frontend, "xr: flat: Flat menu shown, the game gets no buttons");
     }
+    if (Input::Devices::Hub().Listening()) {
+        // AzaharFrame qtfit: the Gamepads page waits for a press: B and View are its, not Back
+        // (which would close Configure) or the stop hold
+        flat_back_down = in.b;
+        view_hold = {};
+        return;
+    }
     if (ModeChord(in)) {
         RequestToggleVr("Flat menu");
     }

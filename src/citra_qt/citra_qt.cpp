@@ -1759,6 +1759,11 @@ GMainWindow::GMainWindow(Core::System& system_)
                 QMetaObject::invokeMethod(
                     this,
                     [this] {
+                        if (FrameXr::Input::Devices::Hub().Listening()) {
+                            // AzaharFrame qtfit: Edit Controls or the Gamepads page waits for
+                            // this press; the menu stays (and the game paused)
+                            return;
+                        }
                         if (g_frame_mirror && g_frame_xr_set_menu) {
                             // VR: the in-game menu. Flat: the Flat menu (AzaharFrame flat4).
                             g_frame_xr_set_menu(!g_frame_mirror->MenuOpen());
@@ -1979,6 +1984,21 @@ GMainWindow::GMainWindow(Core::System& system_)
                 if (!vr) {
                     apply();
                     return;
+                }
+                // AzaharFrame qtfit: dialogs and menus open in Flat close first, as VR's do when
+                // it goes to Flat (frame_offscreen.cpp): a window left mapped at its Flat size
+                // would stay on gamescope's screen in VR.
+                if (QWidget* popup = QApplication::activePopupWidget()) {
+                    popup->close();
+                }
+                for (QWidget* w : QApplication::topLevelWidgets()) {
+                    auto* dialog = qobject_cast<QDialog*>(w);
+                    if (dialog && w != this && dialog->isVisible() &&
+                        dialog != g_frame_vr_prompt.data()) {
+                        LOG_INFO(Frontend, "xr: VR: closing {} open in Flat",
+                                 dialog->metaObject()->className());
+                        dialog->reject();
+                    }
                 }
                 // Flat to VR: the window's frame back from the theater first (Game Mode).
                 static bool leaving = false;
@@ -8327,6 +8347,29 @@ void GMainWindow::FramePadNavTest(const QString& dir) {
     grab().save(dir + QStringLiteral("/nav-menu.png"));
     press(SDL_CONTROLLER_BUTTON_B);
     where(QStringLiteral("B"));
+    // With AZAHARFRAME_TEST_PAD_NAV_SWITCH=1 (Flat or VR): Configure open, then the other mode
+    if (!FrameTestEnv("AZAHARFRAME_TEST_PAD_NAV_SWITCH").isEmpty() && FrameXr::IsStarted() &&
+        g_frame_xr_switch) {
+        Settings::SetConfiguringGlobal(true);
+        ConfigureDialog d(this, hotkey_registry, system, gl_renderer, physical_devices, true);
+        d.setWindowModality(Qt::ApplicationModal);
+        d.show();
+        d.activateWindow();
+        wait(800);
+        press(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+        where(QStringLiteral("before the switch"));
+        const bool to_vr = !FrameXr::VrShowing();
+        g_frame_xr_switch(to_vr);
+        wait(9000);
+        LOG_INFO(Frontend, "xr test: nav switch to {}: now {}, Configure {}",
+                 to_vr ? "VR" : "Flat", FrameXr::VrShowing() ? "VR" : "Flat",
+                 d.isVisible() ? "still open" : "closed");
+        press(SDL_CONTROLLER_BUTTON_BACK);
+        where(QStringLiteral("View tapped after the switch"));
+        press(SDL_CONTROLLER_BUTTON_B);
+        where(QStringLiteral("B after the switch"));
+        Settings::SetConfiguringGlobal(false);
+    }
     SDL_JoystickClose(js);
     QTimer::singleShot(0, this, &QWidget::close);
 #else
