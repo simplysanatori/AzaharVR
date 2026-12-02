@@ -146,6 +146,7 @@ add_executable(tests
     core/frame_covers.cpp # AzaharVR
     core/mods_library.cpp # AzaharFrame moddata
     core/mods_mega.cpp # AzaharFrame mega
+    core/frame_desktop_pads.cpp # AzaharFrame qtfit
     core/mods_catalog3.cpp # AzaharFrame catalog3
     core/mods_running.cpp # AzaharFrame catalog3
     core/mods_compat.cpp # AzaharFrame compat

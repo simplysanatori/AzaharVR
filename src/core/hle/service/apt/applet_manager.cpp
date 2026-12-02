@@ -5,6 +5,7 @@
 #include "common/archives.h"
 #include "common/file_util.h"
 #include "common/settings.h"
+#include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
 #include "core/core.h"
 #include "core/frontend/input.h"
 #include "core/hle/applets/applet.h"
@@ -1709,6 +1710,10 @@ void AppletManager::LoadInputDevices() {
         Settings::values.current_input_profile.buttons[Settings::NativeButton::Home]);
     power_button = Input::CreateDevice<Input::ButtonDevice>(
         Settings::values.current_input_profile.buttons[Settings::NativeButton::Power]);
+    // AzaharFrame qtfit: a gamepad's Home on a desktop start (frame_desktop_pads.h)
+    home_button = Input::FrameDesktopPads::WrapButton(
+        std::move(home_button), Settings::NativeButton::Home,
+        Input::FrameDesktopPads::Applies(Settings::values.current_input_profile));
 }
 
 /// Handles updating the current Applet every time it's called.

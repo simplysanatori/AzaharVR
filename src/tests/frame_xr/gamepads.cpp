@@ -768,3 +768,69 @@ TEST_CASE("Devices: the Frame, the mouse and a gamepad press together", "[frame_
     CHECK(rig.hub.LastMouse().disabled);
     CHECK_FALSE(rig.hub.LastMouse().present);
 }
+
+TEST_CASE("Gamepads: a desktop start's 3DS pad (DesktopPads)", "[frame_xr]") {
+    // AzaharFrame qtfit
+    namespace NB = Settings::NativeButton;
+    namespace NA = Settings::NativeAnalog;
+    Rig rig;
+    REQUIRE_FALSE(rig.hub.DesktopPads().buttons[NB::A]); // no pad
+    rig.source.Add(1, kDs4Guid, "DualShock 4", PadType::PS4, 0x054c, 0x09cc);
+    GamepadMapping m = EmptyMapping();
+    m.buttons[NB::A] = static_cast<int8_t>(P(PadInput::South));
+    m.buttons[NB::ZL] = static_cast<int8_t>(P(PadInput::LeftTrigger));
+    m.analogs = {0, 1}; // the left stick the Circle Pad, the right the C-Stick, as pushed
+    REQUIRE(rig.hub.SetMapping(kDs4Guid, m));
+    auto& state = rig.source.State(1);
+    REQUIRE_FALSE(rig.hub.DesktopPads().buttons[NB::A]); // the hub sees it, nothing held
+
+    state.buttons[0] = true; // SDL's A: the bottom button, South
+    state.axes[4] = 0.9f;    // the left trigger
+    state.axes[1] = -1.0f;   // SDL's up
+    ThreeDsPadState pad = rig.hub.DesktopPads();
+    REQUIRE(pad.buttons[NB::A]);
+    REQUIRE_FALSE(pad.buttons[NB::B]);
+    REQUIRE(pad.buttons[NB::ZL]);
+    REQUIRE(pad.analogs[NA::CirclePad].y == Catch::Approx(1.0f).margin(0.01f)); // up is up
+    REQUIRE(pad.analogs[NA::CirclePad].x == Catch::Approx(0.0f).margin(0.01f));
+
+    // A stick barely off centre is nothing (the hub's dead zone)
+    state.axes[1] = 0.0f;
+    state.axes[2] = 0.03f;
+    REQUIRE(std::hypot(rig.hub.DesktopPads().analogs[NA::CStick].x,
+                       rig.hub.DesktopPads().analogs[NA::CStick].y) < 0.01f);
+
+    // Use This Device off: nothing
+    m.enabled = false;
+    REQUIRE(rig.hub.SetMapping(kDs4Guid, m));
+    REQUIRE_FALSE(rig.hub.DesktopPads().buttons[NB::A]);
+    m.enabled = true;
+    REQUIRE(rig.hub.SetMapping(kDs4Guid, m));
+    REQUIRE(rig.hub.DesktopPads().buttons[NB::A]);
+
+    // Edit Controls listening: nothing reaches the game, and the press it took stays away
+    // until let go
+    state.buttons[0] = false;
+    REQUIRE(rig.hub.BeginListen(kDs4Guid));
+    state.buttons[0] = true;
+    REQUIRE_FALSE(rig.hub.DesktopPads().buttons[NB::A]);
+    REQUIRE(rig.hub.PollListen().state == GamepadHub::ListenResult::State::Pressed);
+    REQUIRE_FALSE(rig.hub.DesktopPads().buttons[NB::A]); // still held
+    state.buttons[0] = false;
+    REQUIRE_FALSE(rig.hub.DesktopPads().buttons[NB::A]);
+    state.buttons[0] = true;
+    REQUIRE(rig.hub.DesktopPads().buttons[NB::A]);
+
+    // A second pad: both drive the 3DS
+    rig.source.Add(2, k8BitDoGuid, "8BitDo Pro 2", PadType::SwitchPro, 0x2dc8, 0x6006);
+    GamepadMapping m2 = EmptyMapping();
+    m2.buttons[NB::B] = static_cast<int8_t>(P(PadInput::South));
+    REQUIRE(rig.hub.SetMapping(k8BitDoGuid, m2));
+    rig.source.State(1).buttons[0] = false; // a pad plugged in: what is held counts once
+    rig.hub.DesktopPads();                  // let go (as Merge)
+    rig.source.State(1).buttons[0] = true;
+    rig.source.State(2).buttons[1] = true; // SDL's B on a Nintendo pad is the bottom one
+    pad = rig.hub.DesktopPads();
+    REQUIRE(pad.buttons[NB::A]);
+    REQUIRE(pad.buttons[NB::B]);
+}
