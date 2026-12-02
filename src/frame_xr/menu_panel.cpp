@@ -4081,6 +4081,7 @@ void MenuPanel::Worker() {
     bool art_tried = false;
     Vis::HelpBindings bindings_drawn;
     bool face_drawn = true;
+    int pc_faces_drawn = 0; // AzaharVR
     auto console_drawn = Common::AltCore::CoreKind::N3DS;
     Vis::HelpDiagram diagram;
     bool have_diagram = false;
@@ -4121,13 +4122,15 @@ void MenuPanel::Worker() {
             // The diagram's labels follow the controls profile and Face Buttons.
             const Vis::HelpBindings bindings = Vis::CurrentHelpBindings();
             const bool face = m.face_buttons == 0;
+            const int pc_faces = m.pc_face_buttons; // AzaharVR: Quest, XR Elite, Index
             const auto scheme = static_cast<Input::ControllerScheme>(m.controls_scheme);
             const bool same = bindings.buttons == bindings_drawn.buttons &&
                               bindings.analogs == bindings_drawn.analogs &&
                               bindings.valid == bindings_drawn.valid;
-            if (!have_diagram || !same || face != face_drawn ||
+            if (!have_diagram || !same || face != face_drawn || pc_faces != pc_faces_drawn ||
                 m.core.kind != console_drawn || scheme != scheme_drawn) {
                 const Vis::HelpContext ctx{.face_by_position = face,
+                                           .pc_faces = pc_faces,
                                            .in_menu = true,
                                            .game_running = true,
                                            .console = m.core.kind,
@@ -4138,6 +4141,7 @@ void MenuPanel::Worker() {
                 console_drawn = m.core.kind;
                 bindings_drawn = bindings;
                 face_drawn = face;
+                pc_faces_drawn = pc_faces;
                 scheme_drawn = scheme;
                 have_diagram = true;
             }
