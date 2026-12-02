@@ -129,25 +129,64 @@ int NextListRow(const QListView* list, int row, int step) {
     return -1;
 }
 
-/// Where a widget is in its window.
+/// Where a widget is in its window. A checkable group box is its title's check box (the
+/// group's controls are inside its rect).
 QRect InWindow(const QWidget* w, const QWidget* window) {
-    return QRect(w->mapTo(window, QPoint(0, 0)), w->size());
+    QRect r(w->mapTo(window, QPoint(0, 0)), w->size());
+    if (qobject_cast<const QGroupBox*>(w)) {
+        r.setHeight(std::min(r.height(), w->fontMetrics().height() + 8));
+    }
+    return r;
+}
+
+/// A control the pad stops on: it takes focus, shows and is enabled. Scroll areas that hold a
+/// page (their controls are the stops) and scroll bars are not.
+bool PadStop(const QWidget* w) {
+    return w->isVisible() && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) &&
+           !w->focusProxy() && !qobject_cast<const QScrollArea*>(w) &&
+           !qobject_cast<const QScrollBar*>(w) &&
+           !qobject_cast<const QTabBar*>(w->parentWidget()) && // a tab bar's scroll arrows
+           w->objectName() != QStringLiteral("framePadFocusRing");
+}
+
+/// The part of `w` its scroll areas show, unless `focus` is in the same scroll area (then the
+/// pad scrolls to it): a page's control scrolled out of sight is no neighbour of OK.
+QRect Shown(const QWidget* w, const QWidget* focus, const QWidget* window, QRect r) {
+    for (const QWidget* p = w->parentWidget(); p && p != window; p = p->parentWidget()) {
+        if (const auto* area = qobject_cast<const QAbstractScrollArea*>(p)) {
+            if (area->isAncestorOf(focus)) {
+                break;
+            }
+            const QWidget* vp = area->viewport();
+            r &= QRect(vp->mapTo(window, QPoint(0, 0)), vp->size());
+        }
+    }
+    return r;
 }
 
 /// The D-pad's step: the nearest widget that takes focus in that direction (as it looks, not
 /// the .ui files' Tab order). nullptr when there is none.
 QWidget* SpatialNext(QWidget* window, QWidget* focus, NavAction action) {
     const QRect from = InWindow(focus, window);
+    // Inside a scroll area its own controls come first (the pad scrolls through it), then the
+    // rest of the window: a list's hidden rows before the buttons under it.
+    const QWidget* inner = nullptr;
+    for (const QWidget* p = focus->parentWidget(); p && p != window && !inner;
+         p = p->parentWidget()) {
+        if (qobject_cast<const QAbstractScrollArea*>(p)) {
+            inner = p;
+        }
+    }
     QWidget* best = nullptr;
     long long best_score = 0;
     for (QWidget* w : window->findChildren<QWidget*>()) {
-        if (w == focus || !w->isVisible() || !w->isEnabled() ||
-            !(w->focusPolicy() & Qt::TabFocus) || w->focusProxy() ||
-            w->objectName() == QStringLiteral("framePadFocusRing") || focus->isAncestorOf(w) ||
-            w->isAncestorOf(focus)) {
+        if (w == focus || !PadStop(w) ||
+            // a control's own parts; a group box's controls are their own
+            (focus->isAncestorOf(w) && !qobject_cast<QGroupBox*>(focus)) ||
+            (w->isAncestorOf(focus) && !qobject_cast<QGroupBox*>(w))) {
             continue;
         }
-        const QRect r = InWindow(w, window);
+        const QRect r = Shown(w, focus, window, InWindow(w, window));
         if (r.isEmpty()) {
             continue;
         }
@@ -189,17 +228,58 @@ QWidget* SpatialNext(QWidget* window, QWidget* focus, NavAction action) {
             return nullptr;
         }
         if ((action == NavAction::Left || action == NavAction::Right) && across > 0) {
-            continue; // Left and Right stay in the row
+            continue; // Left and Right stay in the row (ReadingNext goes on from its ends)
         }
         // Off to the side counts more than far on: a row's next widget before a far one
         // straight ahead, the next row's nearest before the end of this one.
-        const long long score = along + across * 3;
+        long long score = along + across * 3;
+        if (inner && !inner->isAncestorOf(w)) {
+            score += 1'000'000'000; // outside the focus's scroll area: only when nothing inside
+        }
         if (!best || score < best_score) {
             best = w;
             best_score = score;
         }
     }
     return best;
+}
+
+/// Left or Right at a row's end: the next (previous) control in reading order (top to bottom,
+/// left to right), so Right pressed again and again reaches every control. No wrap.
+QWidget* ReadingNext(QWidget* window, QWidget* focus, bool forward) {
+    std::vector<std::pair<QRect, QWidget*>> all;
+    for (QWidget* w : window->findChildren<QWidget*>()) {
+        if (w == focus || PadStop(w)) {
+            all.emplace_back(InWindow(w, window), w);
+        }
+    }
+    // Rows: a control starting above another's middle is on an earlier row.
+    std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) {
+        if (a.first.top() < b.first.center().y() && b.first.top() < a.first.center().y()) {
+            return a.first.left() < b.first.left(); // the same row
+        }
+        return a.first.top() < b.first.top();
+    });
+    const auto at = std::find_if(all.begin(), all.end(),
+                                 [focus](const auto& e) { return e.second == focus; });
+    if (at == all.end()) {
+        return nullptr;
+    }
+    if (forward) {
+        return at + 1 == all.end() ? nullptr : (at + 1)->second;
+    }
+    return at == all.begin() ? nullptr : (at - 1)->second;
+}
+
+/// The D-pad's step from `focus`: spatial, and for Left and Right the Tab order past the row.
+QWidget* PadNext(QWidget* window, QWidget* focus, NavAction action) {
+    if (QWidget* next = SpatialNext(window, focus, action)) {
+        return next;
+    }
+    if (action == NavAction::Left || action == NavAction::Right) {
+        return ReadingNext(window, focus, action == NavAction::Right);
+    }
+    return nullptr;
 }
 
 /// The pad's focus ring: drawn over the focused widget, never in the mouse's way.
@@ -224,6 +304,52 @@ protected:
 };
 
 } // namespace
+
+int FramePadNav::Reachable(QWidget* window, int* total, QStringList* missed) {
+    std::vector<QWidget*> all;
+    for (QWidget* w : window->findChildren<QWidget*>()) {
+        if (PadStop(w)) {
+            all.push_back(w);
+        }
+    }
+    *total = static_cast<int>(all.size());
+    if (all.empty()) {
+        return 0;
+    }
+    QWidget* start = window->focusWidget();
+    if (!start || std::find(all.begin(), all.end(), start) == all.end()) {
+        start = all.front();
+    }
+    std::vector<QWidget*> seen{start};
+    for (std::size_t i = 0; i < seen.size(); i++) {
+        for (const NavAction a :
+             {NavAction::Up, NavAction::Down, NavAction::Left, NavAction::Right}) {
+            QWidget* next = PadNext(window, seen[i], a);
+            if (next && std::find(seen.begin(), seen.end(), next) == seen.end()) {
+                seen.push_back(next);
+            }
+        }
+    }
+    for (QWidget* w : all) {
+        if (std::find(seen.begin(), seen.end(), w) == seen.end() && missed) {
+            QString name = QString::fromLatin1(w->metaObject()->className());
+            if (auto* b = qobject_cast<QAbstractButton*>(w); b && !b->text().isEmpty()) {
+                name += QStringLiteral(" \"") + b->text() + QLatin1Char('"');
+            } else if (!w->objectName().isEmpty()) {
+                name += QLatin1Char(' ') + w->objectName();
+            }
+            const QRect r = InWindow(w, window);
+            missed->push_back(name + QStringLiteral(" at %1,%2 %3x%4")
+                                         .arg(r.x())
+                                         .arg(r.y())
+                                         .arg(r.width())
+                                         .arg(r.height()));
+        }
+    }
+    return static_cast<int>(std::count_if(all.begin(), all.end(), [&seen](QWidget* w) {
+        return std::find(seen.begin(), seen.end(), w) != seen.end();
+    }));
+}
 
 FramePadNav::FramePadNav(QWidget* main_window, Hooks hooks_, QObject* parent)
     : QObject(parent), main(main_window), hooks(std::move(hooks_)) {}
@@ -471,7 +597,7 @@ void FramePadNav::Move(QWidget* window, QWidget* focus, NavAction action) {
     const auto tab = [&](bool forward) {
         if (focus) {
             // At the window's edge it stays (Tab would wrap around to the far side).
-            if (QWidget* next = SpatialNext(window, focus, action)) {
+            if (QWidget* next = PadNext(window, focus, action)) {
                 next->setFocus(forward ? Qt::TabFocusReason : Qt::BacktabFocusReason);
                 ShowFocus(window);
             }
