@@ -275,7 +275,7 @@ private:
     vk::IndexType index_type_now = vk::IndexType::eUint16;
     bool draw_recorded = false; ///< AccelerateDrawBatchInternal recorded its draw
     VideoCore::KiuSky::Ages kiu_sky_ages;
-    static constexpr u32 kKiuSkyLayers = 4; ///< the sky and up to three layers
+    static constexpr u32 kKiuSkyLayers = 6; ///< the sky and up to five layers
     std::array<std::array<KiuSkyKept, kKiuSkyLayers>, VideoCore::KiuSky::Ages::kSlots>
         kiu_sky_kept{};
     std::array<u32, VideoCore::KiuSky::Ages::kSlots> kiu_sky_layers{}; ///< kept per slot
