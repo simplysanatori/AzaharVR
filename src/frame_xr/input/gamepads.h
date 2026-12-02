@@ -506,6 +506,11 @@ public:
     /// 3DS state goes into `controls` through `routes`. The touchpad is picked either way.
     MergeResult Merge(const InputFrame& frame, const ProfileRoutes& routes,
                       ControlState& controls, bool merge_buttons);
+    /// AzaharFrame qtfit: the gamepads as a 3DS pad for a desktop start (no VR): every
+    /// connected pad with Use This Device on, through its mapping (as Merge), buttons together,
+    /// each analog the pad's that is pushed furthest. Nothing while a pad is listening (Edit
+    /// Controls); a press listening took stays away until let go.
+    ThreeDsPadState DesktopPads();
     /// Everything held now stays away from the game until let go (the menu closed, a new game).
     void Release();
 

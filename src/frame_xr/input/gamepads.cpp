@@ -1762,6 +1762,39 @@ GamepadHub::MergeResult GamepadHub::Merge(const InputFrame& frame, const Profile
     return result;
 }
 
+ThreeDsPadState GamepadHub::DesktopPads() {
+    std::scoped_lock lock{mutex_};
+    LoadLocked();
+    RefreshLocked();
+    ThreeDsPadState out;
+    if (pads_.empty() || listening_ || !merge_enabled_) {
+        return out;
+    }
+    ReadStatesLocked();
+    for (Pad& pad : pads_) {
+        if (!pad.connected || pad.frame_own || !MappingLocked(pad).enabled) {
+            continue;
+        }
+        PadInputs inputs = pad.inputs;
+        for (std::size_t k = 0; k < inputs.pressed.size(); k++) {
+            if (!inputs.pressed[k]) {
+                pad.swallowed[k] = false;
+            }
+            inputs.pressed[k] = inputs.pressed[k] && !pad.swallowed[k];
+        }
+        const ThreeDsPadState three = ApplyGamepadMapping(inputs, MappingLocked(pad));
+        for (std::size_t b = 0; b < out.buttons.size(); b++) {
+            out.buttons[b] = out.buttons[b] || three.buttons[b];
+        }
+        for (std::size_t a = 0; a < out.analogs.size(); a++) {
+            if (Magnitude(three.analogs[a]) > Magnitude(out.analogs[a])) {
+                out.analogs[a] = three.analogs[a];
+            }
+        }
+    }
+    return out;
+}
+
 void GamepadHub::Release() {
     std::scoped_lock lock{mutex_};
     release_pending_ = true;

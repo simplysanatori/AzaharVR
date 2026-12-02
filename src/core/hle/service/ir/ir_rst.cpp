@@ -6,6 +6,7 @@
 #include <boost/serialization/shared_ptr.hpp>
 #include "common/archives.h"
 #include "common/settings.h"
+#include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
 #include "core/core.h"
 #include "core/core_timing.h"
 #include "core/hle/ipc_helpers.h"
@@ -59,6 +60,12 @@ void IR_RST::LoadInputDevices() {
         Settings::values.current_input_profile.buttons[Settings::NativeButton::ZR]);
     c_stick = Input::CreateDevice<Input::AnalogDevice>(
         Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CStick]);
+    // AzaharFrame qtfit: gamepads on a desktop start, on top of the keys (frame_desktop_pads.h)
+    namespace Pads = Input::FrameDesktopPads;
+    const bool pads = Pads::Applies(Settings::values.current_input_profile);
+    zl_button = Pads::WrapButton(std::move(zl_button), Settings::NativeButton::ZL, pads);
+    zr_button = Pads::WrapButton(std::move(zr_button), Settings::NativeButton::ZR, pads);
+    c_stick = Pads::WrapAnalog(std::move(c_stick), Settings::NativeAnalog::CStick, pads);
 }
 
 void IR_RST::UnloadInputDevices() {

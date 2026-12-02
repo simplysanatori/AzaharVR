@@ -13,6 +13,7 @@
 #include "common/frame_emu_poll.h" // AzaharFrame kiuguns
 #include "common/frame_flat.h" // AzaharFrame
 #include "common/frame_vr_depth.h" // AzaharFrame vrsize
+#include "core/frontend/frame_desktop_pads.h" // AzaharFrame qtfit
 #include "core/3ds.h"
 #include "core/core.h"
 #include "core/hle/ipc_helpers.h"
@@ -126,6 +127,19 @@ void Module::LoadInputDevices() {
                    buttons.begin(), Input::CreateDevice<Input::ButtonDevice>);
     circle_pad = Input::CreateDevice<Input::AnalogDevice>(
         Settings::values.current_input_profile.analogs[Settings::NativeAnalog::CirclePad]);
+    // AzaharFrame qtfit: gamepads on a desktop start, on top of the keys (frame_desktop_pads.h)
+    {
+        namespace Pads = Input::FrameDesktopPads;
+        const bool pads = Pads::Applies(Settings::values.current_input_profile);
+        for (std::size_t i = 0; i < buttons.size(); i++) {
+            buttons[i] = Pads::WrapButton(std::move(buttons[i]),
+                                          Settings::NativeButton::BUTTON_HID_BEGIN +
+                                              static_cast<int>(i),
+                                          pads);
+        }
+        circle_pad =
+            Pads::WrapAnalog(std::move(circle_pad), Settings::NativeAnalog::CirclePad, pads);
+    }
     motion_device = Input::CreateDevice<Input::MotionDevice>(
         Settings::values.current_input_profile.motion_device);
     touch_device = Input::CreateDevice<Input::TouchDevice>(
