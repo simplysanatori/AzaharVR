@@ -1472,9 +1472,22 @@ GMainWindow::GMainWindow(Core::System& system_)
                     desc.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
                     desc.naxes = SDL_CONTROLLER_AXIS_MAX;
                     desc.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
-                    desc.vendor_id = 0x045e;
-                    desc.product_id = 0x028e;
-                    desc.name = "AzaharFrame Test Pad";
+                    // "switch": a Switch Pro Controller, "dinput": a generic DirectInput pad,
+                    // else an Xbox 360 one (XInput)
+                    const QString kind = FrameTestEnv("AZAHARFRAME_TEST_CONFIGURE_PAD");
+                    if (kind == QStringLiteral("switch")) {
+                        desc.vendor_id = 0x057e;
+                        desc.product_id = 0x2009;
+                        desc.name = "AzaharFrame Test Pad (Switch Pro)";
+                    } else if (kind == QStringLiteral("dinput")) {
+                        desc.vendor_id = 0x0079; // DragonRise, a common generic USB pad
+                        desc.product_id = 0x0006;
+                        desc.name = "AzaharFrame Test Pad (DInput)";
+                    } else {
+                        desc.vendor_id = 0x045e;
+                        desc.product_id = 0x028e;
+                        desc.name = "AzaharFrame Test Pad";
+                    }
                     const int index = SDL_JoystickAttachVirtualEx(&desc);
                     SDL_Joystick* js = index >= 0 ? SDL_JoystickOpen(index) : nullptr;
                     SDL_UnlockJoysticks();
@@ -1508,6 +1521,11 @@ GMainWindow::GMainWindow(Core::System& system_)
                                  a ? a->text().toStdString() : "?",
                                  y ? y->text().toStdString() : "?");
                     };
+                    for (const auto& dev : FrameXr::Input::Devices::List()) {
+                        LOG_INFO(Frontend, "xr test: pad: device {} type {} steam {} by label {}",
+                                 dev.name, static_cast<int>(dev.type), dev.steam_input,
+                                 FrameXr::Input::ReportsByLabel(dev.type, dev.steam_input));
+                    }
                     chips("before");
                     if (auto* a = chip(0)) {
                         a->click();
