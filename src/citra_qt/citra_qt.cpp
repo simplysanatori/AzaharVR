@@ -15,6 +15,10 @@
 #include <thread>
 #include <unordered_map>
 #include <QBuffer>
+#include <QDialogButtonBox> // AzaharFrame qtfit: the Configure test pictures
+#include <QListWidget>      // AzaharFrame qtfit
+#include <QScreen>          // AzaharFrame qtfit
+#include <QTabWidget>       // AzaharFrame qtfit
 #include <QFileDialog>
 #include <QFutureWatcher>
 #include <QIcon>
@@ -1343,6 +1347,87 @@ GMainWindow::GMainWindow(Core::System& system_)
         system.ApplySettings();
         UpdateFrameVrButton();
     }
+    // Test driver (AzaharFrame qtfit): AZAHARFRAME_TEST_CONFIGURE="DIR:SECONDS" opens
+    // Configure as the Emulation menu does, shows each page and tab, saves it
+    // (configure-<page>-<tab>.png), then the same for a game's Properties
+    // (properties-<tab>.png), logs where each window and its buttons are against the
+    // screen ("xr test: fit ...", "inside" or "OUTSIDE") and quits.
+    if (const QString cfg = FrameTestEnv("AZAHARFRAME_TEST_CONFIGURE");
+        cfg.lastIndexOf(QLatin1Char(':')) > 0) {
+        const int colon = static_cast<int>(cfg.lastIndexOf(QLatin1Char(':')));
+        const QString dir = cfg.left(colon);
+        const int ms = static_cast<int>(cfg.mid(colon + 1).toDouble() * 1000.0);
+        QTimer::singleShot(ms, this, [this, dir] {
+            const auto settle = [] {
+                for (int i = 0; i < 5; ++i) {
+                    QCoreApplication::processEvents();
+                }
+            };
+            const auto fit = [](QDialog* d, const QString& what) {
+                const QRect screen =
+                    d->screen() ? d->screen()->availableGeometry() : QRect();
+                const QRect win = d->frameGeometry();
+                QRect buttons;
+                if (auto* box = d->findChild<QDialogButtonBox*>()) {
+                    buttons = QRect(box->mapToGlobal(QPoint(0, 0)), box->size());
+                }
+                const bool inside = screen.contains(win) && screen.contains(buttons);
+                LOG_INFO(Frontend,
+                         "xr test: fit {}: screen {}x{} at {},{}; window {}x{} at {},{}; "
+                         "buttons {}x{} at {},{}; {}",
+                         what.toStdString(), screen.width(), screen.height(), screen.x(),
+                         screen.y(), win.width(), win.height(), win.x(), win.y(),
+                         buttons.width(), buttons.height(), buttons.x(), buttons.y(),
+                         inside ? "inside" : "OUTSIDE");
+            };
+            const auto pages = [&](QDialog* d, const QString& prefix) {
+                auto* list = d->findChild<QListWidget*>(QStringLiteral("selectorList"));
+                auto* tabs = d->findChild<QTabWidget*>(QStringLiteral("tabWidget"));
+                const int rows = list ? list->count() : 1;
+                for (int r = 0; r < rows; ++r) {
+                    if (list) {
+                        list->setCurrentRow(r);
+                    }
+                    settle();
+                    for (int t = 0; tabs && t < tabs->count(); ++t) {
+                        if (!tabs->isTabVisible(t)) {
+                            continue;
+                        }
+                        tabs->setCurrentIndex(t);
+                        settle();
+                        QString name = (list ? list->item(r)->text() + QLatin1Char('-')
+                                             : QString()) +
+                                       tabs->tabText(t);
+                        name = name.toLower().remove(QLatin1Char('&')).replace(
+                            QLatin1Char(' '), QLatin1Char('_'));
+                        d->grab().save(dir + QLatin1Char('/') + prefix + name +
+                                       QStringLiteral(".png"));
+                        fit(d, prefix + name);
+                    }
+                }
+            };
+            {
+                Settings::SetConfiguringGlobal(true);
+                ConfigureDialog d(this, hotkey_registry, system, gl_renderer,
+                                  physical_devices, true);
+                d.show();
+                settle();
+                pages(&d, QStringLiteral("configure-"));
+            }
+            {
+                ConfigurePerGame d(this, 0, dir + QStringLiteral("/frame-test.3ds"),
+                                   gl_renderer, physical_devices, system);
+                d.show();
+                settle();
+                pages(&d, QStringLiteral("properties-"));
+            }
+            Settings::SetConfiguringGlobal(true);
+            LOG_INFO(Frontend, "xr test: Configure pictures saved in {}",
+                     dir.toStdString());
+            QTimer::singleShot(200, qApp, &QCoreApplication::quit);
+        });
+    }
+
     if (g_frame_xr_requested) {
         FrameXr::StartOptions xr_options;
         xr_options.window_type = FrameXrWindowSystemType();
