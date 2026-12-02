@@ -20,6 +20,9 @@
 #include "citra_qt/configuration/configure_system.h"
 #include "citra_qt/configuration/configure_ui.h"
 #include "citra_qt/configuration/frame_fit.h" // AzaharFrame qtfit
+#ifdef ENABLE_FRAME_XR
+#include "citra_qt/configuration/configure_frame_gamepads.h" // AzaharFrame qtfit
+#endif
 #include "citra_qt/hotkeys.h"
 #include "common/settings.h"
 #include "core/core.h"
@@ -63,6 +66,10 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_, Cor
     ui->tabWidget->addTab(new FrameFit::PageArea(storage_tab.get(), this), tr("Storage"));
     ui->tabWidget->addTab(new FrameFit::PageArea(web_tab.get(), this), tr("Network"));
     ui->tabWidget->addTab(new FrameFit::PageArea(ui_tab.get(), this), tr("UI"));
+#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit: Controls > VR Gamepads
+    gamepads_tab = std::make_unique<ConfigureFrameGamepads>(this);
+    ui->tabWidget->addTab(new FrameFit::PageArea(gamepads_tab.get(), this), tr("VR Gamepads"));
+#endif
 
     hotkeys_tab->Populate(registry);
     hotkeys_controller_tab->Populate(registry);
@@ -136,7 +143,12 @@ void ConfigureDialog::PopulateSelectionList() {
          {tr("System"), {system_tab.get(), camera_tab.get(), storage_tab.get()}},
          {tr("Graphics"), {enhancements_tab.get(), layout_tab.get(), graphics_tab.get()}},
          {tr("Audio"), {audio_tab.get()}},
-         {tr("Controls"), {input_tab.get(), hotkeys_controller_tab.get(), hotkeys_tab.get()}}}};
+         {tr("Controls"),
+          {input_tab.get(),
+#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit
+           gamepads_tab.get(),
+#endif
+           hotkeys_controller_tab.get(), hotkeys_tab.get()}}}};
 
     for (const auto& entry : items) {
         auto* const item = new QListWidgetItem(entry.first);
@@ -198,7 +210,11 @@ void ConfigureDialog::UpdateVisibleTabs() {
         {debug_tab.get(), tr("Debug")},
         {storage_tab.get(), tr("Storage")},
         {web_tab.get(), tr("Network")},
-        {ui_tab.get(), tr("UI")}};
+        {ui_tab.get(), tr("UI")},
+#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit
+        {gamepads_tab.get(), tr("VR Gamepads")},
+#endif
+    };
 
     ui->tabWidget->clear();
 
