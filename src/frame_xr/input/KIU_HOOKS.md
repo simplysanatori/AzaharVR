@@ -535,17 +535,20 @@ screen. A ray that leaves the game's view holds the reticle at the screen's edge
   drawn after the buildings are not kept: Chapter 1's town (18450F00 and 1844BA00, from 508 away, run Q6) and the city
   Chapter 1's air battle reaches (its sky covers the kept one, run Q11). Each eye keeps its last sky: vertices, indices,
   uniforms, pipeline state, sampler, and copies of its textures (`vk_kiu_sky.h`). A picture that starts without one
-  draws the kept sky first, with this picture's projection and view rows (it turns with the head), through the pipeline
+  draws the kept sky first, with this picture's projection and view rows (so it should turn with the head: by
+  construction, not shown in a gap), through the pipeline
   cache's own pipeline (never built there). Kept for 60 pictures of that eye (about 2 s). The sky's colour is still
   sampled now and then: the clear under it, and alone where the kept sky has expired or its pipeline is not there
   (Dynamic Resolution or foveation changing the picture mid-gap: by construction, not seen).
-- **Seen (V, desktop, reports/105 runs Q1 to Q14, b2 with the hold aid).** The canyon gap held (VBlank 124 after slot 8):
-  the dome in both eyes like the game's last one (VBlank 118), merge on and off (0.3% of pixels differ, by 7 at most), no
-  test colour left. A normal frame held: not one pixel differs with the switch on, 0 or ff00ff. The player's position
-  the same at every VBlank on and off over 31 s of game time (Q5, Q7). The dome hidden at a normal moment (HIDE_TEX, Q14):
-  the kept one in its place for 15 pictures, clouds and all. Open: in the first grass gap (slot 7, VBlanks 1995 to 2032)
-  the kept dome shows as a blue gradient without its clouds (Q8, Q11 to Q13); copies made at every keep (Q13) and the
-  kept LUT offsets do not change it, and the dome uses neither fog nor lighting. Pictures sky9 to sky14.
+- **Seen (V, desktop, reports/105 runs Q1 to Q14, b2 with the hold aid: before the colour sampling commit).** Both gaps
+  (canyon: slot 8, VBlanks 114 to 133; first grass gap: slot 7, 1995 to 2032) filled in both eyes, no test colour left,
+  merge on and off alike (0.3% of pixels differ, by 7 at most). A normal frame held: not one pixel differs with the
+  switch on, 0 or ff00ff. The player's position the same at every VBlank on and off over 31 s of game time (Q5, Q7). The
+  dome hidden at a normal moment (HIDE_TEX, Q14): the kept one in its place for 15 pictures, clouds and all.
+- **Open.** In both real gaps the kept dome shows as a blue gradient without its clouds (Q3, Q8, Q11 to Q13), while the
+  same replay with the dome merely hidden keeps them (Q14). Not the cause: stale copies (copied again at every keep,
+  Q13), fog or lighting (the dome uses neither), a camera jump (none in Q7). Next: when the game's dome returns, compare
+  its uniform block and fs values with the kept, spliced ones. Pictures sky9 to sky14.
 
 ### The wide camera (AzaharFrame kiuwide)
 
