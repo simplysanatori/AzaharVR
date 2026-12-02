@@ -393,6 +393,22 @@ TEST_CASE("Kid Icarus bottom HUD: its settings ask for the pieces", "[frame_xr][
     CHECK_FALSE(two_off[at(Piece::Popup)]);
 }
 
+TEST_CASE("Kid Icarus bottom HUD: drawn with the Bottom Screen Off", "[frame_xr][kiuhud2]") {
+    using B = FirstPerson::BottomScreen;
+    // Unset: the rule (Angel's Aim's first person, its Bottom Screen Off).
+    CHECK(Hud2::OnFor(nullptr, true, B::Off));
+    CHECK_FALSE(Hud2::OnFor(nullptr, true, B::Persistent));
+    CHECK_FALSE(Hud2::OnFor(nullptr, true, B::Wrist));
+    CHECK_FALSE(Hud2::OnFor(nullptr, false, B::Off)); // not in first person
+    CHECK(Hud2::OnFor("", true, B::Off));             // any other value: the rule
+    CHECK_FALSE(Hud2::OnFor("on", true, B::Wrist));
+    // 0 forces it off, 1 on (with the Bottom Screen visible, out of first person too).
+    CHECK_FALSE(Hud2::OnFor("0", true, B::Off));
+    CHECK(Hud2::OnFor("1", true, B::Persistent));
+    CHECK(Hud2::OnFor("1", true, B::Wrist));
+    CHECK(Hud2::OnFor("1", false, B::Off));
+}
+
 TEST_CASE("Kid Icarus bottom HUD: whose a draw of the bottom pass is", "[frame_xr][kiuhud2]") {
     using K2::Region;
     // The owner's states and census c1 (EUR): each draw's bounds.

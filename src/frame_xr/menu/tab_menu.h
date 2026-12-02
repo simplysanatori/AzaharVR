@@ -361,6 +361,11 @@ enum class Id : int {
     KiuPowerMenuAcross, ///< a slider, -40 to 40 degrees, on the HUD (vr_kiu_power_menu_across)
     KiuPowerMenuHeight, ///< a slider, -40 to 40 degrees, on the HUD (vr_kiu_power_menu_height)
     KiuPowerMenuOpacity, ///< AzaharFrame kiuaim: a slider, 20 to 100 percent, while not Off
+    /// AzaharFrame kiuhud2: Bottom Screen HUD's heading and its switches, while Bottom Screen is Off
+    KiuBottomHudHeader,
+    KiuBottomHudHearts, ///< a switch (vr_kiu_bottom_hud_hearts)
+    KiuBottomHudItems,  ///< a switch (vr_kiu_bottom_hud_items)
+    KiuBottomHudPopup,  ///< a switch (vr_kiu_bottom_hud_popup)
     /// AzaharFrame kiuaim: the Angel's Aim page's group rows, Back and More (angels_aim_tab.h)
     AngelsAimGroup,
     // Non-3DS core rows (GBA / GB / DS / DSi)
@@ -638,6 +643,9 @@ struct MenuModel {
     int kiu_power_menu_across = 0;    ///< degrees (vr_kiu_power_menu_across)
     int kiu_power_menu_height = -5;    ///< degrees (vr_kiu_power_menu_height)
     int kiu_power_menu_opacity = 50; ///< percent, 20 to 100 (vr_kiu_power_menu_opacity)
+    bool kiu_bottom_hud_hearts = true; ///< AzaharFrame kiuhud2 (vr_kiu_bottom_hud_hearts)
+    bool kiu_bottom_hud_items = true;  ///< (vr_kiu_bottom_hud_items)
+    bool kiu_bottom_hud_popup = true;  ///< (vr_kiu_bottom_hud_popup)
     int wrist_side = 0;             ///< 0 Back, 1 Inside (global)
     int kiu_reticle_size = 30;     ///< percent (30 to 150)
     int kiu_marker_size = 30;       ///< AzaharVR: percent (20 to 100)

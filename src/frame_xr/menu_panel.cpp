@@ -448,6 +448,12 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::KiuHideOffHand;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
         return MenuSetting::KiuTalkPortraits;
+    case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
+        return MenuSetting::KiuBottomHudHearts;
+    case Id::KiuBottomHudItems:
+        return MenuSetting::KiuBottomHudItems;
+    case Id::KiuBottomHudPopup:
+        return MenuSetting::KiuBottomHudPopup;
     case Id::KiuTalkPortraitsOpacity:
         return MenuSetting::KiuTalkPortraitsOpacity;
     case Id::KiuPortraitsLinked:
@@ -1391,6 +1397,9 @@ void MenuPanel::BuildModel(const Host& host) {
     m.kiu_60fps = v.vr_kiu_60fps.GetValue() ? 1 : 0; // AzaharFrame kiu60
     m.kiu_hide_off_hand = static_cast<int>(v.vr_kiu_hide_off_hand.GetValue()); // AzaharFrame kiuhands
     m.kiu_talk_portraits = v.vr_kiu_talk_portraits.GetValue() ? 1 : 0; // AzaharFrame kiuaim
+    m.kiu_bottom_hud_hearts = v.vr_kiu_bottom_hud_hearts.GetValue(); // AzaharFrame kiuhud2
+    m.kiu_bottom_hud_items = v.vr_kiu_bottom_hud_items.GetValue();
+    m.kiu_bottom_hud_popup = v.vr_kiu_bottom_hud_popup.GetValue();
     m.kiu_talk_portraits_opacity = static_cast<int>(
         std::clamp<u32>(v.vr_kiu_talk_portraits_opacity.GetValue(), 20, 100));
     m.kiu_portraits_linked = v.vr_kiu_portraits_linked.GetValue() ? 1 : 0;
@@ -2176,6 +2185,18 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = std::clamp(value, 0, 1);
         Apply(v.vr_kiu_talk_portraits, r.value != 0, per_game);
         r.setting = MenuSetting::KiuTalkPortraits;
+        break;
+    case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
+        Apply(v.vr_kiu_bottom_hud_hearts, value != 0, per_game);
+        r.setting = MenuSetting::KiuBottomHudHearts;
+        break;
+    case Id::KiuBottomHudItems:
+        Apply(v.vr_kiu_bottom_hud_items, value != 0, per_game);
+        r.setting = MenuSetting::KiuBottomHudItems;
+        break;
+    case Id::KiuBottomHudPopup:
+        Apply(v.vr_kiu_bottom_hud_popup, value != 0, per_game);
+        r.setting = MenuSetting::KiuBottomHudPopup;
         break;
     case Id::KiuTalkPortraitsOpacity:
         r.value = std::clamp(value, 20, 100);
@@ -3256,6 +3277,15 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::Projectiles: // AzaharFrame kiuflash
         SetSetting(t.id, model.projectiles ? 0 : 1, host);
+        break;
+    case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
+        SetSetting(t.id, model.kiu_bottom_hud_hearts ? 0 : 1, host);
+        break;
+    case Id::KiuBottomHudItems:
+        SetSetting(t.id, model.kiu_bottom_hud_items ? 0 : 1, host);
+        break;
+    case Id::KiuBottomHudPopup:
+        SetSetting(t.id, model.kiu_bottom_hud_popup ? 0 : 1, host);
         break;
     case Id::KeepOnScreen: // AzaharFrame kiuaim3
         SetSetting(t.id, model.keep_on_screen ? 0 : 1, host);

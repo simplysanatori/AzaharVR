@@ -22,7 +22,10 @@ constexpr std::array<const char*, kPieces> kPieceSwitches{
 
 Asked AskedNow() {
     Asked a;
-    a.on = Common::FrameTestSwitches::Value("AZAHARFRAME_KIU_HUD2") == "1";
+    const auto sw = Common::FrameTestSwitches::Value("AZAHARFRAME_KIU_HUD2");
+    const bool first_person = FirstPerson::On();
+    a.on = OnFor(sw ? sw->c_str() : nullptr, first_person,
+                 first_person ? FirstPerson::BottomScreenNow().mode : FirstPerson::BottomScreen::Off);
     if (!a.on) {
         return a;
     }
@@ -33,9 +36,9 @@ Asked AskedNow() {
                            v.vr_kiu_bottom_hud_items.GetValue(),
                            v.vr_kiu_bottom_hud_popup.GetValue());
     for (std::size_t i = 0; i < kPieces; ++i) {
-        const auto sw = Common::FrameTestSwitches::Value(kPieceSwitches[i]);
-        if (sw == "0" || sw == "1") {
-            a.piece[i] = sw == "1";
+        const auto piece = Common::FrameTestSwitches::Value(kPieceSwitches[i]);
+        if (piece == "0" || piece == "1") {
+            a.piece[i] = piece == "1";
         }
     }
     const Vis::Powers::Settings powers = Powers::SettingsNow();
