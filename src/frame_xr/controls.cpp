@@ -667,6 +667,7 @@ void VrUi::FlatFrame(int64_t now_ns) {
         return;
     }
     if (!have || !game_running) {
+        Input::Devices::Hub().SetFlatDriver(-1); // AzaharFrame qtfit
         if (bridge_live) {
             bridge.Release();
             bridge_live = false;
@@ -716,6 +717,7 @@ void VrUi::FlatFrame(int64_t now_ns) {
                    {in.hand[0].grip > 0.40f, in.hand[1].grip > 0.40f},
                    {in.hand[0].bumper, in.hand[1].bumper}};
         LOG_INFO(Frontend, "xr: flat: Flat menu closed, the game gets the buttons again");
+        Input::Devices::Hub().Release(); // AzaharFrame qtfit: the other pads' held buttons too
     }
     for (auto& hand : in.hand) {
         // Flat has no aim: a default ray and no screens to hit (below), so the triggers are
@@ -736,7 +738,28 @@ void VrUi::FlatFrame(int64_t now_ns) {
     }
     Watchdog::FlatPhase("the game's controls"); // AzaharFrame flatfix
     bridge.pc().SetScheme(Input::ControllerScheme::Frame); // AzaharVR: gamepads, not a scheme
-    const Input::MapperOutput& out = bridge.Process(in, panels);
+    // AzaharFrame qtfit: every pad but the Frame's own controllers plays through its own mapping
+    // (Configure > Controls > Gamepads, Edit Controls), as in VR. When one of them drives Flat,
+    // its frame keeps only Flat's gestures (Menu: Start, or held the Flat menu; View; the stick
+    // clicks: the window's layout) and the hub has the rest; nothing is told apart from it.
+    // When the Frame's controllers drive, the other pads are told apart from them, as in VR.
+    Input::InputFrame game_in = in;
+    Input::InputFrame no_frame;
+    const Input::InputFrame* tell_apart = &in;
+    if (!in.flat_pad_is_frame) {
+        game_in.a = game_in.b = game_in.x = game_in.y = false;
+        game_in.dpad_up = game_in.dpad_down = game_in.dpad_left = game_in.dpad_right = false;
+        for (auto& hand : game_in.hand) {
+            hand.bumper = false;
+            hand.stick = {};
+            hand.trigger = 0.0f;
+            hand.grip = 0.0f;
+        }
+        no_frame.time_ns = in.time_ns;
+        tell_apart = &no_frame;
+    }
+    Input::Devices::Hub().SetFlatDriver(in.flat_pad_is_frame ? -1 : in.flat_pad);
+    const Input::MapperOutput& out = bridge.Process(game_in, panels, tell_apart);
     bridge_live = true;
     LogFlatGameButtons(out.controls);
     const auto& cmd = out.commands;
@@ -2737,6 +2760,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         bridge.pc().SetAngelsAim(tap_now.first_person, Kiu::CameraTap::IsR3(tap_now));
     }
     // AzaharFrame pads: the other gamepads play too (the raw `in` tells Steam's echo of the Frame).
+    Input::Devices::Hub().SetFlatDriver(-1); // AzaharFrame qtfit: no Flat driver in VR
     const Input::MapperOutput& out =
         bridge.Process(game_in, panels, &in, &mouse_frame, &reticle_sample, &gyro_aim_frame);
     bridge_live = true;

@@ -82,6 +82,11 @@ struct InputFrame {
     bool dpad_down = false;
     bool dpad_left = false;
     bool dpad_right = false;
+    /// AzaharFrame qtfit: Flat only (FrameMode::ReadGamepad): the SDL pad this frame came from,
+    /// and whether it is the Frame's own controllers (Steam Input's 28de:11e0). Another pad's
+    /// game buttons go through its own mapping (the hub); this frame keeps Flat's gestures.
+    int flat_pad = -1;
+    bool flat_pad_is_frame = true;
 };
 
 } // namespace FrameXr::Input

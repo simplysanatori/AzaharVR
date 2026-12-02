@@ -35,6 +35,7 @@
 #include "citra_qt/frame_mode.h"
 #include "common/logging/log.h"
 #include "frame_xr/input/flat_pads.h"
+#include "frame_xr/input/gamepads.h" // AzaharFrame qtfit: IsFrameOwnPad
 #include "input_common/main.h"
 
 #ifdef HAVE_SDL2
@@ -336,6 +337,15 @@ bool ReadGamepad(FrameXr::Input::InputFrame& frame) {
     }
     if (!use) {
         return false;
+    }
+    // AzaharFrame qtfit: which pad, and whether it is the Frame's own controllers: another pad's
+    // game buttons go through its own mapping (FlatFrame, GamepadHub::SetFlatDriver).
+    frame.flat_pad = active;
+    frame.flat_pad_is_frame = false;
+    for (const auto& info : pads.infos) {
+        if (info.id == active) {
+            frame.flat_pad_is_frame = FrameXr::Input::IsFrameOwnPad(info);
+        }
     }
     // SDL_GameControllerButton and SDL_GameControllerAxis numbers (input_common/main.h).
     enum Button : std::size_t {

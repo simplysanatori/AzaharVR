@@ -1748,6 +1748,12 @@ GamepadHub::MergeResult GamepadHub::Merge(const InputFrame& frame, const Profile
         for (std::size_t k = 0; k < inputs.pressed.size(); k++) {
             inputs.pressed[k] = inputs.pressed[k] && allowed[k] && !pad.swallowed[k];
         }
+        if (pad.info.id == flat_driver_) { // AzaharFrame qtfit: Flat's gestures are the frame's
+            for (const PadInput gesture : {PadInput::Start, PadInput::Back, PadInput::LeftStick,
+                                           PadInput::RightStick}) {
+                inputs.pressed[I(gesture)] = false;
+            }
+        }
         if (verdict != EchoGuard::Verdict::Real) {
             for (std::size_t s = 0; s < inputs.sticks.size(); s++) {
                 if (frame_stick_moved[s]) {
@@ -1760,6 +1766,11 @@ GamepadHub::MergeResult GamepadHub::Merge(const InputFrame& frame, const Profile
         result.merged++;
     }
     return result;
+}
+
+void GamepadHub::SetFlatDriver(int sdl_id) {
+    std::scoped_lock lock{mutex_};
+    flat_driver_ = sdl_id;
 }
 
 ThreeDsPadState GamepadHub::DesktopPads() {
