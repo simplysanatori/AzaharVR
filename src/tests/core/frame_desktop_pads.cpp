@@ -55,9 +55,10 @@ TEST_CASE("FrameDesktopPads: which profiles leave gamepads to the mapping file",
         return Common::ParamPackage{{"engine", "keyboard"}, {"code", std::to_string(code)}}
             .Serialize();
     };
-    keys.analogs[NA::CirclePad] =
-        Common::ParamPackage{{"engine", "analog_from_button"}, {"down", key(81)}, {"left", key(65)}}
-            .Serialize();
+    keys.analogs[NA::CirclePad] = Common::ParamPackage{
+        {"engine", "analog_from_button"},
+        {"down", key(81)},
+        {"left", key(65)}}.Serialize();
     REQUIRE(Pads::Applies(keys));
     REQUIRE(Pads::Applies(Settings::InputProfile{}));
 

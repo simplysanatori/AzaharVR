@@ -522,7 +522,7 @@ If VR cannot start at all (no SteamVR, or a renderer other than Vulkan), Azahar 
 
 The VR layout (apart from Face Buttons) is a controls profile in **Emulation > Configure > Controls**. There the Frame's controls are named **Frame A**, **Frame Left Bumper**, **Frame Menu** and so on. The first time VR starts, the buttons and sticks of the current profile get this layout, unless one of them already is a Frame control. After that your changes stay. The face buttons there are the 3DS-named ones, so they follow **Face Buttons**: with By Position, **Frame A** is the button in the 3DS's A place, which is the Frame's **B**. Keep a profile of your own under another name if you also use the window with a keyboard.
 
-In VR, gamepads, the mouse and a keyboard have their own layouts, set in **Edit Controls** (see Editing the controls). In Flat, SDL game controllers work as in Azahar, and so do a keyboard and mouse on the window.
+In VR, gamepads, the mouse and a keyboard have their own layouts, set in **Edit Controls** (see Editing the controls). Gamepads keep those layouts in Flat and on the desktop, where they are also in **Emulation > Configure > Controls > Gamepads**. In Flat the Frame's controllers keep the Frame layout.
 
 ## Rumble
 

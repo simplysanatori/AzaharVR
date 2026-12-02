@@ -28,8 +28,8 @@ QApplication& FitApp() {
 
 void Wheel(QWidget* w, int delta) {
     const QPointF at(w->width() / 2.0, w->height() / 2.0);
-    QWheelEvent e(at, w->mapToGlobal(at), QPoint(), QPoint(0, delta), Qt::NoButton,
-                  Qt::NoModifier, Qt::NoScrollPhase, false);
+    QWheelEvent e(at, w->mapToGlobal(at), QPoint(), QPoint(0, delta), Qt::NoButton, Qt::NoModifier,
+                  Qt::NoScrollPhase, false);
     QCoreApplication::sendEvent(w, &e);
 }
 
@@ -57,8 +57,8 @@ TEST_CASE("FrameFit: the wheel scrolls the page, not a setting under it", "[fram
     REQUIRE(area->verticalScrollBar()->value() == 0);
     Wheel(combo, -120); // down
     QCoreApplication::processEvents();
-    REQUIRE(combo->currentIndex() == 0);                 // the setting stays
-    REQUIRE(area->verticalScrollBar()->value() > 0);     // the page moved
+    REQUIRE(combo->currentIndex() == 0);             // the setting stays
+    REQUIRE(area->verticalScrollBar()->value() > 0); // the page moved
 
     // Clicked (focused): the wheel is the combo box's again
     combo->setFocus();

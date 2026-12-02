@@ -1683,6 +1683,9 @@ GamepadHub::MergeResult GamepadHub::Merge(const InputFrame& frame, const Profile
     std::scoped_lock lock{mutex_};
     LoadLocked();
     RefreshLocked();
+    if (listening_) {
+        merge_buttons = false; // AzaharFrame qtfit: a press being listened for is no game's
+    }
     MergeResult result;
     const bool swallow_now = release_pending_;
     release_pending_ = false;

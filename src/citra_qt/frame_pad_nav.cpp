@@ -41,9 +41,8 @@
 #include "frame_xr/input/gamepads.h"
 
 QT_BEGIN_NAMESPACE
-Q_GUI_EXPORT void qt_handleKeyEvent(QWindow* w, QEvent::Type t, int k,
-                                    Qt::KeyboardModifiers mods, const QString& text,
-                                    bool autorep, ushort count);
+Q_GUI_EXPORT void qt_handleKeyEvent(QWindow* w, QEvent::Type t, int k, Qt::KeyboardModifiers mods,
+                                    const QString& text, bool autorep, ushort count);
 QT_END_NAMESPACE
 
 namespace {
@@ -246,8 +245,8 @@ void FramePadNav::Start() {
 }
 
 bool FramePadNav::eventFilter(QObject* object, QEvent* event) {
-    if (ring_wanted && (event->type() == QEvent::MouseButtonPress ||
-                        event->type() == QEvent::Wheel)) {
+    if (ring_wanted &&
+        (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Wheel)) {
         ring_wanted = false; // the mouse (or VR's beam) has it now
         if (ring) {
             ring->hide();
@@ -370,10 +369,10 @@ void FramePadNav::Tick() {
         pad = id;
         nav.Swallow();
     }
-    const auto st = std::find_if(allowed.begin(), allowed.end(),
-                                 [id](const auto& s) { return s.id == id; });
-    const auto info = std::find_if(infos.begin(), infos.end(),
-                                   [id](const auto& i) { return i.id == id; });
+    const auto st =
+        std::find_if(allowed.begin(), allowed.end(), [id](const auto& s) { return s.id == id; });
+    const auto info =
+        std::find_if(infos.begin(), infos.end(), [id](const auto& i) { return i.id == id; });
     if (st == allowed.end() || info == infos.end()) {
         return;
     }
@@ -429,11 +428,14 @@ void FramePadNav::Apply(NavAction action) {
             if (!(hooks.back && hooks.back(main_window))) {
                 Back(window);
             }
-            // A menu bar menu closed: the bar lets go too (one B, as a click elsewhere)
-            if (auto* mw = qobject_cast<QMainWindow*>(main.data());
-                mw && !QApplication::activePopupWidget() && mw->menuBar()->activeAction()) {
-                mw->menuBar()->setActiveAction(nullptr);
-            }
+            // A menu bar menu closed: the bar lets go too (one B, as a click elsewhere; after
+            // the mirror's Escape has closed it)
+            QTimer::singleShot(0, this, [this] {
+                if (auto* mw = qobject_cast<QMainWindow*>(main.data());
+                    mw && !QApplication::activePopupWidget() && mw->menuBar()->activeAction()) {
+                    mw->menuBar()->setActiveAction(nullptr);
+                }
+            });
         }
         break;
     case NavAction::Options:

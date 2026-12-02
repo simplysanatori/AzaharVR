@@ -34,7 +34,8 @@ public:
         std::vector<Menu::PadDevice> out;
         for (const In::DeviceInfo& d : In::Devices::List()) {
             if (d.kind == In::DeviceKind::Gamepad) {
-                out.push_back({d.id, d.name, Menu::NamesFor(static_cast<int>(d.type), d.steam_input),
+                out.push_back({d.id, d.name,
+                               Menu::NamesFor(static_cast<int>(d.type), d.steam_input),
                                d.connected});
             }
         }
@@ -129,9 +130,9 @@ ConfigureFrameGamepads::ConfigureFrameGamepads(QWidget* parent)
     auto* top = new QHBoxLayout;
     top->addWidget(new QLabel(tr("Gamepad")));
     device_combo = new QComboBox;
-    device_combo->setToolTip(
-        tr("A gamepad's controls, on the desktop and in VR. The same as Edit Controls in the "
-           "VR menu."));
+    device_combo->setToolTip(tr(
+        "A gamepad's controls, on the desktop, in Flat and in VR. The same as Edit Controls in the "
+        "VR menu."));
     device_combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     top->addWidget(device_combo, 1);
     use_device = new QCheckBox(tr("Use This Device"));
@@ -158,8 +159,9 @@ ConfigureFrameGamepads::ConfigureFrameGamepads(QWidget* parent)
         connect(b, &QPushButton::clicked, this, [this, target] { Choose(target); });
         return b;
     };
-    const auto group = [&](const QString& title, std::initializer_list<std::pair<QString, int>> rows,
-                           int row, int column) {
+    const auto group = [&](const QString& title,
+                           std::initializer_list<std::pair<QString, int>> rows, int row,
+                           int column) {
         auto* box = new QGroupBox(title);
         auto* form = new QGridLayout(box);
         int r = 0;
