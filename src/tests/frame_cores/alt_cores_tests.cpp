@@ -2077,9 +2077,12 @@ TEST_CASE("A zipped ROM is probed once per file version and leaves nothing behin
     CHECK(second->title_id == first->title_id);
     CHECK(!FrameCores::ProbeRom((tmp.path / "mods.zip").string()).has_value());
 
-    // A changed file is read again
+    // A changed file is read again (same size: its time moved on, as a later save gives; a
+    // rewrite at once can keep the same time on Windows)
+    const auto written = fs::last_write_time(zip);
     rom[0x10] ^= 0x55;
     WriteFile(zip, MakeStoredZip("inner.gba", rom));
+    fs::last_write_time(zip, written + std::chrono::seconds(2));
     const auto third = FrameCores::ProbeRom(zip.string());
     REQUIRE(third.has_value());
     CHECK(third->title_id != first->title_id);
