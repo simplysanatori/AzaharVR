@@ -753,7 +753,7 @@ bool RasterizerVulkan::KiuSkyDraw() const {
                                         om.depth_write_enable != 0);
 }
 
-void RasterizerVulkan::NoteKiuSky(bool sky, bool kept, const Framebuffer* framebuffer,
+void RasterizerVulkan::NoteKiuSky(bool sky, const Framebuffer* framebuffer,
                                   const Common::Rectangle<u32>& rect) {
     if (vr_immersive_mode != 3 ||
         Pica::f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f != 240.0f ||
@@ -765,7 +765,7 @@ void RasterizerVulkan::NoteKiuSky(bool sky, bool kept, const Framebuffer* frameb
         return;
     }
     kiu_sky.SkyDrawn();
-    if (kept || !kiu_sky_only || !framebuffer->color_id || framebuffer->color_level != 0 ||
+    if (!kiu_sky_only || !framebuffer->color_id || framebuffer->color_level != 0 ||
         !kiu_sky.SampleDue(static_cast<s64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                std::chrono::steady_clock::now().time_since_epoch())
                                .count()))) {
@@ -1315,16 +1315,14 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     bool succeeded = true;
     if (accelerate) {
         succeeded = AccelerateDrawBatchInternal(is_indexed);
-        // AzaharVR: the sky kept (kiu_sky.h); its colour sampled now and then only if it was not.
-        bool kept = false;
+        // AzaharVR: the sky kept (kiu_sky.h); its colour sampled now and then too, for the clear
+        // when the kept one cannot be drawn or has expired.
         if (kiu_sky_step == VideoCore::KiuSky::Step::Keep && draw_recorded) {
             KiuSkyKeep(is_indexed);
-            kept = true;
         }
         if (using_color_fb && VideoCore::KiuSky::g_on.load(std::memory_order_relaxed) &&
             VideoCore::KiuClear::g_on.load(std::memory_order_relaxed)) {
-            NoteKiuSky(kiu_sky_step == VideoCore::KiuSky::Step::Keep, kept, framebuffer,
-                       draw_rect);
+            NoteKiuSky(kiu_sky_step == VideoCore::KiuSky::Step::Keep, framebuffer, draw_rect);
         }
     } else {
         if (using_color_fb) {
