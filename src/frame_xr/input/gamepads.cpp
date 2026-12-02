@@ -1773,6 +1773,31 @@ void GamepadHub::SetFlatDriver(int sdl_id) {
     flat_driver_ = sdl_id;
 }
 
+bool GamepadHub::Listening() {
+    std::scoped_lock lock{mutex_};
+    return listening_;
+}
+
+bool GamepadHub::IsEchoPad(int sdl_id) {
+    std::scoped_lock lock{mutex_};
+    for (const Pad& pad : pads_) {
+        if (pad.connected && pad.info.id == sdl_id) {
+            return pad.echo.verdict() == EchoGuard::Verdict::Echo;
+        }
+    }
+    return false;
+}
+
+void GamepadHub::SetWindowsHavePads(bool have) {
+    std::scoped_lock lock{mutex_};
+    if (windows_have_pads_ && !have) {
+        for (Pad& pad : pads_) {
+            pad.swallowed = pad.inputs.pressed; // held now: no press for the game until let go
+        }
+    }
+    windows_have_pads_ = have;
+}
+
 ThreeDsPadState GamepadHub::DesktopPads() {
     std::scoped_lock lock{mutex_};
     LoadLocked();
@@ -1782,6 +1807,9 @@ ThreeDsPadState GamepadHub::DesktopPads() {
         return out;
     }
     ReadStatesLocked();
+    if (windows_have_pads_) {
+        return out;
+    }
     for (Pad& pad : pads_) {
         if (!pad.connected || pad.frame_own || !MappingLocked(pad).enabled) {
             continue;

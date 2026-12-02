@@ -398,6 +398,7 @@ private slots:
     void OnCIAInstallFinished();
     void OnMenuRecentFile();
     void OnConfigure();
+    void FramePadNavTest(const QString& dir); // AzaharFrame qtfit: AZAHARFRAME_TEST_PAD_NAV
     void OnLoadAmiibo();
     void OnRemoveAmiibo();
     void OnOpenCitraFolder();

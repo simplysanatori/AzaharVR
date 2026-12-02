@@ -350,7 +350,9 @@ if (ENABLE_FRAME_XR) # AzaharFrame
     target_sources(citra_qt PRIVATE frame_ctgp7.cpp frame_ctgp7.h)
     # AzaharFrame qtfit: Configure > Controls > VR Gamepads (controller-mappings.txt)
     target_sources(citra_qt PRIVATE configuration/configure_frame_gamepads.cpp
-                                    configuration/configure_frame_gamepads.h)
+                                    configuration/configure_frame_gamepads.h
+                                    frame_pad_nav.cpp # AzaharFrame qtfit
+                                    frame_pad_nav.h)
 else() # AzaharVR: builds with ENABLE_FRAME_XR off: the Qt-only and standalone helpers that shared
        # code calls (Open Folder; the VR settings tab's Render Margin and scales)
     target_sources(citra_qt PRIVATE frame_open_folder.cpp frame_open_folder.h
