@@ -403,6 +403,18 @@ Row RowFor(Id id, const MenuModel& m) {
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
         segmented(std::clamp(m.kiu_talk_portraits, 0, 1));
         break;
+    case Id::KiuBottomHudHeader: // AzaharFrame kiuhud2
+        r.kind = RowKind::Header;
+        break;
+    case Id::KiuBottomHudHearts:
+        on_off(m.kiu_bottom_hud_hearts);
+        break;
+    case Id::KiuBottomHudItems:
+        on_off(m.kiu_bottom_hud_items);
+        break;
+    case Id::KiuBottomHudPopup:
+        on_off(m.kiu_bottom_hud_popup);
+        break;
     case Id::KiuTalkPortraitsOpacity:
         slider(m.kiu_talk_portraits_opacity);
         break;
@@ -930,6 +942,10 @@ SettingsSection SectionOf(Id id) {
     case Id::Kiu60Fps: // AzaharFrame kiu60
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
+    case Id::KiuBottomHudHeader: // AzaharFrame kiuhud2
+    case Id::KiuBottomHudHearts:
+    case Id::KiuBottomHudItems:
+    case Id::KiuBottomHudPopup:
     case Id::KiuTalkPortraitsOpacity:
     case Id::KiuPortraitsLinked:
     case Id::KiuPortraitsAcross:
@@ -1062,6 +1078,9 @@ bool PerGameSetting(Id id) {
     case Id::Kiu60Fps: // AzaharFrame kiu60
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
+    case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
+    case Id::KiuBottomHudItems:
+    case Id::KiuBottomHudPopup:
     case Id::KiuTalkPortraitsOpacity:
     case Id::KiuPortraitsLinked:
     case Id::KiuPortraitsAcross:
@@ -1214,6 +1233,11 @@ std::vector<Id> AngelsAimFirstPersonRows(const MenuModel& m) {
     if (m.kiu_bottom_screen != 0) {
         rows.push_back(Id::KiuBottomSize);
         rows.push_back(Id::KiuBottomOpacity);
+    } else { // AzaharFrame kiuhud2: Off: its pieces under the HUD (kiu_hud2.h)
+        rows.push_back(Id::KiuBottomHudHeader);
+        rows.push_back(Id::KiuBottomHudHearts);
+        rows.push_back(Id::KiuBottomHudItems);
+        rows.push_back(Id::KiuBottomHudPopup);
     }
     if (m.kiu_bottom_screen == 1) {
         rows.push_back(Id::KiuBottomReset);
@@ -1883,6 +1907,14 @@ std::string LabelFor(Id id) {
         return kKiuHideOffHandRow;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
         return kKiuTalkPortraitsRow;
+    case Id::KiuBottomHudHeader: // AzaharFrame kiuhud2
+        return kKiuBottomHudHeading;
+    case Id::KiuBottomHudHearts:
+        return kKiuBottomHudHeartsRow;
+    case Id::KiuBottomHudItems:
+        return kKiuBottomHudItemsRow;
+    case Id::KiuBottomHudPopup:
+        return kKiuBottomHudPopupRow;
     case Id::KiuTalkPortraitsOpacity:
         return kKiuTalkPortraitsOpacityRow;
     case Id::KiuPortraitsLinked:
@@ -2502,6 +2534,12 @@ std::string ExplainFor(Id id) {
         return kKiuHideOffHandTip;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
         return kKiuTalkPortraitsTip;
+    case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
+        return kKiuBottomHudHeartsTip;
+    case Id::KiuBottomHudItems:
+        return kKiuBottomHudItemsTip;
+    case Id::KiuBottomHudPopup:
+        return kKiuBottomHudPopupTip;
     case Id::KiuTalkPortraitsOpacity:
         return kKiuTalkPortraitsOpacityTip;
     case Id::KiuPortraitsLinked:
