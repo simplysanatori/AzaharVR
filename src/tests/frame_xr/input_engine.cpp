@@ -141,6 +141,30 @@ TEST_CASE("FrameXr engine: default profile devices follow the pad", "[frame_xr]"
         REQUIRE(Fx::ProfileUsesFrameXr(input));
         REQUIRE_FALSE(Fx::ProfileUsesFrameXr(Settings::InputProfile{}));
     }
+    SECTION("Restore Defaults: a VR profile gets the VR defaults, a keyboard one is left alone") {
+        Settings::InputProfile vr;
+        Fx::ApplyDefaultProfile(vr);
+        Settings::InputProfile defaults = vr;
+        Settings::InputProfile keyboard;
+        keyboard.buttons[Settings::NativeButton::L] = "code:81,engine:keyboard";
+
+        // Keys mapped over some VR bindings in the dialog, saved profile still VR
+        Settings::InputProfile shown = vr;
+        shown.buttons[Settings::NativeButton::L] = "code:81,engine:keyboard";
+        REQUIRE(Fx::RestoreVrDefaults(shown, vr));
+        REQUIRE(shown.buttons == defaults.buttons);
+        REQUIRE(shown.analogs == defaults.analogs);
+
+        // Every VR binding cleared in the dialog, saved profile still VR
+        Settings::InputProfile cleared;
+        REQUIRE(Fx::RestoreVrDefaults(cleared, vr));
+        REQUIRE(Fx::ProfileUsesFrameXr(cleared));
+
+        // A keyboard profile: Azahar's own Restore Defaults
+        Settings::InputProfile kb = keyboard;
+        REQUIRE_FALSE(Fx::RestoreVrDefaults(kb, keyboard));
+        REQUIRE(kb.buttons == keyboard.buttons);
+    }
 }
 
 TEST_CASE("FrameXr engine: texts and pollers for the Controls dialog", "[frame_xr]") {

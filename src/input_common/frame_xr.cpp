@@ -402,6 +402,14 @@ bool ProfileUsesFrameXr(const Settings::InputProfile& profile) {
     return false;
 }
 
+bool RestoreVrDefaults(Settings::InputProfile& shown, const Settings::InputProfile& saved) {
+    if (!ProfileUsesFrameXr(shown) && !ProfileUsesFrameXr(saved)) {
+        return false;
+    }
+    ApplyDefaultProfile(shown);
+    return true;
+}
+
 std::optional<int> FindProfile(const std::vector<Settings::InputProfile>& profiles, bool vr) {
     for (std::size_t i = 0; i < profiles.size(); ++i) {
         if (ProfileUsesFrameXr(profiles[i]) == vr) {
