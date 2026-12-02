@@ -19,9 +19,10 @@ TEST_CASE("Controls picture: the README's pictures for Quest and XR Elite only",
     const ControlsPicture* quest = ControlsPictureFor(ControllerScheme::Touch);
     REQUIRE(elite != nullptr);
     REQUIRE(quest != nullptr);
-    CHECK(elite->width == 1300);
-    CHECK(elite->height == 786);
-    CHECK(elite->rgba.size() == std::size_t{1300} * 786 * 4);
+    // controls-xr-elite.png is 1300 x 786; the card's empty margins are cut off
+    CHECK(elite->width == 1161);
+    CHECK(elite->height == 565);
+    CHECK(elite->rgba.size() == std::size_t{1161} * 565 * 4);
     CHECK(ControlsPictureFor(ControllerScheme::Focus3) == elite); // decoded once
     CHECK(ControlsPictureFor(ControllerScheme::Index) == nullptr);
     CHECK(ControlsPictureFor(ControllerScheme::Frame) == nullptr);
@@ -29,11 +30,10 @@ TEST_CASE("Controls picture: the README's pictures for Quest and XR Elite only",
     // Fitted into the Controls panel's room (1192 x 776): its shape kept, premultiplied
     const ControlsPicture fit = FitControlsPicture(*elite, 1192, 776);
     CHECK(fit.width == 1192);
-    CHECK(fit.height == 721);
+    CHECK(fit.height == 580);
     for (std::size_t i = 0; i < fit.rgba.size(); i += 4) {
         REQUIRE(fit.rgba[i] <= fit.rgba[i + 3]);
     }
-    CHECK(fit.rgba[3] == 0); // the rounded corner stays see-through
     if (const char* out = std::getenv("AZAHARVR_TEST_PICTURE_OUT"); out && *out) {
         lodepng::encode(std::string(out) + "/controls-picture-fit.png", fit.rgba,
                         static_cast<unsigned>(fit.width), static_cast<unsigned>(fit.height));

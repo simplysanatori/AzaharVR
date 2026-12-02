@@ -511,6 +511,10 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "models: %s\n", why.c_str());
         }
     }
+    float picture_aspect = 0.0f;
+    if (picture != nullptr) {
+        picture_aspect = static_cast<float>(picture->height) / picture->width;
+    }
     menu.SetDiagram([&](Kit& k, const Rect& area, int page) {
         if (picture != nullptr) {
             if (page == 0) {
@@ -599,7 +603,11 @@ int main(int argc, char** argv) {
         return WritePng(out + "/" + name + ".png", cv);
     };
 
-    const MenuModel m = SampleModel();
+    const MenuModel m = [&] {
+        MenuModel s = SampleModel();
+        s.controls_picture_aspect = picture_aspect; // AzaharVR ctlpng: --picture
+        return s;
+    }();
     if (!texparts.empty()) { // AzaharFrame texparts
         const auto draw = [&](const std::string& name, const MenuModel& model, MenuView view) {
             return shot(name, model, view);
