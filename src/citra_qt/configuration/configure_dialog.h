@@ -76,7 +76,7 @@ private:
     std::unique_ptr<ConfigureDebug> debug_tab;
     std::unique_ptr<ConfigureStorage> storage_tab;
     std::unique_ptr<ConfigureWeb> web_tab;
-#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit: Controls > VR Gamepads
+#ifdef ENABLE_FRAME_XR // AzaharFrame qtfit: Controls > Gamepads
     std::unique_ptr<ConfigureFrameGamepads> gamepads_tab;
 #endif
     std::unique_ptr<ConfigureUi> ui_tab;
