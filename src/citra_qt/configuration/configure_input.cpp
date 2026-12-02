@@ -839,8 +839,14 @@ void ConfigureInput::SetPollingResult(const Common::ParamPackage& params, bool a
 }
 
 void ConfigureInput::keyPressEvent(QKeyEvent* event) {
-    if (!input_setter || !event)
+    if (!event)
         return;
+    if (!input_setter) {
+        // AzaharFrame qtfit: no binding waits, so the key goes on (Escape or a pad's B closes
+        // Configure from this page too)
+        QWidget::keyPressEvent(event);
+        return;
+    }
 
     if (event->key() != Qt::Key_Escape && event->key() != previous_key_code) {
         if (want_keyboard_keys) {
