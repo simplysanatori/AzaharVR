@@ -11,7 +11,12 @@
 #pragma once
 
 #include <algorithm>
+#include <QAbstractSlider>
+#include <QAbstractSpinBox>
+#include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
+#include <QEvent>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QScrollArea>
@@ -31,6 +36,27 @@ public:
         setWidgetResizable(true);
         setFrameShape(QFrame::NoFrame);
         setWidget(page);
+        // The wheel scrolls the page; a combo box, spin box or slider takes it only once
+        // clicked (VR's stick wheel goes to whatever the beam is on, and a mouse wheel moving
+        // down a long page changed settings on the way)
+        for (QWidget* w : page->findChildren<QWidget*>()) {
+            if (qobject_cast<QComboBox*>(w) || qobject_cast<QAbstractSpinBox*>(w) ||
+                qobject_cast<QAbstractSlider*>(w)) {
+                w->setFocusPolicy(Qt::StrongFocus);
+                w->installEventFilter(this);
+            }
+        }
+    }
+
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::Wheel) {
+            auto* w = qobject_cast<QWidget*>(watched);
+            if (w && !w->hasFocus() && w != verticalScrollBar()) {
+                QCoreApplication::sendEvent(verticalScrollBar(), event);
+                return true;
+            }
+        }
+        return QScrollArea::eventFilter(watched, event);
     }
 
     QSize sizeHint() const override {
