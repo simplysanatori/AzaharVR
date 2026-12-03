@@ -2146,7 +2146,11 @@ void Runtime::FrameLoop() {
         XrCompositionLayerProjection passthrough_layer{};
         XrCompositionLayerProjectionView passthrough_views[2]{};
         bool passthrough = false;
-        if (fs.shouldRender && hud.PassthroughActive(*this)) {
+        // AzaharVR xrept: with XR_HTC_passthrough the same transparent projection layer goes over
+        // the runtime's passthrough layer, as WiVRn's client always sends one there: the VIVE
+        // runtime stalled when the passthrough layer came with quads only (issue #9).
+        const bool htc_pt_on = ext_passthrough && htc_passthrough != XR_NULL_HANDLE;
+        if (fs.shouldRender && (hud.PassthroughActive(*this) || htc_pt_on)) {
             passthrough = hud.PassthroughLayer(LatestViewPose(), local_space, passthrough_layer,
                                                passthrough_views);
         }
