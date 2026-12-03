@@ -261,6 +261,9 @@ public:
     bool alpha_blend_supported = false; ///< the runtime offers XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND
     bool fb_passthrough_supported = false;  ///< XR_FB_passthrough (Meta Quest)
     bool htc_passthrough_supported = false; ///< XR_HTC_passthrough (HTC VIVE XR Elite)
+    /// AzaharVR xrept: frames Passthrough has been wanted before XR_HTC_passthrough is made (it
+    /// waits for the session to settle; issue #9).
+    uint32_t htc_wanted_frames = 0;
     XrPassthroughFB fb_passthrough = XR_NULL_HANDLE;
     XrPassthroughLayerFB fb_passthrough_layer = XR_NULL_HANDLE;
     bool fb_passthrough_running = false;

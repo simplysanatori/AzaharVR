@@ -147,6 +147,16 @@ bool OverlayUploader::Upload(OverlayChain& chain, const uint8_t* rgba) {
     if (!chain.handle || !device) {
         return false;
     }
+    if (fence_pending) {
+        // AzaharVR xrept: the last upload is still on the GPU: its command buffer, staging buffer
+        // and fence can't be reused yet, so this picture waits (the layer keeps the last one).
+        if (device.getFenceStatus(fence) != vk::Result::eSuccess) {
+            return false;
+        }
+        device.resetFences(fence);
+        fence_pending = false;
+        LOG_INFO(Frontend, "xr: overlay upload finished late; uploads go on");
+    }
     const VkDeviceSize size = VkDeviceSize{chain.width} * chain.height * 4;
     if (!EnsureStaging(size)) {
         return false;
@@ -229,8 +239,12 @@ bool OverlayUploader::Upload(OverlayChain& chain, const uint8_t* rgba) {
         return 0;
     });
     const vk::Result wait = device.waitForFences(fence, true, 1'000'000'000);
-    device.resetFences(fence);
-    if (wait != vk::Result::eSuccess) {
+    if (wait == vk::Result::eSuccess) {
+        device.resetFences(fence);
+    } else {
+        // AzaharVR xrept: a fence still pending is never reset and its command buffer never
+        // reused (that was invalid Vulkan); the next uploads wait for it (fence_pending).
+        fence_pending = true;
         LOG_ERROR(Frontend, "xr: overlay upload did not finish: {}", vk::to_string(wait));
     }
     XrSwapchainImageReleaseInfo ri{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
