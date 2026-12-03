@@ -1338,10 +1338,15 @@ void Runtime::FrameLoop() {
         const std::string& guard_dir = FileUtil::GetUserPath(FileUtil::UserPath::UserDir);
         if (!pt_guard_checked && ExtensionPassthroughAvailable()) {
             pt_guard_checked = true;
-            if (PassthroughGuard::TakeLastRunCrashed(guard_dir) &&
+            // On the XR Elite (XR_HTC_passthrough) a saved Passthrough is never started on its
+            // own: there it has stopped the GPU at every start (issue #9), and a run that dies
+            // before the marker is written would come back to it each time.
+            const bool htc_only = !fb_passthrough_supported && htc_passthrough_supported;
+            if ((PassthroughGuard::TakeLastRunCrashed(guard_dir) || htc_only) &&
                 Settings::values.vr_background.GetValue() == 1) {
-                LOG_WARNING(Frontend, "xr: the last run ended while passthrough started: "
-                                      "Background set back to its default");
+                LOG_WARNING(Frontend, "xr: Background set back to its default at start ({})",
+                            htc_only ? "XR_HTC_passthrough is only started when picked"
+                                     : "the last run ended while passthrough started");
                 Settings::values.vr_background.SetValue(0);
                 if (ui) {
                     ui->RequestSetting(MenuSetting::Background, 0);
