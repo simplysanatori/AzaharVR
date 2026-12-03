@@ -53,6 +53,9 @@ private:
     vk::CommandPool pool;
     vk::CommandBuffer cmdbuf;
     vk::Fence fence;
+    /// AzaharVR xrept: the last upload's fence timed out and is still pending; its staging buffer
+    /// and command buffer stay untouched until it signals (Upload skips until then).
+    bool fence_pending = false;
     vk::Buffer staging;
     vk::DeviceMemory staging_memory;
     VkDeviceSize staging_size = 0;

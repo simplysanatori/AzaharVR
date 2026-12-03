@@ -214,9 +214,18 @@ bool Runtime::SyncExtensionPassthrough(bool want) {
     if (htc_passthrough_supported) {
         if (want) {
             if (!htc_passthrough) {
+                // AzaharVR xrept: made once the session has run a while with it wanted (about a
+                // second), not in the runtime's first frames, and with the queue held: on the XR
+                // Elite our queue stopped finishing work right after it was made in the first
+                // frames (issue #9).
+                constexpr uint32_t kSettleFrames = 90;
+                if (++htc_wanted_frames < kSettleFrames) {
+                    return false;
+                }
                 XrPassthroughCreateInfoHTC ci{XR_TYPE_PASSTHROUGH_CREATE_INFO_HTC};
                 ci.form = XR_PASSTHROUGH_FORM_PLANAR_HTC;
-                const XrResult r = xr.xrCreatePassthroughHTC(session, &ci, &htc_passthrough);
+                const XrResult r = queue_lock.With(
+                    [&] { return xr.xrCreatePassthroughHTC(session, &ci, &htc_passthrough); });
                 if (XR_FAILED(r)) {
                     LOG_ERROR(Frontend, "xr: xrCreatePassthroughHTC: {}", ResultName(r));
                     htc_passthrough_supported = false;
@@ -226,8 +235,9 @@ bool Runtime::SyncExtensionPassthrough(bool want) {
             }
             return htc_passthrough != XR_NULL_HANDLE;
         }
+        htc_wanted_frames = 0;
         if (htc_passthrough && xr.xrDestroyPassthroughHTC) {
-            xr.xrDestroyPassthroughHTC(htc_passthrough);
+            queue_lock.With([&] { return xr.xrDestroyPassthroughHTC(htc_passthrough); });
             htc_passthrough = XR_NULL_HANDLE;
             LOG_INFO(Frontend, "xr: XR_HTC_passthrough stopped");
         }
@@ -769,6 +779,7 @@ void Runtime::DestroySession() {
         xr.xrDestroyPassthroughHTC(htc_passthrough);
     }
     htc_passthrough = XR_NULL_HANDLE;
+    htc_wanted_frames = 0;
     if (pt_guard_on) { // AzaharVR ptguard: it ended without a crash
         PassthroughGuard::Proven(FileUtil::GetUserPath(FileUtil::UserPath::UserDir));
         pt_guard_on = false;
