@@ -432,6 +432,9 @@ bool Hud::PassthroughActive(const Runtime& rt) {
 bool Hud::PassthroughLayer(const ViewPose& pose, XrSpace space,
                            XrCompositionLayerProjection& layer,
                            XrCompositionLayerProjectionView (&views)[2]) const {
+    if (!toast_chain.HasImage()) {
+        return false; // its transparent corner isn't there yet
+    }
     for (int eye = 0; eye < 2; ++eye) {
         if (pose.fov[eye].angleLeft == pose.fov[eye].angleRight) {
             return false; // not located yet
