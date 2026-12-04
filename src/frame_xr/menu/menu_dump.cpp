@@ -350,8 +350,9 @@ GameIcon SampleCover(int n, Common::GameSystem system) {
     return out;
 }
 
-// AzaharVR: the Games tab: plain made-up icons of each system's size
-GamesTabModel SampleGames() {
+// AzaharVR: the Games tab: plain made-up icons of each system's size, or real PNG covers from
+// `covers_dir` (0.png, 1.png, ...) when passed via --covers.
+GamesTabModel SampleGames(const std::string& covers_dir = {}) {
     using S = Common::GameSystem;
     const auto icon = [](S system, int n) {
         auto out = std::make_shared<GameIcon>();
@@ -404,8 +405,23 @@ GamesTabModel SampleGames() {
         g.two_screens = r.two_screens;
         g.pokedaisy = r.pokedaisy;
         g.missing = r.missing;
+        const int idx = n;
         g.icon = icon(r.system, n++);
-        if (r.system != S::N3DS && r.region[0] != 0) { // the others show their icon
+        bool loaded_cover = false;
+        if (!covers_dir.empty()) {
+            const std::string path = covers_dir + "/" + std::to_string(idx) + ".png";
+            std::vector<unsigned char> rgba;
+            unsigned pw = 0, ph = 0;
+            if (lodepng::decode(rgba, pw, ph, path) == 0 && pw > 0 && ph > 0) {
+                GameIcon raw;
+                raw.w = static_cast<int>(pw);
+                raw.h = static_cast<int>(ph);
+                raw.rgba = std::move(rgba);
+                g.cover = std::make_shared<const GameIcon>(ComposeCover(raw));
+                loaded_cover = true;
+            }
+        }
+        if (!loaded_cover && r.system != S::N3DS && r.region[0] != 0) { // the others show their icon
             g.cover = std::make_shared<const GameIcon>(ComposeCover(SampleCover(n, r.system)));
         }
         order.push_back(g.path);
@@ -431,6 +447,7 @@ int main(int argc, char** argv) {
     bool window_page = false; // AzaharVR diaglines: --page window, the Azahar's Window diagram
     std::string texparts; // AzaharFrame texparts
     std::string autosave_thumbs; // AzaharFrame autosave: real top screens for the card
+    std::string covers_dir;      // AzaharVR: optional directory of PNG covers (0.png, 1.png, ...)
     std::string only; // AzaharFrame useglobal: --only PREFIX: only the shots named so
     // AzaharVR: --scheme touch|index|focus3 [--steamvr DIR]: that PC controller's diagram, from
     // the SteamVR at DIR (default: the one found as at run time), for the README.
@@ -457,6 +474,8 @@ int main(int argc, char** argv) {
             texparts = argv[i + 1];
         } else if (a == "--autosave-thumbs") {
             autosave_thumbs = argv[i + 1];
+        } else if (a == "--covers") {
+            covers_dir = argv[i + 1];
         } else if (a == "--scheme") {
             const std::string s = argv[i + 1];
             scheme = s == "touch"    ? Input::ControllerScheme::Touch
@@ -471,7 +490,7 @@ int main(int argc, char** argv) {
             cpu_narrowed = true;
         }
         if (a == "--models" || a == "--px-per-dp" || a == "--texparts" ||
-            a == "--autosave-thumbs" || a == "--only") {
+            a == "--autosave-thumbs" || a == "--covers" || a == "--only") {
             i++;
         }
     }
@@ -3547,6 +3566,8 @@ int main(int argc, char** argv) {
     }
     { // AzaharFrame docs: the README's pictures (--only readme-)
         MenuModel rm = m;
+        rm.version = "1.5.2";
+        rm.games = SampleGames(covers_dir);
         rm.mods.cheats = ReadmeCheatsOot3d();
         MenuView rv{};
         rv.tab = Tab::Mods;
@@ -3561,6 +3582,76 @@ int main(int argc, char** argv) {
         rv.mods_segment = ModsSegment::Textures;
         rv.textures_page = TexturesPage::Download;
         ok &= shot("readme-textures", rm, rv);
+
+        rv = {};
+        rv.tab = Tab::Main;
+        ok &= shot("readme-main", rm, rv);
+
+        rv = {};
+        rv.tab = Tab::Games;
+        ok &= shot("readme-games", rm, rv);
+
+        rv = {};
+        rv.tab = Tab::Position;
+        ok &= shot("readme-position", rm, rv);
+
+        rv = {};
+        rv.tab = Tab::Stats;
+        ok &= shot("readme-stats", rm, rv);
+
+        rv = {};
+        rv.tab = Tab::Controls;
+        ok &= shot("readme-controls", rm, rv);
+
+        {
+            using Input::Control;
+            MenuModel me = rm;
+            EditDevice frame;
+            frame.key = "frame";
+            frame.name = "Frame Controllers";
+            RemapTable ft;
+            ft.fill(-1);
+            const std::array<Control, 12> fc{Control::A,        Control::B,        Control::X,
+                                             Control::Y,        Control::DpadUp,   Control::DpadDown,
+                                             Control::DpadLeft, Control::DpadRight, Control::BumperL,
+                                             Control::BumperR,  Control::Menu,     Control::View};
+            for (std::size_t i = 0; i < fc.size(); i++) {
+                ft[i] = static_cast<int8_t>(fc[i]);
+            }
+            ft[DsButton::ZL] = static_cast<int8_t>(Control::TriggerL);
+            ft[DsButton::ZR] = static_cast<int8_t>(Control::TriggerR);
+            frame.mapping = ft;
+            EditDevice ds4;
+            ds4.key = "050000004c050000cc09000000810000";
+            ds4.name = "DualShock 4";
+            ds4.kind = DeviceKind::Gamepad;
+            ds4.names = NamesFor(4, false);
+            ds4.has_touchpad = true;
+            ds4.mapping = PositionalPadTable();
+            ds4.sticks = {0, Input::EncodeStickRoute({1, false, false, true})};
+            EditDevice mouse;
+            mouse.key = "mouse";
+            mouse.name = "Mouse";
+            mouse.kind = DeviceKind::Mouse;
+            mouse.names = ButtonNames::Mouse;
+            mouse.sticks = {-1, -1};
+            mouse.mapping[DsButton::A] = 1;
+            mouse.mapping[DsButton::L] = 3;
+            mouse.mapping[DsButton::R] = 4;
+            mouse.extras = {0, 2};
+            ds4.enabled = true;
+            me.devices.list = {frame, ds4, mouse};
+            rv = {};
+            rv.tab = Tab::Controls;
+            rv.remap.editing = true;
+            ok &= shot("readme-edit-controls", me, rv);
+        }
+
+        MenuModel sm = pg;
+        sm.version = "1.5.2";
+        sm.games = rm.games;
+        rv = settings(SettingsSection::General);
+        ok &= shot("readme-settings", sm, rv);
     }
     { // AzaharVR: the Games tab (--only games-)
         MenuModel gm = m;

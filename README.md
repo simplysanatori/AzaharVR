@@ -46,7 +46,50 @@ Add a folder with `.nds`, `.gba`, `.gb` or `.gbc` files (or zips of them) to the
 
 Hold **Menu** for 1 second to open the VR menu. It supports global and per-game settings, and each console keeps its own **Internal Resolution**, **Texture Filter**, **Layer Depth** and screen positions.
 
-It has an in-app cheat, mod and texture pack downloader:
+<img src="docs/images/menu-main.png" width="49%" alt="Main"> <img src="docs/images/menu-games.png" width="49%" alt="Games">
+
+- **Main**: save states, autosaves, screenshots, restart and **Switch to Flat**
+- **Games**: your games list, with system filters, search, sorting and favourites
+- **Position**: **Screen Layout**, **Screen Gap**, **Detach Screens**, **Screen Shape** and **Screen Curve**
+- **Controls**: controller diagram, **Edit Controls**, pointing and motion options
+- **Mods**: cheats, mods and texture packs downloaded in the app
+- **Homebrew**: install, update and launch homebrew, starting with Emerald 3DS
+- **Stats**: FPS, speed, frame time, late frames, CPU and GPU clock
+- **Settings**: **General**, **Graphics** and **Immersive**, with **Report a Problem**
+
+<img src="docs/images/menu-position.png" width="49%" alt="Position"> <img src="docs/images/menu-stats.png" width="49%" alt="Stats">
+
+<details><summary>Settings</summary>
+
+<img src="docs/images/menu-settings.png" width="49%" alt="Settings">
+</details>
+
+## Controller menu
+
+The **Controls** tab draws your controllers with their current bindings for **In Game** and **Azahar's Window**.
+
+<img src="docs/images/menu-controls.png" width="49%" alt="Controls"> <img src="docs/images/menu-edit-controls.png" width="49%" alt="Edit Controls">
+
+- **Buttons**, **Pointing** and **Motion**, with **Global** and **Per-Game** settings
+- **Edit Controls**: remap VR controllers, gamepads, mouse and keyboard
+- **Face Buttons**: **By Position (Nintendo)** or **By Label (Xbox)**
+
+<details><summary>Meta Quest</summary>
+
+![What each Meta Quest controller button does in a game](docs/images/controls-quest.png)
+</details>
+<details><summary>Valve Index</summary>
+
+![What each Valve Index controller button does in a game](docs/images/controls-index.png)
+</details>
+<details><summary>Vive XR Elite</summary>
+
+![What each Vive XR Elite controller button does in a game](docs/images/controls-xr-elite.png)
+</details>
+
+## Cheats, mods and textures
+
+The **Mods** tab has an in-app cheat, mod and texture pack downloader:
 
 - **Cheats**: from the [Sharkive](https://github.com/FlagBrew/Sharkive) 3DS database, libretro-database for DS, GBA and GB/GBC, and fixes I made in [3ds-game-fixes](https://github.com/simplysanatori/3ds-game-fixes) and [ds-gba-game-fixes](https://github.com/simplysanatori/ds-gba-game-fixes)
 - **Mods** and **texture packs**: a curated list of creators' own uploads on GameBanana, GitHub, MEGA and Google Drive. Downloaded packs show **Update Available** when their creator updates them, and **Delete** removes a pack you no longer want.
@@ -101,7 +144,9 @@ A **Verified** chip marks entries known to work in Azahar VR. A check-mark badge
 
 **Everywhere**: your own games, dumped from your own consoles and cartridges.
 
-## Install on the Steam Frame
+## Install
+
+<details><summary>Steam Frame</summary>
 
 1. Get the repository:
 
@@ -127,7 +172,8 @@ To update, quit the emulator and install the new tarball the same way. To uninst
 
 Checksums and building: [user guide](docs/USER_GUIDE.md#install-update-and-uninstall).
 
-## Install on a Meta Quest
+</details>
+<details><summary>Meta Quest (standalone)</summary>
 
 1. Turn on [developer mode](https://developers.meta.com/horizon/documentation/native/android/mobile-device-setup/) and install [SideQuest](https://sidequestvr.com/setup-howto) on your PC.
 2. Download `azahar-vr-<version>-quest.apk` from [Releases](https://github.com/simplysanatori/AzaharVR/releases).
@@ -144,7 +190,8 @@ adb install -r azahar-vr-<version>-quest.apk
 
 To update, choose **Update** when Azahar VR says a new version is out, or install the new APK the same way. Saves and settings are in the `AzaharVR` folder.
 
-## Install on a VIVE XR Elite
+</details>
+<details><summary>VIVE XR Elite (standalone)</summary>
 
 1. Download `azahar-vr-<version>-xr-elite.apk` from [Releases](https://github.com/simplysanatori/AzaharVR/releases).
 2. Copy it to the headset's **Downloads** folder, from a USB drive or a PC (**File transfer**).
@@ -162,7 +209,8 @@ Updates install the same way.
 
 It is untested, bug reports welcome.
 
-## Install on a PC
+</details>
+<details><summary>PC (Windows and Linux)</summary>
 
 **Windows**
 
@@ -184,6 +232,8 @@ To update, replace the program's files with the new version's. Your settings and
 | Linux | `~/.local/share/azahar-vr` |
 | Windows, portable | a `user` folder beside `azahar.exe`, if you make one |
 
+</details>
+
 ## First run
 
 1. Double-click the empty game list and select the folder with your games.
@@ -195,8 +245,6 @@ Keys and texture packs: [user guide](docs/USER_GUIDE.md#games).
 
 ## Controls
 
-![What each Frame button does in a game](docs/images/controls.png)
-
 | Steam Frame | What it does |
 |---|---|
 | **A**, **B**, **X**, **Y** | 3DS B, A, Y, X (by position) |
@@ -207,7 +255,11 @@ Keys and texture packs: [user guide](docs/USER_GUIDE.md#games).
 | Both bumpers + **View** + **Menu** | Switch between VR and Flat |
 | Trigger on the Secondary Screen | Touch |
 
-On a PC or standalone, with Meta Quest, Valve Index or Vive XR Elite controllers:
+<details><summary>Steam Frame controller diagram</summary>
+
+![What each Frame button does in a game](docs/images/controls.png)
+</details>
+<details><summary>Meta Quest, Valve Index and Vive XR Elite</summary>
 
 | | Meta Quest, Vive XR Elite | Valve Index |
 |---|---|---|
@@ -224,20 +276,9 @@ On a PC or standalone, with Meta Quest, Valve Index or Vive XR Elite controllers
 | Fast Forward | Hold **Menu**, then right trigger | Hold the right trackpad, then right trigger |
 | Touch | Trigger on the Secondary Screen | Trigger on the Secondary Screen |
 
+</details>
+
 Move the screens with **Move Screens** on the in-game menu's **Position** tab. **Controllers**, on the **Controls** tab, picks the controllers if Azahar VR guesses wrong.
-
-<details><summary>Meta Quest</summary>
-
-![What each Meta Quest controller button does in a game](docs/images/controls-quest.png)
-</details>
-<details><summary>Valve Index</summary>
-
-![What each Valve Index controller button does in a game](docs/images/controls-index.png)
-</details>
-<details><summary>Vive XR Elite</summary>
-
-![What each Vive XR Elite controller button does in a game](docs/images/controls-xr-elite.png)
-</details>
 
 To change them, use **Edit Controls** on the in-game menu's **Controls** tab, in its **Buttons**, **Pointing** and **Motion** sections. GBA and GB/GBC games show a Game Boy Advance there. Full list: [docs/CONTROLS.md](docs/CONTROLS.md).
 
