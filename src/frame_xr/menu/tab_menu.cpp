@@ -566,6 +566,11 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             // segment (four choices beside the label).
             rows.push_back(row(Id::FastForwardAudio, RowKind::MenuButton, m.fast_forward_audio)); // ffaudio
             rows.push_back(row(Id::MenuPausesGame, RowKind::Switch, 0, m.menu_pauses_game)); // AzaharVR
+            // AzaharVR cpuwide: only where the session narrowed the CPUs (the Frame); here in
+            // General, as it helps every game (DS 3D too), not only Immersive Mode.
+            if (m.cpu_narrowed) {
+                rows.push_back(row(Id::UseAllCpuCores, RowKind::Switch, 0, m.use_all_cpu_cores));
+            }
             // AzaharFrame autosave: the Saves group (the game's values in Per-Game); Every and
             // Keep greyed while Autosave is off.
             rows.push_back(row(Id::SavesHeader, RowKind::Header));
@@ -791,9 +796,6 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
         // controls while on.
         rows.push_back(
             row(Id::FoveatedRendering, RowKind::Segmented, std::clamp(m.foveated_rendering, 0, 3)));
-        if (m.cpu_narrowed) { // AzaharVR cpuwide: only where the session narrowed the CPUs
-            rows.push_back(row(Id::UseAllCpuCores, RowKind::Switch, 0, m.use_all_cpu_cores));
-        }
         if (m.foveated_rendering > 0) {
             for (const auto& [id, value] :
                  {std::pair{Id::FoveationInnerRadius, m.foveation_inner_radius},
@@ -909,7 +911,6 @@ SettingsSection SectionOf(Id id) {
     case Id::MatchBottom:   // AzaharFrame fixa
     case Id::ScreenAsPanel:
     case Id::FoveatedRendering: // AzaharVR foveation
-    case Id::UseAllCpuCores:    // AzaharVR cpuwide
     case Id::FoveationInnerRadius:
     case Id::FoveationMiddleRadius:
     case Id::FoveationMiddleRate:

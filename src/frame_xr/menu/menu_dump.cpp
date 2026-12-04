@@ -1520,8 +1520,7 @@ int main(int argc, char** argv) {
         return sv;
     };
     if (cpu_narrowed) { // AzaharVR cpuwide: Use All CPU Cores, and its tooltip
-        v = settings(SettingsSection::Immersive); // the global settings: it has no per-game value
-        v.scroll[static_cast<int>(Tab::Settings)] = -1.0f; // the list's end, where the row is
+        v = settings(SettingsSection::General); // the global settings: it has no per-game value
         ok &= shot("5b-use-all-cpu-cores", m, v);
         v.hover = {Id::UseAllCpuCores, kLabelIndex};
         v.tooltip = Id::UseAllCpuCores;
