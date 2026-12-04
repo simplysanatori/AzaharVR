@@ -437,6 +437,7 @@ int main(int argc, char** argv) {
     Input::ControllerScheme scheme = Input::ControllerScheme::Frame;
     std::string steamvr;
     bool picture_only = false;
+    bool cpu_narrowed = false; // AzaharVR cpuwide: --cpu-narrowed, the menu as on the Frame
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         if (a == "--diagram-only") {
@@ -466,6 +467,8 @@ int main(int argc, char** argv) {
             steamvr = argv[i + 1];
         } else if (a == "--only") {
             only = argv[i + 1];
+        } else if (a == "--cpu-narrowed") {
+            cpu_narrowed = true;
         }
         if (a == "--models" || a == "--px-per-dp" || a == "--texparts" ||
             a == "--autosave-thumbs" || a == "--only") {
@@ -606,6 +609,8 @@ int main(int argc, char** argv) {
     const MenuModel m = [&] {
         MenuModel s = SampleModel();
         s.controls_picture_aspect = picture_aspect; // AzaharVR ctlpng: --picture
+        s.cpu_narrowed = cpu_narrowed; // AzaharVR cpuwide
+        s.use_all_cpu_cores = true;
         return s;
     }();
     if (!texparts.empty()) { // AzaharFrame texparts
@@ -1514,6 +1519,14 @@ int main(int argc, char** argv) {
         sv.scroll[static_cast<int>(Tab::Settings)] = std::max(0.0f, top - kRowH);
         return sv;
     };
+    if (cpu_narrowed) { // AzaharVR cpuwide: Use All CPU Cores, and its tooltip
+        v = settings(SettingsSection::Immersive); // the global settings: it has no per-game value
+        v.scroll[static_cast<int>(Tab::Settings)] = -1.0f; // the list's end, where the row is
+        ok &= shot("5b-use-all-cpu-cores", m, v);
+        v.hover = {Id::UseAllCpuCores, kLabelIndex};
+        v.tooltip = Id::UseAllCpuCores;
+        ok &= shot("5b-use-all-cpu-cores-tooltip", m, v);
+    }
     {
         // AzaharFrame kiu: Horizontal and Vertical Scale, both signs and 0; Render Margin's tip
         MenuModel sc = pg;
