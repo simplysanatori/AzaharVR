@@ -400,6 +400,14 @@ void Runtime::OnState(XrSessionState new_state) {
     }
     case XR_SESSION_STATE_STOPPING: {
         running = false;
+        // AzaharVR xrept: VIVE WAVE's XR_HTC_passthrough handle can go stale across sleep/wake
+        // (STOPPING -> READY); tear it down before ending the session so wake recreates it cleanly.
+        if (htc_passthrough && xr.xrDestroyPassthroughHTC) {
+            queue_lock.With([&] { return xr.xrDestroyPassthroughHTC(htc_passthrough); });
+            htc_passthrough = XR_NULL_HANDLE;
+            LOG_INFO(Frontend, "xr: XR_HTC_passthrough stopped (session stopping)");
+        }
+        htc_wanted_frames = 0;
         const XrResult r = xr.xrEndSession(session);
         if (XR_FAILED(r)) {
             LOG_ERROR(Frontend, "xr: xrEndSession: {}", ResultName(r));
@@ -1740,6 +1748,9 @@ void Runtime::FrameLoop() {
                 q.pose = pose;
                 q.size = size;
                 if (top && top_layers.collapse) { // AzaharFrame flash: a dark refresh
+                    if (!LayerSlots::KeepAbsentSlotsFor(runtime_name)) {
+                        return; // AzaharVR xrept: never send 1e-5-sized quads to VIVE WAVE
+                    }
                     q.size = {size.width * MotionClarity::kCollapse,
                               size.height * MotionClarity::kCollapse};
                 }
@@ -2028,6 +2039,9 @@ void Runtime::FrameLoop() {
             }
         }
         if (fs.shouldRender) {
+            // AzaharVR xrept: VIVE WAVE has no OpenVR overlay-index race, hangs at 9+ layers with
+            // passthrough, and chokes on 1e-5-sized collapsed quads; emit only present quads there.
+            layer_slots.SetKeepAbsent(LayerSlots::KeepAbsentSlotsFor(runtime_name));
             // A new list when the panels' context changes, the screens' layers change in number,
             // or (projdef) the top screen's path changes (LayerSlots::ContextKey).
             layer_slots.Begin(LayerSlots::ContextKey(ui ? ui->LayerContext() : 0,
@@ -2143,14 +2157,14 @@ void Runtime::FrameLoop() {
         }
         // AzaharFrame vrqol: "Background: Passthrough". The room shows behind a transparent
         // projection layer when the frame is ended with the alpha blend mode.
+        // AzaharVR xrept: XR_HTC_passthrough works with OPAQUE and no extra projection layer
+        // (saving a precious layer in VIVE WAVE's 8-layer passthrough budget, and never passing
+        // unsupported ALPHA_BLEND to an opaque-only runtime).
         XrCompositionLayerProjection passthrough_layer{};
         XrCompositionLayerProjectionView passthrough_views[2]{};
         bool passthrough = false;
-        // AzaharVR xrept: with XR_HTC_passthrough the same transparent projection layer goes over
-        // the runtime's passthrough layer, as WiVRn's client always sends one there: the VIVE
-        // runtime stalled when the passthrough layer came with quads only (issue #9).
         const bool htc_pt_on = ext_passthrough && htc_passthrough != XR_NULL_HANDLE;
-        if (fs.shouldRender && (hud.PassthroughActive(*this) || htc_pt_on)) {
+        if (fs.shouldRender && hud.PassthroughActive(*this)) {
             passthrough = hud.PassthroughLayer(LatestViewPose(), local_space, passthrough_layer,
                                                passthrough_views);
         }
@@ -2162,15 +2176,24 @@ void Runtime::FrameLoop() {
         if (ui) {
             ui->SetOccluders(std::move(occluders)); // AzaharFrame ctrlfront: for the next picture
         }
+        const std::size_t max_layers = ui ? ui->MaxLayers() : 64;
+        const std::size_t frame_limit =
+            LayerSlots::PassthroughLayerLimitFor(runtime_name, htc_pt_on, max_layers);
         if (fs.shouldRender && ui) {
             // flash2: what comes before the Top group (its own slots from earlier frames are its
             // room, not in use).
             // projb: the projection screens' layer is the one projection layer (the models are
             // in it), counted as the passthrough square is.
+            // AzaharVR xrept: count extension passthrough and any tighter passthrough cap so
+            // TopLayers preserves the pointer dot first and drops spare beams before resizing.
             const bool proj_counted = proj_mode && proj_layer.layer && !passthrough;
+            const std::size_t cap_reserve = max_layers > frame_limit ? max_layers - frame_limit : 0;
+            const std::size_t before_top = htc_pt_on
+                                               ? layer_slots.EssentialBefore(LayerSlots::Group::Top)
+                                               : layer_slots.SizeBefore(LayerSlots::Group::Top);
             models_layer = ui->TopLayers(
-                top_quads, screen_layers + layer_slots.SizeBefore(LayerSlots::Group::Top) +
-                               (passthrough ? 1 : 0) + (proj_counted ? 1 : 0));
+                top_quads, screen_layers + before_top + (passthrough ? 1 : 0) +
+                               (proj_counted ? 1 : 0) + (ext_passthrough ? 1 : 0) + cap_reserve);
             for (const Quad& q : top_quads) {
                 slot_add(LayerSlots::Group::Top, local_space, q);
             }
@@ -2194,10 +2217,9 @@ void Runtime::FrameLoop() {
             // models' layer goes before the first Top slot. Within the runtime's limit, less the
             // screens and the one projection layer.
             const std::size_t projection = models_layer || passthrough ? 1 : 0;
-            const std::size_t limit = ui ? ui->MaxLayers() : 64;
             const std::size_t taken =
                 screen_layers + projection + (key_shown ? 1 : 0) + (ext_passthrough ? 1 : 0);
-            const std::size_t room = limit > taken ? limit - taken : 0;
+            const std::size_t room = frame_limit > taken ? frame_limit - taken : 0;
             layer_slots.End(room, slot_out, [](SlotQuad& s) {
                 s.quad.size = {s.quad.size.width * LayerSlots::kCollapse,
                                s.quad.size.height * LayerSlots::kCollapse};
@@ -2251,14 +2273,14 @@ void Runtime::FrameLoop() {
             layer_ptrs.insert(layer_ptrs.begin(),
                               reinterpret_cast<const XrCompositionLayerBaseHeader*>(&key_layer));
         }
-        if (ui && layer_ptrs.size() > ui->MaxLayers()) {
+        if (layer_ptrs.size() > frame_limit) {
             // Never more than the runtime takes: xrEndFrame would drop the whole frame.
             static int said = 0;
             if (said++ < 5) {
                 LOG_WARNING(Frontend, "xr: {} layers, the runtime takes {}: the last ones dropped",
-                            layer_ptrs.size(), ui->MaxLayers());
+                            layer_ptrs.size(), frame_limit);
             }
-            layer_ptrs.resize(ui->MaxLayers());
+            layer_ptrs.resize(frame_limit);
         }
         if (fs.shouldRender && layer_ptrs.size() >= layers_most) { // flash2: for the log
             layers_most = layer_ptrs.size();
@@ -2266,17 +2288,18 @@ void Runtime::FrameLoop() {
         }
         XrFrameEndInfo ei{XR_TYPE_FRAME_END_INFO};
         ei.displayTime = fs.predictedDisplayTime;
-        ei.environmentBlendMode = passthrough ? XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND
+        const bool alpha_blend = alpha_blend_supported && passthrough;
+        ei.environmentBlendMode = alpha_blend ? XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND
                                               : XR_ENVIRONMENT_BLEND_MODE_OPAQUE; // AzaharFrame vrqol
         // AzaharVR passthrough fix: what the room gets, once per change (owner's black-screen report).
         if (fs.shouldRender) {
             static int logged_pt = -1;
-            const int pt = (passthrough ? 1 : 0) + (models_layer ? 2 : 0);
+            const int pt = (alpha_blend ? 1 : 0) + (models_layer ? 2 : 0) + (htc_pt_on ? 4 : 0);
             if (pt != logged_pt) {
                 logged_pt = pt;
                 LOG_INFO(Frontend, "xr: background: {}, blend mode {}, projection layer: {}",
                          Settings::values.vr_background.GetValue() == 1 ? "Passthrough" : "Black",
-                         passthrough ? "alpha_blend" : "opaque",
+                         alpha_blend ? "alpha_blend" : "opaque",
                          models_layer ? "the models/screens layer"
                          : passthrough ? "the transparent square" : "none");
             }

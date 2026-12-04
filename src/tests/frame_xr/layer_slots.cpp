@@ -394,3 +394,41 @@ TEST_CASE("Quest runtime: 16 layers a frame, whatever it reports", "[frame_xr][l
     CHECK(LayerLimitFor("SteamVR/OpenXR : lighthouse", 32) == 32);
     CHECK(LayerLimitFor("VIVE XR Elite", 32) == 32);
 }
+
+TEST_CASE("VIVE WAVE: no collapsed absent slots and 8-layer passthrough cap", "[frame_xr][xrept]") {
+    using FrameXr::LayerSlots::KeepAbsentSlotsFor;
+    using FrameXr::LayerSlots::PassthroughLayerLimitFor;
+
+    CHECK_FALSE(KeepAbsentSlotsFor("VIVE WAVE 0.0.1"));
+    CHECK(KeepAbsentSlotsFor("SteamVR/OpenXR 2.19.3"));
+    CHECK(KeepAbsentSlotsFor("Oculus Quest 3"));
+
+    CHECK(PassthroughLayerLimitFor("VIVE WAVE 0.0.1", true, 16) == 8);
+    CHECK(PassthroughLayerLimitFor("VIVE WAVE 0.0.1", true, 6) == 6);
+    CHECK(PassthroughLayerLimitFor("VIVE WAVE 0.0.1", false, 16) == 16);
+    CHECK(PassthroughLayerLimitFor("SteamVR/OpenXR 2.19.3", true, 16) == 16);
+
+    LS::Map<Q> m;
+    m.SetKeepAbsent(false);
+    // Reserved HUD slots and absent cursors/beams are never emitted as 1e-5 collapsed quads.
+    CHECK(Names(HudFrame(m, 1, {{G::Ui, "home"}, {G::Top, "beam"}, {G::Top, "dot"}})) ==
+          "home beam dot");
+    CHECK(Names(HudFrame(m, 1, {{G::Ui, "home"}})) == "home");
+    CHECK(m.Size() == 1);
+    CHECK(m.Resets() == 1);
+    CHECK(m.Added() == 0);
+
+    // Under a tight cap (e.g. 4 slots left with 3 screens + 1 passthrough = 8 total),
+    // transient HUD quads yield before menu/pointer quads and EssentialBefore excludes them.
+    m.Begin(1);
+    m.Add(G::Ui, 'm', 4, 1, Q{"menu"});
+    m.Add(G::Toast, 'h', 0, 0, Q{"toast"});
+    m.Add(G::Badge, 'h', 0, 0, Q{"badge"});
+    CHECK(m.SizeBefore(G::Top) == 3);
+    CHECK(m.EssentialBefore(G::Top) == 1);
+    m.Add(G::Top, 'b', 4, 1, Q{"beam"});
+    m.Add(G::Top, 'd', 3, 1, Q{"dot"});
+    std::vector<LS::Map<Q>::Out> tight;
+    m.End(3, tight, [](Q& q) { q.size *= LS::kCollapse; });
+    CHECK(Names(tight) == "menu beam dot");
+}

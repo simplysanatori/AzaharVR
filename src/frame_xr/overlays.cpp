@@ -43,6 +43,10 @@ void OverlayUploader::Shutdown() {
     if (!device) {
         return;
     }
+    if (fence_pending && fence) {
+        static_cast<void>(device.waitForFences(fence, true, 1'000'000'000));
+        fence_pending = false;
+    }
     if (staging_map) {
         device.unmapMemory(staging_memory);
         staging_map = nullptr;
@@ -56,6 +60,7 @@ void OverlayUploader::Shutdown() {
     }
     device.destroyFence(fence);
     device.destroyCommandPool(pool);
+    fence_pending = false;
     device = nullptr;
 }
 
