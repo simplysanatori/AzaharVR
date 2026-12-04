@@ -514,6 +514,7 @@ enum class MenuSetting {
     /// AzaharVR passthrough: `value` 0 Green, 1 Blue, 2 Magenta (vr_chroma_key_color, global)
     KeyColor,
     SeeThroughSky, ///< AzaharVR passthrough: `value` 0 or 1 (vr_see_through_sky), per game
+    UseAllCpuCores, ///< AzaharVR cpuwide: `value` 0 or 1 (vr_use_all_cpu_cores, global)
 };
 struct MenuRequest {
     MenuCommand command = MenuCommand::Continue;
