@@ -167,6 +167,7 @@ enum class Id : int {
     WorldScale, ///< AzaharFrame natural: World Scale (vr_immersive_world_scale), per game
     FollowScreen, ///< AzaharFrame natural: Follow Screen Size (vr_immersive_follow_screen), per game
     SeeThroughSky, ///< AzaharVR passthrough: See-Through Sky (vr_see_through_sky), per game
+    UseAllCpuCores, ///< AzaharVR cpuwide: a switch (vr_use_all_cpu_cores, global), Frame only
     /// AzaharFrame flash; fixa: the Immersive section's Motion Clarity, the Full modes
     /// (vr_motion_clarity_immersive), per game, never locked
     MotionClarity,
@@ -584,6 +585,8 @@ struct MenuModel {
     bool passthrough_ok = true; ///< AzaharVR passthrough: the runtime offers Passthrough
     int key_color = 0;          ///< AzaharVR passthrough: vr_chroma_key_color
     bool see_through_sky = false; ///< AzaharVR passthrough: vr_see_through_sky
+    bool cpu_narrowed = false;    ///< AzaharVR cpuwide: the session gave fewer CPUs than online
+    bool use_all_cpu_cores = true; ///< AzaharVR cpuwide: vr_use_all_cpu_cores
     int face_buttons = 0;
     int pc_face_buttons = 0; ///< AzaharVR: 0 By Label, 1 By Position, 2 Alternate
     int motion_controls = 1;

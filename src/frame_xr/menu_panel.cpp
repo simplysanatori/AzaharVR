@@ -12,7 +12,8 @@
 #include <utility>
 
 #include <fmt/format.h>
-#include "common/frame_product.h" // AzaharVR pchelp
+#include "common/cpu_affinity.h" // AzaharVR cpuwide // AzaharVR pchelp
+#include "common/frame_product.h"
 #include "common/layer_depth.h"
 #include "common/logging/log.h"
 #include "common/param_package.h"
@@ -294,6 +295,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::FollowScreen;
     case Id::SeeThroughSky: // AzaharVR passthrough
         return MenuSetting::SeeThroughSky;
+    case Id::UseAllCpuCores: // AzaharVR cpuwide
+        return MenuSetting::UseAllCpuCores;
     case Id::MotionClarity: // AzaharFrame flash; fixa: vr_motion_clarity_immersive
         return MenuSetting::MotionClarityImmersive;
     case Id::MotionClarityNormal: // AzaharFrame fixa
@@ -1293,6 +1296,8 @@ void MenuPanel::BuildModel(const Host& host) {
     m.passthrough_ok = host.passthrough_ok;                    // AzaharVR passthrough
     m.key_color = static_cast<int>(std::min<u32>(v.vr_chroma_key_color.GetValue(), 2));
     m.see_through_sky = v.vr_see_through_sky.GetValue();
+    m.cpu_narrowed = Common::CpuAffinity::Narrowed(); // AzaharVR cpuwide
+    m.use_all_cpu_cores = v.vr_use_all_cpu_cores.GetValue();
     m.face_buttons = static_cast<int>(std::min<u32>(v.vr_face_buttons.GetValue(), 1));
     m.pc_face_buttons = static_cast<int>(std::min<u32>(v.vr_pc_face_buttons.GetValue(), 2));
     // AzaharVR pchelp: Controllers (PC builds only), and on the Controls tab the picture as the
@@ -2375,6 +2380,10 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
                  panel ? ", Primary Screen as Panel with it" : "");
         return; // sent above
     }
+    case Id::UseAllCpuCores: // AzaharVR cpuwide: global; applied by the host (citra_qt)
+        Apply(v.vr_use_all_cpu_cores, value != 0, false);
+        r.setting = MenuSetting::UseAllCpuCores;
+        break;
     case Id::MenuPausesGame: // AzaharVR: global; the game pauses or plays from the next opening
         Apply(v.vr_menu_pauses_game, value != 0, false);
         r.setting = MenuSetting::MenuPausesGame;
@@ -3342,6 +3351,9 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::MotionClarityNormal: // AzaharFrame fixa
         SetSetting(t.id, model.motion_clarity_normal ? 0 : 1, host);
+        break;
+    case Id::UseAllCpuCores: // AzaharVR cpuwide
+        SetSetting(t.id, model.use_all_cpu_cores ? 0 : 1, host);
         break;
     case Id::MenuPausesGame: // AzaharVR
         SetSetting(t.id, model.menu_pauses_game ? 0 : 1, host);

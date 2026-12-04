@@ -1252,6 +1252,7 @@ GMainWindow::GMainWindow(Core::System& system_)
     ConnectMenuEvents();
     ConnectWidgetEvents();
 
+    Common::CpuAffinity::Apply(Settings::values.vr_use_all_cpu_cores.GetValue()); // AzaharVR cpuwide
     if (const auto& cpu_note = Common::CpuAffinity::StartNote(); !cpu_note.empty()) {
         LOG_INFO(Frontend, "{}", cpu_note); // AzaharVR cpuwide
     }
@@ -6723,6 +6724,10 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::MenuPausesGame: // AzaharVR
         set(v.vr_menu_pauses_game, r.value != 0);
+        break;
+    case S::UseAllCpuCores: // AzaharVR cpuwide
+        set(v.vr_use_all_cpu_cores, r.value != 0);
+        Common::CpuAffinity::Apply(v.vr_use_all_cpu_cores.GetValue());
         break;
     case S::KeyColor: // AzaharVR passthrough
         set(v.vr_chroma_key_color, u);

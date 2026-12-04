@@ -1040,6 +1040,9 @@ struct Values {
     // room, when the runtime offers it), 2 = Chroma Key (AzaharVR passthrough: a solid key
     // colour for Virtual Desktop or OBS). Read every frame (frame_xr/hud.h).
     SwitchableSetting<u32, true> vr_background{0, 0, 2, "vr_background"};
+    // AzaharVR cpuwide: use every online CPU core even where the session starts the app on fewer
+    // (the Steam Frame: SteamOS keeps apps on 5 of 8). Global only (common/cpu_affinity.h).
+    SwitchableSetting<bool> vr_use_all_cpu_cores{true, "vr_use_all_cpu_cores"};
     // AzaharVR: the in-game menu pauses the game (global); off: it plays on under the menu
     SwitchableSetting<bool> vr_menu_pauses_game{true, "vr_menu_pauses_game"};
     // AzaharVR passthrough: Chroma Key's colour (global only): 0 = Green, 1 = Blue, 2 = Magenta

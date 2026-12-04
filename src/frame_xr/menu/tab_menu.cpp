@@ -791,6 +791,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
         // controls while on.
         rows.push_back(
             row(Id::FoveatedRendering, RowKind::Segmented, std::clamp(m.foveated_rendering, 0, 3)));
+        if (m.cpu_narrowed) { // AzaharVR cpuwide: only where the session narrowed the CPUs
+            rows.push_back(row(Id::UseAllCpuCores, RowKind::Switch, 0, m.use_all_cpu_cores));
+        }
         if (m.foveated_rendering > 0) {
             for (const auto& [id, value] :
                  {std::pair{Id::FoveationInnerRadius, m.foveation_inner_radius},
@@ -906,6 +909,7 @@ SettingsSection SectionOf(Id id) {
     case Id::MatchBottom:   // AzaharFrame fixa
     case Id::ScreenAsPanel:
     case Id::FoveatedRendering: // AzaharVR foveation
+    case Id::UseAllCpuCores:    // AzaharVR cpuwide
     case Id::FoveationInnerRadius:
     case Id::FoveationMiddleRadius:
     case Id::FoveationMiddleRate:
@@ -1786,6 +1790,8 @@ std::string LabelFor(Id id) {
         return "Key Color";
     case Id::SeeThroughSky:
         return "See-Through Sky";
+    case Id::UseAllCpuCores: // AzaharVR cpuwide: text not approved yet
+        return "Use All CPU Cores";
     case Id::FaceButtons:
     case Id::PcFaceButtons: // AzaharVR
         return "Face Buttons";
@@ -2331,6 +2337,9 @@ std::string ExplainFor(Id id) {
     case Id::SeeThroughSky:
         return "Shows the Background where the game draws only its sky, so its world sits in "
                "your room.";
+    case Id::UseAllCpuCores: // AzaharVR cpuwide: text not approved yet
+        return "SteamOS keeps apps on 5 of the Frame's 8 CPU cores. On lets Azahar use all 8, "
+               "including the fastest. Turn off if you notice stutter.";
     case Id::MenuPausesGame: // AzaharVR
         return "Off: the game keeps running while the menu is open, so you see changes as you "
                "make them.";
