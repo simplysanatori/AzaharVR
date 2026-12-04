@@ -138,6 +138,7 @@
 #include "common/arch.h"
 #include "common/common_paths.h"
 #include "common/dynamic_library.h"
+#include "common/cpu_affinity.h" // AzaharVR cpuwide
 #include "common/file_util.h"
 #include "common/layer_depth.h"
 #include "common/literals.h"
@@ -1251,6 +1252,9 @@ GMainWindow::GMainWindow(Core::System& system_)
     ConnectMenuEvents();
     ConnectWidgetEvents();
 
+    if (const auto& cpu_note = Common::CpuAffinity::StartNote(); !cpu_note.empty()) {
+        LOG_INFO(Frontend, "{}", cpu_note); // AzaharVR cpuwide
+    }
     LOG_INFO(Frontend, "Azahar Version: {} | {}-{}", Common::g_build_fullname, Common::g_scm_branch,
              Common::g_scm_desc);
     std::string build_variant = Common::g_build_variant;
