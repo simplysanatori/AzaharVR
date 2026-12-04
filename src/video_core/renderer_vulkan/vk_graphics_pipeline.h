@@ -330,7 +330,15 @@ public:
         return *pipeline;
     }
 
+    /// True if the Vulkan driver refused this pipeline (its draws are skipped instead of aborting).
+    [[nodiscard]] bool Failed() const noexcept {
+        return failed.load(std::memory_order::acquire);
+    }
+
 private:
+    vk::Result CreatePipeline(vk::PipelineCache cache,
+                              const vk::GraphicsPipelineCreateInfo& create_info);
+
     const Instance& instance;
     RenderManager& renderpass_cache;
     Common::ThreadWorker* worker;
@@ -342,6 +350,7 @@ private:
     PipelineInfo info;
     std::array<Shader*, 3> stages;
     bool is_pending{};
+    std::atomic_bool failed{false};
 };
 
 } // namespace Vulkan

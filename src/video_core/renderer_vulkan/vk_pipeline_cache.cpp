@@ -521,6 +521,9 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
     if (!pipeline->IsDone() && !pipeline->TryBuild(wait_built)) {
         return false;
     }
+    if (pipeline->IsDone() && pipeline->Failed()) {
+        return false;
+    }
     RecordBind(pipeline, info, bound_descriptor_sets, offsets);
     return true;
 }
@@ -530,6 +533,9 @@ bool PipelineCache::BindKept(const PipelineInfo& info,
                              const std::array<u32, NumDynamicOffsets>& kept_offsets) {
     GraphicsPipeline* const pipeline = curr_disk_cache->FindPipeline(info);
     if (!pipeline || (!pipeline->IsDone() && !pipeline->TryBuild(false))) {
+        return false;
+    }
+    if (pipeline->IsDone() && pipeline->Failed()) {
         return false;
     }
     scheduler.MakeDirty(StateFlags::Pipeline | StateFlags::DescriptorSets);
@@ -648,7 +654,9 @@ void PipelineCache::RecordBind(GraphicsPipeline* pipeline, const PipelineInfo& i
             if (!pipeline->IsDone()) {
                 pipeline->WaitDone();
             }
-            cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline->Handle());
+            if (!pipeline->Failed()) {
+                cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline->Handle());
+            }
         }
 
         cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
