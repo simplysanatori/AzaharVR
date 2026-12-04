@@ -154,7 +154,7 @@ constexpr float kMenuDistance = 1.2f;
 constexpr float kMenuNearest = 0.6f;
 constexpr float kMenuGrabFarthest = 3.0f; ///< AzaharVR menugrab: the farthest a grip takes the menu
 constexpr float kMenuWidthPerMetre = 0.8f;
-constexpr uint32_t kDimSize = 8;
+constexpr uint32_t kDimSize = 16; ///< AzaharVR xrept: >= 16 so VIVE WAVE's 16x16 TQ grid builds
 // AzaharFrame controls: the View hold's label, and the grip hint chip (shown once per grab, not
 // again within kHintQuietNs; "↕" and "↔" are drawn as arrows by the HUD).
 constexpr const char* kStoppingText = "Stopping...";
@@ -1107,7 +1107,7 @@ void VrUi::SwkbdFrame(Runtime& rt, const FrameInfo& info, const Input::InputFram
     }
     Immersive::SetMenuOpen(true);
     mirror.Hide();
-    if (info.should_render && dim_chain.has_image) {
+    if (info.should_render && dim_chain.has_image && !rt.HtcPassthroughActive()) {
         Quad dim;
         dim.swapchain = dim_chain.handle;
         dim.image_rect = {{0, 0}, {static_cast<int32_t>(kDimSize), static_cast<int32_t>(kDimSize)}};
@@ -1186,7 +1186,7 @@ void VrUi::MenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     const bool window = menu_window; // AzaharFrame tabmenu: Azahar's window, else the menu
     // AzaharVR: Menu Pauses Game off: the game plays on in full view
     if (info.should_render && dim_chain.has_image &&
-        Settings::values.vr_menu_pauses_game.GetValue()) {
+        Settings::values.vr_menu_pauses_game.GetValue() && !rt.HtcPassthroughActive()) {
         Quad dim;
         dim.swapchain = dim_chain.handle;
         dim.image_rect = {{0, 0}, {static_cast<int32_t>(kDimSize), static_cast<int32_t>(kDimSize)}};

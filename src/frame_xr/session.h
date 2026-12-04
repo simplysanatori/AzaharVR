@@ -200,6 +200,9 @@ public:
     bool PassthroughSupported() const {
         return alpha_blend_supported || ExtensionPassthroughAvailable();
     }
+    bool HtcPassthroughActive() const {
+        return htc_passthrough != XR_NULL_HANDLE;
+    }
     /// XR thread: starts/pauses extension passthrough (XR_FB_passthrough / XR_HTC_passthrough)
     /// to match `want`, and returns true when an extension passthrough layer is ready to submit.
     bool SyncExtensionPassthrough(bool want);
