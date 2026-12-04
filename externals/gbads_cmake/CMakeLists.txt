@@ -241,6 +241,7 @@ add_library(gbads_core STATIC
     "${GBADS_SRC_DIR}/profiles.c"
     "${GBADS_SRC_DIR}/logo_masks.c"
     "${GBADS_SRC_DIR}/climb.c"
+    "${GBADS_SRC_DIR}/trace.c"
     "${GBADS_SRC_DIR}/cheats.c"
     "${GBADS_SRC_DIR}/patch.c"
     "${GBADS_SRC_DIR}/config.c"
