@@ -29,6 +29,7 @@
 #include "frame_xr/immersive.h"          // AzaharFrame fovonce: MeasureCameraAgain
 #include "frame_xr/immersive_layout.h"   // AzaharFrame kiu: Horizontal and Vertical Scale
 #include "frame_xr/immersive_names.h"    // AzaharFrame projdef: Motion Clarity's toast
+#include "frame_xr/pokedaisy_3ds.h"      // Optional PokeDaisy 3DS mod
 #include "frame_xr/input/default_bindings.h"
 #include "frame_xr/input/pc_scheme.h"
 #include "frame_xr/input/devices.h" // AzaharFrame pads
@@ -448,6 +449,10 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::KiuStickClick;
     case Id::Kiu60Fps: // AzaharFrame kiu60
         return MenuSetting::Kiu60Fps;
+    case Id::Pd3dsCamera:
+        return MenuSetting::Pd3dsCamera;
+    case Id::Pd3dsZoom:
+        return MenuSetting::Pd3dsZoom;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         return MenuSetting::KiuHideOffHand;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
@@ -1118,6 +1123,7 @@ void MenuPanel::BuildModel(const Host& host) {
         if (m.mods.angels_aim.shown && Kiu::FirstPerson::CodeMapped()) {
             m.mods.angels_aim.mapped = true;
         }
+        m.mods.pokedaisy.shown = PokeDaisy3ds::SupportedGameRunning();
         m.homebrew = g_homebrew; // AzaharFrame emerald
         m.games = g_games;       // AzaharVR: shared, not copied
         m.notice = g_notice;     // AzaharFrame savestate
@@ -1152,6 +1158,9 @@ void MenuPanel::BuildModel(const Host& host) {
     // (AzaharFrame kiufix: the Angel's Aim segment too: AimPageKeep, below.)
     if (!m.mods.angels_aim.shown) {
         view.angels_intro = false; // AzaharFrame kiuweap2: its prompt goes with the game
+    }
+    if (!m.mods.pokedaisy.shown && view.mods_segment == Menu::ModsSegment::PokeDaisy) {
+        view.mods_segment = Menu::ModsSegment::Cheats;
     }
     if (m.mods.ctgp7.busy && m.mods.ctgp7.permille < 0 && view.tab == Menu::Tab::Mods &&
         view.mods_segment == Menu::ModsSegment::Ctgp7) {
@@ -1410,6 +1419,8 @@ void MenuPanel::BuildModel(const Host& host) {
         static_cast<int>(std::clamp<u32>(v.vr_kiu_power_menu_opacity.GetValue(), 20, 100));
     m.kiu_stick_click = static_cast<int>(std::min<u32>(v.vr_kiu_stick_click.GetValue(), 1)); // AzaharFrame kiucam
     m.kiu_60fps = v.vr_kiu_60fps.GetValue() ? 1 : 0; // AzaharFrame kiu60
+    m.pd3ds_camera = v.vr_pd3ds_camera.GetValue() ? 1 : 0;
+    m.pd3ds_zoom = static_cast<int>(std::min<u32>(v.vr_pd3ds_zoom.GetValue(), 2));
     m.kiu_hide_off_hand = static_cast<int>(v.vr_kiu_hide_off_hand.GetValue()); // AzaharFrame kiuhands
     m.kiu_talk_portraits = v.vr_kiu_talk_portraits.GetValue() ? 1 : 0; // AzaharFrame kiuaim
     m.kiu_bottom_hud_hearts = v.vr_kiu_bottom_hud_hearts.GetValue(); // AzaharFrame kiuhud2
@@ -2190,6 +2201,16 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(v.vr_kiu_60fps, r.value != 0, per_game);
         r.setting = MenuSetting::Kiu60Fps;
         Kiu::Hooks::NoteSixtyFps(); // AzaharFrame kiuhs3a: the toast now, over the menu
+        break;
+    case Id::Pd3dsCamera:
+        r.value = std::clamp(value, 0, 1);
+        Apply(v.vr_pd3ds_camera, r.value != 0, per_game);
+        r.setting = MenuSetting::Pd3dsCamera;
+        break;
+    case Id::Pd3dsZoom:
+        r.value = std::clamp(value, 0, 2);
+        Apply(v.vr_pd3ds_zoom, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::Pd3dsZoom;
         break;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         r.value = std::clamp(value, 0, 1);
@@ -3433,6 +3454,8 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::KiuHudLinked: // AzaharFrame kiu140
     case Id::KiuStickClick: // AzaharFrame kiucam
     case Id::Kiu60Fps: // AzaharFrame kiu60
+    case Id::Pd3dsCamera:
+    case Id::Pd3dsZoom:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuPortraitsLinked:

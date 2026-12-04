@@ -357,6 +357,8 @@ enum class Id : int {
     KiuPortraitsHeight, ///< a slider, -40 to 40 degrees, while Separate (vr_kiu_portraits_height)
     KiuStickClick, ///< AzaharFrame kiucam: index: Switch Camera, Swap Screens (vr_kiu_stick_click)
     Kiu60Fps, ///< AzaharFrame kiu60: index: Off, On (vr_kiu_60fps)
+    Pd3dsCamera, ///< Optional PokeDaisy 3DS mod: index: Off, On (vr_pd3ds_camera)
+    Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
     KiuHideOffHand, ///< AzaharFrame kiuhands: index: Off, On (vr_kiu_hide_off_hand)
     KiuPowerMenu, ///< AzaharFrame kiuaim: index: Off, Off Hand, Health Bar, Middle, Score (vr_kiu_power_menu)
     KiuPowerMenuAcross, ///< a slider, -40 to 40 degrees, on the HUD (vr_kiu_power_menu_across)
@@ -639,6 +641,8 @@ struct MenuModel {
     int kiu_subtitle_size = 100; ///< AzaharFrame kiu140 (vr_kiu_subtitle_size)
     int kiu_stick_click = 0; ///< AzaharFrame kiucam (vr_kiu_stick_click)
     int kiu_60fps = 0; ///< AzaharFrame kiu60 (vr_kiu_60fps)
+    int pd3ds_camera = 0; ///< Optional PokeDaisy 3DS mod (vr_pd3ds_camera)
+    int pd3ds_zoom = 0;   ///< Optional PokeDaisy 3DS mod (vr_pd3ds_zoom)
     int kiu_hide_off_hand = 1; ///< AzaharFrame kiuhands (vr_kiu_hide_off_hand)
     int kiu_talk_portraits = 1; ///< AzaharFrame kiuaim (vr_kiu_talk_portraits)
     int kiu_talk_portraits_opacity = 50; ///< percent, 20 to 100 (vr_kiu_talk_portraits_opacity)
@@ -1036,6 +1040,8 @@ private:
     void DrawCtgp7(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& area);
     /// AzaharFrame kiufix: the Angel's Aim segment (angels_aim_tab.cpp)
     void DrawAngelsAim(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& area);
+    /// Optional PokeDaisy 3DS segment (pokedaisy_tab.cpp)
+    void DrawPokeDaisy(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& area);
     /// AzaharFrame ctgp7b: rows of catalog mods (`rows`: indices of model.mods.mods.available) in
     /// `list`, `c` the content's edges (mods_segments.cpp): Install Mods' list and the CTGP-7
     /// segment's Mods for CTGP-7. Sets the list's scroll.

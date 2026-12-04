@@ -382,6 +382,12 @@ Row RowFor(Id id, const MenuModel& m) {
     case Id::Kiu60Fps: // AzaharFrame kiu60
         segmented(std::clamp(m.kiu_60fps, 0, 1));
         break;
+    case Id::Pd3dsCamera:
+        segmented(std::clamp(m.pd3ds_camera, 0, 1));
+        break;
+    case Id::Pd3dsZoom:
+        segmented(std::clamp(m.pd3ds_zoom, 0, 2));
+        break;
     case Id::FoveatedRendering: // AzaharVR foveation
         segmented(std::clamp(m.foveated_rendering, 0, 3));
         break;
@@ -945,6 +951,8 @@ SettingsSection SectionOf(Id id) {
     case Id::KiuSubtitleSize: // AzaharFrame kiu140
     case Id::KiuStickClick: // AzaharFrame kiucam
     case Id::Kiu60Fps: // AzaharFrame kiu60
+    case Id::Pd3dsCamera:
+    case Id::Pd3dsZoom:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuBottomHudHeader: // AzaharFrame kiuhud2
@@ -1081,6 +1089,8 @@ bool PerGameSetting(Id id) {
     case Id::KiuSubtitleSize: // AzaharFrame kiu140
     case Id::KiuStickClick: // AzaharFrame kiucam
     case Id::Kiu60Fps: // AzaharFrame kiu60
+    case Id::Pd3dsCamera:
+    case Id::Pd3dsZoom:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
@@ -1535,6 +1545,14 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kChoices{"Off", "On"};
         return kChoices;
     }
+    case Id::Pd3dsCamera: {
+        static const std::vector<std::string> kChoices{"Off", "On"};
+        return kChoices;
+    }
+    case Id::Pd3dsZoom: {
+        static const std::vector<std::string> kChoices{"1x", "1.35x", "1.75x"};
+        return kChoices;
+    }
     case Id::KiuHideOffHand: { // AzaharFrame kiuhands: the stored order (hidden or not)
         static const std::vector<std::string> kChoices{"Shown", "Hidden"};
         return kChoices;
@@ -1910,6 +1928,10 @@ std::string LabelFor(Id id) {
         return kKiuStickClickRow;
     case Id::Kiu60Fps: // AzaharFrame kiu60
         return kKiu60FpsRow;
+    case Id::Pd3dsCamera:
+        return kPd3dsCameraRow;
+    case Id::Pd3dsZoom:
+        return kPd3dsZoomRow;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         return kKiuHideOffHandRow;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
@@ -2540,6 +2562,10 @@ std::string ExplainFor(Id id) {
         return kKiuStickClickTip;
     case Id::Kiu60Fps: // AzaharFrame kiu60
         return kKiu60FpsTip;
+    case Id::Pd3dsCamera:
+        return kPd3dsCameraTip;
+    case Id::Pd3dsZoom:
+        return kPd3dsZoomTip;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         return kKiuHideOffHandTip;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim

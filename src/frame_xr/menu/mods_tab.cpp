@@ -20,6 +20,9 @@ std::vector<ModsSegment> ModsSegmentsShown(const ModsTabModel& m) {
     if (m.angels_aim.shown) {
         out.push_back(ModsSegment::AngelsAim);
     }
+    if (m.pokedaisy.shown) {
+        out.push_back(ModsSegment::PokeDaisy);
+    }
     return out;
 }
 
@@ -46,6 +49,9 @@ void TabMenu::DrawMods(Kit& kit, const MenuModel& model, const MenuView& view, c
     std::vector<std::string> opts = ModsSegmentLabels(model.mods.ctgp7.shown);
     if (model.mods.angels_aim.shown) {
         opts.emplace_back(kAngelsAimSegment);
+    }
+    if (model.mods.pokedaisy.shown) {
+        opts.emplace_back(kPokeDaisySegment);
     }
     if (other_console) { // Cheats and Mods, as they come first
         segments.resize(2);
@@ -90,6 +96,9 @@ void TabMenu::DrawMods(Kit& kit, const MenuModel& model, const MenuView& view, c
         break;
     case ModsSegment::AngelsAim: // AzaharFrame kiufix
         DrawAngelsAim(kit, model, view, area);
+        break;
+    case ModsSegment::PokeDaisy:
+        DrawPokeDaisy(kit, model, view, area);
         break;
     }
 }

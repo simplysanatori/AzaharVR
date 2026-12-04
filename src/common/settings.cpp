@@ -422,6 +422,9 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_kiu_pit_opacity.SetGlobal(true);
     values.vr_kiu_stick_click.SetGlobal(true); // AzaharFrame kiucam
     values.vr_kiu_60fps.SetGlobal(true); // AzaharFrame kiu60
+    values.vr_pd3ds_camera.SetGlobal(true);
+    values.vr_pd3ds_zoom.SetGlobal(true);
+    values.vr_pd3ds_companion_location.SetGlobal(true);
     values.vr_dynamic_resolution.SetGlobal(true); // AzaharFrame menuux
     values.autosave_enabled.SetGlobal(true);      // AzaharFrame autosave
     values.autosave_every.SetGlobal(true);

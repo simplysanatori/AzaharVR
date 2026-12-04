@@ -615,6 +615,8 @@ void GPU::VBlankCallback(std::uintptr_t user_data, s64 cycles_late) {
     Common::FrameEmuPoll::RunTurn(static_cast<int64_t>(impl->timing.GetTicks()), true);
     // AzaharFrame kiuhook: then the game-code patches and their mailbox (kiu_hooks.h).
     Common::FrameEmuPoll::RunPatch(static_cast<int64_t>(impl->timing.GetTicks()));
+    // Optional PokeDaisy 3DS mod VBlank hook (frame_xr/pokedaisy_3ds.h); null when inactive.
+    Common::FrameEmuPoll::RunPokeDaisy(static_cast<int64_t>(impl->timing.GetTicks()));
 
     // Present renderered frame.
     impl->renderer->SwapBuffers();

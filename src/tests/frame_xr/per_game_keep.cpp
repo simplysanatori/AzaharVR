@@ -999,3 +999,35 @@ TEST_CASE("Per-Game: a stopped game's DS and GBA values go", "[frame_xr][altcore
     CHECK(v.gba_map_refresh.GetValue() == 1u);
     CHECK(v.layer_depth.GetValue() == 0u);
 }
+
+TEST_CASE("Per-Game: PokeDaisy 3DS mod keys are kept, mapped, and off by default",
+          "[frame_xr][pokedaisy3ds]") {
+    AllGlobal reset;
+    auto& v = Settings::values;
+    CHECK_FALSE(v.vr_pd3ds_camera.GetDefault());
+    CHECK(v.vr_pd3ds_zoom.GetDefault() == 0u);
+    CHECK(v.vr_pd3ds_companion_location.GetDefault() == 0u);
+
+    std::vector<std::string> labels;
+    FrameXr::PerGame::ForEachMenuKey([&](auto& s) { labels.push_back(s.GetLabel()); });
+    for (const char* key : {"vr_pd3ds_camera", "vr_pd3ds_zoom", "vr_pd3ds_companion_location"}) {
+        INFO(key);
+        CHECK(std::find(labels.begin(), labels.end(), key) != labels.end());
+    }
+
+    CHECK(FrameXr::PerGame::Setting(Id::Pd3dsCamera,
+                                    [](auto& s) { CHECK(s.GetLabel() == "vr_pd3ds_camera"); }));
+    CHECK(FrameXr::PerGame::Setting(Id::Pd3dsZoom,
+                                    [](auto& s) { CHECK(s.GetLabel() == "vr_pd3ds_zoom"); }));
+
+    v.vr_pd3ds_camera.SetGlobal(false);
+    v.vr_pd3ds_camera.SetValue(true);
+    v.vr_pd3ds_zoom.SetGlobal(false);
+    v.vr_pd3ds_zoom.SetValue(2u);
+    v.vr_pd3ds_companion_location.SetGlobal(false);
+    v.vr_pd3ds_companion_location.SetValue(1u);
+    Settings::RestoreGlobalState(false);
+    CHECK_FALSE(v.vr_pd3ds_camera.GetValue());
+    CHECK(v.vr_pd3ds_zoom.GetValue() == 0u);
+    CHECK(v.vr_pd3ds_companion_location.GetValue() == 0u);
+}
