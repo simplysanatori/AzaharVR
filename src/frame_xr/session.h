@@ -30,6 +30,7 @@
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/hud.h" // AzaharFrame vrqol
 #include "frame_xr/power_layers.h" // AzaharFrame kiupowers
+#include "frame_xr/pokedaisy_layer.h" // Optional PokeDaisy 3DS companion
 #include "frame_xr/instance_policy.h" // AzaharFrame flat2
 #include "frame_xr/pacing.h" // AzaharFrame pacing
 #include "frame_xr/perf_line.h" // AzaharFrame bfidr
@@ -261,6 +262,7 @@ public:
     std::unique_ptr<VrUi> ui; ///< controllers, picker, pointer (controls.cpp)
     Hud hud;                  ///< passthrough background and toasts (hud.cpp)
     PowerLayers power_layers; ///< AzaharFrame kiupowers
+    PokeDaisyLayer pokedaisy_layer; ///< Optional PokeDaisy 3DS companion
     bool alpha_blend_supported = false; ///< the runtime offers XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND
     bool fb_passthrough_supported = false;  ///< XR_FB_passthrough (Meta Quest)
     bool htc_passthrough_supported = false; ///< XR_HTC_passthrough (HTC VIVE XR Elite)

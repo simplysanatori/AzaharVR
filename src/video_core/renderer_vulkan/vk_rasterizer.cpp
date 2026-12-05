@@ -1438,23 +1438,24 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         if (using_color_fb) {
             kiu_sky_only = false; // AzaharVR: kiu_sky.h
         }
-        pipeline_cache.BindPipeline(pipeline_info, true);
+        if (pipeline_cache.BindPipeline(pipeline_info, true)) {
+            const u32 vertex_count = static_cast<u32>(vertex_batch.size());
+            const u32 vertex_size = vertex_count * sizeof(HardwareVertex);
+            const auto [buffer, offset, _] = stream_buffer.Map(vertex_size, sizeof(HardwareVertex));
 
-        const u32 vertex_count = static_cast<u32>(vertex_batch.size());
-        const u32 vertex_size = vertex_count * sizeof(HardwareVertex);
-        const auto [buffer, offset, _] = stream_buffer.Map(vertex_size, sizeof(HardwareVertex));
+            std::memcpy(buffer, vertex_batch.data(), vertex_size);
+            stream_buffer.Commit(vertex_size);
 
-        std::memcpy(buffer, vertex_batch.data(), vertex_size);
-        stream_buffer.Commit(vertex_size);
-        eye_draw = {.valid = true,
-                    .software = true,
-                    .vertex_count = vertex_count,
-                    .software_offset = offset}; // Next-gen 3D
+            eye_draw = {.valid = true,
+                        .software = true,
+                        .vertex_count = vertex_count,
+                        .software_offset = offset}; // Next-gen 3D
 
-        scheduler.Record([this, offset = offset, vertex_count](vk::CommandBuffer cmdbuf) {
-            cmdbuf.bindVertexBuffers(0, stream_buffer.Handle(), offset);
-            cmdbuf.draw(vertex_count, 1, 0, 0);
-        });
+            scheduler.Record([this, offset = offset, vertex_count](vk::CommandBuffer cmdbuf) {
+                cmdbuf.bindVertexBuffers(0, stream_buffer.Handle(), offset);
+                cmdbuf.draw(vertex_count, 1, 0, 0);
+            });
+        }
     }
 
     if (succeeded) { // Next-gen 3D: True 3D's right eye

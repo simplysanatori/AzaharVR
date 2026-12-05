@@ -11,6 +11,8 @@
 #include "frame_xr/kiu_first_person.h"
 #include "frame_xr/kiu_probe.h" // AzaharFrame kiugyro
 #include "frame_xr/kiu_turn.h"  // AzaharFrame kiuturn
+#include "frame_xr/input/pokedaisy_3ds.h"
+#include "frame_xr/pokedaisy_3ds.h"
 #include "frame_xr/session.h"
 #include "input_common/frame_xr.h"
 #include "input_common/main.h"
@@ -179,6 +181,19 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     if (kiu_turn_land) {
         last_.controls.SetStick(AnalogControl::StickR, {}); // AzaharFrame kiuturn: centred C-Stick
     }
+    // Optional PokeDaisy 3DS mod: Free Field Camera uses the right stick for yaw/pitch and
+    // rotates the Circle Pad in Gen 6 so Up walks away from the turned camera.
+    if (FrameXr::PokeDaisy3ds::CameraEnabled()) {
+        const auto sr = last_.controls.GetStick(AnalogControl::StickR);
+        FrameXr::PokeDaisy3ds::PublishStick(sr.x, sr.y);
+        last_.controls.SetStick(AnalogControl::StickR, {});
+        const float turn_deg = FrameXr::PokeDaisy3ds::CirclePadTurnDeg();
+        if (turn_deg != 0.0f) {
+            const auto sl = last_.controls.GetStick(AnalogControl::StickL);
+            const auto rot = PokeDaisy3ds::RotateCirclePad(sl.x, sl.y, turn_deg);
+            last_.controls.SetStick(AnalogControl::StickL, {rot.x, rot.y});
+        }
+    }
     // AzaharFrame kiugyro: while Gyro Aim is on, a trigger that is ZL/ZR (not a touch) also
     // presses the Left Bumper's control, L in the default profile: Kid Icarus: Uprising fires
     // with L, so point and pull fires with either hand. The mod passes ZL/ZR on as well (it
@@ -212,8 +227,18 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     const bool alt_touch =
         alt_active &&
         Common::AltCore::TouchEnabled(caps, Settings::values.ds_touch_enabled.GetValue());
+    const bool pd3ds_owns_secondary =
+        !alt_active && FrameXr::PokeDaisy3ds::ShouldReplaceSecondary();
     for (int i = 0; i < result.event_count; ++i) {
         const TouchEvent& event = result.events[static_cast<std::size_t>(i)];
+        if (pd3ds_owns_secondary) {
+            if (event.type == TouchEventType::Pressed) {
+                const float u = std::clamp(event.x / kBottomScreenWidthPx, 0.0f, 1.0f);
+                const float v = std::clamp(event.y / kBottomScreenHeightPx, 0.0f, 1.0f);
+                FrameXr::PokeDaisy3ds::OnCompanionTap(u, v);
+            }
+            continue;
+        }
         switch (event.type) {
         case TouchEventType::Pressed:
             InputCommon::FrameXr::SendTouchPressed(event.x, event.y);

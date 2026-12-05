@@ -321,17 +321,44 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
         pipeline_info.flags |= vk::PipelineCreateFlagBits::eFailOnPipelineCompileRequiredEXT;
     }
 
-    auto result = instance.GetDevice().createGraphicsPipelineUnique(pipeline_cache, pipeline_info);
-    if (result.result == vk::Result::eSuccess) {
-        pipeline = std::move(result.value);
-    } else if (result.result == vk::Result::eErrorPipelineCompileRequiredEXT) {
+    // Driver-refused pipelines used to throw out of worker threads or abort via UNREACHABLE_MSG
+    // on Adreno/mobile drivers (adapted from PokeDaisy). Retry once without pipeline_cache, then
+    // mark failed so draws are skipped safely.
+    vk::Result result = CreatePipeline(pipeline_cache, pipeline_info);
+    if (result == vk::Result::eErrorPipelineCompileRequiredEXT) {
         return false;
-    } else {
-        UNREACHABLE_MSG("Graphics pipeline creation failed!");
+    }
+    if (result != vk::Result::eSuccess && fail_on_compile_required) {
+        return false;
+    }
+    if (result != vk::Result::eSuccess && pipeline_cache) {
+        result = CreatePipeline(vk::PipelineCache{}, pipeline_info);
+    }
+    if (result != vk::Result::eSuccess) {
+        LOG_ERROR(Render_Vulkan, "Graphics pipeline creation failed ({}): skipping draws",
+                  vk::to_string(result));
+        failed.store(true, std::memory_order::release);
     }
 
     MarkDone();
     return true;
+}
+
+vk::Result GraphicsPipeline::CreatePipeline(vk::PipelineCache cache,
+                                            const vk::GraphicsPipelineCreateInfo& create_info) {
+    try {
+        auto result = instance.GetDevice().createGraphicsPipelineUnique(cache, create_info);
+        if (result.result == vk::Result::eSuccess) {
+            pipeline = std::move(result.value);
+        }
+        return result.result;
+    } catch (const vk::SystemError& err) {
+        LOG_ERROR(Render_Vulkan, "createGraphicsPipeline: {}", err.what());
+        return static_cast<vk::Result>(err.code().value());
+    } catch (const std::exception& err) {
+        LOG_ERROR(Render_Vulkan, "createGraphicsPipeline: {}", err.what());
+        return vk::Result::eErrorUnknown;
+    }
 }
 
 } // namespace Vulkan

@@ -1,0 +1,57 @@
+// Copyright 2026 AzaharVR contributors
+// Licensed under GPLv3 (version 3)
+// Refer to the license.txt file included.
+//
+// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+//
+// Lazily-allocated VR overlay quad for the PokeDaisy 3DS Companion. Uses one Vis::AsyncOverlay
+// swapchain only while Companion is enabled on a supported Pokémon 3DS title (zero swapchain
+// cost for every other game). Supports both Secondary Screen replacement (default) and a
+// floating Side Panel beside the Primary Screen.
+
+#pragma once
+
+#include <cstdint>
+
+#include "frame_xr/frame_xr.h"
+#include "frame_xr/menu/pokedaisy_companion.h"
+#include "frame_xr/vis/async_overlay.h"
+#include "frame_xr/xr_includes.h"
+
+namespace FrameXr {
+
+class Runtime;
+
+class PokeDaisyLayer {
+public:
+    /// XR thread, before the session ends.
+    void Destroy();
+
+    struct In {
+        bool playing = false;
+        bool bottom_shown = false;
+        XrPosef bottom_pose{{0, 0, 0, 1}, {0, 0, 0}};
+        XrExtent2Df bottom_size{0.0f, 0.0f};
+        bool top_valid = false;
+        XrPosef top_pose{{0, 0, 0, 1}, {0, 0, 0}};
+        XrExtent2Df top_size{0.0f, 0.0f};
+    };
+
+    struct Out {
+        bool replace_secondary = false; ///< true: draw `quad` in place of the 3DS Secondary Screen
+        bool show_side_panel = false;   ///< true: submit `quad` as a UI layer beside Primary Screen
+        Quad quad{};
+    };
+
+    /// XR thread, once per frame.
+    Out Update(Runtime& rt, const In& in);
+
+private:
+    Vis::AsyncOverlay chain_;
+    Menu::PokeDaisyCompanion companion_;
+    bool create_failed_ = false;
+    uint64_t rendered_gen_ = UINT64_MAX;
+    bool last_secondary_mode_ = true;
+};
+
+} // namespace FrameXr

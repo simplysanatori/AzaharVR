@@ -892,10 +892,9 @@ std::string MemorySystem::ReadCString(VAddr vaddr, std::size_t max_length) {
 }
 
 MemorySystem::PhysMemRegionInfo MemorySystem::GetPhysMemRegionInfo(PAddr address) {
-    if (address >= phys_mem_region_info_cache.region_start &&
-        address < phys_mem_region_info_cache.region_end) {
-        return phys_mem_region_info_cache;
-    }
+    // Local instead of shared member cache: software renderer worker threads call this
+    // concurrently and a torn cache write can pair one region's range with another's pointer.
+    PhysMemRegionInfo phys_mem_region_info_cache{};
 
     constexpr std::array memory_areas = {
         std::make_pair(VRAM_PADDR, VRAM_SIZE),

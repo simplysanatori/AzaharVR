@@ -83,6 +83,42 @@ inline void RunPatch(int64_t ticks) {
     }
 }
 
+/// Optional PokeDaisy 3DS mod hook (frame_xr/pokedaisy_3ds.h), at each VBlank for supported
+/// Pokémon 3DS titles. Null for all other games.
+inline std::atomic<Hook>& PokeDaisySlot() {
+    static std::atomic<Hook> hook{nullptr};
+    return hook;
+}
+
+inline void SetPokeDaisy(Hook hook) {
+    PokeDaisySlot().store(hook, std::memory_order_release);
+}
+
+inline void RunPokeDaisy(int64_t ticks) {
+    if (const Hook hook = PokeDaisySlot().load(std::memory_order_acquire)) {
+        hook(ticks);
+    }
+}
+
+/// Optional callback invoked right before System::SerializeState serializes guest memory (used to
+/// restore vanilla camera values before save states so zoomed/turned cameras are never baked in).
+using SaveHook = void (*)();
+
+inline std::atomic<SaveHook>& BeforeSaveStateSlot() {
+    static std::atomic<SaveHook> hook{nullptr};
+    return hook;
+}
+
+inline void SetBeforeSaveState(SaveHook hook) {
+    BeforeSaveStateSlot().store(hook, std::memory_order_release);
+}
+
+inline void RunBeforeSaveState() {
+    if (const SaveHook hook = BeforeSaveStateSlot().load(std::memory_order_acquire)) {
+        hook();
+    }
+}
+
 /// The pad update: Direct Aim's hook, then the reads (AzaharFrame kiuturn: then the turn's trace).
 inline void Run(int64_t ticks) {
     RunAim(ticks);

@@ -780,6 +780,10 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_kiu_pit_opacity);
     ReadGlobalSetting(Settings::values.vr_kiu_stick_click); // AzaharFrame kiucam
     ReadGlobalSetting(Settings::values.vr_kiu_60fps); // AzaharFrame kiu60
+    ReadGlobalSetting(Settings::values.vr_pd3ds_camera);
+    ReadGlobalSetting(Settings::values.vr_pd3ds_zoom);
+    ReadGlobalSetting(Settings::values.vr_pd3ds_companion);
+    ReadGlobalSetting(Settings::values.vr_pd3ds_companion_location);
     if (!global) {
         // AzaharFrame kiu: what the Controls preset already decided (a game's file only).
         ReadGlobalSetting(Settings::values.vr_controls_preset_done);
@@ -1618,6 +1622,10 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_kiu_pit_opacity);
     WriteGlobalSetting(Settings::values.vr_kiu_stick_click); // AzaharFrame kiucam
     WriteGlobalSetting(Settings::values.vr_kiu_60fps); // AzaharFrame kiu60
+    WriteGlobalSetting(Settings::values.vr_pd3ds_camera);
+    WriteGlobalSetting(Settings::values.vr_pd3ds_zoom);
+    WriteGlobalSetting(Settings::values.vr_pd3ds_companion);
+    WriteGlobalSetting(Settings::values.vr_pd3ds_companion_location);
     if (!global) {
 #ifdef ENABLE_FRAME_XR
         FrameXr::MirrorGyroAim(); // AzaharFrame kiugyro: kept by builds that drop vr_gyro_aim

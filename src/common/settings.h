@@ -1323,6 +1323,14 @@ struct Values {
     // AzaharFrame kiu60: Kid Icarus: Uprising at 60 pictures a second, read when the game starts
     // (core/file_sys/kiu_60fps.h).
     SwitchableSetting<bool> vr_kiu_60fps{Common::FrameProduct::kPc, "vr_kiu_60fps"};
+    // Optional PokeDaisy 3DS mod (off by default, per-game under Mods > PokeDaisy;
+    // frame_xr/pokedaisy_3ds.h): Free Field Camera (right stick yaw/pitch + Gen 6 Circle Pad
+    // rotation), Field Camera Zoom (0: 1x, 1: 1.35x, 2: 1.75x), and Companion Location
+    // (0: Secondary Screen default, 1: Side Panel).
+    SwitchableSetting<bool> vr_pd3ds_camera{false, "vr_pd3ds_camera"};
+    SwitchableSetting<u32, true> vr_pd3ds_zoom{0, 0, 2, "vr_pd3ds_zoom"};
+    SwitchableSetting<bool> vr_pd3ds_companion{false, "vr_pd3ds_companion"};
+    SwitchableSetting<u32, true> vr_pd3ds_companion_location{0, 0, 1, "vr_pd3ds_companion_location"};
     // AzaharFrame kiu: in a game's own file only: the Controls preset's values already decided
     // for this game (FrameXr::ControlsPresetField bits). A value the preset gave, or the game
     // already had, is never given again, so a later choice (Use Global Value too) stays.

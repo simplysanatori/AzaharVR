@@ -244,6 +244,8 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include "frame_xr/controls_presets.h" // AzaharFrame reticle
 #include "frame_xr/kiu_scan.h"          // AzaharFrame kiuguns: IsKidIcarus
 #include "frame_xr/kiu_hooks.h"         // AzaharFrame kiuhook
+#include "frame_xr/input/pokedaisy_3ds.h" // PokeDaisy3ds::IsSupportedTitle
+#include "frame_xr/pokedaisy_3ds.h"     // Optional PokeDaisy 3DS mod
 #include "frame_xr/kiu_first_person.h"   // AzaharFrame kiu131: Bottom Screen's old keys
 #include "core/file_sys/mod_skip.h"     // AzaharFrame kiu132: a C-Stick mod left out of a run
 #include "core/mods/aspect.h"           // AzaharFrame fixes7
@@ -4863,6 +4865,13 @@ void GMainWindow::BootGame(const QString& filename) {
                                      Settings::values.custom_textures.GetValue());
         }
     }
+    if (Loader::ResultStatus::Success == res && !is_artic) {
+        std::shared_ptr<FileSys::RomFSReader> pd_romfs;
+        if (FrameXr::Input::PokeDaisy3ds::IsSupportedTitle(title_id)) {
+            system.GetAppLoader().ReadRomFS(pd_romfs);
+        }
+        FrameXr::PokeDaisy3ds::OnGameBoot(title_id, std::move(pd_romfs));
+    }
 #endif
 
     // Set everything up
@@ -5056,6 +5065,7 @@ void GMainWindow::ShutdownGame() {
     emu_thread->RequestStop();
 #ifdef ENABLE_FRAME_XR
     FrameWeapons::OnGameStop(); // AzaharFrame kiuguns: a run stops between two weapons
+    FrameXr::PokeDaisy3ds::OnGameStop();
 #endif
 #ifdef ENABLE_FRAME_XR // AzaharFrame kbd: the emulation thread may wait for the VR keyboard
     FrameXr::CancelGameKeyboard();
@@ -7155,6 +7165,18 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::Kiu60Fps: // AzaharFrame kiu60
         set(v.vr_kiu_60fps, r.value != 0);
+        break;
+    case S::Pd3dsCamera:
+        set(v.vr_pd3ds_camera, r.value != 0);
+        break;
+    case S::Pd3dsZoom:
+        set(v.vr_pd3ds_zoom, std::min<u32>(u, 2));
+        break;
+    case S::Pd3dsCompanion:
+        set(v.vr_pd3ds_companion, r.value != 0);
+        break;
+    case S::Pd3dsCompanionLocation:
+        set(v.vr_pd3ds_companion_location, std::min<u32>(u, 1));
         break;
     case S::KiuHideOffHand: // AzaharFrame kiuhands
         set(v.vr_kiu_hide_off_hand, r.value != 0);

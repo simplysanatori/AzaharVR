@@ -13,6 +13,7 @@
 #include "common/archives.h"
 #include "common/atomic_file.h"
 #include "common/file_util.h"
+#include "common/frame_emu_poll.h"
 #include "common/logging/log.h"
 #include "common/scm_rev.h"
 #include "common/swap.h"
@@ -472,6 +473,7 @@ std::string System::SerializeState(Common::TransientMemory::Hold* hold) const {
         throw std::runtime_error("Savestates are not supported by the current application "
                                  "loader (Artic Base).");
     }
+    Common::FrameEmuPoll::RunBeforeSaveState();
     // AzaharFrame autosave: into one string reserved at the last state's size (an ostringstream
     // doubles its buffer and copies the state again each time, ~300 MB for a big game).
     // AzaharFrame savemem: reserved generously: a reservation is only address space until it is

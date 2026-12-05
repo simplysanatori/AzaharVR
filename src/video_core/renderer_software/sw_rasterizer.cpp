@@ -561,6 +561,15 @@ std::array<Common::Vec4<u8>, 4> RasterizerSoftware::TextureColor(
             const u8* texture_data = memory.GetPhysicalPointer(texture_address);
             const auto info = TextureInfo::FromPicaRegister(texture.config, texture.format);
 
+            const u64 texture_bytes = static_cast<u64>(info.stride) * ((info.height + 7) / 8);
+            if (texture_data == nullptr || texture_bytes == 0 ||
+                !memory.IsValidPhysicalAddress(static_cast<PAddr>(texture_address + texture_bytes - 1)) ||
+                memory.GetPhysicalPointer(static_cast<PAddr>(texture_address + texture_bytes - 1)) !=
+                    texture_data + texture_bytes - 1) {
+                texture_color[i] = Common::MakeVec<u8>(0, 0, 0, 0);
+                continue;
+            }
+
             // TODO: Apply the min and mag filters to the texture
             texture_color[i] = LookupTexture(texture_data, s, t, info);
         }
