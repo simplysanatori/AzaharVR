@@ -245,6 +245,8 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_kiu_sky.cpp
         renderer_vulkan/vk_depth_shift.cpp # Next-gen 3D: Depth Shift
         renderer_vulkan/vk_depth_shift.h
+        renderer_vulkan/vk_true_stereo.cpp # Next-gen 3D: True 3D
+        renderer_vulkan/vk_true_stereo.h
         renderer_vulkan/vk_sky_mask.cpp # AzaharVR passthrough
         renderer_vulkan/vk_sky_mask.h
         renderer_vulkan/vk_kiu_hud_fade.h

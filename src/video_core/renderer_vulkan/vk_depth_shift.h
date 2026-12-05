@@ -45,6 +45,19 @@ public:
     void Make(Surface& color, Surface& depth, int depth_bits, const Common::Rectangle<u32>& src_rect,
               u32 dst_id, u32 dst_width, u32 dst_height, const Common::Rectangle<u32>& dst_rect,
               u32 depth_pct);
+    /// True 3D: the right eye's picture only, from the right eye's `color` (vk_true_stereo.h),
+    /// unshifted; the left eye keeps the transferred picture. `depth` the left's (the
+    /// convergence probe reads it).
+    void MakeRight(Surface& color, Surface& depth, int depth_bits,
+                   const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
+                   u32 dst_height, const Common::Rectangle<u32>& dst_rect);
+    /// True 3D: the convergence from the depth of a scene drawn into a buffer of its own (before
+    /// it is laid into the shown buffer, whose depth the layers may write): the middle of `rect`
+    /// of `depth`. The transfer's own probe is skipped for this frame.
+    void ProbeScene(Surface& color, Surface& depth, const Common::Rectangle<u32>& rect);
+    /// True 3D's convergence depth (vr_depth_shift.h q_c), from the depth of the middle of the
+    /// last pictures (read back a frame or two late; 0 when none yet, or all sky).
+    float Convergence();
     /// A transfer into `dst_id` without the eyes' pictures: the old ones no longer fit.
     void Invalidate(u32 dst_id);
     /// The surface went (its id may be used again).
@@ -64,6 +77,7 @@ private:
         u32 surface_id = 0;
         std::array<Image, 2> eyes;
         bool valid = false;
+        bool right_only = false; ///< True 3D: the left eye is the transferred picture
         u64 used = 0;
     };
     /// The pass's push constants (the shader's Info).
@@ -76,11 +90,16 @@ private:
     };
 
     Image MakeImage(u32 width, u32 height);
+    Entry* Prepare(u32 dst_id, u32 dst_width, u32 dst_height);
+    Push BasePush(Surface& color, Surface& depth, int depth_bits,
+                  const Common::Rectangle<u32>& src_rect, const Common::Rectangle<u32>& dst_rect,
+                  float* shift_px, u32 depth_pct, bool* along_y) const;
+    void Probe(Surface& color, Surface& depth, const Push& push);
     void Retire(Image& image);
     void Collect();
     void Build();
-    void Pass(Surface& color, Surface& depth, const Image& image, const vk::Rect2D& area,
-              const Push& push);
+    void Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth, const Image& image,
+              const vk::Rect2D& area, const Push& push);
 
     const Instance& instance;
     Scheduler& scheduler;
@@ -90,10 +109,19 @@ private:
     vk::RenderPass render_pass;
     vk::PipelineLayout layout;
     vk::Pipeline pipeline;
-    vk::ShaderModule vertex, fragment;
+    vk::Pipeline probe_pipeline; ///< the convergence probe: one pixel, q_c in two bytes
+    vk::ShaderModule vertex, fragment, probe_fragment;
     vk::Sampler linear, nearest;
 
     std::vector<Entry> entries;
+    Image probe;                       ///< 1x1, the probe's output
+    vk::Buffer probe_buffer;           ///< host-visible, the probe read back
+    VmaAllocation probe_allocation{};
+    u8* probe_mapped = nullptr;
+    u64 probe_tick = 0;                ///< the probe's copy is done after this tick
+    bool probe_pending = false;
+    bool scene_probed = false; ///< ProbeScene this frame: MakeRight leaves the probe
+    float convergence = 0.0f;
     std::vector<std::pair<Image, u64>> retired; ///< and the tick after which it is free
     u64 uses = 0;
 };

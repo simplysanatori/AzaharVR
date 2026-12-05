@@ -57,6 +57,11 @@ public:
         return descriptor_set;
     }
 
+    /// Next-gen 3D: True 3D's right draw had its own set of this heap; the left's again.
+    void RestoreBound(DescriptorHeapType type, vk::DescriptorSet set) {
+        bound_descriptor_sets[static_cast<u32>(type)] = set;
+    }
+
     /// Sets the dynamic offset for the uniform buffer at binding
     void UpdateRange(u8 binding, u32 offset) {
         offsets[binding] = offset;

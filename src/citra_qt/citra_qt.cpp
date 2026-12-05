@@ -2796,12 +2796,16 @@ GMainWindow::GMainWindow(Core::System& system_)
                 });
             }
 
-            // Test driver (Next-gen 3D): AZAHARFRAME_TEST_SYNTHETIC_3D="MODE:20,30" sets Synthetic 3D
-            // (0 Off, 1 Depth Shift, 2 True 3D), Side by Side Full Width and 3D Depth 100 at start
-            // and takes a screenshot (Capture Screenshot) at those seconds.
+            // Test driver (Next-gen 3D): AZAHARFRAME_TEST_SYNTHETIC_3D="MODE:20,30[:mono]" sets
+            // Synthetic 3D (0 Off, 1 Depth Shift, 2 True 3D), Side by Side Full Width and 3D Depth
+            // 100 at start and takes a screenshot (Capture Screenshot) at those seconds. With
+            // "mono" the game sees its 3D slider down (it draws one eye), as a one-eye game.
             if (const QStringList parts =
                     FrameTestEnv("AZAHARFRAME_TEST_SYNTHETIC_3D").split(QLatin1Char(':'));
-                parts.size() == 2) {
+                parts.size() >= 2) {
+                if (parts.size() >= 3 && parts[2] == QStringLiteral("mono")) {
+                    Settings::frame_flat_mono = true;
+                }
                 const u32 mode = std::min(parts[0].toUInt(), 2u);
                 Settings::values.vr_synthetic_3d.SetValue(mode);
                 Settings::values.render_3d.SetValue(Settings::StereoRenderOption::SideBySideFull);

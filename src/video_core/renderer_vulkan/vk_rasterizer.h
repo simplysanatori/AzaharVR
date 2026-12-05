@@ -160,6 +160,15 @@ private:
     void KiuSkyReplay(const Common::Rectangle<s32>& viewport, const Common::Rectangle<u32>& scissor);
     /// AzaharVR: the sky (or its layer) just drawn kept for its eye.
     void KiuSkyKeep(bool is_indexed);
+    /// Next-gen 3D: True 3D (vk_true_stereo.h). After a draw: the same draw into the right eyes of
+    /// its framebuffer when it draws into a target, else the right eyes it wrote past are stale.
+    void DrawRightEye(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect);
+    /// Before a draw: when the draws into a source (vk_true_stereo.h MarkSource) end, its depth
+    /// gives the convergence (DepthShift::ProbeScene).
+    void EyeSceneProbe(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect);
+    /// A texture unit's image and sampler, kept for DrawRightEye. `copy`: the surface's copy view.
+    void EyeUnit(vk::DescriptorSet set, u32 unit, vk::ImageView view, vk::Sampler sampler,
+                 Surface* surface = nullptr, bool copy = false);
     /// AzaharVR: every kept sky dropped.
     void KiuSkyDrop();
 
@@ -274,6 +283,26 @@ private:
     u32 index_offset_now = 0, index_size_now = 0; ///< SetupIndexArray's
     vk::IndexType index_type_now = vk::IndexType::eUint16;
     bool draw_recorded = false; ///< AccelerateDrawBatchInternal recorded its draw
+    /// Next-gen 3D: the draw just recorded, for True 3D's right eye (DrawRightEye)
+    struct EyeDraw {
+        bool valid = false;
+        bool software = false;
+        bool is_indexed = false;
+        u32 vertex_count = 0;
+        s32 vertex_offset = 0;
+        u32 binding_count = 0;
+        std::array<u32, 16> bindings{};
+        u64 software_offset = 0;
+    } eye_draw;
+    struct EyeUnitBound {
+        bool bound = false;
+        vk::ImageView view;
+        vk::Sampler sampler;
+        Surface* surface = nullptr;
+        bool copy = false;
+    };
+    std::array<EyeUnitBound, 4> eye_units{}; ///< SyncTextureUnits's, units 0-3
+    bool eye_units_ok = true;                ///< false: a cube unit (not bound again)
     VideoCore::KiuSky::Ages kiu_sky_ages;
     static constexpr u32 kKiuSkyLayers = 6; ///< the sky and up to five layers
     std::array<std::array<KiuSkyKept, kKiuSkyLayers>, VideoCore::KiuSky::Ages::kSlots>

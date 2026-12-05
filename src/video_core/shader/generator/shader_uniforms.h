@@ -97,12 +97,24 @@ struct VSUniformData {
     float vr_hud_across = 1.0f;
     // 1: the scales also take a vertex on the far plane (ImmersivePreset::hud_far_plane).
     float vr_hud_far_plane = 0.0f;
+    // Next-gen 3D: True 3D's right eye (video_core/vr_depth_shift.h). The shift across (clip y)
+    // at the far plane in NDC (0: none, the left eye and every other draw), the convergence
+    // nearness, 1 when the depth runs the other way, and the draw's depth map (as the fragment
+    // shader's) to know each vertex's depth.
+    float vr_eye_shift = 0.0f;
+    float vr_eye_conv = 0.0f;
+    float vr_eye_reversed = 0.0f;
+    float vr_eye_depth_scale = 1.0f;
+    float vr_eye_depth_offset = 0.0f;
+    float vr_eye_wbuffer = 0.0f; ///< 1: the depth is W-buffered (depth times w)
+    float vr_eye_pad1 = 0.0f;
+    float vr_eye_pad2 = 0.0f;
 };
 #ifdef ENABLE_FREECAM
-static_assert(sizeof(VSUniformData) == 128, // AzaharFrame hudmove: was 112
+static_assert(sizeof(VSUniformData) == 160, // Next-gen 3D: was 128
               "The size of the VSUniformData does not match the structure in the shader");
 #else
-static_assert(sizeof(VSUniformData) == 64, // AzaharFrame hudmove: was 48
+static_assert(sizeof(VSUniformData) == 96, // Next-gen 3D: was 64
               "The size of the VSUniformData does not match the structure in the shader");
 #endif
 static_assert(sizeof(VSUniformData) < 16384,

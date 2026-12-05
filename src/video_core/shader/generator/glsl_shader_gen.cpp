@@ -48,6 +48,14 @@ R"(    float vr_immersive_mode_factor; // CitraVR: appended last to keep existin
     float vr_hud_up_down; // AzaharFrame hudmove: HUD Spacing, 2D inside the view (clip x)
     float vr_hud_across;  // and across (clip y); 1 = where the game draws it
     float vr_hud_far_plane; // 1: also a vertex at the far plane (Mario Kart 7's HUD)
+    float vr_eye_shift;     // Next-gen 3D: True 3D's right eye (EyeShift)
+    float vr_eye_conv;
+    float vr_eye_reversed;
+    float vr_eye_depth_scale;
+    float vr_eye_depth_offset;
+    float vr_eye_wbuffer;
+    float vr_eye_pad1;
+    float vr_eye_pad2;
 };
 
 const vec2 EPSILON_Z = vec2(0.000001f, -1.00001f);
@@ -69,6 +77,24 @@ vec2 VrFactor(vec4 pos) {
                 greaterThanEqual(abs(pos.xy), vec2(0.999 * abs(pos.w))));
     }
     return f;
+}
+
+// Next-gen 3D: True 3D's right eye moves a vertex across (clip y) by its depth, as Depth Shift
+// moves a pixel (video_core/vr_depth_shift.h ShiftOf): the far plane by the whole shift, the
+// convergence depth not at all, nearer the other way. A 2D vertex (w = 1, the HUD) stays.
+// Linear in clip space, so a triangle stays exact (but where the near limit holds it).
+vec4 EyeShift(vec4 pos) {
+    if (vr_eye_shift == 0.0 || pos.w <= 0.0 || abs(pos.w - 1.0) < 0.0001) {
+        return pos;
+    }
+    float d = -(pos.z / pos.w) * vr_eye_depth_scale + vr_eye_depth_offset;
+    if (vr_eye_wbuffer != 0.0) {
+        d *= pos.w;
+    }
+    float q = vr_eye_reversed != 0.0 ? d : 1.0 - d;
+    float f = vr_eye_conv > 0.0 ? clamp(1.0 - q / vr_eye_conv, -1.5, 1.0) : 1.0;
+    pos.y += vr_eye_shift * f * pos.w;
+    return pos;
 }
 
 vec4 SanitizeVertex(vec4 vtx_pos) {
@@ -98,11 +124,13 @@ vec4 ApplyFreeCam(vec4 clip_pos) {
 #ifdef ENABLE_FREECAM
 constexpr std::string_view PositionOutput =
     "    gl_Position = ApplyFreeCam(vec4(vtx_pos.x, vtx_pos.y, -vtx_pos.z, vtx_pos.w));\n"
-    "    gl_Position.xy /= VrFactor(gl_Position);\n";
+    "    gl_Position.xy /= VrFactor(gl_Position);\n"
+    "    gl_Position = EyeShift(gl_Position);\n";
 #else
 constexpr std::string_view PositionOutput =
     "    gl_Position = vec4(vtx_pos.x, vtx_pos.y, -vtx_pos.z, vtx_pos.w);\n"
-    "    gl_Position.xy /= VrFactor(gl_Position);\n";
+    "    gl_Position.xy /= VrFactor(gl_Position);\n"
+    "    gl_Position = EyeShift(gl_Position);\n";
 #endif
 
 static std::string GetVertexInterfaceDeclaration(bool is_output, bool use_clip_planes,

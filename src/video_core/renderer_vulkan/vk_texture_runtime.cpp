@@ -42,6 +42,19 @@ MICROPROFILE_DEFINE(Vulkan_ImageAlloc, "Vulkan", "Texture Allocation", MP_RGB(19
 namespace Vulkan {
 
 namespace {
+/// Next-gen 3D: at the end of a copy, the same into the right eyes (TrueStereo::Copied).
+struct StereoCopyAfter {
+    TrueStereo& stereo;
+    Surface& source;
+    Surface& dest;
+    std::function<void(Surface&, Surface&)> again;
+    ~StereoCopyAfter() {
+        stereo.Copied(source, dest, again);
+    }
+};
+} // namespace
+
+namespace {
 
 using VideoCore::MapType;
 using VideoCore::PixelFormat;
@@ -305,6 +318,7 @@ TextureRuntime::TextureRuntime(const Instance& instance, Scheduler& scheduler,
       blit_helper{instance, scheduler, renderpass_cache, update_queue},
       sky_mask{instance, scheduler, renderpass_cache, update_queue}, // AzaharVR passthrough
       depth_shift{instance, scheduler, renderpass_cache, update_queue}, // Next-gen 3D
+      true_stereo{*this, scheduler},                                    // Next-gen 3D
       upload_buffer{instance, scheduler, vk::BufferUsageFlagBits::eTransferSrc, UPLOAD_BUFFER_SIZE,
                     BufferType::Upload},
       download_buffer{instance, scheduler,
@@ -342,6 +356,10 @@ void TextureRuntime::Finish() {
 
 bool TextureRuntime::Reinterpret(Surface& source, Surface& dest,
                                  const VideoCore::TextureCopy& copy) {
+    true_stereo.Stale(dest); // Next-gen 3D
+    const StereoCopyAfter mirror{true_stereo, source, dest, [&](Surface& rs, Surface& rd) {
+                                     Reinterpret(rs, rd, copy);
+                                 }};
     const PixelFormat src_format = source.pixel_format;
     const PixelFormat dst_format = dest.pixel_format;
     ASSERT_MSG(src_format != dst_format, "Reinterpretation with the same format is invalid");
@@ -365,6 +383,7 @@ bool TextureRuntime::Reinterpret(Surface& source, Surface& dest,
 }
 
 bool TextureRuntime::ClearTexture(Surface& surface, const VideoCore::TextureClear& clear) {
+    true_stereo.Cleared(surface, clear); // Next-gen 3D: the right eye too
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Clear); // AzaharFrame gpupasses
 
     const RecordParams params = {
@@ -515,6 +534,10 @@ void TextureRuntime::ClearTextureWithRenderpass(Surface& surface,
 
 bool TextureRuntime::CopyTextures(Surface& source, Surface& dest,
                                   std::span<const VideoCore::TextureCopy> copies) {
+    true_stereo.Stale(dest); // Next-gen 3D
+    const StereoCopyAfter mirror{true_stereo, source, dest, [&](Surface& rs, Surface& rd) {
+                                     CopyTextures(rs, rd, copies);
+                                 }};
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Copy); // AzaharFrame gpupasses
 
     const RecordParams params = {
@@ -617,6 +640,10 @@ bool TextureRuntime::CopyTextures(Surface& source, Surface& dest,
 
 bool TextureRuntime::BlitTextures(Surface& source, Surface& dest,
                                   const VideoCore::TextureBlit& blit) {
+    true_stereo.Stale(dest); // Next-gen 3D
+    const StereoCopyAfter mirror{true_stereo, source, dest, [&](Surface& rs, Surface& rd) {
+                                     BlitTextures(rs, rd, blit);
+                                 }};
     const bool is_depth_stencil = source.type == VideoCore::SurfaceType::DepthStencil;
     const auto& depth_traits = instance.GetTraits(source.pixel_format);
     if (is_depth_stencil && !depth_traits.blit_support) {
@@ -896,6 +923,7 @@ Surface::Surface(TextureRuntime& runtime_, const VideoCore::SurfaceBase& surface
 
 void Surface::Upload(const VideoCore::BufferTextureCopy& upload,
                      const VideoCore::StagingData& staging) {
+    runtime.true_stereo.Stale(*this, true); // Next-gen 3D
     runtime.renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Upload); // AzaharFrame gpupasses
 
     const RecordParams params = {

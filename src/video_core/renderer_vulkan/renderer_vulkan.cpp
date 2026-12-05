@@ -207,20 +207,23 @@ void RendererVulkan::PrepareRendertarget() {
         LoadFBToScreenInfo(framebuffer, screen_infos[i], i == 1);
     }
 
-    // Next-gen 3D: Depth Shift. A top screen that shows one picture to both eyes shows each eye
+    // Next-gen 3D: Synthetic 3D. A top screen that shows one picture to both eyes shows each eye
     // its own (vr_depth_shift.h); a game that draws both eyes keeps its own.
     const auto& top = framebuffer_config[0];
     const PAddr left = top.active_fb == 0 ? top.address_left1 : top.address_left2;
     const PAddr right = top.active_fb == 0 ? top.address_right1 : top.address_right2;
     const bool mono = top.address_right1 == 0 || top.address_right2 == 0 ||
                       VideoCore::DepthShift::IsMono(left, right);
-    if (mono && !regs_lcd.color_fill_top.is_enabled && screen_infos[0].shifted[0] &&
-        screen_infos[0].shifted[1]) {
+    VideoCore::DepthShift::g_top_mono.store(mono, std::memory_order_relaxed);
+    // True 3D (vk_true_stereo.h) gives only the right eye's: the left keeps the game's own.
+    if (mono && !regs_lcd.color_fill_top.is_enabled && screen_infos[0].shifted[1]) {
         const std::array<vk::ImageView, 2> eyes = screen_infos[0].shifted;
         // Only what the present reads: each ScreenInfo keeps its own texture.
         screen_infos[1].texcoords = screen_infos[0].texcoords;
         screen_infos[1].sky_mask = screen_infos[0].sky_mask;
-        screen_infos[0].image_view = eyes[0];
+        if (eyes[0]) {
+            screen_infos[0].image_view = eyes[0];
+        }
         screen_infos[1].image_view = eyes[1];
     }
 }

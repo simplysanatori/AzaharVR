@@ -10,6 +10,7 @@
 #include "video_core/rasterizer_cache/surface_base.h"
 #include "video_core/renderer_vulkan/vk_blit_helper.h"
 #include "video_core/renderer_vulkan/vk_depth_shift.h" // Next-gen 3D
+#include "video_core/renderer_vulkan/vk_true_stereo.h" // Next-gen 3D
 #include "video_core/renderer_vulkan/vk_sky_mask.h" // AzaharVR passthrough
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_stream_buffer.h"
@@ -175,6 +176,10 @@ public:
     DepthShift& GetDepthShift() {
         return depth_shift;
     }
+    /// Next-gen 3D: Synthetic 3D's True 3D right eyes (vk_true_stereo.h)
+    TrueStereo& GetTrueStereo() {
+        return true_stereo;
+    }
 
 private:
     /// Clears a partial texture rect using a clear rectangle
@@ -187,6 +192,7 @@ private:
     BlitHelper blit_helper;
     SkyMask sky_mask; // AzaharVR passthrough
     DepthShift depth_shift; // Next-gen 3D
+    TrueStereo true_stereo; // Next-gen 3D (after the runtime's own members: it makes surfaces)
     StreamBuffer upload_buffer;
     StreamBuffer download_buffer;
     u32 num_swapchain_images;

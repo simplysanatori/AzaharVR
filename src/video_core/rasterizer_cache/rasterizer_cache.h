@@ -20,6 +20,7 @@
 #include "video_core/gpu_pass_stats.h" // AzaharFrame gpumerge
 #include "video_core/pica/regs_external.h"
 #include "video_core/pica/regs_internal.h"
+#include "video_core/vr_depth_shift.h" // Next-gen 3D: g_top_mono
 #include "video_core/rasterizer_cache/rasterizer_cache_base.h"
 #include "video_core/rasterizer_cache/surface_base.h"
 #include "video_core/rasterizer_cache/spent_fills.h"
@@ -425,10 +426,19 @@ inline bool DepthShiftOn() {
            Settings::values.factor_3d.GetValue() > 0;
 }
 
+/// Next-gen 3D: Synthetic 3D is on True 3D, with some 3D Depth (vk_true_stereo.h).
+inline bool TrueThreeDOn() {
+    return Settings::values.vr_synthetic_3d.GetValue() == 2 &&
+           Settings::values.factor_3d.GetValue() > 0 &&
+           VideoCore::DepthShift::g_top_mono.load(std::memory_order_relaxed);
+}
+
 template <class T>
 void RasterizerCache<T>::NoteSkyPair(SurfaceId color_id, SurfaceId depth_id) {
     // Depth Shift reads the same pairs (DepthShiftOn)
-    if ((SeeThrough::CurrentMode() == SeeThrough::Mode::Off && !DepthShiftOn()) || !color_id ||
+    if ((SeeThrough::CurrentMode() == SeeThrough::Mode::Off && !DepthShiftOn() &&
+         !TrueThreeDOn()) ||
+        !color_id ||
         !depth_id ||
         color_id.index <= NULL_SURFACE_CUBE_ID.index ||
         depth_id.index <= NULL_SURFACE_CUBE_ID.index) {
@@ -556,6 +566,36 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                         dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect,
                         Settings::values.factor_3d.GetValue());
                     shifted = true;
+                }
+            }
+            // True 3D: the drawn colour buffer is a target (its draws get a right eye); its
+            // right eye, when up to date, is the right eye's picture
+            if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+                auto& stereo = runtime.GetTrueStereo();
+                if (TrueThreeDOn() && pair != sky_pairs.end() && pair->depth_id &&
+                    SeeThrough::IsTopScreenSize(dst_params.width, dst_params.height) &&
+                    blit.dst_level == 0) {
+                    Surface& color = slot_surfaces[pair->color_id];
+                    Surface& depth = slot_surfaces[pair->depth_id];
+                    Surface& dst = slot_surfaces[dst_id];
+                    stereo.MarkTarget(color);
+                    Surface* right = stereo.Fresh(color) ? stereo.RightIfAny(color) : nullptr;
+                    if (right && color.LevelOf(src_params.addr) == 0 &&
+                        depth.GetScaledWidth() == color.GetScaledWidth() &&
+                        depth.GetScaledHeight() == color.GetScaledHeight()) {
+                        Common::Rectangle<u32> src_rect = color.GetScaledSubRect(src_params);
+                        if (src_params.is_tiled != dst.is_tiled) {
+                            std::swap(src_rect.top, src_rect.bottom);
+                        }
+                        if (flip) {
+                            std::swap(src_rect.top, src_rect.bottom);
+                        }
+                        runtime.GetDepthShift().MakeRight(
+                            *right, depth, depth.pixel_format == PixelFormat::D16 ? 16 : 24,
+                            src_rect, dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(),
+                            blit.dst_rect);
+                        shifted = true;
+                    }
                 }
             }
             if (!shifted) {
@@ -1995,6 +2035,9 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
     }
     if constexpr (requires(Runtime& r) { r.GetDepthShift(); }) { // Next-gen 3D
         runtime.GetDepthShift().Forget(surface_id.index);
+    }
+    if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) { // Next-gen 3D
+        runtime.GetTrueStereo().Forget(surface);
     }
 
     if (surface.type != SurfaceType::Fill) {

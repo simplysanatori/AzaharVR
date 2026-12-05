@@ -1,0 +1,253 @@
+// Copyright 2026 AzaharVR contributors
+// Licensed under GPLv3 or any later version
+// Refer to the license.txt file included.
+
+// Next-gen 3D: Synthetic 3D's True 3D (vk_true_stereo.h).
+
+#include <algorithm>
+
+#include "common/logging/log.h"
+#include "video_core/rasterizer_cache/utils.h"
+#include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/renderer_vulkan/vk_texture_runtime.h"
+#include "video_core/renderer_vulkan/vk_true_stereo.h"
+
+namespace Vulkan {
+
+namespace {
+constexpr std::size_t kMaxTargets = 8; ///< the colour buffers the top screen shows, their sources
+constexpr std::size_t kMaxEntries = 16; ///< right eyes: targets, their depth, copies of them
+} // namespace
+
+TrueStereo::TrueStereo(TextureRuntime& runtime_, Scheduler& scheduler_)
+    : runtime{runtime_}, scheduler{scheduler_} {}
+
+TrueStereo::~TrueStereo() = default;
+
+TrueStereo::Key TrueStereo::KeyOf(const Surface& surface) {
+    return Key{surface.addr, surface.width, surface.height, surface.res_scale,
+               static_cast<u32>(surface.pixel_format)};
+}
+
+TrueStereo::Entry* TrueStereo::Find(const Surface& left) {
+    const Key key = KeyOf(left);
+    const auto it = std::find_if(entries.begin(), entries.end(),
+                                 [&](const Entry& e) { return e.left == key; });
+    return it != entries.end() ? &*it : nullptr;
+}
+
+const TrueStereo::Entry* TrueStereo::Find(const Surface& left) const {
+    const Key key = KeyOf(left);
+    const auto it = std::find_if(entries.begin(), entries.end(),
+                                 [&](const Entry& e) { return e.left == key; });
+    return it != entries.end() ? &*it : nullptr;
+}
+
+void TrueStereo::MarkTarget(const Surface& color) {
+    const Key key = KeyOf(color);
+    if (std::find(targets.begin(), targets.end(), key) != targets.end()) {
+        return;
+    }
+    if (targets.size() >= kMaxTargets) {
+        targets.erase(targets.begin());
+    }
+    targets.push_back(key);
+}
+
+void TrueStereo::MarkSource(const Surface& color) {
+    const Key key = KeyOf(color);
+    if (std::find(sources.begin(), sources.end(), key) == sources.end()) {
+        if (sources.size() >= kMaxTargets) {
+            sources.erase(sources.begin());
+        }
+        sources.push_back(key);
+    }
+    if (std::find(targets.begin(), targets.end(), key) != targets.end()) {
+        return;
+    }
+    if (targets.size() >= kMaxTargets) {
+        targets.erase(targets.begin());
+    }
+    targets.push_back(key);
+}
+
+bool TrueStereo::IsSource(const Surface& color) const {
+    return std::find(sources.begin(), sources.end(), KeyOf(color)) != sources.end();
+}
+
+bool TrueStereo::IsTarget(const Surface& color) const {
+    return std::find(targets.begin(), targets.end(), KeyOf(color)) != targets.end();
+}
+
+Surface* TrueStereo::Right(Surface& left) {
+    Collect();
+    Entry* entry = Find(left);
+    const u32 width = left.GetScaledWidth();
+    const u32 height = left.GetScaledHeight();
+    if (entry && (entry->width != width || entry->height != height)) {
+        Retire(*entry);
+        entry->right.reset();
+    }
+    if (!entry) {
+        if (entries.size() >= kMaxEntries) {
+            entry = &*std::min_element(entries.begin(), entries.end(),
+                                       [](const Entry& a, const Entry& b) { return a.used < b.used; });
+            Retire(*entry);
+        } else {
+            entry = &entries.emplace_back();
+        }
+        entry->left = KeyOf(left);
+    }
+    entry->used = ++uses;
+    entry->reloading = false;
+    if (!entry->right) {
+        // The left's guest params (size, format, scale): the same render pass, the same viewport
+        entry->right = std::make_unique<Surface>(
+            runtime, static_cast<const VideoCore::SurfaceParams&>(left));
+        entry->width = width;
+        entry->height = height;
+        entry->stale = true;
+        static int said = 0;
+        if (said < 4) {
+            said++;
+            LOG_INFO(Render_Vulkan, "True 3D: a right eye for a {}x{} {} buffer", width, height,
+                     VideoCore::PixelFormatAsString(left.pixel_format));
+        }
+    }
+    if (entry->stale) {
+        const VideoCore::TextureCopy copy{
+            .src_level = 0,
+            .dst_level = 0,
+            .src_layer = 0,
+            .dst_layer = 0,
+            .src_offset = {0, 0},
+            .dst_offset = {0, 0},
+            .extent = {width, height},
+        };
+        const bool was_busy = busy;
+        busy = true;
+        runtime.CopyTextures(left, *entry->right, copy);
+        busy = was_busy;
+        entry->stale = false;
+    }
+    return entry->right.get();
+}
+
+Surface* TrueStereo::RightIfAny(const Surface& left) const {
+    const Entry* entry = Find(left);
+    return entry ? entry->right.get() : nullptr;
+}
+
+bool TrueStereo::Fresh(const Surface& left) const {
+    const Entry* entry = Find(left);
+    return entry && entry->right && !entry->stale;
+}
+
+Framebuffer* TrueStereo::FramebufferFor(const VideoCore::FramebufferParams& params, Surface* color,
+                                        Surface* depth) {
+    const vk::Image c = color ? color->Image() : vk::Image{};
+    const vk::Image d = depth ? depth->Image() : vk::Image{};
+    auto it = std::find_if(pairs.begin(), pairs.end(),
+                           [&](const Pair& p) { return p.color == c && p.depth == d; });
+    if (it == pairs.end()) {
+        if (pairs.size() >= kMaxEntries) {
+            retired_framebuffers.emplace_back(std::move(pairs.front().framebuffer),
+                                              scheduler.CurrentTick());
+            pairs.erase(pairs.begin());
+        }
+        pairs.push_back({c, d, std::make_unique<Framebuffer>(runtime, params, color, depth)});
+        it = std::prev(pairs.end());
+    }
+    return it->framebuffer.get();
+}
+
+void TrueStereo::Stale(const Surface& left, bool load) {
+    if (busy) {
+        return;
+    }
+    if (Entry* entry = Find(left)) {
+        if (load && entry->reloading) {
+            entry->reloading = false; // what it held, back from memory: the right eye still fits
+            return;
+        }
+        entry->reloading = false;
+        entry->stale = true;
+    }
+}
+
+void TrueStereo::Copied(Surface& source, Surface& dest,
+                        const std::function<void(Surface& source, Surface& dest)>& again) {
+    if (busy || !Fresh(source)) {
+        return;
+    }
+    busy = true;
+    Surface* right_source = RightIfAny(source);
+    Surface* right_dest = Right(dest); // the left's as it is now, then the copy from the right
+    if (right_source && right_dest) {
+        again(*right_source, *right_dest);
+    }
+    busy = false;
+}
+
+void TrueStereo::Cleared(Surface& left, const VideoCore::TextureClear& clear) {
+    if (busy) {
+        return;
+    }
+    Entry* entry = Find(left);
+    if (!entry || !entry->right || clear.texture_level != 0) {
+        if (entry && clear.texture_level == 0) {
+            entry->stale = true;
+        }
+        return;
+    }
+    busy = true;
+    runtime.ClearTexture(*entry->right, clear);
+    busy = false;
+}
+
+void TrueStereo::Retire(Entry& entry) {
+    // The framebuffers made with this right eye go with it.
+    if (entry.right) {
+        const vk::Image image = entry.right->Image();
+        for (auto it = pairs.begin(); it != pairs.end();) {
+            if (it->color == image || it->depth == image) {
+                retired_framebuffers.emplace_back(std::move(it->framebuffer),
+                                                  scheduler.CurrentTick());
+                it = pairs.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        retired_surfaces.emplace_back(std::move(entry.right), scheduler.CurrentTick());
+    }
+    entry.stale = true;
+}
+
+void TrueStereo::Forget(const Surface& left) {
+    if (&left == scene.color || &left == scene.depth) {
+        scene = {};
+    }
+    if (Entry* entry = Find(left)) {
+        entry->reloading = true;
+    }
+}
+
+void TrueStereo::Clear() {
+    if (entries.empty() && targets.empty()) {
+        return;
+    }
+    for (Entry& entry : entries) {
+        Retire(entry);
+    }
+    entries.clear();
+    targets.clear();
+    sources.clear();
+    scene = {};
+}
+
+void TrueStereo::Collect() {
+    std::erase_if(retired_framebuffers, [&](const auto& r) { return scheduler.IsFree(r.second); });
+    std::erase_if(retired_surfaces, [&](const auto& r) { return scheduler.IsFree(r.second); });
+}
+
+} // namespace Vulkan

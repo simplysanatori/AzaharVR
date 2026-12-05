@@ -18,6 +18,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 
 namespace VideoCore::DepthShift {
@@ -57,5 +58,8 @@ constexpr float ShiftOf(float q, float q_c) {
 constexpr bool IsMono(uint32_t left, uint32_t right) {
     return right == 0 || right == left;
 }
+
+/// The top screen's last present showed one picture (IsMono): True 3D draws a right eye only then.
+inline std::atomic<bool> g_top_mono{true};
 
 } // namespace VideoCore::DepthShift

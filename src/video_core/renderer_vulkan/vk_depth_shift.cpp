@@ -101,6 +101,48 @@ void main() {
 }
 )";
 
+// True 3D's convergence probe: one pixel, the mean nearness of 25 points of the middle (Near and
+// the push constants as FRAG's) in two bytes (r high, g low; b: 1 when any was not sky).
+constexpr std::string_view PROBE_FRAG = R"(
+#version 450 core
+
+layout (location = 0) out vec4 color;
+layout (set = 0, binding = 1) uniform sampler2D depth_tex;
+layout (push_constant, std140) uniform Info {
+    vec4 map;
+    vec4 src;
+    vec4 shift;
+    vec4 conv;
+    vec4 extra;
+};
+
+float Near(vec2 p) {
+    ivec2 t = clamp(ivec2(floor(p)), ivec2(0), ivec2(src.xy) - 1);
+    float d = texelFetch(depth_tex, t, 0).r;
+    if (abs(d - src.z) <= extra.x) {
+        return 0.0;
+    }
+    return src.w > 0.5 ? d : 1.0 - d;
+}
+
+void main() {
+    float sum = 0.0;
+    float n = 0.0;
+    for (int j = 0; j < 5; j++) {
+        for (int i = 0; i < 5; i++) {
+            float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
+            if (q > 0.0) {
+                sum += q;
+                n += 1.0;
+            }
+        }
+    }
+    float v = floor(clamp(n > 0.0 ? sum / n : 0.0, 0.0, 1.0) * 65535.0 + 0.5);
+    float hi = floor(v / 256.0);
+    color = vec4(hi / 255.0, (v - hi * 256.0) / 255.0, n > 0.0 ? 1.0 : 0.0, 1.0);
+}
+)";
+
 constexpr std::array<vk::DescriptorSetLayoutBinding, 2> BINDINGS = {{
     {0, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
     {1, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
@@ -138,6 +180,10 @@ DepthShift::~DepthShift() {
             retired.emplace_back(image, 0);
         }
     }
+    retired.emplace_back(probe, 0);
+    if (probe_buffer) {
+        vmaDestroyBuffer(instance.GetAllocator(), probe_buffer, probe_allocation);
+    }
     for (auto& [image, tick] : retired) {
         if (image.framebuffer) {
             device.destroyFramebuffer(image.framebuffer);
@@ -151,6 +197,8 @@ DepthShift::~DepthShift() {
     }
     if (layout) {
         device.destroyPipeline(pipeline);
+        device.destroyPipeline(probe_pipeline);
+        device.destroyShaderModule(probe_fragment);
         device.destroyPipelineLayout(layout);
         device.destroyRenderPass(render_pass);
         device.destroyShaderModule(vertex);
@@ -164,6 +212,7 @@ void DepthShift::Build() {
     const vk::Device device = instance.GetDevice();
     vertex = Compile(VERT, vk::ShaderStageFlagBits::eVertex, device);
     fragment = Compile(FRAG, vk::ShaderStageFlagBits::eFragment, device);
+    probe_fragment = Compile(PROBE_FRAG, vk::ShaderStageFlagBits::eFragment, device);
     const vk::PushConstantRange range{vk::ShaderStageFlagBits::eFragment, 0, sizeof(Push)};
     layout = device.createPipelineLayout({.setLayoutCount = 1,
                                           .pSetLayouts = &heap.Layout(),
@@ -199,7 +248,7 @@ void DepthShift::Build() {
                                            .pAttachments = &attachment,
                                            .subpassCount = 1,
                                            .pSubpasses = &subpass});
-    const std::array stages = {
+    std::array stages = {
         vk::PipelineShaderStageCreateInfo{
             .stage = vk::ShaderStageFlagBits::eVertex, .module = vertex, .pName = "main"},
         vk::PipelineShaderStageCreateInfo{
@@ -244,6 +293,10 @@ void DepthShift::Build() {
     const auto [result, made] = device.createGraphicsPipeline({}, info);
     ASSERT_MSG(result == vk::Result::eSuccess, "Unable to build Depth Shift's pipeline");
     pipeline = made;
+    stages[1].module = probe_fragment;
+    const auto [probe_result, probe_made] = device.createGraphicsPipeline({}, info);
+    ASSERT_MSG(probe_result == vk::Result::eSuccess, "Unable to build the convergence probe");
+    probe_pipeline = probe_made;
 }
 
 DepthShift::Image DepthShift::MakeImage(u32 width, u32 height) {
@@ -347,9 +400,7 @@ void DepthShift::Collect() {
     }
 }
 
-void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
-                      const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
-                      u32 dst_height, const Common::Rectangle<u32>& dst_rect, u32 depth_pct) {
+DepthShift::Entry* DepthShift::Prepare(u32 dst_id, u32 dst_width, u32 dst_height) {
     Collect();
     auto it = std::find_if(entries.begin(), entries.end(),
                            [&](const Entry& e) { return e.surface_id == dst_id; });
@@ -374,12 +425,14 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
             image = MakeImage(dst_width, dst_height);
         }
     }
-    if (!entry.eyes[0].image || !entry.eyes[1].image) {
-        entry.valid = false;
-        return;
-    }
-    entry.valid = true;
+    entry.valid = entry.eyes[0].image && entry.eyes[1].image;
+    return entry.valid ? &entry : nullptr;
+}
 
+DepthShift::Push DepthShift::BasePush(Surface& color, Surface& depth, int depth_bits,
+                                      const Common::Rectangle<u32>& src_rect,
+                                      const Common::Rectangle<u32>& dst_rect, float* shift_px,
+                                      u32 depth_pct, bool* along_y_out) const {
     const u32 src_width = color.GetScaledWidth();
     const u32 src_height = color.GetScaledHeight();
     const ST::Mapping map = ST::MapTransfer({src_rect.left, src_rect.top, src_rect.right,
@@ -394,9 +447,10 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
     const bool along_y = (y1 - y0) >= (x1 - x0);
     const float lo = (along_y ? y0 : x0) + 0.5f;
     const float hi = (along_y ? y1 : x1) - 0.5f;
-    const float shift = DS::ShiftPixels(depth_pct, along_y ? y1 - y0 : x1 - x0);
+    *shift_px = DS::ShiftPixels(depth_pct, along_y ? y1 - y0 : x1 - x0);
+    *along_y_out = along_y;
     const float clear = depth.sky_clear_depth;
-    const Push base{
+    return Push{
         .map = {map.offset_x, map.scale_x, map.offset_y, map.scale_y},
         .src = {static_cast<float>(src_width), static_cast<float>(src_height), clear,
                 DS::Reversed(clear) ? 1.0f : 0.0f},
@@ -405,29 +459,177 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
                  y0 + 0.65f * (y1 - y0)},
         .extra = {ST::SkyTolerance(depth_bits), DS::kNearLimit, 0.0f, 0.0f},
     };
-    static int said = 0;
-    if (said < 3) { // the first few, for the log
-        said++;
-        LOG_INFO(Render_Vulkan,
-                 "Depth Shift: {}x{} pictures of surface {}, source {}x{} ({},{})-({},{}) along {}, "
-                 "{:.1f} pixels per eye, depth cleared to {} ({} bits)",
-                 dst_width, dst_height, dst_id, src_width, src_height, x0, y0, x1, y1,
-                 along_y ? "y" : "x", shift, clear, depth_bits);
-    }
-    const vk::Rect2D area{
+}
+
+namespace {
+/// True 3D's convergence probe reads the middle of the picture from this fraction to 1 minus it
+/// on both axes (wider than Depth Shift's 35-65%: a scene with a gap in the middle).
+constexpr float kProbeFrom = 0.2f;
+} // namespace
+
+namespace {
+vk::Rect2D AreaOf(const Common::Rectangle<u32>& dst_rect) {
+    return vk::Rect2D{
         .offset = {static_cast<s32>(std::min(dst_rect.left, dst_rect.right)),
                    static_cast<s32>(std::min(dst_rect.bottom, dst_rect.top))},
         .extent = {dst_rect.GetWidth(), dst_rect.GetHeight()},
     };
+}
+} // namespace
+
+void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
+                      const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
+                      u32 dst_height, const Common::Rectangle<u32>& dst_rect, u32 depth_pct) {
+    Entry* entry = Prepare(dst_id, dst_width, dst_height);
+    if (!entry) {
+        return;
+    }
+    entry->right_only = false;
+    float shift = 0.0f;
+    bool along_y = false;
+    const Push base =
+        BasePush(color, depth, depth_bits, src_rect, dst_rect, &shift, depth_pct, &along_y);
+    static int said = 0;
+    if (said < 3) { // the first few, for the log
+        said++;
+        LOG_INFO(Render_Vulkan,
+                 "Depth Shift: {}x{} pictures of surface {}, source {}x{} along {}, {:.1f} pixels "
+                 "per eye, depth cleared to {} ({} bits)",
+                 dst_width, dst_height, dst_id, color.GetScaledWidth(), color.GetScaledHeight(),
+                 along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits);
+    }
     for (int eye = 0; eye < 2; eye++) {
         Push push = base;
         push.shift[0] = (eye == 0 ? -1.0f : 1.0f) * shift * RightSide();
-        Pass(color, depth, entry.eyes[static_cast<std::size_t>(eye)], area, push);
+        Pass(pipeline, color, depth, entry->eyes[static_cast<std::size_t>(eye)],
+             AreaOf(dst_rect), push);
     }
 }
 
-void DepthShift::Pass(Surface& color, Surface& depth, const Image& image, const vk::Rect2D& area,
-                      const Push& push) {
+void DepthShift::MakeRight(Surface& color, Surface& depth, int depth_bits,
+                           const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
+                           u32 dst_height, const Common::Rectangle<u32>& dst_rect) {
+    Entry* entry = Prepare(dst_id, dst_width, dst_height);
+    if (!entry) {
+        return;
+    }
+    entry->right_only = true;
+    float shift = 0.0f;
+    bool along_y = false;
+    const Push push = // shift 0: the right eye's own picture, as the blit would show it
+        BasePush(color, depth, depth_bits, src_rect, dst_rect, &shift, 0, &along_y);
+    Pass(pipeline, color, depth, entry->eyes[1], AreaOf(dst_rect), push);
+    if (!scene_probed) {
+        Push wide = push; // the probe's wider middle (kProbeFrom)
+        const float cx0 = push.conv[0], cy0 = push.conv[1], cx1 = push.conv[2], cy1 = push.conv[3];
+        const float k = (0.5f - kProbeFrom) / 0.15f; // 35-65% -> kProbeFrom..1-kProbeFrom
+        const float mx = (cx0 + cx1) * 0.5f, my = (cy0 + cy1) * 0.5f;
+        wide.conv = {mx + (cx0 - mx) * k, my + (cy0 - my) * k, mx + (cx1 - mx) * k,
+                     my + (cy1 - my) * k};
+        Probe(color, depth, wide);
+    }
+    scene_probed = false;
+}
+
+void DepthShift::ProbeScene(Surface& color, Surface& depth, const Common::Rectangle<u32>& rect) {
+    const float clear = depth.sky_clear_depth;
+    const float x0 = static_cast<float>(std::min(rect.left, rect.right));
+    const float x1 = static_cast<float>(std::max(rect.left, rect.right));
+    const float y0 = static_cast<float>(std::min(rect.bottom, rect.top));
+    const float y1 = static_cast<float>(std::max(rect.bottom, rect.top));
+    const Push push{
+        .map = {0.0f, 1.0f, 0.0f, 1.0f},
+        .src = {static_cast<float>(depth.GetScaledWidth()),
+                static_cast<float>(depth.GetScaledHeight()), clear,
+                DS::Reversed(clear) ? 1.0f : 0.0f},
+        .shift = {0.0f, 0.0f, 0.0f, 0.0f},
+        .conv = {x0 + kProbeFrom * (x1 - x0), y0 + kProbeFrom * (y1 - y0),
+                 x0 + (1.0f - kProbeFrom) * (x1 - x0), y0 + (1.0f - kProbeFrom) * (y1 - y0)},
+        .extra = {ST::SkyTolerance(depth.pixel_format == VideoCore::PixelFormat::D16 ? 16 : 24),
+                  DS::kNearLimit, 0.0f, 0.0f},
+    };
+    Probe(color, depth, push);
+    scene_probed = true;
+}
+
+void DepthShift::Probe(Surface& color, Surface& depth, const Push& push) {
+    if (probe_pending && !scheduler.IsFree(probe_tick)) {
+        return; // the last one is still on its way
+    }
+    if (probe_pending) {
+        Convergence(); // take it before it is written again
+    }
+    if (!probe.image) {
+        probe = MakeImage(1, 1);
+        const vk::BufferCreateInfo buffer_info{
+            .size = 4,
+            .usage = vk::BufferUsageFlagBits::eTransferDst,
+        };
+        const VmaAllocationCreateInfo alloc_info{
+            .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT |
+                     VMA_ALLOCATION_CREATE_MAPPED_BIT,
+            .usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
+        };
+        VkBuffer unsafe_buffer{};
+        VmaAllocationInfo info{};
+        const VkBufferCreateInfo unsafe_info = static_cast<VkBufferCreateInfo>(buffer_info);
+        if (vmaCreateBuffer(instance.GetAllocator(), &unsafe_info, &alloc_info, &unsafe_buffer,
+                            &probe_allocation, &info) != VK_SUCCESS) {
+            LOG_ERROR(Render_Vulkan, "True 3D: no memory for the convergence probe");
+            return;
+        }
+        probe_buffer = vk::Buffer{unsafe_buffer};
+        probe_mapped = static_cast<u8*>(info.pMappedData);
+    }
+    if (!probe.image || !probe_mapped) {
+        return;
+    }
+    // The probe's 1x1 viewport: gl_FragCoord is (0.5, 0.5), only conv and the depth matter.
+    Pass(probe_pipeline, color, depth, probe, vk::Rect2D{{0, 0}, {1, 1}}, push);
+    scheduler.Record([image = probe.image, buffer = probe_buffer](vk::CommandBuffer cmdbuf) {
+        const vk::BufferImageCopy copy{
+            .bufferOffset = 0,
+            .imageSubresource{
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .mipLevel = 0,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            },
+            .imageExtent = {1, 1, 1},
+        };
+        cmdbuf.copyImageToBuffer(image, vk::ImageLayout::eGeneral, buffer, copy);
+        const vk::BufferMemoryBarrier to_host{
+            .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+            .dstAccessMask = vk::AccessFlagBits::eHostRead,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .buffer = buffer,
+            .offset = 0,
+            .size = VK_WHOLE_SIZE,
+        };
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                               vk::PipelineStageFlagBits::eHost, vk::DependencyFlagBits{}, {},
+                               to_host, {});
+    });
+    probe_tick = scheduler.CurrentTick();
+    probe_pending = true;
+}
+
+float DepthShift::Convergence() {
+    if (probe_pending && scheduler.IsFree(probe_tick)) {
+        probe_pending = false;
+        vmaInvalidateAllocation(instance.GetAllocator(), probe_allocation, 0, VK_WHOLE_SIZE);
+        if (probe_mapped[2] > 127) {
+            const float q = static_cast<float>(probe_mapped[0] * 256 + probe_mapped[1]) / 65535.0f;
+            // Eased, so a cut or a flash moves the 3D over a few frames, not at once
+            convergence = convergence > 0.0f ? convergence * 0.85f + q * 0.15f : q;
+        }
+    }
+    return convergence;
+}
+
+void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth,
+                      const Image& image, const vk::Rect2D& area, const Push& push) {
     const auto set = heap.Commit();
     const vk::ImageView depth_view = depth.type == VideoCore::SurfaceType::DepthStencil
                                          ? depth.DepthView()
@@ -436,7 +638,7 @@ void DepthShift::Pass(Surface& color, Surface& depth, const Image& image, const 
     update_queue.AddImageSampler(set, 1, 0, depth_view, nearest);
 
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Convert);
-    scheduler.Record([this, push, area, set, color_image = color.Image(),
+    scheduler.Record([this, pass_pipeline, push, area, set, color_image = color.Image(),
                       depth_image = depth.Image(), depth_aspect = depth.Aspect(),
                       image](vk::CommandBuffer cmdbuf) {
         const std::array before = {
@@ -497,7 +699,7 @@ void DepthShift::Pass(Surface& color, Surface& depth, const Image& image, const 
                                 .framebuffer = image.framebuffer,
                                 .renderArea = area},
                                vk::SubpassContents::eInline);
-        cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+        cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pass_pipeline);
         cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, layout, 0, set, {});
         cmdbuf.pushConstants(layout, vk::ShaderStageFlagBits::eFragment, 0, sizeof(push), &push);
         cmdbuf.setViewport(0, vk::Viewport{0.0f, 0.0f, static_cast<float>(image.width),
@@ -546,6 +748,9 @@ void DepthShift::Forget(u32 surface_id) {
 vk::ImageView DepthShift::ViewFor(u32 dst_id, int eye) const {
     for (const Entry& e : entries) {
         if (e.surface_id == dst_id && e.valid) {
+            if (eye == 0 && e.right_only) {
+                return {}; // True 3D: the left eye is the transferred picture
+            }
             return e.eyes[eye == 0 ? 0 : 1].view;
         }
     }

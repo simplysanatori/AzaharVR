@@ -20,6 +20,7 @@
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
+#include "video_core/vr_depth_shift.h" // Next-gen 3D
 #include "video_core/kiu_hud2.h" // AzaharFrame kiuhud2
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/texture/texture_decode.h"
@@ -527,6 +528,13 @@ bool RasterizerVulkan::AccelerateDrawBatchInternal(bool is_indexed) {
     };
 
     draw_recorded = true; // AzaharVR: kiu_sky.h
+    eye_draw = {.valid = true,
+                .software = false,
+                .is_indexed = params.is_indexed,
+                .vertex_count = params.vertex_count,
+                .vertex_offset = params.vertex_offset,
+                .binding_count = params.binding_count,
+                .bindings = params.bindings}; // Next-gen 3D
     scheduler.Record([this, params](vk::CommandBuffer cmdbuf) {
         std::array<vk::DeviceSize, 16> offsets;
         std::transform(params.bindings.begin(), params.bindings.end(), offsets.begin(),
@@ -1368,6 +1376,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
 
     // Begin rendering
     renderpass_cache.Sampling({sampled.data(), num_sampled}); // AzaharFrame gpumerge
+    EyeSceneProbe(framebuffer, draw_rect); // Next-gen 3D: before this draw is recorded
     renderpass_cache.BeginRendering(framebuffer, draw_rect);
     active_pass = {
         .color_addr = using_color_fb ? fb_color_addr : 0u,
@@ -1432,6 +1441,10 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
 
         std::memcpy(buffer, vertex_batch.data(), vertex_size);
         stream_buffer.Commit(vertex_size);
+        eye_draw = {.valid = true,
+                    .software = true,
+                    .vertex_count = vertex_count,
+                    .software_offset = offset}; // Next-gen 3D
 
         scheduler.Record([this, offset = offset, vertex_count](vk::CommandBuffer cmdbuf) {
             cmdbuf.bindVertexBuffers(0, stream_buffer.Handle(), offset);
@@ -1439,8 +1452,172 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         });
     }
 
+    if (succeeded) { // Next-gen 3D: True 3D's right eye
+        DrawRightEye(framebuffer, draw_rect);
+    }
+    eye_draw.valid = false;
     vertex_batch.clear();
     return succeeded;
+}
+
+void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
+                                     const Common::Rectangle<u32>& draw_rect) {
+    if (Settings::values.vr_synthetic_3d.GetValue() != 2) {
+        return;
+    }
+    auto& stereo = runtime.GetTrueStereo();
+    auto& scene = stereo.SceneNow();
+    Surface* color = framebuffer->color_id ? &res_cache.GetSurface(framebuffer->color_id) : nullptr;
+    // The scene's buffer is left (a draw into another): its depth is the scene's, still
+    if (scene.color && color != scene.color) {
+        runtime.GetDepthShift().ProbeScene(*scene.color, *scene.depth, scene.rect);
+        scene = {};
+    }
+    if (color && framebuffer->depth_id && !framebuffer->shadow_rendering &&
+        stereo.IsSource(*color)) {
+        scene = {color, &res_cache.GetSurface(framebuffer->depth_id), draw_rect};
+    }
+}
+
+void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
+                                    const Common::Rectangle<u32>& draw_rect) {
+    auto& stereo = runtime.GetTrueStereo();
+    const u32 depth_pct = std::min(Settings::values.factor_3d.GetValue(), 100u);
+    // Only for a game that shows one picture: one that draws both eyes keeps its own
+    const bool on = Settings::values.vr_synthetic_3d.GetValue() == 2 && depth_pct > 0 &&
+                    VideoCore::DepthShift::g_top_mono.load(std::memory_order_relaxed);
+    if (!on) {
+        stereo.Clear(); // nothing when there was none
+        return;
+    }
+    Surface* color = framebuffer->color_id ? &res_cache.GetSurface(framebuffer->color_id) : nullptr;
+    Surface* depth = framebuffer->depth_id ? &res_cache.GetSurface(framebuffer->depth_id) : nullptr;
+    // A draw into a target, or one that reads a right eye (a pass over a copy of a target): the
+    // right eye's draw too
+    bool reads_right = false;
+    for (const EyeUnitBound& unit : eye_units) {
+        reads_right |= unit.surface && unit.surface != color && stereo.Fresh(*unit.surface);
+    }
+    const bool target = color && !framebuffer->shadow_rendering && framebuffer->color_level == 0 &&
+                        (stereo.IsTarget(*color) || (reads_right && eye_units_ok));
+    if (target && stereo.IsTarget(*color)) {
+        // What it reads that the game drew is a part of the picture: a target too, from the
+        // next frame on
+        for (const EyeUnitBound& unit : eye_units) {
+            if (unit.surface && unit.surface != color &&
+                unit.surface->type == VideoCore::SurfaceType::Color &&
+                True(unit.surface->flags & VideoCore::SurfaceFlagBits::RenderTarget)) {
+                stereo.MarkSource(*unit.surface);
+            }
+        }
+    }
+    if (!target || !eye_draw.valid) {
+        // A write the right eyes do not get: they are copied again before their next draw
+        if (color) {
+            stereo.Stale(*color);
+        }
+        if (depth) {
+            stereo.Stale(*depth);
+        }
+        return;
+    }
+    Surface* right_color = stereo.Right(*color);
+    Surface* right_depth = depth ? stereo.Right(*depth) : nullptr;
+    if (!right_color || (depth && !right_depth)) {
+        return;
+    }
+    Framebuffer* right = stereo.FramebufferFor(*framebuffer, right_color, right_depth);
+    if (!right || !right->Handle()) {
+        return;
+    }
+
+    // The right eye's textures: a right eye where there is one (a copy of it where the left
+    // read a copy: a feedback loop, blend emulation), else the left's. Before the pass begins:
+    // a copy view records a copy.
+    std::array<vk::ImageView, 4> right_views{};
+    bool rebind = false;
+    if (eye_units_ok) {
+        for (std::size_t i = 0; i < eye_units.size(); i++) {
+            const EyeUnitBound& unit = eye_units[i];
+            right_views[i] = unit.view;
+            if (!unit.surface) {
+                continue;
+            }
+            Surface* r = unit.surface == color ? right_color
+                         : stereo.Fresh(*unit.surface) ? stereo.RightIfAny(*unit.surface)
+                                                       : nullptr;
+            if (r) {
+                right_views[i] = unit.copy ? r->CopyImageView() : r->ImageView();
+                rebind = true;
+            }
+        }
+    }
+    const vk::DescriptorSet left_textures =
+        pipeline_cache.BoundSets()[static_cast<u32>(DescriptorHeapType::Texture)];
+    if (rebind) {
+        const vk::DescriptorSet set = pipeline_cache.Acquire(DescriptorHeapType::Texture);
+        for (std::size_t i = 0; i < eye_units.size(); i++) {
+            if (eye_units[i].bound) {
+                update_queue.AddImageSampler(set, static_cast<u32>(i), 0, right_views[i],
+                                             eye_units[i].sampler);
+            }
+        }
+    }
+
+    // The right eye's vertex shift (glsl_shader_gen.cpp EyeShift): both eyes' worth, the left
+    // is the game's own. NDC is 2 wide. AZAHARVR_TRUE3D_SIDE=-1 turns it round, to compare.
+    static const float side = [] {
+        const char* v = std::getenv("AZAHARVR_TRUE3D_SIDE");
+        return v && std::string_view{v} == "-1" ? -1.0f : 1.0f;
+    }();
+    vs_data.vr_eye_shift = 4.0f * VideoCore::DepthShift::kMaxShiftPerEye *
+                           (static_cast<float>(depth_pct) / 100.0f) * side;
+    vs_data.vr_eye_conv = runtime.GetDepthShift().Convergence();
+    vs_data.vr_eye_reversed =
+        depth && VideoCore::DepthShift::Reversed(depth->sky_clear_depth) ? 1.0f : 0.0f;
+    vs_data.vr_eye_depth_scale = fs_data.depth_scale;
+    vs_data.vr_eye_depth_offset = fs_data.depth_offset;
+    vs_data.vr_eye_wbuffer = regs.rasterizer.depthmap_enable ==
+                                     Pica::RasterizerRegs::DepthBuffering::WBuffering
+                                 ? 1.0f
+                                 : 0.0f;
+    vs_data_dirty = true;
+    UploadUniforms(false);
+
+    const bool left_density = pipeline_info.density;
+    renderpass_cache.PrepareDensity(right, draw_rect); // AzaharVR foveation: may submit
+    pipeline_info.density = static_cast<bool>(renderpass_cache.Density(right));
+    renderpass_cache.BeginRendering(right, draw_rect);
+    if (pipeline_cache.BindPipeline(pipeline_info, true)) {
+        if (eye_draw.software) {
+            scheduler.Record([this, offset = eye_draw.software_offset,
+                              count = eye_draw.vertex_count](vk::CommandBuffer cmdbuf) {
+                cmdbuf.bindVertexBuffers(0, stream_buffer.Handle(), offset);
+                cmdbuf.draw(count, 1, 0, 0);
+            });
+        } else {
+            scheduler.Record([this, d = eye_draw](vk::CommandBuffer cmdbuf) {
+                std::array<vk::DeviceSize, 16> offsets;
+                std::transform(d.bindings.begin(), d.bindings.end(), offsets.begin(),
+                               [](u32 offset) { return static_cast<vk::DeviceSize>(offset); });
+                cmdbuf.bindVertexBuffers(0, d.binding_count, vertex_buffers.data(),
+                                         offsets.data());
+                if (d.is_indexed) {
+                    cmdbuf.drawIndexed(d.vertex_count, 1, 0, d.vertex_offset, 0);
+                } else {
+                    cmdbuf.draw(d.vertex_count, 1, 0, 0);
+                }
+            });
+        }
+    }
+    // Back to the left eye: the next draw's uniforms without the shift, its own pass
+    renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Target);
+    if (rebind) {
+        pipeline_cache.RestoreBound(DescriptorHeapType::Texture, left_textures);
+    }
+    pipeline_info.density = left_density;
+    vs_data.vr_eye_shift = 0.0f;
+    vs_data_dirty = true;
 }
 
 void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
@@ -1452,6 +1629,8 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
     const auto texture_set = pipeline_cache.Acquire(use_cube_heap ? DescriptorHeapType::Texture
                                                                   : DescriptorHeapType::Texture);
 
+    eye_units = {}; // Next-gen 3D: True 3D's right draw binds these again (DrawRightEye)
+    eye_units_ok = true;
     kiu_sky_units = {}; // AzaharVR: kiu_sky.h
     kiu_sky_unit3 = false;
     for (u32 texture_index = 0; texture_index < pica_textures.size(); ++texture_index) {
@@ -1469,11 +1648,11 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
                 // vkUpdateDescriptorSets crashed in Turnip (Kid Icarus, a disabled cube unit 1)
                 const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
                 if (instance.IsNullDescriptorSupported()) {
-                    update_queue.AddImageSampler(texture_set, texture_index, 0, vk::ImageView{},
+                    EyeUnit(texture_set, texture_index, vk::ImageView{},
                                                  null_sampler.Handle());
                 } else {
                     Surface& null_surface = res_cache.GetSurface(VideoCore::NULL_SURFACE_CUBE_ID);
-                    update_queue.AddImageSampler(texture_set, texture_index, 0,
+                    EyeUnit(texture_set, texture_index,
                                                  null_surface.ImageView(), null_sampler.Handle());
                 }
                 break;
@@ -1481,11 +1660,11 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
             default: {
                 const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
                 if (instance.IsNullDescriptorSupported()) {
-                    update_queue.AddImageSampler(texture_set, texture_index, 0, vk::ImageView{},
+                    EyeUnit(texture_set, texture_index, vk::ImageView{},
                                                  null_sampler.Handle());
                 } else {
                     Surface& null_surface = res_cache.GetSurface(VideoCore::NULL_SURFACE_ID);
-                    update_queue.AddImageSampler(texture_set, texture_index, 0,
+                    EyeUnit(texture_set, texture_index,
                                                  null_surface.ImageView(), null_sampler.Handle());
                 }
                 break;
@@ -1505,16 +1684,18 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
                 Sampler& sampler = res_cache.GetSampler(texture.config);
                 surface.flags |= VideoCore::SurfaceFlagBits::ShadowSource;
                 NoteSampled(surface); // AzaharFrame gpumerge
-                update_queue.AddImageSampler(texture_set, texture_index, 0, surface.StorageView(),
+                EyeUnit(texture_set, texture_index, surface.StorageView(),
                                              sampler.Handle());
                 continue;
             }
             case TextureType::ShadowCube: {
                 BindShadowCube(texture, texture_set);
+                eye_units_ok = false;
                 continue;
             }
             case TextureType::TextureCube: {
                 BindTextureCube(texture, texture_set);
+                eye_units_ok = false;
                 continue;
             }
             default:
@@ -1530,7 +1711,8 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         const bool is_feedback_loop = color_view == surface.FramebufferView();
         const vk::ImageView texture_view =
             is_feedback_loop ? surface.CopyImageView() : surface.ImageView();
-        update_queue.AddImageSampler(texture_set, texture_index, 0, texture_view, sampler.Handle());
+        EyeUnit(texture_set, texture_index, texture_view, sampler.Handle(), &surface,
+                is_feedback_loop);
         if (texture_index < kiu_sky_units.size()) { // AzaharVR: kiu_sky.h
             kiu_sky_units[texture_index] = {
                 is_feedback_loop ? KiuSkyUnit::Kind::Other : KiuSkyUnit::Kind::Plain,
@@ -1543,9 +1725,17 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         framebuffer->color_id) {
         const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
         Surface& color_surface = res_cache.GetSurface(framebuffer->color_id);
-        update_queue.AddImageSampler(texture_set, 3, 0, color_surface.CopyImageView(),
-                                     null_sampler.Handle());
+        EyeUnit(texture_set, 3, color_surface.CopyImageView(), null_sampler.Handle(),
+                &color_surface, true);
         kiu_sky_unit3 = true; // AzaharVR: kiu_sky.h
+    }
+}
+
+void RasterizerVulkan::EyeUnit(vk::DescriptorSet set, u32 unit, vk::ImageView view,
+                               vk::Sampler sampler, Surface* surface, bool copy) {
+    update_queue.AddImageSampler(set, unit, 0, view, sampler);
+    if (unit < eye_units.size()) {
+        eye_units[unit] = {true, view, sampler, surface, copy};
     }
 }
 
