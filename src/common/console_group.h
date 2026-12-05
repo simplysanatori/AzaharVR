@@ -14,4 +14,11 @@ enum class ConsoleGroup {
     GBA,
 };
 
+/// Whether a console's games go without Texture Filter `filter` (TextureFilter's value): GB/GBA
+/// have no Bicubic (2) or ScaleForce (3): made for 3DS textures, they smear pixel art as if the
+/// picture were smaller (ShownTextureFilter).
+constexpr bool LacksTextureFilter(ConsoleGroup group, unsigned filter) {
+    return group == ConsoleGroup::GBA && (filter == 2 || filter == 3);
+}
+
 } // namespace Settings

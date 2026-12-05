@@ -7172,6 +7172,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::Pd3dsZoom:
         set(v.vr_pd3ds_zoom, std::min<u32>(u, 2));
         break;
+    case S::PokeHudUpscaling:
+        set(v.vr_pokedaisy_hud_upscaling, std::min<u32>(u, 3));
+        break;
     case S::Pd3dsCompanion:
         set(v.vr_pd3ds_companion, r.value != 0);
         break;
@@ -7338,7 +7341,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::Convergence:
         set(Settings::RunningGraphics().convergence,
-            static_cast<s32>(VideoCore::HudSpacing::ClampHudDepth(r.value)));
+            static_cast<s32>(VideoCore::HudSpacing::ClampConvergence(r.value)));
         break;
     case S::StereoDebugTint:
         set(Settings::RunningGraphics().stereo_debug_tint, std::min<u32>(u, 3u));

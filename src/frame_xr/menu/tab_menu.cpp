@@ -389,6 +389,9 @@ Row RowFor(Id id, const MenuModel& m) {
     case Id::Pd3dsZoom:
         segmented(std::clamp(m.pd3ds_zoom, 0, 2));
         break;
+    case Id::PokeHudUpscaling:
+        segmented(std::clamp(m.poke_hud_upscaling, 0, 3));
+        break;
     case Id::Pd3dsCompanion:
         segmented(std::clamp(m.pd3ds_companion, 0, 1));
         break;
@@ -474,12 +477,16 @@ void OptionRows(const MenuModel& m, std::vector<Row>& rows, const MakeRow& row) 
             r.lock = Lock::EditingOff;
         }
         rows.push_back(r);
+        if (id == Id::PokeHud) { // under it: how the HUD is drawn bigger
+            rows.push_back(row(Id::PokeHudUpscaling, RowKind::Segmented,
+                               std::clamp(m.poke_hud_upscaling, 0, 3)));
+        }
     }
 }
 
 /// Every console's rows; RowsFor keeps the running game's.
 namespace {
-/// Next-gen 3D: the 3D Convergence slider at `value` (-50..+50); `row` makes the row.
+/// Next-gen 3D: the 3D Convergence slider at `value` (-100..+100); `row` makes the row.
 template <typename MakeRow>
 Row ConvergenceRow(MakeRow& row, int value) {
     Row r = row(Id::Convergence, RowKind::Slider);
@@ -1048,6 +1055,7 @@ SettingsSection SectionOf(Id id) {
     case Id::AllowGameEditing:
     case Id::GbaDsHeader:
     case Id::PokeDaisyHeader:
+    case Id::PokeHudUpscaling:
     case Id::DsTouchEnabled:
     case Id::DsPrimaryScreen: // AzaharVR ds-follow3d
     case Id::DsConsoleMode:
@@ -1164,6 +1172,7 @@ bool PerGameSetting(Id id) {
     case Id::Pd3dsZoom:
     case Id::Pd3dsCompanion:
     case Id::Pd3dsCompanionLocation:
+    case Id::PokeHudUpscaling:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuBottomHudHearts: // AzaharFrame kiuhud2
@@ -1634,6 +1643,10 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kChoices{"1x", "1.35x", "1.75x"};
         return kChoices;
     }
+    case Id::PokeHudUpscaling: { // draft
+        static const std::vector<std::string> kChoices{"MMPX", "xBRZ", "Same as Game", "Off"};
+        return kChoices;
+    }
     case Id::Pd3dsCompanion: {
         static const std::vector<std::string> kChoices{"Off", "On"};
         return kChoices;
@@ -1784,6 +1797,27 @@ std::vector<std::string> RefreshRateOptions(unsigned rates) {
 
 const std::vector<std::string>& DepthOnOptions(bool by_slot) {
     return by_slot ? kDepthOnSlotChoices : OptionsFor(Id::DepthOn);
+}
+
+std::vector<int> TextureFiltersFor(const CoreCaps& core) {
+    std::vector<int> out;
+    for (const int f : kTextureFilters) {
+        if (!::Settings::LacksTextureFilter(Common::AltCore::GroupOf(core.kind),
+                                            static_cast<unsigned>(f))) {
+            out.push_back(f);
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> TextureFilterOptions(const CoreCaps& core) {
+    const auto& names = OptionsFor(Id::TextureFilter);
+    std::vector<std::string> out;
+    for (const int f : TextureFiltersFor(core)) {
+        const auto at = std::find(kTextureFilters.begin(), kTextureFilters.end(), f);
+        out.push_back(names[static_cast<std::size_t>(at - kTextureFilters.begin())]);
+    }
+    return out;
 }
 
 std::vector<std::string> SecondScreenOptions(const CoreCaps& core) {
@@ -2289,6 +2323,8 @@ std::string LabelFor(Id id) {
         return "Turn Page";
     case Id::MapRefresh:
         return "Map Update";
+    case Id::PokeHudUpscaling: // draft
+        return "HUD Upscaling";
     case Id::AutoRun:
         return "Auto-Run";
     case Id::RunIndoors:
@@ -2812,6 +2848,8 @@ std::string ExplainFor(Id id) {
         return "Show the Secondary Screen's next page.";
     case Id::MapRefresh:
         return "How often the map is drawn again.";
+    case Id::PokeHudUpscaling: // draft
+        return "How PokeDaisy's HUD is drawn bigger.";
     case Id::AutoRun:
         return "Walk and you run.";
     case Id::RunIndoors:
@@ -2925,7 +2963,11 @@ SliderRange SliderFor(Id id) {
         return {static_cast<float>(VideoCore::HudSpacing::kMinSpacing),
                 static_cast<float>(VideoCore::HudSpacing::kMaxSpacing), 1.0f};
     }
-    if (id == Id::HudDepth || id == Id::Convergence) {
+    if (id == Id::Convergence) {
+        return {static_cast<float>(-VideoCore::HudSpacing::kMaxConvergence),
+                static_cast<float>(VideoCore::HudSpacing::kMaxConvergence), 5.0f};
+    }
+    if (id == Id::HudDepth) {
         return {static_cast<float>(VideoCore::HudSpacing::kMinHudDepth),
                 static_cast<float>(VideoCore::HudSpacing::kMaxHudDepth), 5.0f};
     }
@@ -4636,11 +4678,12 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
             const std::vector<std::string> own_opts =
                 r.id == Id::RefreshRate    ? RefreshRateOptions(model.refresh_rates)
                 : r.id == Id::SecondScreen ? SecondScreenOptions(model.core)
+                : r.id == Id::TextureFilter ? TextureFilterOptions(model.core)
                 : r.id == Id::Background // AzaharVR passthrough
                     ? BackgroundOptions(model.passthrough_ok)
                     : std::vector<std::string>();
             const auto& opts = r.id == Id::SecondScreen || r.id == Id::Background ||
-                                       r.id == Id::RefreshRate
+                                       r.id == Id::RefreshRate || r.id == Id::TextureFilter
                                    ? own_opts
                                : r.id == Id::DepthOn    ? DepthOnOptions(model.depth_by_slot)
                                                         : OptionsFor(r.id);

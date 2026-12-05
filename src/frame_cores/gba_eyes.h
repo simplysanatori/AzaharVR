@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -50,6 +52,21 @@ constexpr std::size_t GbaDioramaPlane(uint32_t priority, uint32_t background, bo
         return 1;
     }
     return priority == 0 ? 5 : 4 - priority;
+}
+
+/// 3D Diorama: the plane a sprite of `sprite_priority` stands on: the background drawn right
+/// behind it (the first shown one with a priority at or after its own; of one priority, the lowest
+/// number is in front), else the scene's back plane (1). `shown[i]`/`priority[i]`: background i.
+constexpr std::size_t GbaSpritePlane(uint32_t sprite_priority, const std::array<bool, 4>& shown,
+                                     const std::array<uint32_t, 4>& priority, bool one_map) {
+    for (uint32_t p = sprite_priority; p < 4; ++p) {
+        for (uint32_t bg = 0; bg < 4; ++bg) {
+            if (shown[bg] && priority[bg] == p) {
+                return GbaDioramaPlane(p, bg, one_map);
+            }
+        }
+    }
+    return 1;
 }
 
 /// True when GBA background `bg` (0..3) uses affine/bitmap coordinates (`sx`, `sy`, `dx`, `dy`)

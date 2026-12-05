@@ -345,7 +345,9 @@ struct AltXrRenderer::Impl {
                 tex.scaled.framebuffer =
                     picture_filter->MakeFramebuffer(tex.scaled.view, width, height);
             }
-            return picture_filter->Draw(presented_filter, tex.picture.view,
+            const Settings::TextureFilter filter =
+                &tex == &overlay_tex ? AltOverlayFilter(presented_filter, Settings::values.vr_pokedaisy_hud_upscaling.GetValue()) : presented_filter;
+            return picture_filter->Draw(filter, tex.picture.view,
                                         tex.scaled.framebuffer, width, height, tex.scale);
         } catch (const std::exception& e) {
             LOG_ERROR(Render_Vulkan, "alt_xr: texture filter not drawn: {}", e.what());
@@ -416,7 +418,8 @@ struct AltXrRenderer::Impl {
     void PickScales(const AltScreenImage& primary, const AltScreenImage& secondary,
                     const AltScreenImage& overlay) {
         presented_setting = Settings::RunningGraphics().resolution_factor.GetValue();
-        presented_filter = Settings::RunningGraphics().texture_filter.GetValue();
+        presented_filter = Settings::ShownTextureFilter(
+            Settings::ActiveConsole(), Settings::RunningGraphics().texture_filter.GetValue());
         if (overlay.HasPicture()) {
             overlay_shape = {.width = overlay.width, .height = overlay.height};
         }
@@ -458,7 +461,8 @@ struct AltXrRenderer::Impl {
         }
         // The window's scale is no whole number: it samples the scaled texture smoothly. A filter
         // draws the scaled texture in the headset too.
-        pick.filtered = AltPictureFiltered(presented_filter, scale);
+        pick.filtered = AltPictureFiltered(
+            &pick == &overlay_scale ? AltOverlayFilter(presented_filter, Settings::values.vr_pokedaisy_hud_upscaling.GetValue()) : presented_filter, scale);
         pick.texture = scale > 1 && (!presented_vr || pick.filtered);
     }
 
@@ -1024,7 +1028,9 @@ bool AltXrRenderer::NeedsPresent() const {
     const bool vr = impl->XrShowsScreens();
     if (impl->sharp_pixels &&
         (impl->presented_setting != Settings::RunningGraphics().resolution_factor.GetValue() ||
-         impl->presented_filter != Settings::RunningGraphics().texture_filter.GetValue())) {
+         impl->presented_filter !=
+             Settings::ShownTextureFilter(Settings::ActiveConsole(),
+                                          Settings::RunningGraphics().texture_filter.GetValue()))) {
         return true;
     }
     return vr != impl->presented_vr ||

@@ -592,6 +592,9 @@ bool GbEyes::ExportDiorama(Common::Diorama::StackView& out) const {
         layer.bgra = false;
         layer.depth_norm =
             static_cast<float>(GbLayerStep(id)) / static_cast<float>(kGbMaxDepthStep);
+        if (id == GbLayerId::SpritesFront) {
+            layer.depth_norm = std::max(0.0f, layer.depth_norm - 0.02f);
+        }
         layer.layer_id = static_cast<uint8_t>(i);
         layer.is_backdrop = id == GbLayerId::Backdrop;
         layer.is_hud = id == GbLayerId::Window || id == GbLayerId::BgHigh;

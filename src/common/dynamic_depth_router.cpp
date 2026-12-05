@@ -44,15 +44,10 @@ float TargetBiasForRole(LayerRole role, const LayerMetrics& m, AutoDepthMode mod
         return -0.22f; // Pull closer to screen plane (depth_norm -> 0)
     case LayerRole::DeepScene:
         return +0.12f; // Push dense scenery slightly deeper
-    case LayerRole::ActorSprite: {
-        if (mode == AutoDepthMode::TopDownYSort && m.has_pixels) {
-            // Top-down RPG Y-sort: sprites lower on screen (bottom_y -> 1.0) step slightly closer
-            // (-bias), sprites near the top horizon (bottom_y -> 0.0) step slightly farther (+bias).
-            const float centered = 0.5f - std::clamp(m.bottom_y, 0.0f, 1.0f); // [-0.5, +0.5]
-            return std::clamp(centered * 0.36f, -0.18f, 0.18f);
-        }
-        return -0.05f;
-    }
+    case LayerRole::ActorSprite:
+        // Sprites stay on what they stand on (the cores put them there): any push of their own
+        // and each eye sees them somewhere else on it (owner's headset test, 2026-12-05)
+        return 0.0f;
     case LayerRole::Default:
     default:
         return 0.0f;
@@ -207,6 +202,22 @@ std::array<float, kMaxLayers> DynamicDepthRouter::Update(const OwnedStack& stack
         const float target = TargetBiasForRole(tr.role, m, mode);
         tr.ema_bias = tr.ema_bias * (1.0f - kEmaAlpha) + target * kEmaAlpha;
         biases[i] = std::clamp(tr.ema_bias, -kMaxAutoBias, kMaxAutoBias);
+    }
+    // Sprites move with the surface they stand on (the nearest scene layer at or behind them)
+    for (uint32_t i = 0; i < count; ++i) {
+        const OwnedLayer& sprite = stack.layers[i];
+        if (!sprite.is_sprite) {
+            continue;
+        }
+        float best = 2.0f;
+        for (uint32_t j = 0; j < count; ++j) {
+            const OwnedLayer& s = stack.layers[j];
+            if (j != i && !s.is_sprite && !s.is_hud && s.depth_norm >= sprite.depth_norm &&
+                s.depth_norm < best) {
+                best = s.depth_norm;
+                biases[i] = biases[j];
+            }
+        }
     }
     return biases;
 }

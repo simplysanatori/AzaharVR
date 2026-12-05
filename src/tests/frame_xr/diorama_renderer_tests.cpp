@@ -146,6 +146,8 @@ TEST_CASE("Diorama: See-Through Sky skips backdrop and Slices scales GPU instanc
     CHECK(DioramaInstanceCount(sprites, cfg) == 5u);
     CHECK(DioramaInstanceCount(hud, cfg) == 1u);
     CHECK(DioramaInstanceCount(backdrop, cfg) == 1u);
+    OwnedLayer map{}; // a scene layer: one plane (slices double its edges)
+    CHECK(DioramaInstanceCount(map, cfg) == 1u);
 }
 
 TEST_CASE("Diorama: BuildExtrudedWallVertices generates 4 walls for an isolated opaque pixel",
@@ -208,9 +210,9 @@ TEST_CASE("Phase 3: DynamicDepthRouter classifies HUD, DeepScene, Y-Sort sprites
     CHECK(router.RoleOf(2) == LayerRole::HudOverlay);
     CHECK(b_low[0] > 0.0f);  // dense playfield pushed deeper
     CHECK(b_low[2] < 0.0f);  // sparse HUD pulled closer
-    CHECK(b_low[1] < 0.0f);  // sprite near bottom steps closer
+    // The sprite stays on the playfield behind it: same push, wherever it is on screen
+    CHECK(b_low[1] == b_low[0]);
 
-    // Move sprite to top horizon -> TopDownYSort should push it farther (+bias)
     stack.layers[1].pixels.assign(1600, 0u);
     for (uint32_t y = 2; y < 8; ++y) {
         for (uint32_t x = 18; x < 24; ++x) {
@@ -219,7 +221,7 @@ TEST_CASE("Phase 3: DynamicDepthRouter classifies HUD, DeepScene, Y-Sort sprites
     }
     DynamicDepthRouter router_top;
     const auto b_high = router_top.Update(stack, AutoDepthMode::TopDownYSort);
-    CHECK(b_high[1] > b_low[1]);
+    CHECK(b_high[1] == b_high[0]);
 
     // Ambilight edge sampling picks up the border color (0xFF336699 -> R=0x99, G=0x66, B=0x33)
     const auto amb = SampleAmbilightEdge(stack);

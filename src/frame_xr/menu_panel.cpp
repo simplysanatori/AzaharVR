@@ -459,6 +459,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::Pd3dsCompanionLocation;
     case Id::Pd3dsZoom:
         return MenuSetting::Pd3dsZoom;
+    case Id::PokeHudUpscaling:
+        return MenuSetting::PokeHudUpscaling;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         return MenuSetting::KiuHideOffHand;
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
@@ -1443,6 +1445,8 @@ void MenuPanel::BuildModel(const Host& host) {
     m.kiu_60fps = v.vr_kiu_60fps.GetValue() ? 1 : 0; // AzaharFrame kiu60
     m.pd3ds_camera = v.vr_pd3ds_camera.GetValue() ? 1 : 0;
     m.pd3ds_zoom = static_cast<int>(std::min<u32>(v.vr_pd3ds_zoom.GetValue(), 2));
+    m.poke_hud_upscaling =
+        static_cast<int>(std::min<u32>(v.vr_pokedaisy_hud_upscaling.GetValue(), 3));
     m.pd3ds_companion = v.vr_pd3ds_companion.GetValue() ? 1 : 0;
     m.pd3ds_companion_location =
         static_cast<int>(std::min<u32>(v.vr_pd3ds_companion_location.GetValue(), 1));
@@ -1484,10 +1488,13 @@ void MenuPanel::BuildModel(const Host& host) {
         Common::AltCore::GroupOf(GetCoreCapabilities().kind));
     m.internal_resolution = static_cast<int>(std::min<u32>(own.resolution_factor.GetValue(), 18));
     m.dynamic_resolution = v.vr_dynamic_resolution.GetValue();
-    m.texture_filter = 0;
-    for (std::size_t i = 0; i < Menu::kTextureFilters.size(); i++) {
-        if (static_cast<int>(own.texture_filter.GetValue()) == Menu::kTextureFilters[i]) {
-            m.texture_filter = static_cast<int>(i);
+    m.texture_filter = 0; // a filter the console has not (GB/GBA's Bicubic): None, as drawn
+    {
+        const auto filters = Menu::TextureFiltersFor(GetCoreCapabilities()); // m.core is later
+        for (std::size_t i = 0; i < filters.size(); i++) {
+            if (static_cast<int>(own.texture_filter.GetValue()) == filters[i]) {
+                m.texture_filter = static_cast<int>(i);
+            }
         }
     }
     m.async_shaders = v.async_shader_compilation.GetValue();
@@ -1832,7 +1839,10 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         DynamicResolution::SetEnabled(value != 0);
         break;
     case Id::TextureFilter:
-        r.value = Menu::kTextureFilters[std::min<std::size_t>(u, Menu::kTextureFilters.size() - 1)];
+        {
+            const auto filters = Menu::TextureFiltersFor(model.core);
+            r.value = filters[std::min<std::size_t>(u, filters.size() - 1)];
+        }
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).texture_filter,
               static_cast<Settings::TextureFilter>(r.value), per_game);
         r.setting = MenuSetting::TextureFilter;
@@ -2244,6 +2254,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = std::clamp(value, 0, 2);
         Apply(v.vr_pd3ds_zoom, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::Pd3dsZoom;
+        break;
+    case Id::PokeHudUpscaling:
+        r.value = std::clamp(value, 0, 3);
+        Apply(v.vr_pokedaisy_hud_upscaling, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::PokeHudUpscaling;
         break;
     case Id::Pd3dsCompanion:
         r.value = std::clamp(value, 0, 1);
@@ -2670,7 +2685,7 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::HudDepth;
         break;
     case Id::Convergence:
-        r.value = VideoCore::HudSpacing::ClampHudDepth(value); // the same -50..+50
+        r.value = VideoCore::HudSpacing::ClampConvergence(value); // -100..+100
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).convergence,
               static_cast<s32>(r.value), per_game);
         r.setting = MenuSetting::Convergence;
@@ -2794,15 +2809,15 @@ void MenuPanel::Click(Target t, Host& host) {
     static constexpr std::array<const char*, 8> kTabNames{
         "Main", "Position", "Stats", "Controls", "Mods", "Homebrew", "Settings", "Games"}; // ui3
     static_assert(kTabNames.size() == static_cast<std::size_t>(Menu::Tab::Count));
-    static constexpr std::array<const char*, 4> kSegmentNames{"Cheats", "Mods", "Textures",
-                                                              "CTGP-7"}; // AzaharFrame ctgp7
+    static constexpr std::array<const char*, 6> kSegmentNames{
+        "Cheats", "Mods", "Textures", "CTGP-7", "Angel's Aim", "PokeDaisy"}; // ModsSegment
     if (t.id == Id::TabButton) {
         LOG_INFO(Frontend, "xr: in-game menu: {} tab",
                  kTabNames[static_cast<std::size_t>(
                      std::clamp(t.index, 0, static_cast<int>(kTabNames.size()) - 1))]);
     } else if (t.id == Id::ModsSegment) { // AzaharFrame cheatstab
         LOG_INFO(Frontend, "xr: in-game menu: Mods tab: {}",
-                 kSegmentNames[static_cast<std::size_t>(std::clamp(t.index, 0, 3))]);
+                 kSegmentNames[static_cast<std::size_t>(std::clamp(t.index, 0, 5))]);
     } else {
         LOG_INFO(Frontend, "xr: in-game menu: {}{}", Menu::LabelFor(t.id),
                  t.index >= 0 ? fmt::format(" ({})", t.index) : std::string{});
@@ -2903,7 +2918,7 @@ void MenuPanel::Click(Target t, Host& host) {
     // AzaharFrame cheatstab: the Mods tab and its Cheats segment
     case Id::ModsSegment:
         // AzaharFrame kiufix: the index is the segment's value (ModsSegmentsShown)
-        if (t.index >= 0 && t.index <= static_cast<int>(Menu::ModsSegment::AngelsAim) &&
+        if (t.index >= 0 && t.index <= static_cast<int>(Menu::ModsSegment::PokeDaisy) &&
             Menu::ShownSegment(model.mods, static_cast<Menu::ModsSegment>(t.index)) ==
                 static_cast<Menu::ModsSegment>(t.index) &&
             static_cast<Menu::ModsSegment>(t.index) != view.mods_segment) {
@@ -3572,6 +3587,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::Pd3dsZoom:
     case Id::Pd3dsCompanion:
     case Id::Pd3dsCompanionLocation:
+    case Id::PokeHudUpscaling:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuPortraitsLinked:
@@ -3600,6 +3616,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::DioramaVolume:
     case Id::DioramaAutoDepth:
     case Id::StereoDebugTint:
+    case Id::Synthetic3d: // Next-gen 3D: Off | Depth Shift | True 3D
         if (t.index >= 0) {
             // AzaharFrame kiuweap2: Aiming turned on in Kid Icarus: "Angel's Aim Is On", once
             // (a plain new key remembers it).

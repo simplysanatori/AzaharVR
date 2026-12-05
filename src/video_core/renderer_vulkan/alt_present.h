@@ -121,6 +121,22 @@ constexpr bool AltPictureFiltered(Settings::TextureFilter filter, u32 scale) {
     return false;
 }
 
+/// The filter PokeDaisy's HUD (the overlay) is drawn bigger with: its 400x240 is rough on a screen
+/// this big (owner, 2026-12-05). `upscaling` (vr_pokedaisy_hud_upscaling): 0 MMPX, 1 xBRZ, 2 the
+/// game's own filter, 3 none.
+constexpr Settings::TextureFilter AltOverlayFilter(Settings::TextureFilter game, u32 upscaling) {
+    switch (upscaling) {
+    case 1:
+        return Settings::TextureFilter::xBRZ;
+    case 2:
+        return game;
+    case 3:
+        return Settings::TextureFilter::NoFilter;
+    default:
+        return Settings::TextureFilter::MMPX;
+    }
+}
+
 struct AltEyeSize {
     u32 width = 0;
     u32 height = 0;

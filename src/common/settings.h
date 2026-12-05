@@ -893,7 +893,7 @@ struct Values {
     // Next-gen 3D (3DS): independent HUD Depth (-50..+50) and Stereo Debug Tint (0..3).
     SwitchableSetting<s32, true> vr_hud_depth{0, -50, 50, "vr_hud_depth"};
     // Next-gen 3D: 3D Convergence (-50 nearer .. +50 farther), the whole picture per eye
-    SwitchableSetting<s32, true> vr_convergence{0, -50, 50, "vr_convergence"};
+    SwitchableSetting<s32, true> vr_convergence{0, -100, 100, "vr_convergence"};
     SwitchableSetting<u32, true> vr_stereo_debug_tint{0, 0, 3, "vr_stereo_debug_tint"};
     // AzaharFrame flash: Motion Clarity: each top screen picture of a game at its full rate is
     // shown on one display refresh only, with a black backing on the rest
@@ -1329,6 +1329,8 @@ struct Values {
     // (0: Secondary Screen default, 1: Side Panel).
     SwitchableSetting<bool> vr_pd3ds_camera{false, "vr_pd3ds_camera"};
     SwitchableSetting<u32, true> vr_pd3ds_zoom{0, 0, 2, "vr_pd3ds_zoom"};
+    /// PokeDaisy (GBA/GB): how its HUD is drawn bigger: 0 MMPX, 1 xBRZ, 2 Same as Game, 3 Off
+    SwitchableSetting<u32, true> vr_pokedaisy_hud_upscaling{0, 0, 3, "vr_pokedaisy_hud_upscaling"};
     SwitchableSetting<bool> vr_pd3ds_companion{false, "vr_pd3ds_companion"};
     SwitchableSetting<u32, true> vr_pd3ds_companion_location{0, 0, 1, "vr_pd3ds_companion_location"};
     // AzaharFrame kiu: in a game's own file only: the Controls preset's values already decided
@@ -1389,7 +1391,7 @@ struct Values {
     SwitchableSetting<u32, true> ds_diorama_volume{0, 0, 3, "ds_diorama_volume"};
     SwitchableSetting<u32, true> ds_diorama_auto_depth{0, 0, 2, "ds_diorama_auto_depth"};
     SwitchableSetting<s32, true> ds_hud_depth{0, -50, 50, "ds_hud_depth"};
-    SwitchableSetting<s32, true> ds_convergence{0, -50, 50, "ds_convergence"};
+    SwitchableSetting<s32, true> ds_convergence{0, -100, 100, "ds_convergence"};
     SwitchableSetting<u32, true> ds_stereo_debug_tint{0, 0, 3, "ds_stereo_debug_tint"};
     SwitchableSetting<u32, true> gba_resolution_factor{kGbaResolutionDefault, 0, 18,
                                                        "gba_resolution_factor"};
@@ -1410,7 +1412,7 @@ struct Values {
     SwitchableSetting<u32, true> n3ds_diorama_auto_depth_unused{0, 0, 2,
                                                                 "n3ds_diorama_auto_depth_unused"};
     SwitchableSetting<s32, true> gba_hud_depth_unused{0, -50, 50, "gba_hud_depth_unused"};
-    SwitchableSetting<s32, true> gba_convergence{0, -50, 50, "gba_convergence"};
+    SwitchableSetting<s32, true> gba_convergence{0, -100, 100, "gba_convergence"};
     SwitchableSetting<u32, true> gba_stereo_debug_tint_unused{0, 0, 3,
                                                               "gba_stereo_debug_tint_unused"};
     // Position: Screen Layout, Screen Gap, Hide Secondary Screen and Screen Curve (a global value
@@ -1469,6 +1471,15 @@ ConsoleGroup ActiveConsole();
 void SetActiveConsole(ConsoleGroup group);
 inline ConsoleGraphics RunningGraphics() {
     return Graphics(ActiveConsole());
+}
+
+/// The Texture Filter a console's games are drawn with: GB/GBA have no Bicubic or ScaleForce
+/// (made for 3DS textures, they smear pixel art as if the picture were smaller); None for those.
+constexpr TextureFilter ShownTextureFilter(ConsoleGroup group, TextureFilter filter) {
+    static_assert(static_cast<unsigned>(TextureFilter::Bicubic) == 2 &&
+                  static_cast<unsigned>(TextureFilter::ScaleForce) == 3);
+    return LacksTextureFilter(group, static_cast<unsigned>(filter)) ? TextureFilter::NoFilter
+                                                                    : filter;
 }
 
 /// Calls `f` with every setting of every console group beyond the 3DS's own (not the 3DS's:

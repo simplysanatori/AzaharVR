@@ -473,6 +473,10 @@ struct GbaEyes::Impl {
     static constexpr std::size_t kDioramaLayers = 6;
     std::array<std::array<uint32_t, kWidth * kHeight>, kDioramaLayers> diorama_pixels{};
     std::array<std::array<uint16_t, kWidth * kHeight>, kDioramaLayers> diorama_owners{};
+    /// The sprites' pixels on each plane they stand on (GbaSpritePlane): this frame's, the last
+    /// whole frame's. The sprite layer goes at the depth of the one most of them stand on.
+    std::array<uint32_t, kDioramaLayers> sprite_planes{};
+    std::array<uint32_t, kDioramaLayers> sprite_planes_last{};
 
     bool Wanted() const {
         return renderer && depth > 0 && max_shift > 0.0f;
@@ -493,6 +497,15 @@ struct GbaEyes::Impl {
         const uint32_t blend_alpha =
             static_cast<uint32_t>(std::clamp<int>(game.blda * 255 / 16, 48, 255)) << 24;
         const bool one_map = gen3 && EyeRenderer::OneMap(game);
+        if (y == 0) {
+            sprite_planes.fill(0);
+        }
+        std::array<bool, 4> shown{};
+        std::array<uint32_t, 4> bg_priority{};
+        for (std::size_t i = 0; i < 4; ++i) {
+            shown[i] = game.bg[i].enabled == kShown && !game.d.disableBG[i];
+            bg_priority[i] = game.bg[i].priority;
+        }
 
         for (uint32_t x = 0; x < kWidth; ++x) {
             const std::size_t idx = row_off + x;
@@ -520,7 +533,11 @@ struct GbaEyes::Impl {
                 const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
                 diorama_pixels[4][idx] = px;
                 diorama_owners[4][idx] = static_cast<uint16_t>(8 + prio);
+                ++sprite_planes[GbaSpritePlane(prio, shown, bg_priority, one_map)];
             }
+        }
+        if (y == static_cast<int>(kHeight) - 1) {
+            sprite_planes_last = sprite_planes;
         }
     }
 
@@ -734,6 +751,7 @@ bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
     }
     static constexpr std::array<float, Impl::kDioramaLayers> kDepths{
         1.0f, 0.80f, 0.60f, 0.40f, 0.25f, 0.0f};
+    static constexpr float kSpriteLift = 0.02f;
     out = {};
     out.width = kWidth;
     out.height = kHeight;
@@ -747,6 +765,15 @@ bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
         layer.stride_pixels = kWidth;
         layer.bgra = false;
         layer.depth_norm = kDepths[i];
+        if (i == 4) {
+            // On what they stand on, a hair in front (apart, each eye sees them somewhere else)
+            const auto& planes = impl->sprite_planes_last;
+            const auto most = static_cast<std::size_t>(
+                std::max_element(planes.begin(), planes.end()) - planes.begin());
+            if (planes[most] > 0 && most != 4) {
+                layer.depth_norm = std::max(0.0f, kDepths[most] - kSpriteLift);
+            }
+        }
         layer.layer_id = static_cast<uint8_t>(i);
         layer.is_backdrop = i == 0;
         layer.is_sprite = i == 4;

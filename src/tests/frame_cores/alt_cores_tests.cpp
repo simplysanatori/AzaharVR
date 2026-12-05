@@ -3083,9 +3083,9 @@ TEST_CASE("Phase 1: GBA affine shift helpers and GB 6-layer PPU stereo", "[frame
 
     SECTION("GbEyes 6-layer table is strictly ordered back-to-front") {
         CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::Backdrop) == 4);
-        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::SpritesBehind) == 3);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::SpritesBehind) == 2);
         CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::BgLow) == 2);
-        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::SpritesFront) == 1);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::SpritesFront) == 2);
         CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::BgHigh) == 0);
         CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::Window) == 0);
         for (std::size_t i = 0; i < FrameCores::kGbLayerCount; ++i) {
@@ -3149,4 +3149,22 @@ TEST_CASE("Phase 1: GBA affine shift helpers and GB 6-layer PPU stereo", "[frame
         CHECK(std::memcmp(out.primary.pixels, out.primary_left.pixels, n * sizeof(uint32_t)) == 0);
         core.Unload();
     }
+}
+
+TEST_CASE("3D Diorama: a GBA sprite stands on the background right behind it", "[diorama]") {
+    using FrameCores::GbaSpritePlane;
+    // A third-generation Pokemon map: backgrounds 1 to 3 are one surface (plane 1), the text
+    // box is background 0 at priority 0
+    const std::array<bool, 4> shown{true, true, true, true};
+    const std::array<uint32_t, 4> pokemon{0, 1, 2, 3};
+    CHECK(GbaSpritePlane(1, shown, pokemon, true) == 1);
+    CHECK(GbaSpritePlane(2, shown, pokemon, true) == 1);
+    // Apart: on the background of its own priority
+    CHECK(GbaSpritePlane(2, shown, pokemon, false) == FrameCores::GbaDioramaPlane(2, 2, false));
+    // None of its priority: the next one behind
+    const std::array<bool, 4> two{true, false, false, true};
+    CHECK(GbaSpritePlane(1, two, pokemon, false) == FrameCores::GbaDioramaPlane(3, 3, false));
+    // Nothing behind it: the scene's back plane
+    const std::array<bool, 4> none{false, false, false, false};
+    CHECK(GbaSpritePlane(2, none, pokemon, false) == 1);
 }

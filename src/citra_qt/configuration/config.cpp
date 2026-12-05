@@ -782,6 +782,7 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_kiu_60fps); // AzaharFrame kiu60
     ReadGlobalSetting(Settings::values.vr_pd3ds_camera);
     ReadGlobalSetting(Settings::values.vr_pd3ds_zoom);
+    ReadGlobalSetting(Settings::values.vr_pokedaisy_hud_upscaling);
     ReadGlobalSetting(Settings::values.vr_pd3ds_companion);
     ReadGlobalSetting(Settings::values.vr_pd3ds_companion_location);
     if (!global) {
@@ -1624,6 +1625,7 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_kiu_60fps); // AzaharFrame kiu60
     WriteGlobalSetting(Settings::values.vr_pd3ds_camera);
     WriteGlobalSetting(Settings::values.vr_pd3ds_zoom);
+    WriteGlobalSetting(Settings::values.vr_pokedaisy_hud_upscaling);
     WriteGlobalSetting(Settings::values.vr_pd3ds_companion);
     WriteGlobalSetting(Settings::values.vr_pd3ds_companion_location);
     if (!global) {

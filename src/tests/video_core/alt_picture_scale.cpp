@@ -170,3 +170,28 @@ TEST_CASE("Picture filter: every filter but None, over a bigger picture", "[alt_
         CHECK(!Vulkan::AltPictureFiltered(static_cast<TextureFilter>(6), scale)); // none such
     }
 }
+
+TEST_CASE("Picture filter: PokeDaisy's HUD through a pixel-art scaler, whatever the game's",
+          "[alt_core]") {
+    using Settings::TextureFilter;
+    // HUD Upscaling: MMPX (default), xBRZ, Same as Game, Off
+    CHECK(Vulkan::AltOverlayFilter(TextureFilter::NoFilter, 0) == TextureFilter::MMPX);
+    CHECK(Vulkan::AltOverlayFilter(TextureFilter::xBRZ, 0) == TextureFilter::MMPX);
+    CHECK(Vulkan::AltOverlayFilter(TextureFilter::NoFilter, 1) == TextureFilter::xBRZ);
+    CHECK(Vulkan::AltOverlayFilter(TextureFilter::xBRZ, 2) == TextureFilter::xBRZ);
+    CHECK(Vulkan::AltOverlayFilter(TextureFilter::NoFilter, 2) == TextureFilter::NoFilter);
+    CHECK(Vulkan::AltOverlayFilter(TextureFilter::MMPX, 3) == TextureFilter::NoFilter);
+}
+
+TEST_CASE("Picture filter: GB and GBA without Bicubic and ScaleForce", "[alt_core]") {
+    using Settings::ConsoleGroup;
+    using Settings::TextureFilter;
+    for (const auto f : {TextureFilter::Bicubic, TextureFilter::ScaleForce}) {
+        CHECK(Settings::ShownTextureFilter(ConsoleGroup::GBA, f) == TextureFilter::NoFilter);
+        CHECK(Settings::ShownTextureFilter(ConsoleGroup::N3DS, f) == f);
+        CHECK(Settings::ShownTextureFilter(ConsoleGroup::DS, f) == f);
+    }
+    for (const auto f : {TextureFilter::NoFilter, TextureFilter::xBRZ, TextureFilter::MMPX}) {
+        CHECK(Settings::ShownTextureFilter(ConsoleGroup::GBA, f) == f);
+    }
+}

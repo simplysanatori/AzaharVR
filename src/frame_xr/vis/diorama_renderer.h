@@ -63,7 +63,8 @@ constexpr uint32_t DioramaRows(Common::Diorama::VolumeMode mode) {
 /// Computes GPU instance count for a layer (1 for flat/HUD/backdrop, 1 + slice_count for Slices).
 constexpr uint32_t DioramaInstanceCount(const Common::Diorama::OwnedLayer& layer,
                                         const Common::Diorama::Config& cfg) {
-    if (cfg.volume != Common::Diorama::VolumeMode::Slices || layer.is_backdrop || layer.is_hud) {
+    // Sprites only: a whole map in slices doubles every edge it has, to each eye
+    if (cfg.volume != Common::Diorama::VolumeMode::Slices || !layer.is_sprite) {
         return 1u;
     }
     const uint32_t extra = cfg.slice_count > 8u ? 8u : cfg.slice_count;

@@ -1013,3 +1013,12 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     }
     CHECK(ExplainOption(Id::DominantEye, 0).find("recommended") != std::string::npos);
 }
+
+TEST_CASE("Core rows: Texture Filter's choices for GB and GBA", "[frame_xr][tabmenu]") {
+    const CoreCaps n3ds{};
+    for (const CoreCaps& c : {CoreCaps::ForGBA(), CoreCaps::ForGB()}) {
+        CHECK(TextureFilterOptions(c) == std::vector<std::string>{"None", "xBRZ", "MMPX"});
+        CHECK(TextureFiltersFor(c) == std::vector<int>{0, 4, 5});
+    }
+    CHECK(TextureFilterOptions(n3ds) == OptionsFor(Id::TextureFilter));
+}

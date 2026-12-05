@@ -34,16 +34,18 @@ constexpr std::size_t kGbLayerCount = 6;
 constexpr uint32_t kGbMaxDepthStep = 4;
 
 /// Default depth step (0 = screen plane, kGbMaxDepthStep = farthest) for each GB/GBC bucket.
+/// Sprites are on the background they stand on (apart, each eye sees them somewhere else); the
+/// front ones a hair in front of it (GbEyes::ExportDiorama).
 constexpr uint32_t GbLayerStep(GbLayerId id) {
     switch (id) {
     case GbLayerId::Backdrop:
         return 4;
     case GbLayerId::SpritesBehind:
-        return 3;
+        return 2;
     case GbLayerId::BgLow:
         return 2;
     case GbLayerId::SpritesFront:
-        return 1;
+        return 2;
     case GbLayerId::BgHigh:
         return 0;
     case GbLayerId::Window:

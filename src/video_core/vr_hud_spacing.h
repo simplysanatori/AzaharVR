@@ -184,14 +184,19 @@ inline float HudDepthShiftNdc(int hud_depth, bool right_eye, bool second_layer =
     return right_eye ? layered : -layered;
 }
 
-/// 3D Convergence (-50..+50, the HUD Depth range): each eye's picture moves sideways by up to
-/// this part of its width, the right eye's right for a positive value (the picture farther), the
-/// left eye's left. 0.75% each, 1.5% between the eyes at +/-50.
-inline constexpr float kMaxConvergencePerEye = 0.0075f;
+/// 3D Convergence (-100..+100): each eye's picture moves sideways by up to this part of its
+/// width, the right eye's right for a positive value (the picture farther), the left eye's left.
+/// 1.5% each, 3% between the eyes at +/-100 (0.75% each at 50, as before).
+inline constexpr int kMaxConvergence = 100;
+inline constexpr float kMaxConvergencePerEye = 0.015f;
+
+constexpr int ClampConvergence(int c) {
+    return c < -kMaxConvergence ? -kMaxConvergence : c > kMaxConvergence ? kMaxConvergence : c;
+}
 
 /// The sideways move of an eye's picture `width` wide (in its units) at 3D Convergence `c`.
 inline float ConvergenceOffset(int c, float width, bool right_eye) {
-    const float t = static_cast<float>(ClampHudDepth(c)) / static_cast<float>(kMaxHudDepth);
+    const float t = static_cast<float>(ClampConvergence(c)) / static_cast<float>(kMaxConvergence);
     const float d = t * kMaxConvergencePerEye * width;
     return right_eye ? d : -d;
 }

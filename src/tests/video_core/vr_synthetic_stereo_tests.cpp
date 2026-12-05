@@ -172,5 +172,7 @@ TEST_CASE("3D Convergence: opposite sideways moves, the right eye's right for fa
     REQUIRE(ConvergenceOffset(-50, 2.0f, true) == Catch::Approx(-0.015f));
     REQUIRE(ConvergenceOffset(25, 2.0f, true) == Catch::Approx(0.0075f));
     // beyond the range: clamped
-    REQUIRE(ConvergenceOffset(500, 2.0f, true) == Catch::Approx(0.015f));
+    REQUIRE(ConvergenceOffset(100, 2.0f, true) == Catch::Approx(0.03f));
+    REQUIRE(ConvergenceOffset(-100, 2.0f, false) == Catch::Approx(0.03f));
+    REQUIRE(ConvergenceOffset(500, 2.0f, true) == Catch::Approx(0.03f));
 }

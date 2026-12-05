@@ -484,6 +484,7 @@ enum class MenuSetting {
     Pd3dsCompanion,         ///< `value`: Off, On (vr_pd3ds_companion)
     Pd3dsCompanionLocation, ///< `value`: 0 Secondary Screen, 1 Side Panel
     Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: `value` index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
+    PokeHudUpscaling, ///< PokeDaisy's HUD: 0 MMPX, 1 xBRZ, 2 Same as Game, 3 Off
     KiuHideOffHand, ///< AzaharFrame kiuhands: `value` index: Off, On (vr_kiu_hide_off_hand)
     KiuPowerMenu, ///< AzaharFrame kiuaim: `value` index: Off, Off Hand, Health Bar, Middle, Score (vr_kiu_power_menu)
     KiuPowerMenuAcross, ///< `value` a slider, -40 to 40 degrees (vr_kiu_power_menu_across)

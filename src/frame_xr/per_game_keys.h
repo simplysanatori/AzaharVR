@@ -177,6 +177,7 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_kiu_60fps); // AzaharFrame kiu60
     f(v.vr_pd3ds_camera);
     f(v.vr_pd3ds_zoom);
+    f(v.vr_pokedaisy_hud_upscaling);
     f(v.vr_pd3ds_companion);
     f(v.vr_pd3ds_companion_location);
     f(v.vr_controls_preset_done);

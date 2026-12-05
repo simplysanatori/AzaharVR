@@ -74,6 +74,7 @@ constexpr Rule kRules[] = {
     {Id::AllowGameEditing, Need::EditGame},
     {Id::GbaDsHeader, Need::GbaDsGroup},
     {Id::PokeDaisyHeader, Need::PokeDaisyGroup},
+    {Id::PokeHudUpscaling, Need::PokeDaisyGroup},
     {Id::LayerDepth, Need::LayerDepth},
     {Id::Ds3dDepth, Need::DepthPerScreen},
     {Id::DepthOn, Need::DepthPerScreen},

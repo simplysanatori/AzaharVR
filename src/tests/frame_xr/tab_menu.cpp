@@ -158,7 +158,9 @@ TEST_CASE("Tab menu: labels and options are not cut", "[frame_xr][tabmenu]") {
         INFO(name);
         d.Draw(m, v);
         for (const auto& h : d.menu.Hits()) {
-            const auto& options = OptionsFor(h.t.id);
+            // Texture Filter: the game's console's own (GB/GBA without two)
+            const auto options = h.t.id == Id::TextureFilter ? TextureFilterOptions(m.core)
+                                                             : OptionsFor(h.t.id);
             if (h.t.index < 0 || options.empty() || h.t.id == Id::ScreenShape ||
                 h.t.id == Id::ModsSegment || // Angel's Aim's: its own test
                 h.t.id == Id::ImmersiveMode || h.r.y1 >= kListBottom - 0.01f) {

@@ -401,6 +401,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::Pd3dsZoom:
         f(v.vr_pd3ds_zoom);
         return true;
+    case Id::PokeHudUpscaling:
+        f(v.vr_pokedaisy_hud_upscaling);
+        return true;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         f(v.vr_kiu_hide_off_hand);
         return true;
