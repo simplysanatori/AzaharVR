@@ -1235,7 +1235,10 @@ void Runtime::FrameLoop() {
             }
         }
         if (ui) {
-            ui->SetScreensInProjection(want_proj, Vis::ProjScaleFor(test_proj_scale, diorama_on));
+            ui->SetScreensInProjection(
+                want_proj,
+                Vis::ProjScaleFor(test_proj_scale, diorama_on,
+                                  Settings::RunningGraphics().resolution_factor.GetValue()));
             ui->Frame(*this, info, ui_quads);
             phases.ui_input_ms = ui->split_ms[0]; // AzaharVR xreblue
             phases.ui_screens_ms = ui->split_ms[1];

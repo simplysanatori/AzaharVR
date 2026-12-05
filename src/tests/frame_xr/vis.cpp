@@ -1098,6 +1098,12 @@ TEST_CASE("FrameXr vis: projection screens: the eye buffer's scale switch", "[fr
     CHECK(ProjScaleFor(1.0f, true) == Approx(kDioramaProjScale));
     CHECK(ProjScaleFor(1.6f, true) == Approx(1.6f));
     CHECK(ProjScaleFor(1.0f, false) == Approx(1.0f));
+    // ... and bigger with the game's Internal Resolution
+    CHECK(ProjScaleFor(1.0f, true, 2) == Approx(1.25f));
+    CHECK(ProjScaleFor(1.0f, true, 3) == Approx(1.5f));
+    CHECK(ProjScaleFor(1.0f, true, 4) == Approx(1.75f));
+    CHECK(ProjScaleFor(1.0f, true, 8) == Approx(2.0f));
+    CHECK(ProjScaleFor(1.0f, false, 8) == Approx(1.0f));
     CHECK(ProjScaleFrom(std::string("9")) == 2.0f);
     CHECK(ProjScaleFrom(std::string("0.1")) == 0.5f);
     CHECK(ProjScaleFrom(std::string("x")) == 1.0f);

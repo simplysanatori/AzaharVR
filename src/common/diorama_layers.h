@@ -227,6 +227,68 @@ public:
         }
     }
 
+    /// How far (pixels) a layer's own colours are carried into the places a nearer layer covers:
+    /// past the most two eyes see around an edge.
+    static constexpr uint32_t kFillReach = 12;
+
+    /// Each layer gets colours where a nearer one covers it (from its own nearest pixels on the
+    /// row, at most kFillReach away): the game leaves every pixel to its top layer only, so apart
+    /// in depth an eye saw past a near layer's edge into nothing (black slits, cut-off tiles).
+    static void FillHidden(OwnedStack& st) {
+        const uint32_t w = st.width;
+        const uint32_t h = st.height;
+        const auto opaque = [](uint32_t c) { return (c >> 24) >= 0x80; };
+        thread_local std::vector<int32_t> left, right;
+        left.resize(w);
+        right.resize(w);
+        for (uint32_t i = 0; i < st.count; ++i) {
+            OwnedLayer& far = st.layers[i];
+            if (far.is_hud || far.is_sprite || far.pixels.size() < std::size_t{w} * h) {
+                continue;
+            }
+            for (uint32_t y = 0; y < h; ++y) {
+                uint32_t* row = far.pixels.data() + std::size_t{y} * w;
+                // the nearest opaque pixel of this layer to each side
+                int32_t last = -1;
+                for (uint32_t x = 0; x < w; ++x) {
+                    if (opaque(row[x])) {
+                        last = static_cast<int32_t>(x);
+                    }
+                    left[x] = last;
+                }
+                last = -1;
+                for (uint32_t x = w; x-- > 0;) {
+                    if (opaque(row[x])) {
+                        last = static_cast<int32_t>(x);
+                    }
+                    right[x] = last;
+                }
+                for (uint32_t x = 0; x < w; ++x) {
+                    if ((row[x] >> 24) != 0) {
+                        continue;
+                    }
+                    bool covered = false; // by a nearer layer
+                    for (uint32_t j = 0; j < st.count && !covered; ++j) {
+                        const OwnedLayer& near = st.layers[j];
+                        covered = j != i && near.depth_norm < far.depth_norm &&
+                                  near.pixels.size() >= std::size_t{w} * h &&
+                                  opaque(near.pixels[std::size_t{y} * w + x]);
+                    }
+                    if (!covered) {
+                        continue;
+                    }
+                    const int32_t xi = static_cast<int32_t>(x);
+                    const int32_t dl = left[x] >= 0 ? xi - left[x] : INT32_MAX;
+                    const int32_t dr = right[x] >= 0 ? right[x] - xi : INT32_MAX;
+                    const int32_t d = std::min(dl, dr);
+                    if (d <= static_cast<int32_t>(kFillReach)) {
+                        row[x] = row[dl <= dr ? left[x] : right[x]] | 0xFF000000u;
+                    }
+                }
+            }
+        }
+    }
+
     /// Emulation thread: copies RGBA8888 pixels (swizzling BGRA if needed) and publishes atomically.
     void Publish(const StackView& stack) {
         if (!stack.Valid()) {
@@ -283,6 +345,7 @@ public:
                 out.owners.clear();
             }
         }
+        FillHidden(dst);
         std::swap(front, back);
         live.store(true, std::memory_order_release);
     }

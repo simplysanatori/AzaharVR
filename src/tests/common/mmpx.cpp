@@ -39,3 +39,34 @@ TEST_CASE("MMPX 2x: flat areas stay, a diagonal is smoothed", "[diorama][mmpx]")
     }
     CHECK(smoothed);
 }
+
+#include "common/diorama_layers.h"
+
+TEST_CASE("3D Diorama: a far layer is filled where a nearer one covers it", "[diorama]") {
+    using namespace Common::Diorama;
+    constexpr uint32_t w = 32, h = 1, ground = 0xFF00A000u, roof = 0xFF0000C0u;
+    std::vector<uint32_t> far(w, ground), near(w, 0);
+    for (uint32_t x = 10; x < 30; ++x) {
+        far[x] = 0;     // the game drew the roof there, not the ground
+        near[x] = roof;
+    }
+    StackView v;
+    v.width = w;
+    v.height = h;
+    v.count = 2;
+    v.layers[0] = {.pixels = far.data(), .width = w, .height = h, .stride_pixels = w,
+                   .depth_norm = 0.8f};
+    v.layers[1] = {.pixels = near.data(), .width = w, .height = h, .stride_pixels = w,
+                   .depth_norm = 0.2f};
+    Mailbox buf;
+    buf.Publish(v);
+    OwnedStack out;
+    REQUIRE(buf.Snapshot(out));
+    // ground carried 12 pixels in from each side; deeper inside stays empty
+    CHECK(out.layers[0].pixels[10] == ground);
+    CHECK(out.layers[0].pixels[21] == ground);
+    CHECK(out.layers[0].pixels[22] == ground); // 8 from the right edge (30)
+    CHECK(out.layers[0].pixels[5] == ground);
+    // the near layer is unchanged
+    CHECK(out.layers[1].pixels[5] == 0u);
+}

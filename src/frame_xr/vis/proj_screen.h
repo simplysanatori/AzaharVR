@@ -150,8 +150,21 @@ inline float ProjScaleFrom(const std::optional<std::string>& v) {
 /// at the runtime's recommended size it looked soft next to Flat Stereo's quad. Drawn 1.25x
 /// bigger (the Frame's panel from its 1728 recommendation) while the Diorama is on.
 inline constexpr float kDioramaProjScale = 1.25f;
-inline float ProjScaleFor(float test_scale, bool diorama) {
-    return diorama && test_scale < kDioramaProjScale ? kDioramaProjScale : test_scale;
+/// The Diorama's scale for the game's Internal Resolution (`factor`, 0 Auto): higher draws the
+/// layers into a bigger eye image (supersampled, no filter): 1-2x 1.25 (about the panel),
+/// 3x 1.5, 4x 1.75, 5x and up 2.
+constexpr float DioramaProjScale(uint32_t factor) {
+    if (factor >= 5) {
+        return 2.0f;
+    }
+    if (factor == 4 || factor == 0) {
+        return 1.75f;
+    }
+    return factor == 3 ? 1.5f : kDioramaProjScale;
+}
+inline float ProjScaleFor(float test_scale, bool diorama, uint32_t resolution_factor = 1) {
+    const float want = DioramaProjScale(resolution_factor);
+    return diorama && test_scale < want ? want : test_scale;
 }
 
 /// The test marks: the picture points (u, v in -1..1) the magenta dots sit on, row by row from
