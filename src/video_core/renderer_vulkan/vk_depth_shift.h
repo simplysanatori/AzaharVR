@@ -86,11 +86,12 @@ private:
         std::array<float, 4> src;   ///< the source's size, the clear depth, reversed (0 or 1)
         std::array<float, 4> shift; ///< the eye's signed shift, the axis (0 x, 1 y), its range
         std::array<float, 4> conv;  ///< the middle of the source, for the convergence depth
-        std::array<float, 4> extra; ///< the sky's depth tolerance, the near limit
+        std::array<float, 4> extra; ///< the sky's depth tolerance, the near limit, debug, q_c
     };
 
     Image MakeImage(u32 width, u32 height);
     Entry* Prepare(u32 dst_id, u32 dst_width, u32 dst_height);
+    static Push Wide(const Push& push);
     Push BasePush(Surface& color, Surface& depth, int depth_bits,
                   const Common::Rectangle<u32>& src_rect, const Common::Rectangle<u32>& dst_rect,
                   float* shift_px, u32 depth_pct, bool* along_y) const;

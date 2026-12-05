@@ -9,8 +9,8 @@
 //
 // How far: with z/w depth and a far plane well past the near one, 1 - d (d the depth value, 1
 // far) grows as 1/w; with reversed depth (0 far) d does. So q = 1/w up to a scale, and a point's
-// shift is sep * (1 - q / q_c): 0 at the convergence depth q_c (the mean q of the middle of the
-// picture), sep at the far plane and the sky (q = 0), negative (out of the screen) nearer, held
+// shift is sep * (1 - q / q_c): 0 at the convergence depth q_c (the greatest q of the middle of the
+// picture: the subject at the screen), sep at the far plane and the sky (q = 0), negative (out of the screen) nearer, held
 // at kNearLimit * sep. Cleared depth (the sky, sky_clear_depth) says which way the depth runs.
 //
 // Each eye gets half the shift, the other way: the 3DS's own 3D, without the second draw.

@@ -82,12 +82,12 @@ void main() {
         for (int i = 0; i < 3; i++) {
             float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
             if (q > 0.0) {
-                sum += q;
+                sum = max(sum, q);
                 n += 1.0;
             }
         }
     }
-    float qc = n > 0.0 ? sum / n : 0.0;
+    float qc = extra.w > 0.0 ? extra.w : sum; // the nearest of the middle: the screen's plane
     vec2 o = gl_FragCoord.xy;
     vec2 s = vec2(map.x + map.y * o.x, map.z + map.w * o.y);
     vec2 dir = shift.y > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
@@ -98,10 +98,16 @@ void main() {
         p += dir * (a - dot(p, dir));
     }
     color = texture(color_tex, p / src.xy);
+    if (extra.z > 0.5) { // AZAHARVR_DEPTH_SHIFT_VIEW=1: the shift (grey, mid none), sky red, q_c blue
+        float q0 = Near(s);
+        color = q0 > 0.0 ? vec4(vec3(ShiftOf(q0, qc) * 0.4 + 0.5), 1.0) : vec4(1.0, 0.0, 0.0, 1.0);
+        color.b = qc * 50.0;
+    }
 }
 )";
 
-// True 3D's convergence probe: one pixel, the mean nearness of 25 points of the middle (Near and
+// The convergence probe: one pixel, the greatest nearness of 25 points of the middle (the subject
+// at the screen's plane, the rest behind it) (Near and
 // the push constants as FRAG's) in two bytes (r high, g low; b: 1 when any was not sky).
 constexpr std::string_view PROBE_FRAG = R"(
 #version 450 core
@@ -132,12 +138,12 @@ void main() {
         for (int i = 0; i < 5; i++) {
             float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
             if (q > 0.0) {
-                sum += q;
+                sum = max(sum, q);
                 n += 1.0;
             }
         }
     }
-    float v = floor(clamp(n > 0.0 ? sum / n : 0.0, 0.0, 1.0) * 65535.0 + 0.5);
+    float v = floor(clamp(sum, 0.0, 1.0) * 65535.0 + 0.5);
     float hi = floor(v / 256.0);
     color = vec4(hi / 255.0, (v - hi * 256.0) / 255.0, n > 0.0 ? 1.0 : 0.0, 1.0);
 }
@@ -400,6 +406,34 @@ void DepthShift::Collect() {
     }
 }
 
+namespace {
+/// The convergence probe (True 3D, Depth Shift) reads the middle of the picture from this fraction to 1 minus it
+/// on both axes (wider than Depth Shift's 35-65%: a scene with a gap in the middle).
+constexpr float kProbeFrom = 0.2f;
+} // namespace
+
+namespace {
+/// AZAHARVR_DEPTH_SHIFT_VIEW=1 (development): Depth Shift's pictures show the shift it reads.
+bool ShowShift() {
+    static const bool on = [] {
+        const char* v = std::getenv("AZAHARVR_DEPTH_SHIFT_VIEW");
+        return v && v[0] == '1';
+    }();
+    return on;
+}
+} // namespace
+
+DepthShift::Push DepthShift::Wide(const Push& push) {
+    // The probe's wider middle: BasePush's 35-65% -> kProbeFrom..1-kProbeFrom
+    Push wide = push;
+    const float cx0 = push.conv[0], cy0 = push.conv[1], cx1 = push.conv[2], cy1 = push.conv[3];
+    const float k = (0.5f - kProbeFrom) / 0.15f;
+    const float mx = (cx0 + cx1) * 0.5f, my = (cy0 + cy1) * 0.5f;
+    wide.conv = {mx + (cx0 - mx) * k, my + (cy0 - my) * k, mx + (cx1 - mx) * k,
+                 my + (cy1 - my) * k};
+    return wide;
+}
+
 DepthShift::Entry* DepthShift::Prepare(u32 dst_id, u32 dst_width, u32 dst_height) {
     Collect();
     auto it = std::find_if(entries.begin(), entries.end(),
@@ -457,15 +491,11 @@ DepthShift::Push DepthShift::BasePush(Surface& color, Surface& depth, int depth_
         .shift = {0.0f, along_y ? 1.0f : 0.0f, lo, hi},
         .conv = {x0 + 0.35f * (x1 - x0), y0 + 0.35f * (y1 - y0), x0 + 0.65f * (x1 - x0),
                  y0 + 0.65f * (y1 - y0)},
-        .extra = {ST::SkyTolerance(depth_bits), DS::kNearLimit, 0.0f, 0.0f},
+        .extra = {ST::SkyTolerance(depth_bits), DS::kNearLimit,
+                  ShowShift() ? 1.0f : 0.0f, 0.0f},
     };
 }
 
-namespace {
-/// True 3D's convergence probe reads the middle of the picture from this fraction to 1 minus it
-/// on both axes (wider than Depth Shift's 35-65%: a scene with a gap in the middle).
-constexpr float kProbeFrom = 0.2f;
-} // namespace
 
 namespace {
 vk::Rect2D AreaOf(const Common::Rectangle<u32>& dst_rect) {
@@ -487,20 +517,27 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
     entry->right_only = false;
     float shift = 0.0f;
     bool along_y = false;
-    const Push base =
+    Push base =
         BasePush(color, depth, depth_bits, src_rect, dst_rect, &shift, depth_pct, &along_y);
+    // The convergence as True 3D's (the probe, eased over frames); the pass's own middle until
+    // the first is read back
+    Probe(color, depth, Wide(base));
+    base.extra[3] = Convergence();
     static int said = 0;
     if (said < 3) { // the first few, for the log
         said++;
         LOG_INFO(Render_Vulkan,
                  "Depth Shift: {}x{} pictures of surface {}, source {}x{} along {}, {:.1f} pixels "
-                 "per eye, depth cleared to {} ({} bits)",
+                 "per eye, depth cleared to {} ({} bits), map {} {} {} {}",
                  dst_width, dst_height, dst_id, color.GetScaledWidth(), color.GetScaledHeight(),
-                 along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits);
+                 along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits, base.map[0], base.map[1], base.map[2], base.map[3]);
     }
     for (int eye = 0; eye < 2; eye++) {
         Push push = base;
-        push.shift[0] = (eye == 0 ? -1.0f : 1.0f) * shift * RightSide();
+        // In the output's direction: a flipped transfer runs the source the other way
+        const float along = along_y ? base.map[3] : base.map[1];
+        push.shift[0] =
+            (eye == 0 ? -1.0f : 1.0f) * shift * RightSide() * (along < 0.0f ? -1.0f : 1.0f);
         Pass(pipeline, color, depth, entry->eyes[static_cast<std::size_t>(eye)],
              AreaOf(dst_rect), push);
     }
@@ -520,13 +557,7 @@ void DepthShift::MakeRight(Surface& color, Surface& depth, int depth_bits,
         BasePush(color, depth, depth_bits, src_rect, dst_rect, &shift, 0, &along_y);
     Pass(pipeline, color, depth, entry->eyes[1], AreaOf(dst_rect), push);
     if (!scene_probed) {
-        Push wide = push; // the probe's wider middle (kProbeFrom)
-        const float cx0 = push.conv[0], cy0 = push.conv[1], cx1 = push.conv[2], cy1 = push.conv[3];
-        const float k = (0.5f - kProbeFrom) / 0.15f; // 35-65% -> kProbeFrom..1-kProbeFrom
-        const float mx = (cx0 + cx1) * 0.5f, my = (cy0 + cy1) * 0.5f;
-        wide.conv = {mx + (cx0 - mx) * k, my + (cy0 - my) * k, mx + (cx1 - mx) * k,
-                     my + (cy1 - my) * k};
-        Probe(color, depth, wide);
+        Probe(color, depth, Wide(push));
     }
     scene_probed = false;
 }
