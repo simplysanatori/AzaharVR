@@ -493,9 +493,6 @@ struct GbaEyes::Impl {
         const std::size_t row_off = static_cast<std::size_t>(y) * kWidth;
         const mColor* src =
             game.outputBuffer + static_cast<std::ptrdiff_t>(y) * game.outputBufferStride;
-        const bool alpha_blend = game.blendEffect == BLEND_ALPHA;
-        const uint32_t blend_alpha =
-            static_cast<uint32_t>(std::clamp<int>(game.blda * 255 / 16, 48, 255)) << 24;
         const bool one_map = gen3 && EyeRenderer::OneMap(game);
         if (y == 0) {
             sprite_planes.fill(0);
@@ -515,9 +512,9 @@ struct GbaEyes::Impl {
             }
             const uint32_t flags = game.row[x];
             const uint32_t rgb = static_cast<uint32_t>(src[x]) & 0x00FFFFFFu;
-            const bool semi = alpha_blend && (flags & FLAG_TARGET_1) != 0;
-            const uint32_t alpha = semi ? blend_alpha : kOpaque;
-            const uint32_t px = rgb | alpha;
+            // opaque: the game's output colour already holds any blend (rain, time of day);
+            // half see-through again over the Diorama's black, blended tiles were dim boxes
+            const uint32_t px = rgb | kOpaque;
 
             if ((flags & FLAG_UNWRITTEN) == FLAG_UNWRITTEN) {
                 diorama_pixels[0][idx] = rgb | kOpaque;

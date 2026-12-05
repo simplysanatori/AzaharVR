@@ -2849,7 +2849,7 @@ std::string ExplainFor(Id id) {
     case Id::MapRefresh:
         return "How often the map is drawn again.";
     case Id::PokeHudUpscaling: // draft
-        return "How PokeDaisy's HUD is drawn bigger.";
+        return "Filter that upscales PokeDaisy's 400x240 HUD to the screen's resolution.";
     case Id::AutoRun:
         return "Walk and you run.";
     case Id::RunIndoors:
