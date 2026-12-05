@@ -143,6 +143,7 @@ add_executable(tests
     common/bit_field.cpp
     common/file_util.cpp
     common/param_package.cpp
+    common/mmpx.cpp
     common/slot_vector.cpp
     common/layer_depth.cpp
     common/stereo_projection_tests.cpp

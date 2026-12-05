@@ -4,6 +4,11 @@
 
 #include "frame_xr/vis/diorama_renderer.h"
 
+#include <chrono>
+#include <future>
+#include "common/logging/log.h"
+#include "common/mmpx.h"
+#include "common/settings.h"
 #include <algorithm>
 #include <cstring>
 
@@ -119,6 +124,7 @@ struct DioramaRenderer::Impl {
     vk::SampleCountFlagBits samples = vk::SampleCountFlagBits::e1;
 
     vk::Sampler sampler{};
+    std::vector<uint32_t> scaled; ///< the HUD after MMPX 2x (UploadHud)
     vk::DescriptorSetLayout set_layout{};
     vk::DescriptorPool desc_pool{};
     vk::DescriptorSet desc_set{};
@@ -578,7 +584,14 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
     if (!impl->ready || !stack.Valid()) {
         return false;
     }
-    if (!impl->EnsureTexture(stack.width, stack.height)) {
+    // With a Texture Filter, each layer MMPX 2x (as the flat picture is drawn smoother); None: the
+    // game's own pixels
+    const bool upscale = Settings::RunningGraphics().texture_filter.GetValue() !=
+                         Settings::TextureFilter::NoFilter;
+    const uint32_t scale = upscale ? 2u : 1u;
+    const uint32_t tex_w = stack.width * scale;
+    const uint32_t tex_h = stack.height * scale;
+    if (!impl->EnsureTexture(tex_w, tex_h)) {
         return false;
     }
     if (impl->uploaded_serial == stack.serial) {
@@ -587,15 +600,42 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
 
     const uint32_t layer_count =
         std::min<uint32_t>(stack.count, static_cast<uint32_t>(Common::Diorama::kMaxLayers));
-    const std::size_t layer_bytes =
+    const std::size_t src_bytes =
         static_cast<std::size_t>(stack.width) * stack.height * sizeof(uint32_t);
+    const std::size_t layer_bytes = static_cast<std::size_t>(tex_w) * tex_h * sizeof(uint32_t);
     auto* dst = static_cast<uint8_t*>(impl->staging_mapped);
+    const auto t0 = std::chrono::steady_clock::now();
+    std::array<std::future<void>, Common::Diorama::kMaxLayers> jobs;
     for (uint32_t i = 0; i < layer_count; ++i) {
         const auto& src = stack.layers[i].pixels;
-        if (src.size() * sizeof(uint32_t) >= layer_bytes) {
+        uint8_t* out = dst + static_cast<std::size_t>(i) * layer_bytes;
+        const bool whole = src.size() * sizeof(uint32_t) >= src_bytes;
+        const bool empty = whole && std::all_of(src.begin(), src.begin() + src_bytes / 4,
+                                                [](uint32_t c) { return (c >> 24) == 0; });
+        if (whole && upscale && !empty) { // the layers side by side, on their own threads
+            jobs[i] = std::async(std::launch::async, [&src, &stack, out, layer_bytes] {
+                thread_local std::vector<uint32_t> scaled;
+                Common::Mmpx2x(src.data(), stack.width, stack.height, scaled);
+                std::memcpy(out, scaled.data(), layer_bytes);
+            });
+        } else if (whole && !upscale) {
             std::memcpy(dst + static_cast<std::size_t>(i) * layer_bytes, src.data(), layer_bytes);
         } else {
-            std::memset(dst + static_cast<std::size_t>(i) * layer_bytes, 0, layer_bytes);
+            std::memset(out, 0, layer_bytes);
+        }
+    }
+    for (auto& job : jobs) {
+        if (job.valid()) {
+            job.get();
+        }
+    }
+    if (upscale) {
+        static uint32_t logged = 0;
+        if (logged++ % 600 == 0) { // every ten seconds or so
+            LOG_INFO(Render_Vulkan, "Diorama: MMPX 2x of {} layers took {} us", layer_count,
+                     std::chrono::duration_cast<std::chrono::microseconds>(
+                         std::chrono::steady_clock::now() - t0)
+                         .count());
         }
     }
 
@@ -629,7 +669,7 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
                 .layerCount = layer_count,
             },
         .imageOffset = {0, 0, 0},
-        .imageExtent = {stack.width, stack.height, 1},
+        .imageExtent = {tex_w, tex_h, 1},
     };
     cmd.copyBufferToImage(impl->staging_buf, impl->array_image,
                           vk::ImageLayout::eTransferDstOptimal, region);
@@ -654,17 +694,26 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
                             vk::PipelineStageFlagBits::eFragmentShader,
                         {}, {}, {}, to_read);
 
-    UploadHud(cmd, stack);
+    UploadHud(cmd, stack, upscale);
     impl->uploaded_serial = stack.serial;
     return true;
 }
 
-void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack) {
+void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack,
+                                bool upscale) {
     impl->hud_valid = false;
-    if (stack.hud.empty() || !impl->EnsureHud(stack.hud_width, stack.hud_height)) {
+    const uint32_t scale = upscale ? 2u : 1u;
+    const uint32_t hud_w = stack.hud_width * scale;
+    const uint32_t hud_h = stack.hud_height * scale;
+    if (stack.hud.empty() || !impl->EnsureHud(hud_w, hud_h)) {
         return;
     }
-    std::memcpy(impl->hud_mapped, stack.hud.data(), stack.hud.size() * sizeof(uint32_t));
+    if (upscale) {
+        Common::Mmpx2x(stack.hud.data(), stack.hud_width, stack.hud_height, impl->scaled);
+        std::memcpy(impl->hud_mapped, impl->scaled.data(), impl->scaled.size() * sizeof(uint32_t));
+    } else {
+        std::memcpy(impl->hud_mapped, stack.hud.data(), stack.hud.size() * sizeof(uint32_t));
+    }
     const vk::ImageSubresourceRange range{.aspectMask = vk::ImageAspectFlagBits::eColor,
                                           .baseMipLevel = 0,
                                           .levelCount = 1,
@@ -686,7 +735,7 @@ void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::Ow
                                                    .mipLevel = 0,
                                                    .baseArrayLayer = 0,
                                                    .layerCount = 1},
-                              .imageExtent = {stack.hud_width, stack.hud_height, 1},
+                              .imageExtent = {hud_w, hud_h, 1},
                           });
     cmd.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
                         vk::PipelineStageFlagBits::eVertexShader |

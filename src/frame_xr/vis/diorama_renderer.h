@@ -264,7 +264,7 @@ public:
 
 private:
     /// Uploads the stack's HUD (OwnedStack::hud) into its own texture, or marks none.
-    void UploadHud(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack);
+    void UploadHud(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack, bool upscale);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };
