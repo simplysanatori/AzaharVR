@@ -139,6 +139,125 @@ struct DioramaRenderer::Impl {
     uint64_t uploaded_serial = 0;
     bool ready = false;
 
+    /// The HUD over the picture at its own size (OwnedStack::hud): one layer, its own set.
+    vk::DescriptorSet hud_set{};
+    vk::Image hud_image{};
+    vk::DeviceMemory hud_memory{};
+    vk::ImageView hud_view{};
+    vk::Buffer hud_staging{};
+    vk::DeviceMemory hud_staging_mem{};
+    void* hud_mapped = nullptr;
+    uint32_t hud_w = 0;
+    uint32_t hud_h = 0;
+    bool hud_valid = false; ///< the last stack's HUD is in hud_image
+
+    void DestroyHud() {
+        if (!device) {
+            return;
+        }
+        if (hud_view) {
+            device.destroyImageView(hud_view);
+            hud_view = nullptr;
+        }
+        if (hud_image) {
+            device.destroyImage(hud_image);
+            hud_image = nullptr;
+        }
+        if (hud_memory) {
+            device.freeMemory(hud_memory);
+            hud_memory = nullptr;
+        }
+        if (hud_mapped && hud_staging_mem) {
+            device.unmapMemory(hud_staging_mem);
+            hud_mapped = nullptr;
+        }
+        if (hud_staging) {
+            device.destroyBuffer(hud_staging);
+            hud_staging = nullptr;
+        }
+        if (hud_staging_mem) {
+            device.freeMemory(hud_staging_mem);
+            hud_staging_mem = nullptr;
+        }
+        hud_w = hud_h = 0;
+        hud_valid = false;
+    }
+
+    bool EnsureHud(uint32_t w, uint32_t h) {
+        if (w == hud_w && h == hud_h && hud_image && hud_view && hud_staging) {
+            return true;
+        }
+        DestroyHud();
+        if (w == 0 || h == 0) {
+            return false;
+        }
+        hud_image = device.createImage({
+            .imageType = vk::ImageType::e2D,
+            .format = vk::Format::eR8G8B8A8Srgb,
+            .extent = {w, h, 1},
+            .mipLevels = 1,
+            .arrayLayers = 1,
+            .samples = vk::SampleCountFlagBits::e1,
+            .tiling = vk::ImageTiling::eOptimal,
+            .usage = vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled,
+            .sharingMode = vk::SharingMode::eExclusive,
+            .initialLayout = vk::ImageLayout::eUndefined,
+        });
+        const auto req = device.getImageMemoryRequirements(hud_image);
+        const uint32_t mem_type =
+            FindMemoryType(phys, req.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+        if (mem_type == UINT32_MAX) {
+            DestroyHud();
+            return false;
+        }
+        hud_memory = device.allocateMemory({.allocationSize = req.size, .memoryTypeIndex = mem_type});
+        device.bindImageMemory(hud_image, hud_memory, 0);
+        hud_view = device.createImageView({
+            .image = hud_image,
+            .viewType = vk::ImageViewType::e2DArray, // the shader's sampler2DArray, one layer
+            .format = vk::Format::eR8G8B8A8Srgb,
+            .subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor,
+                                 .baseMipLevel = 0,
+                                 .levelCount = 1,
+                                 .baseArrayLayer = 0,
+                                 .layerCount = 1},
+        });
+        const vk::DeviceSize bytes = static_cast<vk::DeviceSize>(w) * h * sizeof(uint32_t);
+        hud_staging = device.createBuffer({
+            .size = bytes,
+            .usage = vk::BufferUsageFlagBits::eTransferSrc,
+            .sharingMode = vk::SharingMode::eExclusive,
+        });
+        const auto sreq = device.getBufferMemoryRequirements(hud_staging);
+        const uint32_t smem_type = FindMemoryType(
+            phys, sreq.memoryTypeBits,
+            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+        if (smem_type == UINT32_MAX) {
+            DestroyHud();
+            return false;
+        }
+        hud_staging_mem =
+            device.allocateMemory({.allocationSize = sreq.size, .memoryTypeIndex = smem_type});
+        device.bindBufferMemory(hud_staging, hud_staging_mem, 0);
+        hud_mapped = device.mapMemory(hud_staging_mem, 0, bytes);
+        const vk::DescriptorImageInfo img_desc{
+            .sampler = sampler,
+            .imageView = hud_view,
+            .imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+        };
+        device.updateDescriptorSets(vk::WriteDescriptorSet{
+                                        .dstSet = hud_set,
+                                        .dstBinding = 0,
+                                        .descriptorCount = 1,
+                                        .descriptorType = vk::DescriptorType::eCombinedImageSampler,
+                                        .pImageInfo = &img_desc,
+                                    },
+                                    {});
+        hud_w = w;
+        hud_h = h;
+        return true;
+    }
+
     void DestroyTexture() {
         if (!device) {
             return;
@@ -298,18 +417,21 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
 
         const vk::DescriptorPoolSize pool_size{
             .type = vk::DescriptorType::eCombinedImageSampler,
-            .descriptorCount = 1,
+            .descriptorCount = 2, // the layers, the HUD
         };
         impl->desc_pool = device.createDescriptorPool({
-            .maxSets = 1,
+            .maxSets = 2,
             .poolSizeCount = 1,
             .pPoolSizes = &pool_size,
         });
-        impl->desc_set = device.allocateDescriptorSets({
+        const std::array<vk::DescriptorSetLayout, 2> set_layouts{impl->set_layout, impl->set_layout};
+        const auto sets = device.allocateDescriptorSets({
             .descriptorPool = impl->desc_pool,
-            .descriptorSetCount = 1,
-            .pSetLayouts = &impl->set_layout,
-        })[0];
+            .descriptorSetCount = 2,
+            .pSetLayouts = set_layouts.data(),
+        });
+        impl->desc_set = sets[0];
+        impl->hud_set = sets[1];
 
         const vk::PushConstantRange pc_range{
             .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
@@ -421,6 +543,7 @@ void DioramaRenderer::Destroy() {
         return;
     }
     impl->DestroyTexture();
+    impl->DestroyHud();
     auto& d = impl->device;
     if (impl->pipeline) {
         d.destroyPipeline(impl->pipeline);
@@ -531,8 +654,53 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
                             vk::PipelineStageFlagBits::eFragmentShader,
                         {}, {}, {}, to_read);
 
+    UploadHud(cmd, stack);
     impl->uploaded_serial = stack.serial;
     return true;
+}
+
+void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack) {
+    impl->hud_valid = false;
+    if (stack.hud.empty() || !impl->EnsureHud(stack.hud_width, stack.hud_height)) {
+        return;
+    }
+    std::memcpy(impl->hud_mapped, stack.hud.data(), stack.hud.size() * sizeof(uint32_t));
+    const vk::ImageSubresourceRange range{.aspectMask = vk::ImageAspectFlagBits::eColor,
+                                          .baseMipLevel = 0,
+                                          .levelCount = 1,
+                                          .baseArrayLayer = 0,
+                                          .layerCount = 1};
+    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eFragmentShader,
+                        vk::PipelineStageFlagBits::eTransfer, {}, {}, {},
+                        vk::ImageMemoryBarrier{
+                            .srcAccessMask = vk::AccessFlagBits::eShaderRead,
+                            .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
+                            .oldLayout = vk::ImageLayout::eUndefined,
+                            .newLayout = vk::ImageLayout::eTransferDstOptimal,
+                            .image = impl->hud_image,
+                            .subresourceRange = range,
+                        });
+    cmd.copyBufferToImage(impl->hud_staging, impl->hud_image, vk::ImageLayout::eTransferDstOptimal,
+                          vk::BufferImageCopy{
+                              .imageSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor,
+                                                   .mipLevel = 0,
+                                                   .baseArrayLayer = 0,
+                                                   .layerCount = 1},
+                              .imageExtent = {stack.hud_width, stack.hud_height, 1},
+                          });
+    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                        vk::PipelineStageFlagBits::eVertexShader |
+                            vk::PipelineStageFlagBits::eFragmentShader,
+                        {}, {}, {},
+                        vk::ImageMemoryBarrier{
+                            .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+                            .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+                            .oldLayout = vk::ImageLayout::eTransferDstOptimal,
+                            .newLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+                            .image = impl->hud_image,
+                            .subresourceRange = range,
+                        });
+    impl->hud_valid = true;
 }
 
 void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>& mvp,
@@ -590,6 +758,24 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
                           vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0,
                           sizeof(pc), &pc);
         cmd.draw(cols * rows * 6u, instances, 0, 0);
+    }
+
+    // The HUD over the picture (PokeDaisy's), at its own size, in front at the screen
+    if (impl->hud_valid) {
+        const uint32_t cols = DioramaColumns(curve_radius, false);
+        DioramaPushConstants pc{};
+        pc.mvp = mvp;
+        pc.shape = {screen_width_m * 0.5f, screen_height_m * 0.5f, curve_radius,
+                    static_cast<float>(cols | (1u << 16))};
+        pc.layer = {0.0f, 0.0f, 0.0f, 1.0f};
+        pc.volume = {0.0f, 0.0f, 0.0f, cfg.sharp_bilinear ? 1.0f : 0.0f};
+        pc.flags = {static_cast<float>(cfg.debug_tint), static_cast<float>(eye_index), 0.0f, 0.0f};
+        cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, impl->pipeline_layout, 0,
+                               impl->hud_set, {});
+        cmd.pushConstants(impl->pipeline_layout,
+                          vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0,
+                          sizeof(pc), &pc);
+        cmd.draw(cols * 6u, 1, 0, 0);
     }
 }
 

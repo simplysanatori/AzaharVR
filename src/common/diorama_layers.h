@@ -84,6 +84,9 @@ struct StackView {
     std::array<LayerView, kMaxLayers> layers{};
     uint32_t count = 0;
     uint64_t serial = 0;
+    /// A HUD drawn over the picture at its own size (PokeDaisy's), in front at the screen; none
+    /// when its pixels are null.
+    LayerView hud{};
 
     bool Valid() const {
         return count > 0 && width > 0 && height > 0;
@@ -107,6 +110,9 @@ struct OwnedStack {
     uint32_t count = 0;
     uint64_t serial = 0;
     std::array<OwnedLayer, kMaxLayers> layers{};
+    std::vector<uint32_t> hud; ///< RGBA8888, hud_width x hud_height (StackView::hud); empty: none
+    uint32_t hud_width = 0;
+    uint32_t hud_height = 0;
 
     bool Valid() const {
         return count > 0 && width > 0 && height > 0;
@@ -201,6 +207,26 @@ inline std::array<float, 3> CurvedDioramaPoint(float u, float v, float width, fl
 /// (ControllerModels / DioramaRenderer).
 class Mailbox {
 public:
+    /// The HUD over the picture at its own size (StackView::hud) into `dst`, or none.
+    static void CopyHud(const LayerView& src, OwnedStack& dst) {
+        if (!src.Valid()) {
+            dst.hud.clear();
+            dst.hud_width = dst.hud_height = 0;
+            return;
+        }
+        const uint32_t stride = src.stride_pixels > 0 ? src.stride_pixels : src.width;
+        dst.hud_width = src.width;
+        dst.hud_height = src.height;
+        dst.hud.resize(static_cast<std::size_t>(src.width) * src.height);
+        for (uint32_t y = 0; y < src.height; ++y) {
+            const uint32_t* srow = src.pixels + static_cast<std::size_t>(y) * stride;
+            uint32_t* drow = dst.hud.data() + static_cast<std::size_t>(y) * src.width;
+            for (uint32_t x = 0; x < src.width; ++x) {
+                drow[x] = src.bgra ? BgraToRgba(srow[x]) : srow[x];
+            }
+        }
+    }
+
     /// Emulation thread: copies RGBA8888 pixels (swizzling BGRA if needed) and publishes atomically.
     void Publish(const StackView& stack) {
         if (!stack.Valid()) {
@@ -215,6 +241,7 @@ public:
         dst.serial = ++serial_counter;
         const std::size_t row_bytes = static_cast<std::size_t>(stack.width) * sizeof(uint32_t);
         const std::size_t total_px = static_cast<std::size_t>(stack.width) * stack.height;
+        CopyHud(stack.hud, dst);
         for (uint32_t i = 0; i < dst.count; ++i) {
             const LayerView& src = stack.layers[i];
             OwnedLayer& out = dst.layers[i];

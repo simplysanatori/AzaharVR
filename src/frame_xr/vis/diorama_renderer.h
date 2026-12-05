@@ -254,13 +254,16 @@ public:
     /// Must be called outside a render pass before `Record`.
     bool Upload(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack);
 
-    /// Records back-to-front 3D diorama draw calls inside the active projection render pass.
+    /// Records back-to-front 3D diorama draw calls inside the active projection render pass (the
+    /// stack's HUD, if any, last, at the screen).
     void Record(vk::CommandBuffer cmd, const std::array<float, 16>& mvp, float screen_width_m,
                 float screen_height_m, float curve_radius, float screen_distance_m, float ipd_m,
                 int eye_index, const Common::Diorama::OwnedStack& stack,
                 const Common::Diorama::Config& cfg) const;
 
 private:
+    /// Uploads the stack's HUD (OwnedStack::hud) into its own texture, or marks none.
+    void UploadHud(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack);
     struct Impl;
     std::unique_ptr<Impl> impl;
 };
