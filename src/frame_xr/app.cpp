@@ -33,6 +33,7 @@
 #include "common/logging/log.h"
 #include "common/frame_flat.h"
 #include "common/frame_vr_depth.h" // AzaharFrame vrsize
+#include "common/diorama_layers.h"
 #include "common/layer_depth.h"
 #include "common/settings.h" // AzaharFrame vrqol: Background
 #include "common/stall_telemetry.h"
@@ -1210,10 +1211,13 @@ void Runtime::FrameLoop() {
         bool want_proj = false;
         {
             const Immersive::PathState ps = Immersive::ScreensPathState();
+            const bool diorama_on =
+                Common::Diorama::Get().IsDioramaActive() && Common::Diorama::Get().mailbox.HasFrame();
             Vis::PathInputs pin;
             pin.forced = proj_forced;
-            pin.game_on_view = ps.game_on_view && core_caps.has_immersive_modes;
+            pin.game_on_view = (ps.game_on_view && core_caps.has_immersive_modes) || diorama_on;
             pin.full_mode = ps.full_mode && core_caps.has_immersive_modes;
+            pin.diorama = diorama_on;
             // AZAHARFRAME_XR_SINGLE_FLASH (Motion Clarity's override) counts as the setting.
             // fixa: the Full modes' own Motion Clarity, read alone.
             pin.clarity = clarity_override.value_or(

@@ -8,6 +8,7 @@
 #include <memory>
 #include <string_view>
 
+#include "common/diorama_layers.h"
 #include "common/layer_depth.h"
 #include "frame_cores/frame_driver.h"
 
@@ -77,6 +78,8 @@ public:
     void SetDepth(uint32_t level);
     /// Common::LayerDepth::MaxShift; 0: nothing is drawn.
     void SetMaxShift(float share);
+    /// Enable 6-layer RGBA8888 extraction (Backdrop, Prio 3..1, Sprites, Prio 0/HUD) for 3D Diorama.
+    void SetExtractLayers(bool on);
 
     /// Around the game's own frame. Frames a driver runs to draw one again are not drawn here.
     void BeginFrame();
@@ -91,6 +94,8 @@ public:
     bool Keyed() const;
     /// FrameOutput::layer_shift for the two.
     float EdgeShift() const;
+    /// Populates a 6-layer back-to-front Diorama StackView (returns false if not extracted).
+    bool ExportDiorama(Common::Diorama::StackView& out) const;
 
 private:
     struct Impl;

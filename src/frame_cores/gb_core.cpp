@@ -15,6 +15,7 @@
 #include <fstream>
 #include <vector>
 
+#include "common/diorama_layers.h"
 #include "common/logging/log.h"
 #include "frame_cores/cheat_merge.h"
 #include "frame_cores/cheat_store.h"
@@ -361,6 +362,7 @@ void GbCore::Unload() {
     }
     impl->driver.Stop();
     impl->eyes.Detach();
+    Common::Diorama::Get().mailbox.Clear();
     if (impl->core) {
         impl->core->unloadROM(impl->core);
         mCoreConfigDeinit(&impl->core->config);
@@ -387,11 +389,19 @@ void GbCore::SetInput(const Common::AltCore::InputState& input) {
 }
 
 void GbCore::RunFrame(FrameOutput& out) {
+    const bool want_diorama = Common::Diorama::Get().IsDioramaActive();
+    impl->eyes.SetExtractLayers(want_diorama);
     impl->driver.RunFrame(impl->input, out, impl->caps);
     impl->driver.SetEyes(impl->eyes.Picture(Common::LayerDepth::Eye::Left),
                          impl->eyes.Picture(Common::LayerDepth::Eye::Right),
                          {impl->fb.data(), impl->width, impl->height, impl->stride},
                          impl->eyes.EdgeShift(), out, impl->eyes.Keyed());
+    if (want_diorama) {
+        Common::Diorama::StackView stack{};
+        if (impl->eyes.ExportDiorama(stack)) {
+            Common::Diorama::Get().mailbox.Publish(stack);
+        }
+    }
 }
 
 uint32_t GbCore::AudioSampleRate() const {

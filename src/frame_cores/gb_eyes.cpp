@@ -572,4 +572,32 @@ bool GbEyes::HasLayers() const {
     return impl->has_layers;
 }
 
+bool GbEyes::ExportDiorama(Common::Diorama::StackView& out) const {
+    if (!impl->has_layers) {
+        out = {};
+        return false;
+    }
+    out = {};
+    out.width = kWidth;
+    out.height = kHeight;
+    out.count = static_cast<uint32_t>(kGbLayerCount);
+    for (std::size_t i = 0; i < kGbLayerCount; ++i) {
+        const auto id = static_cast<GbLayerId>(i);
+        auto& layer = out.layers[i];
+        layer.pixels = impl->layers[i].data();
+        layer.owners = impl->owners[i].data();
+        layer.width = kWidth;
+        layer.height = kHeight;
+        layer.stride_pixels = kWidth;
+        layer.bgra = false;
+        layer.depth_norm =
+            static_cast<float>(GbLayerStep(id)) / static_cast<float>(kGbMaxDepthStep);
+        layer.layer_id = static_cast<uint8_t>(i);
+        layer.is_backdrop = id == GbLayerId::Backdrop;
+        layer.is_hud = id == GbLayerId::Window || id == GbLayerId::BgHigh;
+        layer.is_sprite = id == GbLayerId::SpritesBehind || id == GbLayerId::SpritesFront;
+    }
+    return true;
+}
+
 } // namespace FrameCores

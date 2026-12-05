@@ -11,6 +11,7 @@
 
 #include "GPU_Soft.h"
 
+#include "common/diorama_layers.h"
 #include "frame_cores/nds_depth.h"
 #include "frame_cores/nds_stereo_3d.h"
 
@@ -51,6 +52,10 @@ public:
     /// AzaharVR passthrough: See-Through Sky: the Pictures' alpha is 0 on their backmost layer (the
     /// backdrop, and the farthest backgrounds where nearer ones are on the line too).
     bool Keyed() const;
+    /// Enable 5-layer 2D extraction on engine A for 3D Diorama rendering.
+    void SetExtractLayers(bool on);
+    /// Populates a 5-layer back-to-front Diorama StackView (returns false if not extracted).
+    bool ExportDiorama(Common::Diorama::StackView& out) const;
 
     void Reset() override;
     void Stop() override;
@@ -105,6 +110,11 @@ private:
     std::array<bool, 2> draws{}; ///< engine A, engine B: drawn again this frame
     bool a_on_top = false;       ///< engine A, this frame
     bool complete = false;       ///< the frame that ends has all the eyes' lines
+    bool extract_layers = false;
+    bool has_diorama = false;
+    static constexpr std::size_t kDioramaLayers = 5;
+    std::array<std::vector<melonDS::u32>, kDioramaLayers> diorama_pixels{};
+    std::array<std::vector<uint16_t>, kDioramaLayers> diorama_owners{};
 };
 
 } // namespace FrameCores

@@ -27,6 +27,8 @@
 #include "frame_xr/retired_swapchains.h" // AzaharFrame projdef
 #include "frame_xr/session.h"
 #include "frame_xr/vis/controller_models.h"
+#include "frame_xr/vis/diorama_renderer.h"
+#include "video_core/vr_see_through.h"
 #include "frame_xr/vis/hand_import.h"
 #include "frame_xr/vis/pit_arm.h"
 #include "frame_xr/vis/pit_hand_shader.h" // AzaharFrame kiu140
@@ -463,6 +465,8 @@ struct ControllerModels::Gpu {
     vk::PipelineLayout screen_layout;
     vk::Pipeline screen_pipeline;
     vk::Sampler screen_sampler;
+    DioramaRenderer diorama;
+    Common::Diorama::OwnedStack diorama_stack{};
     vk::Format screen_format = vk::Format::eUndefined;
     std::vector<vk::ImageView> screen_views; ///< made for the draw in flight; destroyed after it
     /// The pass's GPU time each second (ctrlfront's timestamps): screens mode, or
@@ -904,6 +908,7 @@ void ControllerModels::DestroyXr() {
             g.device.destroyFence(g.weapon_fence);
         }
         // AzaharFrame projscreen
+        g.diorama.Destroy();
         g.DestroyScreenViews();
         if (g.screen_pipeline) {
             g.device.destroyPipeline(g.screen_pipeline);
@@ -2343,6 +2348,7 @@ void ControllerModels::Setup(Runtime& rt) {
             .addressModeW = vk::SamplerAddressMode::eClampToEdge,
             .maxLod = 0.0f,
         });
+        g.diorama.Init(g.device, g.physical, g.render_pass, g.samples);
     }
     // AzaharFrame projscreen: AZAHARFRAME_XR_MODELS_GPU_TIME=1 logs the default pass's GPU time
     // every second (ctrlfront's timestamps above); screens mode always does, in its own line.
@@ -3569,6 +3575,25 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
     // for each eye, and the images moved to SHADER_READ_ONLY for the pass and back after it.
     std::vector<vk::Image> screen_images;
     const bool draw_screens = screens && screens->Any() && g.screen_pipeline;
+    const bool draw_diorama = draw_screens && g.diorama.Ready() &&
+                              Common::Diorama::Get().IsDioramaActive() &&
+                              Common::Diorama::Get().mailbox.Snapshot(g.diorama_stack);
+    if (draw_diorama) {
+        g.diorama.Upload(c, g.diorama_stack);
+    }
+    const Common::Diorama::Config diorama_cfg =
+        draw_diorama
+            ? Common::Diorama::Get().SnapshotConfig(
+                  Common::LayerDepth::Get().inverted.load(std::memory_order_relaxed),
+                  VideoCore::SeeThrough::CurrentMode() != VideoCore::SeeThrough::Mode::Off)
+            : Common::Diorama::Config{};
+    const float diorama_ipd = [&] {
+        const float dx = views.eye[1].position.x - views.eye[0].position.x;
+        const float dy = views.eye[1].position.y - views.eye[0].position.y;
+        const float dz = views.eye[1].position.z - views.eye[0].position.z;
+        const float d = std::sqrt(dx * dx + dy * dy + dz * dz);
+        return d >= 0.045f && d <= 0.085f ? d : 0.064f;
+    }();
     if (draw_screens) {
         g.DestroyScreenViews();
         std::array<vk::ImageView, 2> eye_view{};
@@ -3720,7 +3745,17 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
         }
         // AzaharFrame projscreen: this eye's top screen first, where its quad would have been.
         const ProjScreenEye* se = draw_screens ? &screens->eye[static_cast<std::size_t>(e)] : nullptr;
-        if (se && se->shown && se->image != VK_NULL_HANDLE && se->image_width && se->image_height) {
+        if (se && se->shown && draw_diorama) {
+            const Mat mvp = Multiply(view_proj, FromPose(se->pose.orientation, se->pose.position));
+            const float dx = se->pose.position.x - views.head.position.x;
+            const float dy = se->pose.position.y - views.head.position.y;
+            const float dz = se->pose.position.z - views.head.position.z;
+            const float dist = std::max(0.2f, std::sqrt(dx * dx + dy * dy + dz * dz));
+            g.diorama.Record(c, mvp, se->size.width, se->size.height, se->curve, dist, diorama_ipd,
+                             e, g.diorama_stack, diorama_cfg);
+            c.bindPipeline(vk::PipelineBindPoint::eGraphics, g.pipeline);
+        } else if (se && se->shown && se->image != VK_NULL_HANDLE && se->image_width &&
+                   se->image_height) {
             ScreenPushConstants sp{};
             sp.mvp = Multiply(view_proj, FromPose(se->pose.orientation, se->pose.position));
             const float columns = se->curve > 0.0f ? 32.0f : 1.0f;

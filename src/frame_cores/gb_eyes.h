@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "common/diorama_layers.h"
 #include "common/layer_depth.h"
 #include "frame_cores/frame_driver.h"
 
@@ -116,6 +117,8 @@ public:
     /// Extracted 160x144 per-pixel owner IDs (0..7 BG pal, 8..15 OBJ pal, 16..23 Window, 0xFFFF none).
     const uint16_t* LayerOwners(GbLayerId id) const;
     bool HasLayers() const;
+    /// Populates a 6-layer back-to-front Diorama StackView (returns false if layers not extracted).
+    bool ExportDiorama(Common::Diorama::StackView& out) const;
 
 private:
     struct Impl;

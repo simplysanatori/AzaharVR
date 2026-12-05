@@ -1,0 +1,258 @@
+// Copyright 2026 AzaharVR contributors
+// Licensed under GPLv3 or any later version
+// Refer to the license.txt file included.
+
+// Vulkan 3D Diorama renderer for 2D retro consoles (GB/GBC, GBA, DS 2D).
+// Renders up to 8 extracted hardware RGBA8888 layers as concentric curved or flat 3D planes
+// (plus 2.5D instanced thickness slices, luminance bas-relief, and extruded silhouette walls)
+// directly inside AzaharVR's existing OpenXR projection layer pass (0 extra OpenXR layers).
+
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+#include "common/diorama_layers.h"
+
+namespace vk {
+class CommandBuffer;
+class Device;
+class PhysicalDevice;
+class RenderPass;
+enum class SampleCountFlagBits : uint32_t;
+} // namespace vk
+
+namespace FrameXr::Vis {
+
+/// 128-byte push-constant block (within Vulkan's guaranteed minimum across desktop & mobile GPUs).
+struct DioramaPushConstants {
+    std::array<float, 16> mvp{};    ///< proj * view * screen_pose (OpenGL clip space -> Vulkan)
+    std::array<float, 4> shape{};   ///< x: half_w (m), y: half_h (m), z: curve_radius, w: cols
+    std::array<float, 4> layer{};   ///< x: z_offset (m), y: array_layer, z: slice_dz, w: slices
+    std::array<float, 4> volume{};  ///< x: volume_mode, y: relief_m, z: roundness, w: sharp_bilin
+    std::array<float, 4> flags{};   ///< x: debug_tint, y: eye_index, z: depth_norm, w: highlight
+};
+static_assert(sizeof(DioramaPushConstants) == 128);
+
+/// Vertex for extruded silhouette side-wall meshes (Phase 3 single-batch wall extrusion).
+struct ExtrudedWallVertex {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float u = 0.0f;
+    float v = 0.0f;
+    float layer = 0.0f;
+    float shade = 1.0f;
+};
+
+/// Computes how many mesh columns a diorama plane needs for smooth curvature (1 when flat).
+constexpr uint32_t DioramaColumns(float curve_radius, bool high_detail = false) {
+    if (high_detail) {
+        return 32u;
+    }
+    return curve_radius > 0.0f ? 24u : 1u;
+}
+
+/// Computes how many mesh rows a diorama plane needs (1 for flat/slices, 24 for bas-relief).
+constexpr uint32_t DioramaRows(Common::Diorama::VolumeMode mode) {
+    return mode == Common::Diorama::VolumeMode::BasRelief ? 24u : 1u;
+}
+
+/// Computes GPU instance count for a layer (1 for flat/HUD/backdrop, 1 + slice_count for Slices).
+constexpr uint32_t DioramaInstanceCount(const Common::Diorama::OwnedLayer& layer,
+                                        const Common::Diorama::Config& cfg) {
+    if (cfg.volume != Common::Diorama::VolumeMode::Slices || layer.is_backdrop || layer.is_hud) {
+        return 1u;
+    }
+    const uint32_t extra = cfg.slice_count > 8u ? 8u : cfg.slice_count;
+    return 1u + (extra > 0u ? extra : 1u);
+}
+
+/// True if a layer should be skipped when rendering (e.g. See-Through Sky skips the backdrop).
+constexpr bool DioramaSkipLayer(const Common::Diorama::OwnedLayer& layer,
+                                const Common::Diorama::Config& cfg) {
+    return cfg.see_through_sky && layer.is_backdrop;
+}
+
+/// Builds single-batch silhouette extrusion side-wall quads (6 vertices per opaque-to-transparent
+/// pixel boundary edge) for `layer` in screen local coordinates.
+/// Pure CPU helper, unit-tested without Vulkan.
+std::vector<ExtrudedWallVertex> BuildExtrudedWallVertices(
+    const Common::Diorama::OwnedLayer& layer, uint32_t width, uint32_t height,
+    float screen_width_m, float screen_height_m, float curve_radius, float z_front,
+    float thickness_m, uint32_t array_layer, std::size_t max_quads = 16384);
+
+namespace Shaders {
+
+inline constexpr const char* kDioramaVert = R"(
+#version 450
+layout(push_constant) uniform PC {
+    mat4 mvp;
+    vec4 shape;   // x: half_w, y: half_h, z: curve_radius, w: cols (packed cols + rows*65536)
+    vec4 layer;   // x: z_offset, y: array_layer, z: slice_dz, w: slice_count
+    vec4 volume;  // x: volume_mode, y: relief_m, z: roundness, w: sharp_bilinear
+    vec4 flags;   // x: debug_tint, y: eye_index, z: depth_norm, w: highlight
+} pc;
+
+layout(set = 0, binding = 0) uniform sampler2DArray u_layers;
+
+layout(location = 0) out vec2 v_uv;
+layout(location = 1) out float v_layer;
+layout(location = 2) out float v_slice_shade;
+layout(location = 3) out vec2 v_screen;
+
+void main() {
+    int packed_grid = int(pc.shape.w + 0.5);
+    int cols = max(packed_grid & 0xFFFF, 1);
+    int rows = max((packed_grid >> 16) & 0xFFFF, 1);
+    int cell = gl_VertexIndex / 6;
+    int corner = gl_VertexIndex % 6;
+    int col = cell % cols;
+    int row = cell / cols;
+
+    float cx = (corner == 1 || corner == 2 || corner == 4) ? 1.0 : 0.0;
+    float cy = (corner == 2 || corner == 4 || corner == 5) ? 1.0 : 0.0;
+
+    float s = (float(col) + cx) / float(cols);
+    float t = (float(row) + cy) / float(rows);
+    float u = s * 2.0 - 1.0;
+    float v = t * 2.0 - 1.0;
+    vec2 uv = vec2(s, 1.0 - t);
+
+    // Instance 0 is the backmost slice, instance (N-1) is the front face so back-to-front alpha
+    // blending composites cleanly.
+    float slice_count = max(pc.layer.w, 1.0);
+    float slice_t = slice_count > 1.5 ? float(gl_InstanceIndex) / (slice_count - 1.0) : 1.0;
+    float z_off = pc.layer.x - (1.0 - slice_t) * pc.layer.z;
+
+    // Optional sphere/cone roundness bulge + luminance bas-relief (Phase 3)
+    if (pc.volume.x > 1.5 && pc.volume.x < 2.5) {
+        vec4 texel = textureLod(u_layers, vec3(uv, pc.layer.y), 0.0);
+        float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+        float r2 = clamp(dot(vec2(u, v), vec2(u, v)), 0.0, 1.0);
+        float bulge = pc.volume.z * (1.0 - r2);
+        z_off += (lum * pc.volume.y + bulge * pc.volume.y) * step(0.05, texel.a);
+    }
+
+    vec3 p;
+    if (pc.shape.z > 0.0) {
+        float phi = u * pc.shape.x / pc.shape.z;
+        float r_layer = max(0.05, pc.shape.z - z_off);
+        p = vec3(r_layer * sin(phi), v * pc.shape.y, pc.shape.z - r_layer * cos(phi));
+    } else {
+        p = vec3(u * pc.shape.x, v * pc.shape.y, z_off);
+    }
+
+    v_uv = uv;
+    v_layer = pc.layer.y;
+    v_slice_shade = mix(0.72, 1.0, slice_t);
+    v_screen = vec2(u, v);
+
+    vec4 c = pc.mvp * vec4(p, 1.0);
+    gl_Position = vec4(c.x, -c.y, 0.5 * (c.z + c.w), c.w);
+}
+)";
+
+inline constexpr const char* kDioramaFrag = R"(
+#version 450
+layout(push_constant) uniform PC {
+    mat4 mvp;
+    vec4 shape;
+    vec4 layer;
+    vec4 volume;
+    vec4 flags;
+} pc;
+
+layout(set = 0, binding = 0) uniform sampler2DArray u_layers;
+
+layout(location = 0) in vec2 v_uv;
+layout(location = 1) in float v_layer;
+layout(location = 2) in float v_slice_shade;
+layout(location = 3) in vec2 v_screen;
+layout(location = 0) out vec4 fragColor;
+
+vec4 SampleSharpBilinear(vec2 uv, float layer_idx) {
+    vec2 tex_size = vec2(textureSize(u_layers, 0).xy);
+    vec2 texel = uv * tex_size;
+    vec2 region = max(fwidth(texel), vec2(1e-4));
+    vec2 frac = fract(texel) - 0.5;
+    vec2 snapped = floor(texel) + 0.5 + clamp(frac / region, -0.5, 0.5);
+    return texture(u_layers, vec3(snapped / tex_size, layer_idx));
+}
+
+vec3 LayerDebugColor(float idx) {
+    int i = int(idx + 0.5) & 7;
+    if (i == 0) return vec3(0.25, 0.45, 0.95);
+    if (i == 1) return vec3(0.20, 0.80, 0.85);
+    if (i == 2) return vec3(0.30, 0.88, 0.40);
+    if (i == 3) return vec3(0.95, 0.85, 0.20);
+    if (i == 4) return vec3(0.98, 0.48, 0.18);
+    if (i == 5) return vec3(0.95, 0.25, 0.65);
+    if (i == 6) return vec3(0.70, 0.35, 0.95);
+    return vec3(0.95, 0.95, 0.95);
+}
+
+void main() {
+    vec4 c = pc.volume.w > 0.5 ? SampleSharpBilinear(v_uv, v_layer)
+                               : texture(u_layers, vec3(v_uv, v_layer));
+    if (c.a < 0.02) {
+        discard;
+    }
+    vec3 rgb = c.rgb * v_slice_shade;
+
+    // Debug tint modes (Phase 4): 1 Cyan/Red, 2 Depth Heat, 3 Layer ID
+    int dbg = int(pc.flags.x + 0.5);
+    if (dbg == 1) {
+        vec3 eye_tint = pc.flags.y < 0.5 ? vec3(0.2, 1.0, 1.0) : vec3(1.0, 0.25, 0.25);
+        rgb = mix(rgb, rgb * eye_tint, 0.65);
+    } else if (dbg == 2) {
+        float d = clamp(pc.flags.z, 0.0, 1.0);
+        vec3 heat = mix(vec3(1.0, 0.3, 0.1), vec3(0.1, 0.4, 1.0), d);
+        rgb = mix(rgb, heat, 0.45);
+    } else if (dbg == 3) {
+        rgb = mix(rgb, LayerDebugColor(v_layer), 0.45);
+    }
+
+    // Hover highlight for VR Laser Layer Picker (Phase 3)
+    if (pc.flags.w > 0.01) {
+        rgb = mix(rgb, vec3(1.0, 0.92, 0.35), clamp(pc.flags.w, 0.0, 0.65));
+    }
+
+    // Premultiplied alpha output matching ControllerModels' projection pass
+    fragColor = vec4(rgb * c.a, c.a);
+}
+)";
+
+} // namespace Shaders
+
+/// Vulkan GPU resources for 3D Diorama rendering inside an existing projection render pass.
+class DioramaRenderer {
+public:
+    DioramaRenderer();
+    ~DioramaRenderer();
+    DioramaRenderer(const DioramaRenderer&) = delete;
+    DioramaRenderer& operator=(const DioramaRenderer&) = delete;
+
+    bool Init(vk::Device device, vk::PhysicalDevice phys, vk::RenderPass render_pass,
+              vk::SampleCountFlagBits samples);
+    void Destroy();
+    bool Ready() const;
+
+    /// Uploads `stack`'s active RGBA8888 layers into the 8-layer VK_IMAGE_TYPE_2D array texture.
+    /// Must be called outside a render pass before `Record`.
+    bool Upload(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack);
+
+    /// Records back-to-front 3D diorama draw calls inside the active projection render pass.
+    void Record(vk::CommandBuffer cmd, const std::array<float, 16>& mvp, float screen_width_m,
+                float screen_height_m, float curve_radius, float screen_distance_m, float ipd_m,
+                int eye_index, const Common::Diorama::OwnedStack& stack,
+                const Common::Diorama::Config& cfg) const;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl;
+};
+
+} // namespace FrameXr::Vis

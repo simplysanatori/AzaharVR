@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "common/diorama_layers.h"
 #include "common/logging/log.h"
 #include "frame_cores/cheat_merge.h"
 #include "frame_cores/cheat_store.h"
@@ -319,6 +320,7 @@ void GbaCore::Unload() {
     }
     impl->driver.Stop();
     impl->eyes.Detach();
+    Common::Diorama::Get().mailbox.Clear();
 
     cheats_free(&impl->cheats);
     impl->custom_cheats.clear();
@@ -344,11 +346,19 @@ void GbaCore::SetInput(const Common::AltCore::InputState& input) {
 }
 
 void GbaCore::RunFrame(FrameOutput& out) {
+    const bool want_diorama = Common::Diorama::Get().IsDioramaActive();
+    impl->eyes.SetExtractLayers(want_diorama);
     impl->driver.RunFrame(impl->input, out, impl->caps);
     using Common::LayerDepth::Eye;
     impl->driver.SetEyes(impl->eyes.Picture(Eye::Left), impl->eyes.Picture(Eye::Right),
                          impl->eyes.GamePicture(), impl->eyes.EdgeShift(), out,
                          impl->eyes.Keyed());
+    if (want_diorama) {
+        Common::Diorama::StackView stack{};
+        if (impl->eyes.ExportDiorama(stack)) {
+            Common::Diorama::Get().mailbox.Publish(stack);
+        }
+    }
 }
 
 uint32_t GbaCore::AudioSampleRate() const {

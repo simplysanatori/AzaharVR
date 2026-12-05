@@ -36,6 +36,7 @@
 #include "SPU.h"
 #include "Savestate.h"
 
+#include "common/diorama_layers.h"
 #include "common/ds_three_d_screen.h"
 #include "common/logging/log.h"
 #include "frame_cores/cheat_merge.h"
@@ -746,6 +747,7 @@ void NdsCore::Unload() {
     impl->microphone.Close();
     impl->ar_file.reset();
     impl->ForgetThreeDScreen();
+    Common::Diorama::Get().mailbox.Clear();
     impl->loaded = false;
     impl->audio_scratch.clear();
 }
@@ -825,8 +827,18 @@ void NdsCore::RunFrame(FrameOutput& out) {
         impl->nds->ReleaseScreen();
     }
 
+    const bool want_diorama = Common::Diorama::Get().IsDioramaActive();
     impl->ApplyRenderer();
+    if (impl->stereo) {
+        impl->stereo->SetExtractLayers(want_diorama);
+    }
     impl->nds->RunFrame();
+    if (want_diorama && impl->stereo) {
+        Common::Diorama::StackView stack{};
+        if (impl->stereo->ExportDiorama(stack)) {
+            Common::Diorama::Get().mailbox.Publish(stack);
+        }
+    }
     impl->WatchThreeDScreen();
 
     void* top_fb = nullptr;

@@ -1,0 +1,588 @@
+// Copyright 2026 AzaharVR contributors
+// Licensed under GPLv3 or any later version
+// Refer to the license.txt file included.
+
+#include "frame_xr/vis/diorama_renderer.h"
+
+#include <algorithm>
+#include <cstring>
+
+#include "common/logging/log.h"
+#include "video_core/renderer_vulkan/vk_shader_util.h"
+
+namespace FrameXr::Vis {
+namespace {
+
+uint32_t FindMemoryType(vk::PhysicalDevice phys, uint32_t bits, vk::MemoryPropertyFlags flags) {
+    const auto props = phys.getMemoryProperties();
+    for (uint32_t i = 0; i < props.memoryTypeCount; ++i) {
+        if ((bits & (1u << i)) != 0 && (props.memoryTypes[i].propertyFlags & flags) == flags) {
+            return i;
+        }
+    }
+    return UINT32_MAX;
+}
+
+} // namespace
+
+std::vector<ExtrudedWallVertex> BuildExtrudedWallVertices(
+    const Common::Diorama::OwnedLayer& layer, uint32_t width, uint32_t height,
+    float screen_width_m, float screen_height_m, float curve_radius, float z_front,
+    float thickness_m, uint32_t array_layer, std::size_t max_quads) {
+    std::vector<ExtrudedWallVertex> verts;
+    if (width == 0 || height == 0 || thickness_m <= 0.0f ||
+        layer.pixels.size() < static_cast<std::size_t>(width) * height) {
+        return verts;
+    }
+
+    const auto is_opaque = [&](int x, int y) -> bool {
+        if (x < 0 || y < 0 || x >= static_cast<int>(width) || y >= static_cast<int>(height)) {
+            return false;
+        }
+        const uint32_t px =
+            layer.pixels[static_cast<std::size_t>(y) * width + static_cast<std::size_t>(x)];
+        return (px >> 24) >= 16u;
+    };
+
+    const float z_back = z_front - thickness_m;
+    const float inv_w = 1.0f / static_cast<float>(width);
+    const float inv_h = 1.0f / static_cast<float>(height);
+    const float flayer = static_cast<float>(array_layer);
+    std::size_t quads = 0;
+
+    const auto emit_wall = [&](float sx0, float sy0, float sx1, float sy1, float sample_u,
+                               float sample_v, float shade) {
+        if (quads >= max_quads) {
+            return;
+        }
+        const float u0 = sx0 * 2.0f - 1.0f;
+        const float v0 = (1.0f - sy0) * 2.0f - 1.0f;
+        const float u1 = sx1 * 2.0f - 1.0f;
+        const float v1 = (1.0f - sy1) * 2.0f - 1.0f;
+        const auto f0 = Common::Diorama::CurvedDioramaPoint(u0, v0, screen_width_m,
+                                                            screen_height_m, curve_radius, z_front);
+        const auto f1 = Common::Diorama::CurvedDioramaPoint(u1, v1, screen_width_m,
+                                                            screen_height_m, curve_radius, z_front);
+        const auto b0 = Common::Diorama::CurvedDioramaPoint(u0, v0, screen_width_m,
+                                                            screen_height_m, curve_radius, z_back);
+        const auto b1 = Common::Diorama::CurvedDioramaPoint(u1, v1, screen_width_m,
+                                                            screen_height_m, curve_radius, z_back);
+
+        const ExtrudedWallVertex vf0{f0[0], f0[1], f0[2], sample_u, sample_v, flayer, shade};
+        const ExtrudedWallVertex vf1{f1[0], f1[1], f1[2], sample_u, sample_v, flayer, shade};
+        const ExtrudedWallVertex vb0{b0[0], b0[1], b0[2], sample_u, sample_v, flayer, shade * 0.72f};
+        const ExtrudedWallVertex vb1{b1[0], b1[1], b1[2], sample_u, sample_v, flayer, shade * 0.72f};
+        verts.push_back(vf0);
+        verts.push_back(vb0);
+        verts.push_back(vb1);
+        verts.push_back(vf0);
+        verts.push_back(vb1);
+        verts.push_back(vf1);
+        ++quads;
+    };
+
+    for (uint32_t y = 0; y < height && quads < max_quads; ++y) {
+        const float sy0 = static_cast<float>(y) * inv_h;
+        const float sy1 = static_cast<float>(y + 1) * inv_h;
+        const float sample_v = (static_cast<float>(y) + 0.5f) * inv_h;
+        for (uint32_t x = 0; x < width && quads < max_quads; ++x) {
+            if (!is_opaque(static_cast<int>(x), static_cast<int>(y))) {
+                continue;
+            }
+            const float sx0 = static_cast<float>(x) * inv_w;
+            const float sx1 = static_cast<float>(x + 1) * inv_w;
+            const float sample_u = (static_cast<float>(x) + 0.5f) * inv_w;
+            const int ix = static_cast<int>(x);
+            const int iy = static_cast<int>(y);
+
+            if (!is_opaque(ix - 1, iy)) {
+                emit_wall(sx0, sy0, sx0, sy1, sample_u, sample_v, 0.82f);
+            }
+            if (!is_opaque(ix + 1, iy)) {
+                emit_wall(sx1, sy1, sx1, sy0, sample_u, sample_v, 0.88f);
+            }
+            if (!is_opaque(ix, iy - 1)) {
+                emit_wall(sx1, sy0, sx0, sy0, sample_u, sample_v, 0.94f);
+            }
+            if (!is_opaque(ix, iy + 1)) {
+                emit_wall(sx0, sy1, sx1, sy1, sample_u, sample_v, 0.76f);
+            }
+        }
+    }
+    return verts;
+}
+
+struct DioramaRenderer::Impl {
+    vk::Device device{};
+    vk::PhysicalDevice phys{};
+    vk::RenderPass render_pass{};
+    vk::SampleCountFlagBits samples = vk::SampleCountFlagBits::e1;
+
+    vk::Sampler sampler{};
+    vk::DescriptorSetLayout set_layout{};
+    vk::DescriptorPool desc_pool{};
+    vk::DescriptorSet desc_set{};
+    vk::PipelineLayout pipeline_layout{};
+    vk::Pipeline pipeline{};
+
+    vk::Image array_image{};
+    vk::DeviceMemory array_memory{};
+    vk::ImageView array_view{};
+    uint32_t tex_w = 0;
+    uint32_t tex_h = 0;
+
+    vk::Buffer staging_buf{};
+    vk::DeviceMemory staging_mem{};
+    void* staging_mapped = nullptr;
+    vk::DeviceSize staging_size = 0;
+
+    uint64_t uploaded_serial = 0;
+    bool ready = false;
+
+    void DestroyTexture() {
+        if (!device) {
+            return;
+        }
+        if (array_view) {
+            device.destroyImageView(array_view);
+            array_view = nullptr;
+        }
+        if (array_image) {
+            device.destroyImage(array_image);
+            array_image = nullptr;
+        }
+        if (array_memory) {
+            device.freeMemory(array_memory);
+            array_memory = nullptr;
+        }
+        if (staging_mapped && staging_mem) {
+            device.unmapMemory(staging_mem);
+            staging_mapped = nullptr;
+        }
+        if (staging_buf) {
+            device.destroyBuffer(staging_buf);
+            staging_buf = nullptr;
+        }
+        if (staging_mem) {
+            device.freeMemory(staging_mem);
+            staging_mem = nullptr;
+        }
+        staging_size = 0;
+        tex_w = 0;
+        tex_h = 0;
+        uploaded_serial = 0;
+    }
+
+    bool EnsureTexture(uint32_t w, uint32_t h) {
+        if (w == tex_w && h == tex_h && array_image && array_view && staging_buf) {
+            return true;
+        }
+        DestroyTexture();
+        if (w == 0 || h == 0) {
+            return false;
+        }
+
+        const vk::ImageCreateInfo img_info{
+            .imageType = vk::ImageType::e2D,
+            .format = vk::Format::eR8G8B8A8Unorm,
+            .extent = {w, h, 1},
+            .mipLevels = 1,
+            .arrayLayers = static_cast<uint32_t>(Common::Diorama::kMaxLayers),
+            .samples = vk::SampleCountFlagBits::e1,
+            .tiling = vk::ImageTiling::eOptimal,
+            .usage = vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled,
+            .sharingMode = vk::SharingMode::eExclusive,
+            .initialLayout = vk::ImageLayout::eUndefined,
+        };
+        array_image = device.createImage(img_info);
+        const auto req = device.getImageMemoryRequirements(array_image);
+        const uint32_t mem_type =
+            FindMemoryType(phys, req.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+        if (mem_type == UINT32_MAX) {
+            DestroyTexture();
+            return false;
+        }
+        array_memory = device.allocateMemory({.allocationSize = req.size, .memoryTypeIndex = mem_type});
+        device.bindImageMemory(array_image, array_memory, 0);
+
+        array_view = device.createImageView({
+            .image = array_image,
+            .viewType = vk::ImageViewType::e2DArray,
+            .format = vk::Format::eR8G8B8A8Unorm,
+            .subresourceRange =
+                {
+                    .aspectMask = vk::ImageAspectFlagBits::eColor,
+                    .baseMipLevel = 0,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = static_cast<uint32_t>(Common::Diorama::kMaxLayers),
+                },
+        });
+
+        const vk::DeviceSize bytes = static_cast<vk::DeviceSize>(w) * h * sizeof(uint32_t) *
+                                     Common::Diorama::kMaxLayers;
+        staging_buf = device.createBuffer({
+            .size = bytes,
+            .usage = vk::BufferUsageFlagBits::eTransferSrc,
+            .sharingMode = vk::SharingMode::eExclusive,
+        });
+        const auto sreq = device.getBufferMemoryRequirements(staging_buf);
+        const uint32_t smem_type = FindMemoryType(
+            phys, sreq.memoryTypeBits,
+            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+        if (smem_type == UINT32_MAX) {
+            DestroyTexture();
+            return false;
+        }
+        staging_mem =
+            device.allocateMemory({.allocationSize = sreq.size, .memoryTypeIndex = smem_type});
+        device.bindBufferMemory(staging_buf, staging_mem, 0);
+        staging_mapped = device.mapMemory(staging_mem, 0, bytes);
+        staging_size = bytes;
+
+        const vk::DescriptorImageInfo img_desc{
+            .sampler = sampler,
+            .imageView = array_view,
+            .imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+        };
+        const vk::WriteDescriptorSet write{
+            .dstSet = desc_set,
+            .dstBinding = 0,
+            .descriptorCount = 1,
+            .descriptorType = vk::DescriptorType::eCombinedImageSampler,
+            .pImageInfo = &img_desc,
+        };
+        device.updateDescriptorSets(write, {});
+
+        tex_w = w;
+        tex_h = h;
+        uploaded_serial = 0;
+        return true;
+    }
+};
+
+DioramaRenderer::DioramaRenderer() : impl(std::make_unique<Impl>()) {}
+
+DioramaRenderer::~DioramaRenderer() {
+    Destroy();
+}
+
+bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::RenderPass render_pass,
+                           vk::SampleCountFlagBits samples) {
+    Destroy();
+    impl->device = device;
+    impl->phys = phys;
+    impl->render_pass = render_pass;
+    impl->samples = samples;
+
+    try {
+        impl->sampler = device.createSampler({
+            .magFilter = vk::Filter::eLinear,
+            .minFilter = vk::Filter::eLinear,
+            .mipmapMode = vk::SamplerMipmapMode::eNearest,
+            .addressModeU = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeV = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeW = vk::SamplerAddressMode::eClampToEdge,
+        });
+
+        const vk::DescriptorSetLayoutBinding binding{
+            .binding = 0,
+            .descriptorType = vk::DescriptorType::eCombinedImageSampler,
+            .descriptorCount = 1,
+            .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
+        };
+        impl->set_layout = device.createDescriptorSetLayout({
+            .bindingCount = 1,
+            .pBindings = &binding,
+        });
+
+        const vk::DescriptorPoolSize pool_size{
+            .type = vk::DescriptorType::eCombinedImageSampler,
+            .descriptorCount = 1,
+        };
+        impl->desc_pool = device.createDescriptorPool({
+            .maxSets = 1,
+            .poolSizeCount = 1,
+            .pPoolSizes = &pool_size,
+        });
+        impl->desc_set = device.allocateDescriptorSets({
+            .descriptorPool = impl->desc_pool,
+            .descriptorSetCount = 1,
+            .pSetLayouts = &impl->set_layout,
+        })[0];
+
+        const vk::PushConstantRange pc_range{
+            .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
+            .offset = 0,
+            .size = sizeof(DioramaPushConstants),
+        };
+        impl->pipeline_layout = device.createPipelineLayout({
+            .setLayoutCount = 1,
+            .pSetLayouts = &impl->set_layout,
+            .pushConstantRangeCount = 1,
+            .pPushConstantRanges = &pc_range,
+        });
+
+        const vk::ShaderModule vert =
+            Vulkan::Compile(Shaders::kDioramaVert, vk::ShaderStageFlagBits::eVertex, device);
+        const vk::ShaderModule frag =
+            Vulkan::Compile(Shaders::kDioramaFrag, vk::ShaderStageFlagBits::eFragment, device);
+        if (!vert || !frag) {
+            if (vert) {
+                device.destroyShaderModule(vert);
+            }
+            if (frag) {
+                device.destroyShaderModule(frag);
+            }
+            Destroy();
+            return false;
+        }
+
+        const std::array<vk::PipelineShaderStageCreateInfo, 2> stages{{
+            {.stage = vk::ShaderStageFlagBits::eVertex, .module = vert, .pName = "main"},
+            {.stage = vk::ShaderStageFlagBits::eFragment, .module = frag, .pName = "main"},
+        }};
+        const vk::PipelineVertexInputStateCreateInfo vi{};
+        const vk::PipelineInputAssemblyStateCreateInfo ia{
+            .topology = vk::PrimitiveTopology::eTriangleList,
+        };
+        const vk::PipelineViewportStateCreateInfo vp{.viewportCount = 1, .scissorCount = 1};
+        const vk::PipelineRasterizationStateCreateInfo rs{
+            .polygonMode = vk::PolygonMode::eFill,
+            .cullMode = vk::CullModeFlagBits::eNone,
+            .frontFace = vk::FrontFace::eCounterClockwise,
+            .lineWidth = 1.0f,
+        };
+        const vk::PipelineMultisampleStateCreateInfo ms{
+            .rasterizationSamples = samples,
+        };
+        const vk::PipelineDepthStencilStateCreateInfo ds{
+            .depthTestEnable = VK_TRUE,
+            .depthWriteEnable = VK_TRUE,
+            .depthCompareOp = vk::CompareOp::eLessOrEqual,
+        };
+        const vk::PipelineColorBlendAttachmentState blend_att{
+            .blendEnable = VK_TRUE,
+            .srcColorBlendFactor = vk::BlendFactor::eOne,
+            .dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+            .colorBlendOp = vk::BlendOp::eAdd,
+            .srcAlphaBlendFactor = vk::BlendFactor::eOne,
+            .dstAlphaBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+            .alphaBlendOp = vk::BlendOp::eAdd,
+            .colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
+                              vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA,
+        };
+        const vk::PipelineColorBlendStateCreateInfo cb{
+            .attachmentCount = 1,
+            .pAttachments = &blend_att,
+        };
+        const std::array<vk::DynamicState, 2> dyn_states{
+            vk::DynamicState::eViewport, vk::DynamicState::eScissor};
+        const vk::PipelineDynamicStateCreateInfo dyn{
+            .dynamicStateCount = static_cast<uint32_t>(dyn_states.size()),
+            .pDynamicStates = dyn_states.data(),
+        };
+
+        auto res = device.createGraphicsPipeline(
+            nullptr,
+            {
+                .stageCount = static_cast<uint32_t>(stages.size()),
+                .pStages = stages.data(),
+                .pVertexInputState = &vi,
+                .pInputAssemblyState = &ia,
+                .pViewportState = &vp,
+                .pRasterizationState = &rs,
+                .pMultisampleState = &ms,
+                .pDepthStencilState = &ds,
+                .pColorBlendState = &cb,
+                .pDynamicState = &dyn,
+                .layout = impl->pipeline_layout,
+                .renderPass = render_pass,
+                .subpass = 0,
+            });
+        device.destroyShaderModule(vert);
+        device.destroyShaderModule(frag);
+        if (res.result != vk::Result::eSuccess) {
+            Destroy();
+            return false;
+        }
+        impl->pipeline = res.value;
+        impl->ready = true;
+        return true;
+    } catch (const std::exception& e) {
+        LOG_ERROR(Frontend, "DioramaRenderer: Init failed: {}", e.what());
+        Destroy();
+        return false;
+    }
+}
+
+void DioramaRenderer::Destroy() {
+    if (!impl || !impl->device) {
+        return;
+    }
+    impl->DestroyTexture();
+    auto& d = impl->device;
+    if (impl->pipeline) {
+        d.destroyPipeline(impl->pipeline);
+        impl->pipeline = nullptr;
+    }
+    if (impl->pipeline_layout) {
+        d.destroyPipelineLayout(impl->pipeline_layout);
+        impl->pipeline_layout = nullptr;
+    }
+    if (impl->desc_pool) {
+        d.destroyDescriptorPool(impl->desc_pool);
+        impl->desc_pool = nullptr;
+        impl->desc_set = nullptr;
+    }
+    if (impl->set_layout) {
+        d.destroyDescriptorSetLayout(impl->set_layout);
+        impl->set_layout = nullptr;
+    }
+    if (impl->sampler) {
+        d.destroySampler(impl->sampler);
+        impl->sampler = nullptr;
+    }
+    impl->device = nullptr;
+    impl->ready = false;
+}
+
+bool DioramaRenderer::Ready() const {
+    return impl && impl->ready;
+}
+
+bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack) {
+    if (!impl->ready || !stack.Valid()) {
+        return false;
+    }
+    if (!impl->EnsureTexture(stack.width, stack.height)) {
+        return false;
+    }
+    if (impl->uploaded_serial == stack.serial) {
+        return true;
+    }
+
+    const uint32_t layer_count =
+        std::min<uint32_t>(stack.count, static_cast<uint32_t>(Common::Diorama::kMaxLayers));
+    const std::size_t layer_bytes =
+        static_cast<std::size_t>(stack.width) * stack.height * sizeof(uint32_t);
+    auto* dst = static_cast<uint8_t*>(impl->staging_mapped);
+    for (uint32_t i = 0; i < layer_count; ++i) {
+        const auto& src = stack.layers[i].pixels;
+        if (src.size() * sizeof(uint32_t) >= layer_bytes) {
+            std::memcpy(dst + static_cast<std::size_t>(i) * layer_bytes, src.data(), layer_bytes);
+        } else {
+            std::memset(dst + static_cast<std::size_t>(i) * layer_bytes, 0, layer_bytes);
+        }
+    }
+
+    const vk::ImageMemoryBarrier to_dst{
+        .srcAccessMask = vk::AccessFlagBits::eShaderRead,
+        .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
+        .oldLayout = vk::ImageLayout::eUndefined,
+        .newLayout = vk::ImageLayout::eTransferDstOptimal,
+        .image = impl->array_image,
+        .subresourceRange =
+            {
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = layer_count,
+            },
+    };
+    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eFragmentShader,
+                        vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, to_dst);
+
+    const vk::BufferImageCopy region{
+        .bufferOffset = 0,
+        .bufferRowLength = 0,
+        .bufferImageHeight = 0,
+        .imageSubresource =
+            {
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .mipLevel = 0,
+                .baseArrayLayer = 0,
+                .layerCount = layer_count,
+            },
+        .imageOffset = {0, 0, 0},
+        .imageExtent = {stack.width, stack.height, 1},
+    };
+    cmd.copyBufferToImage(impl->staging_buf, impl->array_image,
+                          vk::ImageLayout::eTransferDstOptimal, region);
+
+    const vk::ImageMemoryBarrier to_read{
+        .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+        .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+        .oldLayout = vk::ImageLayout::eTransferDstOptimal,
+        .newLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+        .image = impl->array_image,
+        .subresourceRange =
+            {
+                .aspectMask = vk::ImageAspectFlagBits::eColor,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = layer_count,
+            },
+    };
+    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                        vk::PipelineStageFlagBits::eVertexShader |
+                            vk::PipelineStageFlagBits::eFragmentShader,
+                        {}, {}, {}, to_read);
+
+    impl->uploaded_serial = stack.serial;
+    return true;
+}
+
+void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>& mvp,
+                             float screen_width_m, float screen_height_m, float curve_radius,
+                             float screen_distance_m, float ipd_m, int eye_index,
+                             const Common::Diorama::OwnedStack& stack,
+                             const Common::Diorama::Config& cfg) const {
+    if (!impl->ready || !impl->array_view || !stack.Valid()) {
+        return;
+    }
+
+    const float span_m =
+        Common::Diorama::ComputeSpanMeters(cfg.depth_level, screen_width_m, screen_distance_m, ipd_m);
+    const uint32_t layer_count =
+        std::min<uint32_t>(stack.count, static_cast<uint32_t>(Common::Diorama::kMaxLayers));
+
+    cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, impl->pipeline);
+    cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, impl->pipeline_layout, 0,
+                           impl->desc_set, {});
+
+    for (uint32_t i = 0; i < layer_count; ++i) {
+        const auto& l = stack.layers[i];
+        if (DioramaSkipLayer(l, cfg)) {
+            continue;
+        }
+        const float z_off = Common::Diorama::LayerZOffsetMeters(l, cfg, span_m);
+        const bool is_relief =
+            cfg.volume == Common::Diorama::VolumeMode::BasRelief && !l.is_backdrop && !l.is_hud;
+        const uint32_t cols = DioramaColumns(curve_radius, is_relief);
+        const uint32_t rows = is_relief ? DioramaRows(cfg.volume) : 1u;
+        const uint32_t instances = DioramaInstanceCount(l, cfg);
+
+        DioramaPushConstants pc{};
+        pc.mvp = mvp;
+        pc.shape = {screen_width_m * 0.5f, screen_height_m * 0.5f, curve_radius,
+                    static_cast<float>(cols | (rows << 16))};
+        pc.layer = {z_off, static_cast<float>(i),
+                    instances > 1 ? cfg.slice_thickness_m : 0.0f,
+                    static_cast<float>(instances)};
+        pc.volume = {is_relief ? 2.0f : static_cast<float>(cfg.volume),
+                     is_relief ? cfg.relief_strength_m : 0.0f, cfg.roundness,
+                     cfg.sharp_bilinear ? 1.0f : 0.0f};
+        pc.flags = {static_cast<float>(cfg.debug_tint), static_cast<float>(eye_index),
+                    l.depth_norm, 0.0f};
+
+        cmd.pushConstants(impl->pipeline_layout,
+                          vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0,
+                          sizeof(pc), &pc);
+        cmd.draw(cols * rows * 6u, instances, 0, 0);
+    }
+}
+
+} // namespace FrameXr::Vis

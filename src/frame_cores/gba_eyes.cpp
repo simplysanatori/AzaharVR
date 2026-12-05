@@ -465,11 +465,61 @@ struct GbaEyes::Impl {
     std::array<EyeRenderer, 2> eyes{EyeRenderer{Eye::Left}, EyeRenderer{Eye::Right}};
     uint32_t depth = 0;
     float max_shift = Common::LayerDepth::kNoLimit;
+    bool extract_layers = false;
+    bool has_layers = false;
     bool on = false; ///< drew the last frame
     bool drawing = false;
 
+    static constexpr std::size_t kDioramaLayers = 6;
+    std::array<std::array<uint32_t, kWidth * kHeight>, kDioramaLayers> diorama_pixels{};
+    std::array<std::array<uint16_t, kWidth * kHeight>, kDioramaLayers> diorama_owners{};
+
     bool Wanted() const {
         return renderer && depth > 0 && max_shift > 0.0f;
+    }
+
+    bool Active() const {
+        return Wanted() || (renderer && extract_layers);
+    }
+
+    void ExtractDioramaLine(const GBAVideoSoftwareRenderer& game, int y) {
+        if (y < 0 || y >= static_cast<int>(kHeight)) {
+            return;
+        }
+        const std::size_t row_off = static_cast<std::size_t>(y) * kWidth;
+        const mColor* src =
+            game.outputBuffer + static_cast<std::ptrdiff_t>(y) * game.outputBufferStride;
+        const bool alpha_blend = game.blendEffect == BLEND_ALPHA;
+        const uint32_t blend_alpha =
+            static_cast<uint32_t>(std::clamp<int>(game.blda * 255 / 16, 48, 255)) << 24;
+
+        for (uint32_t x = 0; x < kWidth; ++x) {
+            const std::size_t idx = row_off + x;
+            for (std::size_t l = 0; l < kDioramaLayers; ++l) {
+                diorama_pixels[l][idx] = 0;
+                diorama_owners[l][idx] = Common::Diorama::kOwnerNone;
+            }
+            const uint32_t flags = game.row[x];
+            const uint32_t rgb = static_cast<uint32_t>(src[x]) & 0x00FFFFFFu;
+            const bool semi = alpha_blend && (flags & FLAG_TARGET_1) != 0;
+            const uint32_t alpha = semi ? blend_alpha : kOpaque;
+            const uint32_t px = rgb | alpha;
+
+            if ((flags & FLAG_UNWRITTEN) == FLAG_UNWRITTEN) {
+                diorama_pixels[0][idx] = rgb | kOpaque;
+                diorama_owners[0][idx] = 15;
+            } else if ((flags & FLAG_IS_BACKGROUND) != 0) {
+                const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
+                // Bucket: prio 3 -> 1, prio 2 -> 2, prio 1 -> 3, prio 0 (HUD) -> 5
+                const std::size_t bucket = prio == 0 ? 5 : (4 - prio);
+                diorama_pixels[bucket][idx] = px;
+                diorama_owners[bucket][idx] = static_cast<uint16_t>(prio);
+            } else {
+                const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
+                diorama_pixels[4][idx] = px;
+                diorama_owners[4][idx] = static_cast<uint16_t>(8 + prio);
+            }
+        }
     }
 
     static void Hook(GBAVideoRenderer* renderer, int y) {
@@ -489,7 +539,7 @@ struct GbaEyes::Impl {
             SoftwareLine()(&game.d, y);
             return;
         }
-        const bool draw = redraw[line] || LineChanges(game, y);
+        const bool draw = on && (redraw[line] || LineChanges(game, y));
         if (draw) {
             for (EyeRenderer& eye : eyes) {
                 if (!eye.unshifted) {
@@ -498,6 +548,9 @@ struct GbaEyes::Impl {
             }
         }
         SoftwareLine()(&game.d, y);
+        if (extract_layers) {
+            ExtractDioramaLine(game, y);
+        }
         if (draw) {
             for (EyeRenderer& eye : eyes) {
                 eye.Finish(game, y);
@@ -609,14 +662,26 @@ void GbaEyes::SetMaxShift(float share) {
     impl->on = impl->on && impl->Wanted();
 }
 
+void GbaEyes::SetExtractLayers(bool on) {
+    impl->extract_layers = on;
+    if (!on) {
+        impl->has_layers = false;
+    }
+}
+
 void GbaEyes::BeginFrame() {
-    if (!impl->Wanted()) {
+    if (!impl->Active()) {
+        impl->has_layers = false;
         return;
     }
-    impl->UpdateShifts();
-    if (!impl->on) {
-        impl->Begin();
-        impl->on = true;
+    if (impl->Wanted()) {
+        impl->UpdateShifts();
+        if (!impl->on) {
+            impl->Begin();
+            impl->on = true;
+        }
+    } else {
+        impl->on = false;
     }
     impl->drawing = true;
 }
@@ -626,6 +691,10 @@ void GbaEyes::EndFrame() {
         return;
     }
     impl->drawing = false;
+    impl->has_layers = impl->extract_layers;
+    if (!impl->on) {
+        return;
+    }
     // AzaharVR passthrough: See-Through Sky: the backmost layer's alpha is 0 (its colour kept).
     const bool keyed = Keyed();
     for (EyeRenderer& eye : impl->eyes) {
@@ -654,6 +723,34 @@ float GbaEyes::EdgeShift() const {
     return impl->on ? Common::LayerDepth::EdgeShift(impl->shifts[kFarthest], kWidth,
                                                     impl->edge_mode, impl->dominant_eye)
                     : 0.0f;
+}
+
+bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
+    if (!impl->has_layers) {
+        out = {};
+        return false;
+    }
+    static constexpr std::array<float, Impl::kDioramaLayers> kDepths{
+        1.0f, 0.80f, 0.60f, 0.40f, 0.25f, 0.0f};
+    out = {};
+    out.width = kWidth;
+    out.height = kHeight;
+    out.count = static_cast<uint32_t>(Impl::kDioramaLayers);
+    for (std::size_t i = 0; i < Impl::kDioramaLayers; ++i) {
+        auto& layer = out.layers[i];
+        layer.pixels = impl->diorama_pixels[i].data();
+        layer.owners = impl->diorama_owners[i].data();
+        layer.width = kWidth;
+        layer.height = kHeight;
+        layer.stride_pixels = kWidth;
+        layer.bgra = false;
+        layer.depth_norm = kDepths[i];
+        layer.layer_id = static_cast<uint8_t>(i);
+        layer.is_backdrop = i == 0;
+        layer.is_sprite = i == 4;
+        layer.is_hud = i == 5;
+    }
+    return true;
 }
 
 } // namespace FrameCores
