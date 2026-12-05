@@ -2,14 +2,18 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include <chrono>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <vector>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "common/diorama_layers.h"
+#include "common/dynamic_depth_router.h"
+#include "frame_xr/vis/diorama_picker.h"
 #include "frame_xr/vis/diorama_renderer.h"
 #include "frame_xr/vis/proj_path.h"
 #include "frame_xr/vis/proj_screen.h"
@@ -157,4 +161,135 @@ TEST_CASE("Diorama: BuildExtrudedWallVertices generates 4 walls for an isolated 
         CHECK(v.layer == 2.0f);
         CHECK((v.z == Approx(-0.05f) || v.z == Approx(-0.06f)));
     }
+}
+
+TEST_CASE("Phase 3: DynamicDepthRouter classifies HUD, DeepScene, Y-Sort sprites, and hysteresis",
+          "[frame_xr][diorama]") {
+    OwnedStack stack{};
+    stack.width = 40;
+    stack.height = 40;
+    stack.count = 3;
+
+    // Layer 0: dense full-frame playfield
+    stack.layers[0].pixels.assign(1600, 0xFF336699u);
+    stack.layers[0].layer_id = 0;
+    stack.layers[0].depth_norm = 0.8f;
+
+    // Layer 1: sprite near bottom of screen (high bottom_y -> steps closer in TopDownYSort)
+    stack.layers[1].pixels.assign(1600, 0u);
+    for (uint32_t y = 32; y < 38; ++y) {
+        for (uint32_t x = 18; x < 24; ++x) {
+            stack.layers[1].pixels[y * 40 + x] = 0xFF22CC44u;
+        }
+    }
+    stack.layers[1].is_sprite = true;
+    stack.layers[1].layer_id = 1;
+    stack.layers[1].depth_norm = 0.4f;
+
+    // Layer 2: sparse HUD scattered in top-left and bottom-right corners (high sparsity)
+    stack.layers[2].pixels.assign(1600, 0u);
+    for (uint32_t y = 1; y < 4; ++y) {
+        for (uint32_t x = 1; x < 5; ++x) {
+            stack.layers[2].pixels[y * 40 + x] = 0xFFFFFFFFu;
+        }
+    }
+    for (uint32_t y = 36; y < 39; ++y) {
+        for (uint32_t x = 34; x < 39; ++x) {
+            stack.layers[2].pixels[y * 40 + x] = 0xFFFFFFFFu;
+        }
+    }
+    stack.layers[2].layer_id = 2;
+    stack.layers[2].depth_norm = 0.2f;
+
+    DynamicDepthRouter router;
+    const auto b_low = router.Update(stack, AutoDepthMode::TopDownYSort);
+    CHECK(router.RoleOf(0) == LayerRole::DeepScene);
+    CHECK(router.RoleOf(1) == LayerRole::ActorSprite);
+    CHECK(router.RoleOf(2) == LayerRole::HudOverlay);
+    CHECK(b_low[0] > 0.0f);  // dense playfield pushed deeper
+    CHECK(b_low[2] < 0.0f);  // sparse HUD pulled closer
+    CHECK(b_low[1] < 0.0f);  // sprite near bottom steps closer
+
+    // Move sprite to top horizon -> TopDownYSort should push it farther (+bias)
+    stack.layers[1].pixels.assign(1600, 0u);
+    for (uint32_t y = 2; y < 8; ++y) {
+        for (uint32_t x = 18; x < 24; ++x) {
+            stack.layers[1].pixels[y * 40 + x] = 0xFF22CC44u;
+        }
+    }
+    DynamicDepthRouter router_top;
+    const auto b_high = router_top.Update(stack, AutoDepthMode::TopDownYSort);
+    CHECK(b_high[1] > b_low[1]);
+
+    // Ambilight edge sampling picks up the border color (0xFF336699 -> R=0x99, G=0x66, B=0x33)
+    const auto amb = SampleAmbilightEdge(stack);
+    CHECK(amb[0] == Approx(0x99 / 255.0f).margin(0.05f));
+    CHECK(amb[1] == Approx(0x66 / 255.0f).margin(0.05f));
+    CHECK(amb[2] == Approx(0x33 / 255.0f).margin(0.05f));
+}
+
+TEST_CASE("Phase 3: VR Laser Layer Picker hits topmost layer, nudges depth, and saves profile",
+          "[frame_xr][diorama]") {
+    OwnedStack stack{};
+    stack.width = 10;
+    stack.height = 10;
+    stack.count = 2;
+
+    stack.layers[0].pixels.assign(100, 0xFF112233u);
+    stack.layers[0].owners.assign(100, 15u);
+    stack.layers[0].layer_id = 0;
+    stack.layers[0].is_backdrop = true;
+
+    stack.layers[1].pixels.assign(100, 0u);
+    stack.layers[1].owners.assign(100, kOwnerNone);
+    stack.layers[1].pixels[55] = 0xFFFF00FFu; // (x=5, y=5)
+    stack.layers[1].owners[55] = 9u;
+    stack.layers[1].layer_id = 4;
+
+    // Pointing at (0.55, 0.55) hits foreground sprite layer (owner 9)
+    const auto hit_fg = PickDioramaLayer(stack, 0.55f, 0.55f, false);
+    REQUIRE(hit_fg.hit);
+    CHECK(hit_fg.layer_id == 4u);
+    CHECK(hit_fg.owner_id == 9u);
+
+    // Pointing at corner hits backdrop (owner 15), unless See-Through Sky skips backdrop
+    const auto hit_bg = PickDioramaLayer(stack, 0.1f, 0.1f, false);
+    REQUIRE(hit_bg.hit);
+    CHECK(hit_bg.layer_id == 0u);
+    CHECK_FALSE(PickDioramaLayer(stack, 0.1f, 0.1f, true).hit);
+
+    DioramaPicker picker;
+    std::array<float, kMaxLayers> biases{};
+    picker.Hover(stack, 0.55f, 0.55f, false);
+    picker.SetLocked(true);
+    CHECK(picker.IsLocked());
+    // Inside deadzone -> unchanged
+    CHECK(picker.NudgeDepth(0.10f, 1.0f, biases) == 0.0f);
+    // Push forward -> positive bias, clamped at kMaxBias
+    CHECK(picker.NudgeDepth(1.0f, 0.5f, biases) > 0.1f);
+    CHECK(picker.NudgeDepth(1.0f, 5.0f, biases) == Approx(DioramaPicker::kMaxBias));
+    DioramaPicker::ResetBiases(biases);
+    CHECK(biases[4] == 0.0f);
+
+    // Profile disk persistence roundtrip
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto path = std::filesystem::temp_directory_path() /
+                      ("azvr_diorama_profile_" + std::to_string(stamp) + ".ini");
+    DioramaProfile saved{};
+    saved.style = StereoStyle::Diorama3D;
+    saved.volume = VolumeMode::BasRelief;
+    saved.auto_depth = AutoDepthMode::TopDownYSort;
+    saved.invert_depth = true;
+    saved.layer_bias[4] = -0.25f;
+    REQUIRE(DioramaPicker::SaveProfile(path, saved));
+
+    DioramaProfile loaded{};
+    REQUIRE(DioramaPicker::LoadProfile(path, loaded));
+    CHECK(loaded.style == saved.style);
+    CHECK(loaded.volume == saved.volume);
+    CHECK(loaded.auto_depth == saved.auto_depth);
+    CHECK(loaded.invert_depth == saved.invert_depth);
+    CHECK(loaded.layer_bias[4] == Approx(-0.25f));
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
 }

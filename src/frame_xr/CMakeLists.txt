@@ -216,6 +216,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/proj_screen_layer.h
     vis/diorama_renderer.cpp
     vis/diorama_renderer.h
+    vis/diorama_picker.cpp
+    vis/diorama_picker.h
 )
 # AzaharFrame tabmenu: the in-game menu (Material 3 on the UI canvas).
 add_subdirectory(menu)

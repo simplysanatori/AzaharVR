@@ -89,6 +89,8 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     xr_pacer.h # AzaharFrame pacing
     layer_depth.h
     diorama_layers.h
+    dynamic_depth_router.cpp
+    dynamic_depth_router.h
     ds_three_d_screen.h # AzaharVR ds-follow3d
     serialization/atomic.h
     serialization/boost_discrete_interval.hpp

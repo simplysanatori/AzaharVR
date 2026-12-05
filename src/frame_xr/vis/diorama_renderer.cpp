@@ -575,8 +575,11 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         pc.volume = {is_relief ? 2.0f : static_cast<float>(cfg.volume),
                      is_relief ? cfg.relief_strength_m : 0.0f, cfg.roundness,
                      cfg.sharp_bilinear ? 1.0f : 0.0f};
+        const bool is_hovered =
+            cfg.hovered_owner != Common::Diorama::kOwnerNone && !l.owners.empty() &&
+            std::find(l.owners.begin(), l.owners.end(), cfg.hovered_owner) != l.owners.end();
         pc.flags = {static_cast<float>(cfg.debug_tint), static_cast<float>(eye_index),
-                    l.depth_norm, 0.0f};
+                    l.depth_norm, is_hovered ? 0.45f : 0.0f};
 
         cmd.pushConstants(impl->pipeline_layout,
                           vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0,

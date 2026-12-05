@@ -26,6 +26,7 @@
 #include "frame_xr/input/gyro_aim.h" // AzaharFrame kiuinteg: AZAHARFRAME_ANGELS_AIM_RAY
 #include "frame_xr/retired_swapchains.h" // AzaharFrame projdef
 #include "frame_xr/session.h"
+#include "common/dynamic_depth_router.h"
 #include "frame_xr/vis/controller_models.h"
 #include "frame_xr/vis/diorama_renderer.h"
 #include "video_core/vr_see_through.h"
@@ -467,6 +468,7 @@ struct ControllerModels::Gpu {
     vk::Sampler screen_sampler;
     DioramaRenderer diorama;
     Common::Diorama::OwnedStack diorama_stack{};
+    Common::Diorama::DynamicDepthRouter diorama_router{};
     vk::Format screen_format = vk::Format::eUndefined;
     std::vector<vk::ImageView> screen_views; ///< made for the draw in flight; destroyed after it
     /// The pass's GPU time each second (ctrlfront's timestamps): screens mode, or
@@ -3581,12 +3583,19 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
     if (draw_diorama) {
         g.diorama.Upload(c, g.diorama_stack);
     }
-    const Common::Diorama::Config diorama_cfg =
+    Common::Diorama::Config diorama_cfg =
         draw_diorama
             ? Common::Diorama::Get().SnapshotConfig(
                   Common::LayerDepth::Get().inverted.load(std::memory_order_relaxed),
                   VideoCore::SeeThrough::CurrentMode() != VideoCore::SeeThrough::Mode::Off)
             : Common::Diorama::Config{};
+    if (draw_diorama && diorama_cfg.auto_depth != Common::Diorama::AutoDepthMode::Off) {
+        const auto auto_bias = g.diorama_router.Update(g.diorama_stack, diorama_cfg.auto_depth);
+        for (std::size_t i = 0; i < Common::Diorama::kMaxLayers; ++i) {
+            diorama_cfg.layer_depth_bias[i] =
+                std::clamp(diorama_cfg.layer_depth_bias[i] + auto_bias[i], -0.5f, 0.5f);
+        }
+    }
     const float diorama_ipd = [&] {
         const float dx = views.eye[1].position.x - views.eye[0].position.x;
         const float dy = views.eye[1].position.y - views.eye[0].position.y;
