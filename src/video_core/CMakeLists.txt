@@ -117,6 +117,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     texture/texture_decode.cpp
     texture/texture_decode.h
     utils.h
+    vr_depth_shift.h
     vr_synthetic_stereo.cpp
     vr_synthetic_stereo.h
     video_core.cpp
@@ -242,6 +243,8 @@ if (ENABLE_VULKAN)
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/renderer_vulkan_kiu_hud2.cpp> # AzaharFrame kiuhud2
         renderer_vulkan/vk_kiu_hud_fade.cpp
         renderer_vulkan/vk_kiu_sky.cpp
+        renderer_vulkan/vk_depth_shift.cpp # Next-gen 3D: Depth Shift
+        renderer_vulkan/vk_depth_shift.h
         renderer_vulkan/vk_sky_mask.cpp # AzaharVR passthrough
         renderer_vulkan/vk_sky_mask.h
         renderer_vulkan/vk_kiu_hud_fade.h

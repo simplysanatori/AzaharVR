@@ -15,6 +15,7 @@
 #include "video_core/gpu.h"
 #include "video_core/pica/pica_core.h"
 #include "video_core/renderer_vulkan/renderer_vulkan.h"
+#include "video_core/vr_depth_shift.h" // Next-gen 3D
 #include "video_core/renderer_vulkan/vk_memory_util.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 
@@ -191,6 +192,7 @@ void RendererVulkan::PrepareRendertarget() {
 
         const auto color_fill = fb_id == 0 ? regs_lcd.color_fill_top : regs_lcd.color_fill_bottom;
         screen_infos[i].sky_mask = vk::ImageView{}; // AzaharVR passthrough
+        screen_infos[i].shifted = {};                // Next-gen 3D
         if (color_fill.is_enabled) {
             screen_infos[i].image_view = texture.image_view;
             FillScreen(color_fill.AsVector(), texture);
@@ -203,6 +205,23 @@ void RendererVulkan::PrepareRendertarget() {
         }
 
         LoadFBToScreenInfo(framebuffer, screen_infos[i], i == 1);
+    }
+
+    // Next-gen 3D: Depth Shift. A top screen that shows one picture to both eyes shows each eye
+    // its own (vr_depth_shift.h); a game that draws both eyes keeps its own.
+    const auto& top = framebuffer_config[0];
+    const PAddr left = top.active_fb == 0 ? top.address_left1 : top.address_left2;
+    const PAddr right = top.active_fb == 0 ? top.address_right1 : top.address_right2;
+    const bool mono = top.address_right1 == 0 || top.address_right2 == 0 ||
+                      VideoCore::DepthShift::IsMono(left, right);
+    if (mono && !regs_lcd.color_fill_top.is_enabled && screen_infos[0].shifted[0] &&
+        screen_infos[0].shifted[1]) {
+        const std::array<vk::ImageView, 2> eyes = screen_infos[0].shifted;
+        // Only what the present reads: each ScreenInfo keeps its own texture.
+        screen_infos[1].texcoords = screen_infos[0].texcoords;
+        screen_infos[1].sky_mask = screen_infos[0].sky_mask;
+        screen_infos[0].image_view = eyes[0];
+        screen_infos[1].image_view = eyes[1];
     }
 }
 

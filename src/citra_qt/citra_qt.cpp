@@ -2796,6 +2796,26 @@ GMainWindow::GMainWindow(Core::System& system_)
                 });
             }
 
+            // Test driver (Next-gen 3D): AZAHARFRAME_TEST_SYNTHETIC_3D="MODE:20,30" sets Synthetic 3D
+            // (0 Off, 1 Depth Shift, 2 True 3D), Side by Side Full Width and 3D Depth 100 at start
+            // and takes a screenshot (Capture Screenshot) at those seconds.
+            if (const QStringList parts =
+                    FrameTestEnv("AZAHARFRAME_TEST_SYNTHETIC_3D").split(QLatin1Char(':'));
+                parts.size() == 2) {
+                const u32 mode = std::min(parts[0].toUInt(), 2u);
+                Settings::values.vr_synthetic_3d.SetValue(mode);
+                Settings::values.render_3d.SetValue(Settings::StereoRenderOption::SideBySideFull);
+                Settings::values.factor_3d.SetValue(100);
+                LOG_INFO(Frontend, "xr test: Synthetic 3D {}, Side by Side Full Width", mode);
+                for (const QString& at : parts[1].split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                    const int ms = static_cast<int>(at.toDouble() * 1000.0);
+                    QTimer::singleShot(ms, this, [this, ms] {
+                        LOG_INFO(Frontend, "xr test: screenshot at {} ms", ms);
+                        OnCaptureScreenshot();
+                    });
+                }
+            }
+
             // Test driver (AzaharFrame natural): AZAHARFRAME_TEST_NATURAL="20:50,26:100" sets the
             // Full modes' 3D Depth (vr_immersive_depth) and AZAHARFRAME_TEST_WORLD_SCALE="20:45"
             // World Scale (percent) at those seconds after start, as the menu would.

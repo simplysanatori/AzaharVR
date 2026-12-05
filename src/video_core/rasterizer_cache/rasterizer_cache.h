@@ -419,9 +419,17 @@ bool RasterizerCache<T>::AccelerateDisplayTransfer(const Pica::DisplayTransferCo
     return true;
 }
 
+/// Next-gen 3D: Synthetic 3D is on Depth Shift, with some 3D Depth (vr_depth_shift.h).
+inline bool DepthShiftOn() {
+    return Settings::values.vr_synthetic_3d.GetValue() == 1 &&
+           Settings::values.factor_3d.GetValue() > 0;
+}
+
 template <class T>
 void RasterizerCache<T>::NoteSkyPair(SurfaceId color_id, SurfaceId depth_id) {
-    if (SeeThrough::CurrentMode() == SeeThrough::Mode::Off || !color_id || !depth_id ||
+    // Depth Shift reads the same pairs (DepthShiftOn)
+    if ((SeeThrough::CurrentMode() == SeeThrough::Mode::Off && !DepthShiftOn()) || !color_id ||
+        !depth_id ||
         color_id.index <= NULL_SURFACE_CUBE_ID.index ||
         depth_id.index <= NULL_SURFACE_CUBE_ID.index) {
         return;
@@ -522,6 +530,37 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
         if (pair != sky_pairs.end()) {
             from = SeeThrough::MaskSource(pair->track);
             SeeThrough::NoteTransfer(pair->track, false);
+        }
+        // Next-gen 3D: Depth Shift's two eyes of the top screen, from the drawn colour and depth
+        if constexpr (requires(Runtime& r) { r.GetDepthShift(); }) {
+            bool shifted = false;
+            if (DepthShiftOn() && pair != sky_pairs.end() && pair->depth_id &&
+                SeeThrough::IsTopScreenSize(dst_params.width, dst_params.height) &&
+                blit.dst_level == 0) {
+                Surface& color = slot_surfaces[pair->color_id];
+                Surface& depth = slot_surfaces[pair->depth_id];
+                Surface& dst = slot_surfaces[dst_id];
+                if (depth.GetScaledWidth() == color.GetScaledWidth() &&
+                    depth.GetScaledHeight() == color.GetScaledHeight() &&
+                    color.LevelOf(src_params.addr) == 0) {
+                    // The input in the drawn surface, turned as the blit's (as the mask's below).
+                    Common::Rectangle<u32> src_rect = color.GetScaledSubRect(src_params);
+                    if (src_params.is_tiled != dst.is_tiled) {
+                        std::swap(src_rect.top, src_rect.bottom);
+                    }
+                    if (flip) {
+                        std::swap(src_rect.top, src_rect.bottom);
+                    }
+                    runtime.GetDepthShift().Make(
+                        color, depth, depth.pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
+                        dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect,
+                        Settings::values.factor_3d.GetValue());
+                    shifted = true;
+                }
+            }
+            if (!shifted) {
+                runtime.GetDepthShift().Invalidate(dst_id.index);
+            }
         }
         if (SeeThrough::CurrentMode() == SeeThrough::Mode::Off ||
             from == SeeThrough::MaskFrom::None ||
@@ -1953,6 +1992,9 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
     }
     if constexpr (requires(Runtime& r) { r.GetSkyMask(); }) {
         runtime.GetSkyMask().Forget(surface_id.index);
+    }
+    if constexpr (requires(Runtime& r) { r.GetDepthShift(); }) { // Next-gen 3D
+        runtime.GetDepthShift().Forget(surface_id.index);
     }
 
     if (surface.type != SurfaceType::Fill) {

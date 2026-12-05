@@ -55,6 +55,8 @@ struct ScreenInfo {
     Common::Rectangle<f32> texcoords;
     vk::ImageView image_view;
     vk::ImageView sky_mask; ///< AzaharVR passthrough: See-Through Sky's mask, or null
+    /// Next-gen 3D: Depth Shift's left and right pictures of this one, or null
+    std::array<vk::ImageView, 2> shifted{};
 };
 
 struct PresentUniformData {

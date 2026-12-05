@@ -104,3 +104,32 @@ TEST_CASE("Phase 5: AutoConvergence and ConvergencePresets track and cycle smoot
     CHECK(presets.Next() == 12.0f);
     CHECK(presets.Next() == 0.0f);
 }
+
+// Next-gen 3D: Synthetic 3D's Depth Shift (vr_depth_shift.h)
+#include "video_core/vr_depth_shift.h"
+
+TEST_CASE("Depth Shift: far points shift fully, the convergence depth not at all, near points the "
+          "other way",
+          "[video_core][synthetic_3d]") {
+    namespace DS = VideoCore::DepthShift;
+    CHECK(DS::ShiftOf(0.0f, 0.2f) == 1.0f);              // the sky and the far plane
+    CHECK(DS::ShiftOf(0.2f, 0.2f) == 0.0f);              // at the convergence depth
+    CHECK(DS::ShiftOf(0.3f, 0.2f) < 0.0f);               // nearer: out of the screen
+    CHECK(DS::ShiftOf(10.0f, 0.2f) == -DS::kNearLimit);  // held
+    CHECK(DS::ShiftOf(0.5f, 0.0f) == 1.0f);              // the middle all sky: all far
+    CHECK(DS::ShiftPixels(100, 400.0f) == Catch::Approx(5.0f));
+    CHECK(DS::ShiftPixels(0, 400.0f) == 0.0f);
+    CHECK(DS::ShiftPixels(250, 400.0f) == DS::ShiftPixels(100, 400.0f));
+}
+
+TEST_CASE("Depth Shift: the sky's depth says which way the depth runs, mono screens only",
+          "[video_core][synthetic_3d]") {
+    namespace DS = VideoCore::DepthShift;
+    CHECK_FALSE(DS::Reversed(1.0f));
+    CHECK(DS::Reversed(0.0f));
+    CHECK(DS::Nearness(1.0f, false) == 0.0f);
+    CHECK(DS::Nearness(0.0f, true) == 0.0f);
+    CHECK(DS::IsMono(0x18000000, 0));
+    CHECK(DS::IsMono(0x18000000, 0x18000000));
+    CHECK_FALSE(DS::IsMono(0x18000000, 0x18046500));
+}

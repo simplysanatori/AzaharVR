@@ -9,6 +9,7 @@
 #include "video_core/rasterizer_cache/rasterizer_cache_base.h"
 #include "video_core/rasterizer_cache/surface_base.h"
 #include "video_core/renderer_vulkan/vk_blit_helper.h"
+#include "video_core/renderer_vulkan/vk_depth_shift.h" // Next-gen 3D
 #include "video_core/renderer_vulkan/vk_sky_mask.h" // AzaharVR passthrough
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_stream_buffer.h"
@@ -170,6 +171,10 @@ public:
     SkyMask& GetSkyMask() {
         return sky_mask;
     }
+    /// Next-gen 3D: Synthetic 3D's Depth Shift pictures (vk_depth_shift.h)
+    DepthShift& GetDepthShift() {
+        return depth_shift;
+    }
 
 private:
     /// Clears a partial texture rect using a clear rectangle
@@ -181,6 +186,7 @@ private:
     RenderManager& renderpass_cache;
     BlitHelper blit_helper;
     SkyMask sky_mask; // AzaharVR passthrough
+    DepthShift depth_shift; // Next-gen 3D
     StreamBuffer upload_buffer;
     StreamBuffer download_buffer;
     u32 num_swapchain_images;

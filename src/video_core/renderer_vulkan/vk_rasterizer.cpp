@@ -1709,6 +1709,9 @@ bool RasterizerVulkan::AccelerateDisplay(const Pica::FramebufferConfig& config,
     screen_info.image_view = src_surface.ImageView();
     // AzaharVR passthrough: See-Through Sky's mask of this picture, if it has one
     screen_info.sky_mask = runtime.GetSkyMask().ViewFor(src_surface_id.index);
+    // Next-gen 3D: Depth Shift's eyes of this picture (the same size: the same texcoords)
+    screen_info.shifted = {runtime.GetDepthShift().ViewFor(src_surface_id.index, 0),
+                           runtime.GetDepthShift().ViewFor(src_surface_id.index, 1)};
 
     return true;
 }
