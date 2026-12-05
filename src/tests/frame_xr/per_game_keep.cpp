@@ -1021,10 +1021,10 @@ TEST_CASE("Per-Game: PokeDaisy 3DS mod keys are kept, mapped, and off by default
         CHECK(std::find(labels.begin(), labels.end(), key) != labels.end());
     }
 
-    CHECK(FrameXr::PerGame::Setting(Id::Pd3dsCamera,
-                                    [](auto& s) { CHECK(s.GetLabel() == "vr_pd3ds_camera"); }));
-    CHECK(FrameXr::PerGame::Setting(Id::Pd3dsZoom,
-                                    [](auto& s) { CHECK(s.GetLabel() == "vr_pd3ds_zoom"); }));
+    CHECK(FrameXr::PerGame::KeysOf(Id::Pd3dsCamera) == std::vector<std::string>{"vr_pd3ds_camera"});
+    CHECK(FrameXr::PerGame::KeysOf(Id::Pd3dsZoom) == std::vector<std::string>{"vr_pd3ds_zoom"});
+    CHECK(FrameXr::PerGame::KeysOf(Id::Pd3dsCompanion) ==
+          std::vector<std::string>{"vr_pd3ds_companion"});
 
     v.vr_pd3ds_camera.SetGlobal(false);
     v.vr_pd3ds_camera.SetValue(true);
