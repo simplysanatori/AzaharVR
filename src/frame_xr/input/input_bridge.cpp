@@ -227,8 +227,18 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     const bool alt_touch =
         alt_active &&
         Common::AltCore::TouchEnabled(caps, Settings::values.ds_touch_enabled.GetValue());
+    const bool pd3ds_owns_secondary =
+        !alt_active && FrameXr::PokeDaisy3ds::ShouldReplaceSecondary();
     for (int i = 0; i < result.event_count; ++i) {
         const TouchEvent& event = result.events[static_cast<std::size_t>(i)];
+        if (pd3ds_owns_secondary) {
+            if (event.type == TouchEventType::Pressed) {
+                const float u = std::clamp(event.x / kBottomScreenWidthPx, 0.0f, 1.0f);
+                const float v = std::clamp(event.y / kBottomScreenHeightPx, 0.0f, 1.0f);
+                FrameXr::PokeDaisy3ds::OnCompanionTap(u, v);
+            }
+            continue;
+        }
         switch (event.type) {
         case TouchEventType::Pressed:
             InputCommon::FrameXr::SendTouchPressed(event.x, event.y);

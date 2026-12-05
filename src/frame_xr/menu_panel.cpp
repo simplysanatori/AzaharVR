@@ -451,6 +451,10 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::Kiu60Fps;
     case Id::Pd3dsCamera:
         return MenuSetting::Pd3dsCamera;
+    case Id::Pd3dsCompanion:
+        return MenuSetting::Pd3dsCompanion;
+    case Id::Pd3dsCompanionLocation:
+        return MenuSetting::Pd3dsCompanionLocation;
     case Id::Pd3dsZoom:
         return MenuSetting::Pd3dsZoom;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
@@ -1421,6 +1425,9 @@ void MenuPanel::BuildModel(const Host& host) {
     m.kiu_60fps = v.vr_kiu_60fps.GetValue() ? 1 : 0; // AzaharFrame kiu60
     m.pd3ds_camera = v.vr_pd3ds_camera.GetValue() ? 1 : 0;
     m.pd3ds_zoom = static_cast<int>(std::min<u32>(v.vr_pd3ds_zoom.GetValue(), 2));
+    m.pd3ds_companion = v.vr_pd3ds_companion.GetValue() ? 1 : 0;
+    m.pd3ds_companion_location =
+        static_cast<int>(std::min<u32>(v.vr_pd3ds_companion_location.GetValue(), 1));
     m.kiu_hide_off_hand = static_cast<int>(v.vr_kiu_hide_off_hand.GetValue()); // AzaharFrame kiuhands
     m.kiu_talk_portraits = v.vr_kiu_talk_portraits.GetValue() ? 1 : 0; // AzaharFrame kiuaim
     m.kiu_bottom_hud_hearts = v.vr_kiu_bottom_hud_hearts.GetValue(); // AzaharFrame kiuhud2
@@ -2211,6 +2218,16 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = std::clamp(value, 0, 2);
         Apply(v.vr_pd3ds_zoom, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::Pd3dsZoom;
+        break;
+    case Id::Pd3dsCompanion:
+        r.value = std::clamp(value, 0, 1);
+        Apply(v.vr_pd3ds_companion, r.value != 0, per_game);
+        r.setting = MenuSetting::Pd3dsCompanion;
+        break;
+    case Id::Pd3dsCompanionLocation:
+        r.value = std::clamp(value, 0, 1);
+        Apply(v.vr_pd3ds_companion_location, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::Pd3dsCompanionLocation;
         break;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         r.value = std::clamp(value, 0, 1);
@@ -3456,6 +3473,8 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::Kiu60Fps: // AzaharFrame kiu60
     case Id::Pd3dsCamera:
     case Id::Pd3dsZoom:
+    case Id::Pd3dsCompanion:
+    case Id::Pd3dsCompanionLocation:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuPortraitsLinked:

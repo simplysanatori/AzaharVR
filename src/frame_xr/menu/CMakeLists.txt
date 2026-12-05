@@ -14,9 +14,11 @@ add_library(frame_xr_menu STATIC
     ctgp7_tab.cpp # AzaharFrame ctgp7
     angels_aim_tab.cpp # AzaharFrame kiufix
     pokedaisy_tab.cpp
+    pokedaisy_companion.cpp
     ctgp7_tab.h
     angels_aim_tab.h # AzaharFrame kiufix
     pokedaisy_tab.h
+    pokedaisy_companion.h
     badge_seal.h # AzaharVR: the Games tab
     cover_art.cpp
     cover_art.h

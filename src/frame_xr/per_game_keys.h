@@ -173,6 +173,7 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_kiu_60fps); // AzaharFrame kiu60
     f(v.vr_pd3ds_camera);
     f(v.vr_pd3ds_zoom);
+    f(v.vr_pd3ds_companion);
     f(v.vr_pd3ds_companion_location);
     f(v.vr_controls_preset_done);
     // Mode 3's two registers, which a game's preset sets at boot (presets.cpp) and no row

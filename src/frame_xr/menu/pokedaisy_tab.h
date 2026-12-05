@@ -24,5 +24,9 @@ inline constexpr const char* kPd3dsCameraTip =
 inline constexpr const char* kPd3dsZoomRow = "Field Camera Zoom";
 inline constexpr const char* kPd3dsZoomTip =
     "Pull the field camera back to see more of the map.";
+inline constexpr const char* kPd3dsCompanionRow = "Companion";
+inline constexpr const char* kPd3dsCompanionTip = "Party, bag, wild Pokemon and battle hints.";
+inline constexpr const char* kPd3dsCompanionWhereRow = "Companion Location";
+inline constexpr const char* kPd3dsCompanionWhereTip = "Where the Companion shows.";
 
 } // namespace FrameXr::Menu

@@ -424,6 +424,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_kiu_60fps.SetGlobal(true); // AzaharFrame kiu60
     values.vr_pd3ds_camera.SetGlobal(true);
     values.vr_pd3ds_zoom.SetGlobal(true);
+    values.vr_pd3ds_companion.SetGlobal(true);
     values.vr_pd3ds_companion_location.SetGlobal(true);
     values.vr_dynamic_resolution.SetGlobal(true); // AzaharFrame menuux
     values.autosave_enabled.SetGlobal(true);      // AzaharFrame autosave

@@ -365,6 +365,12 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::Kiu60Fps: // AzaharFrame kiu60
         f(v.vr_kiu_60fps);
         return true;
+    case Id::Pd3dsCompanion:
+        f(v.vr_pd3ds_companion);
+        return true;
+    case Id::Pd3dsCompanionLocation:
+        f(v.vr_pd3ds_companion_location);
+        return true;
     case Id::Pd3dsCamera:
         f(v.vr_pd3ds_camera);
         return true;

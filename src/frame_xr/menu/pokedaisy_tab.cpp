@@ -21,7 +21,10 @@ void TabMenu::DrawPokeDaisy(Kit& kit, const MenuModel& model, const MenuView& vi
     kit.TextMid(c.x0, c.y0 + 20.0f, Type::Title, Tok::kOnSurface, kPokeDaisySegment);
     DrawScope(kit, model, view, c, area, &shown);
 
-    const std::vector<Id> ids{Id::Pd3dsCamera, Id::Pd3dsZoom};
+    std::vector<Id> ids{Id::Pd3dsCamera, Id::Pd3dsZoom, Id::Pd3dsCompanion};
+    if (model.pd3ds_companion != 0) { // drops down under it
+        ids.push_back(Id::Pd3dsCompanionLocation);
+    }
     const float y0 = c.y0 + kHeadH;
     const Rect list{area.x0, y0, area.x1, shown.y1};
     layout.max_scroll = 0.0f;

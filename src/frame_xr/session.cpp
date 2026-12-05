@@ -742,6 +742,7 @@ void Runtime::DestroySession() {
     IdleBeforeDestroy(vulkan.get(), queue_lock); // AzaharFrame kiu140
     hud.Destroy(); // AzaharFrame vrqol
     power_layers.Destroy(); // AzaharFrame kiupowers
+    pokedaisy_layer.Destroy();
     if (ui) {
         ui->DestroyXr();
     }

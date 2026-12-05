@@ -359,6 +359,8 @@ enum class Id : int {
     Kiu60Fps, ///< AzaharFrame kiu60: index: Off, On (vr_kiu_60fps)
     Pd3dsCamera, ///< Optional PokeDaisy 3DS mod: index: Off, On (vr_pd3ds_camera)
     Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
+    Pd3dsCompanion,         ///< PokeDaisy 3DS: Off, On (vr_pd3ds_companion)
+    Pd3dsCompanionLocation, ///< PokeDaisy 3DS: Secondary Screen, Side Panel
     KiuHideOffHand, ///< AzaharFrame kiuhands: index: Off, On (vr_kiu_hide_off_hand)
     KiuPowerMenu, ///< AzaharFrame kiuaim: index: Off, Off Hand, Health Bar, Middle, Score (vr_kiu_power_menu)
     KiuPowerMenuAcross, ///< a slider, -40 to 40 degrees, on the HUD (vr_kiu_power_menu_across)
@@ -643,6 +645,8 @@ struct MenuModel {
     int kiu_60fps = 0; ///< AzaharFrame kiu60 (vr_kiu_60fps)
     int pd3ds_camera = 0; ///< Optional PokeDaisy 3DS mod (vr_pd3ds_camera)
     int pd3ds_zoom = 0;   ///< Optional PokeDaisy 3DS mod (vr_pd3ds_zoom)
+    int pd3ds_companion = 0;          ///< vr_pd3ds_companion
+    int pd3ds_companion_location = 0; ///< vr_pd3ds_companion_location
     int kiu_hide_off_hand = 1; ///< AzaharFrame kiuhands (vr_kiu_hide_off_hand)
     int kiu_talk_portraits = 1; ///< AzaharFrame kiuaim (vr_kiu_talk_portraits)
     int kiu_talk_portraits_opacity = 50; ///< percent, 20 to 100 (vr_kiu_talk_portraits_opacity)

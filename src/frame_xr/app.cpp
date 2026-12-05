@@ -1328,6 +1328,7 @@ void Runtime::FrameLoop() {
         std::size_t proj_at = 0;
         bool proj_placed = false;
         PowerLayers::In powers_in; // AzaharFrame kiupowers
+        PokeDaisyLayer::Out pd_out; // Optional PokeDaisy 3DS companion
         const bool proj_mode = want_proj && ui && fs.shouldRender; // AzaharFrame projdef
         g_top_projected.store(proj_mode, std::memory_order_relaxed);
         // Extension passthrough (XR_FB_passthrough on Meta Quest, XR_HTC_passthrough on VIVE XR
@@ -1825,8 +1826,33 @@ void Runtime::FrameLoop() {
                     quad_layers.push_back(layer);
                 }
             };
+            // Optional PokeDaisy 3DS companion: evaluated before screens so Secondary Screen mode
+            // replaces the 3DS Secondary Screen in place (zero extra layer); Side Panel submits
+            // below in the UI slot group.
+            {
+                PokeDaisyLayer::In pd_in;
+                pd_in.playing = !draw.swapped || shown.show_bottom;
+                pd_in.bottom_shown = shown.show_bottom && draw.bottom_visible;
+                pd_in.bottom_pose = draw.swapped ? draw.bottom_pose : shown.bottom_pose;
+                pd_in.bottom_size = draw.swapped ? draw.bottom_size : shown.bottom_size;
+                pd_in.top_valid = shown.show_top && (draw.swapped || shown.top_space == local_space);
+                pd_in.top_pose = draw.swapped ? draw.top_pose : shown.top_pose[0];
+                pd_in.top_size = draw.swapped ? draw.top_size : shown.top_size[0];
+                pd_out = pokedaisy_layer.Update(*this, pd_in);
+            }
             // Each eye sees its own picture where the bottom screen's has both, as the top one's.
             const auto add_bottom_screen = [&](XrPosef pose, XrExtent2Df size, float curve) {
+                if (pd_out.replace_secondary && !preview_take) {
+                    Quad q = pd_out.quad;
+                    q.pose = pose;
+                    q.size = size;
+                    if (curve > 0.0f) {
+                        quad_layers.push_back(MakeCylinder(local_space, q, curve));
+                    } else {
+                        quad_layers.push_back(MakeQuad(local_space, q));
+                    }
+                    return;
+                }
                 const auto s = VideoCore::XrScreen::Bottom;
                 if (LayerChain(static_cast<std::size_t>(s)).both_eyes) {
                     add_screen(s, local_space, pose, size, XR_EYE_VISIBILITY_LEFT, curve);
@@ -2103,6 +2129,10 @@ void Runtime::FrameLoop() {
                     layer_slots.Add(LayerSlots::Group::Extra, chain, kind, 0,
                                     SlotQuad{local_space, q});
                 }
+            }
+            if (pd_out.show_side_panel) {
+                slot_add(LayerSlots::Group::Ui, local_space, pd_out.quad);
+                panel_occluder(pd_out.quad);
             }
             for (const Quad* q : extra) {
                 slot_add(LayerSlots::Group::Extra, local_space, *q);

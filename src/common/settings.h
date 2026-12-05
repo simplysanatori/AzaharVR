@@ -1321,6 +1321,7 @@ struct Values {
     // (0: Secondary Screen default, 1: Side Panel).
     SwitchableSetting<bool> vr_pd3ds_camera{false, "vr_pd3ds_camera"};
     SwitchableSetting<u32, true> vr_pd3ds_zoom{0, 0, 2, "vr_pd3ds_zoom"};
+    SwitchableSetting<bool> vr_pd3ds_companion{false, "vr_pd3ds_companion"};
     SwitchableSetting<u32, true> vr_pd3ds_companion_location{0, 0, 1, "vr_pd3ds_companion_location"};
     // AzaharFrame kiu: in a game's own file only: the Controls preset's values already decided
     // for this game (FrameXr::ControlsPresetField bits). A value the preset gave, or the game

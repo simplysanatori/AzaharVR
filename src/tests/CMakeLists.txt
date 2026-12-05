@@ -59,6 +59,7 @@ add_executable(tests
     frame_xr/direct_aim_lock.cpp # AzaharFrame kiuaim3
     frame_xr/kiu_turn.cpp # AzaharFrame kiuturn
     frame_xr/pokedaisy_3ds.cpp # Optional PokeDaisy 3DS mod
+    frame_xr/pokedaisy_3ds_romfs.cpp # PokeDaisy 3DS Companion cart readers
     frame_xr/kiu_trigger_layout.cpp # AzaharFrame kiufire
     frame_xr/kiu_hooks.cpp # AzaharFrame kiuhook
     frame_xr/kiu_room.cpp # AzaharFrame kiuvr

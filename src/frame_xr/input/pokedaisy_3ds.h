@@ -976,4 +976,163 @@ inline std::optional<CompanionSample> ReadSample(const GameConfig& cfg, const Re
     return sample;
 }
 
+// ---- Battle controller & battler reader (Gen 6 & Gen 7, for live Battle Hints) ----
+
+enum class BattleInputState : uint8_t {
+    None = 0,
+    ActionSelect = 1,
+    MoveSelect = 2,
+    BagOpen = 3,
+    PartyOpen = 4,
+};
+
+struct BattleMove {
+    uint16_t id = 0;
+    uint8_t pp = 0;
+    uint8_t max_pp = 0;
+};
+
+struct BattleMon {
+    uint16_t species = 0;
+    uint8_t level = 0;
+    uint16_t hp = 0;
+    uint16_t max_hp = 0;
+    std::array<BattleMove, 4> moves{};
+    uint8_t move_count = 0;
+};
+
+struct BattleSnapshot {
+    bool active = false;
+    BattleInputState input = BattleInputState::None;
+    std::optional<BattleMon> player;
+    std::optional<BattleMon> foe;
+};
+
+inline std::optional<BattleMon> DecodeBattleMon(std::span<const uint8_t> rec, uint32_t moves_at) {
+    if (rec.size() < moves_at + 4u * 14u) {
+        return std::nullopt;
+    }
+    const uint16_t species = ReadLe16(rec, 0x0C);
+    if (species == 0 || species > 809) {
+        return std::nullopt;
+    }
+    BattleMon mon;
+    mon.species = species;
+    mon.max_hp = ReadLe16(rec, 0x0E);
+    mon.hp = ReadLe16(rec, 0x10);
+    mon.level = rec[0x18];
+    for (uint8_t i = 0; i < 4; ++i) {
+        const std::size_t o = moves_at + static_cast<std::size_t>(i) * 14u;
+        const uint16_t id = ReadLe16(rec, o);
+        if (id > 0 && id <= 1000) {
+            mon.moves[mon.move_count++] = {id, rec[o + 2u], rec[o + 3u]};
+        }
+    }
+    return mon;
+}
+
+inline BattleInputState DecodeGen6BattleInput(std::span<const uint8_t> ui, uint32_t bag_ui_at) {
+    if (ui.size() < 0x18) {
+        return BattleInputState::None;
+    }
+    switch (ui[0x17]) {
+    case 1:
+        return BattleInputState::ActionSelect;
+    case 2:
+        return BattleInputState::MoveSelect;
+    default: {
+        const uint32_t cmd = ReadLe32(ui, 0);
+        const uint32_t mov = ReadLe32(ui, 4);
+        const uint32_t up = ReadLe32(ui, 0x0C);
+        if (cmd == 0 && mov == 0 && up == 0) {
+            const uint32_t sub = ReadLe32(ui, 0x10);
+            if (sub == 1) {
+                const bool bag_up =
+                    (bag_ui_at == 0) || (ui.size() >= bag_ui_at + 4u && InHeap(ReadLe32(ui, bag_ui_at)));
+                return bag_up ? BattleInputState::BagOpen : BattleInputState::None;
+            }
+            if (sub == 2) {
+                return BattleInputState::PartyOpen;
+            }
+        }
+        return BattleInputState::None;
+    }
+    }
+}
+
+inline BattleInputState DecodeGen7BattleInput(uint8_t menu, uint8_t submenu) {
+    if (menu == 5) {
+        return BattleInputState::ActionSelect;
+    }
+    if (menu == 2) {
+        return BattleInputState::MoveSelect;
+    }
+    if (menu == 1) {
+        if (submenu == 3) {
+            return BattleInputState::BagOpen;
+        }
+        if (submenu == 2) {
+            return BattleInputState::PartyOpen;
+        }
+    }
+    return BattleInputState::None;
+}
+
+inline BattleSnapshot ReadBattleSnapshot(const GameConfig& cfg, const Reader& reader) {
+    BattleSnapshot snap;
+    const std::size_t mon_bytes = static_cast<std::size_t>(cfg.battle_moves_at) + 4u * 14u;
+    std::vector<uint8_t> rec(mon_bytes);
+
+    if (cfg.is_gen7) {
+        const auto m_addr = ResolveChained(cfg.battle_menu, cfg.battle_menu_path, reader);
+        const auto s_addr = ResolveChained(cfg.battle_submenu, cfg.battle_submenu_path, reader);
+        uint8_t m = 0;
+        uint8_t s = 0;
+        if (!m_addr || !reader.Read8(*m_addr, m)) {
+            return snap;
+        }
+        if (s_addr) {
+            reader.Read8(*s_addr, s);
+        }
+        snap.active = (m != 0);
+        snap.input = DecodeGen7BattleInput(m, s);
+        uint32_t p_ptr = 0;
+        uint32_t f_ptr = 0;
+        if (reader.Read32(cfg.battler_player, p_ptr) && InHeap(p_ptr) &&
+            reader.ReadBytes(p_ptr, rec.data(), rec.size())) {
+            snap.player = DecodeBattleMon(rec, cfg.battle_moves_at);
+        }
+        if (reader.Read32(cfg.battler_foe, f_ptr) && InHeap(f_ptr) &&
+            reader.ReadBytes(f_ptr, rec.data(), rec.size())) {
+            snap.foe = DecodeBattleMon(rec, cfg.battle_moves_at);
+        }
+        return snap;
+    }
+
+    if (cfg.battle_ui == 0) {
+        return snap;
+    }
+    const std::size_t ui_bytes = std::max<std::size_t>(0x18u, cfg.bag_ui_at ? cfg.bag_ui_at + 4u : 0u);
+    std::vector<uint8_t> ui(ui_bytes);
+    if (!reader.ReadBytes(cfg.battle_ui, ui.data(), ui.size())) {
+        return snap;
+    }
+    snap.input = DecodeGen6BattleInput(ui, cfg.bag_ui_at);
+    const uint32_t panel = ReadLe32(ui, 0);
+    if (InHeap(panel)) {
+        snap.active = true;
+        uint32_t p_ptr = 0;
+        uint32_t f_ptr = 0;
+        if (reader.Read32(panel + cfg.panel_player, p_ptr) && InHeap(p_ptr) &&
+            reader.ReadBytes(p_ptr, rec.data(), rec.size())) {
+            snap.player = DecodeBattleMon(rec, cfg.battle_moves_at);
+        }
+        if (reader.Read32(panel + cfg.panel_foe, f_ptr) && InHeap(f_ptr) &&
+            reader.ReadBytes(f_ptr, rec.data(), rec.size())) {
+            snap.foe = DecodeBattleMon(rec, cfg.battle_moves_at);
+        }
+    }
+    return snap;
+}
+
 } // namespace FrameXr::Input::PokeDaisy3ds
