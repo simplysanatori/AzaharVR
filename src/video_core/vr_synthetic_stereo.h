@@ -125,7 +125,7 @@ struct ConvergencePresets {
 /// Lock-free state shared between FrameTrace (emulation thread), VR menu (XR thread), and
 /// Vulkan rasterizer.
 struct Shared {
-    std::atomic<bool> opt_in{false};
+    std::atomic<uint32_t> mode{0}; ///< vr_synthetic_3d: 0 Off, 1 Depth Shift, 2 True 3D
     std::atomic<int> detected_eyes{0}; ///< Updated by FrameTrace::Latch (0, 1, or 2)
     std::atomic<uint32_t> depth_pct{50};
     std::atomic<int> hud_depth{0};
@@ -133,7 +133,7 @@ struct Shared {
     std::atomic<Common::Diorama::DebugTint> debug_tint{Common::Diorama::DebugTint::Off};
 
     bool IsEngaged() const {
-        return ShouldEngage(opt_in.load(std::memory_order_relaxed),
+        return ShouldEngage(mode.load(std::memory_order_relaxed) != 0,
                             detected_eyes.load(std::memory_order_relaxed),
                             depth_pct.load(std::memory_order_relaxed));
     }

@@ -1700,7 +1700,7 @@ void MenuPanel::BuildModel(const Host& host) {
         m.diorama_auto_depth = static_cast<int>(own.diorama_auto_depth.GetValue());
         m.hud_depth = own.hud_depth.GetValue();
         m.stereo_debug_tint = static_cast<int>(own.stereo_debug_tint.GetValue());
-        m.synthetic_3d = v.vr_synthetic_3d.GetValue();
+        m.synthetic_3d = static_cast<int>(v.vr_synthetic_3d.GetValue());
         const DsHeld held = GetDsHeld();
         m.ds_lid_closed = held.lid_closed;
         if (!Menu::TabShown(view.tab, m)) {
@@ -2640,9 +2640,10 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::StereoDebugTint;
         break;
     case Id::Synthetic3d:
-        r.value = value != 0 ? 1 : 0;
-        Apply(v.vr_synthetic_3d, r.value != 0, per_game);
-        VideoCore::SyntheticStereo::Get().opt_in.store(r.value != 0, std::memory_order_relaxed);
+        r.value = std::clamp(value, 0, 2);
+        Apply(v.vr_synthetic_3d, static_cast<u32>(r.value), per_game);
+        VideoCore::SyntheticStereo::Get().mode.store(static_cast<u32>(r.value),
+                                                     std::memory_order_relaxed);
         r.setting = MenuSetting::Synthetic3d;
         break;
     default:
@@ -3576,9 +3577,6 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::InvertDepth:
         SetSetting(Id::InvertDepth, model.invert_depth ? 0 : 1, host);
-        break;
-    case Id::Synthetic3d:
-        SetSetting(Id::Synthetic3d, model.synthetic_3d ? 0 : 1, host);
         break;
     case Id::RotatePages:
         SetSetting(Id::RotatePages, model.gba_rotate_pages ? 0 : 1, host);

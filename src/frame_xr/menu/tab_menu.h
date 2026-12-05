@@ -750,7 +750,7 @@ struct MenuModel {
     int diorama_auto_depth = 0;   ///< 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
     int hud_depth = 0;            ///< -50..+50
     int stereo_debug_tint = 0;    ///< 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
-    bool synthetic_3d = false;    ///< 3DS 1-eye Synthetic 3D opt-in
+    int synthetic_3d = 0;         ///< 3DS Synthetic 3D: 0 Off, 1 Depth Shift, 2 True 3D
     bool operator==(const MenuModel&) const = default;
 };
 

@@ -689,8 +689,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             }
             // AzaharVR passthrough & Next-gen 3D: 3DS games (normal 3D, Synthetic 3D, HUD Depth)
             if (Is3ds(m.core)) {
-                rows.push_back(row(Id::Synthetic3d, RowKind::Switch, 0, m.synthetic_3d));
-                if (m.synthetic_3d) {
+                rows.push_back(row(Id::Synthetic3d, RowKind::Segmented,
+                                   std::clamp(m.synthetic_3d, 0, 2)));
+                if (m.synthetic_3d != 0) {
                     rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
                                        std::clamp(m.stereo_debug_tint, 0, 3)));
                 }
@@ -1648,6 +1649,10 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kDominantEye{"Balanced", "Left", "Right"};
         return kDominantEye;
     }
+    case Id::Synthetic3d: { // draft labels
+        static const std::vector<std::string> kSynthetic3d{"Off", "Depth Shift", "True 3D"};
+        return kSynthetic3d;
+    }
     case Id::DioramaVolume: { // draft labels
         static const std::vector<std::string> kDioramaVolume{"Flat", "Slices", "Bas-Relief",
                                                              "Extruded"};
@@ -2272,7 +2277,7 @@ std::string LabelFor(Id id) {
     case Id::StereoDebugTint: // draft
         return "Stereo Debug Tint";
     case Id::Synthetic3d: // draft
-        return "Synthetic 3D (2D Games)";
+        return "Synthetic 3D";
     case Id::DsTouchEnabled:
         return "Touch Screen Input";
     case Id::DsMicBlow:
@@ -2368,6 +2373,20 @@ std::string ExplainOption(Id id, int index) {
             break;
         }
     }
+    if (id == Id::Synthetic3d) { // drafts
+        switch (index) {
+        case 0:
+            return "Both eyes see the game's one picture.";
+        case 1:
+            return "Makes the second eye by shifting the picture by its depth. Light and works in "
+                   "every game, but edges can show small gaps.";
+        case 2:
+            return "Draws the game a second time from the other eye's view, so everything has real "
+                   "depth. Takes about twice the GPU time.";
+        default:
+            break;
+        }
+    }
     if (id == Id::DominantEye) {
         switch (index) {
         case 0:
@@ -2392,7 +2411,7 @@ bool HasOptionTips(Id id) {
            id == Id::ControllersInFront || // AzaharFrame ctrlfront
            id == Id::TriggerLayout ||      // AzaharFrame kiufire
            id == Id::DepthEdges ||
-           id == Id::DominantEye;
+           id == Id::DominantEye || id == Id::Synthetic3d;
 }
 
 std::string ExplainFor(Id id, const CoreCaps& core) {
@@ -2468,7 +2487,7 @@ std::string ExplainFor(Id id) {
     case Id::StereoDebugTint:
         return "Highlights eye disparity, depth heat, or hardware layer buckets to help tune 3D.";
     case Id::Synthetic3d:
-        return "Generates stereo 3D for 3DS games that normally render only one eye.";
+        return "3D for games that show one picture to both eyes."; // draft
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
     case Id::PcFaceButtons: // AzaharVR (owner-approved 2026-12-01)

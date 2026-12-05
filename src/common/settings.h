@@ -887,8 +887,9 @@ struct Values {
     // AzaharVR passthrough: See-Through Sky (per game): where the top screen draws only its sky,
     // the Background shows (video_core/vr_see_through.h).
     SwitchableSetting<bool> vr_see_through_sky{false, "vr_see_through_sky"};
-    // Next-gen 3D (3DS): per-game opt-in Synthetic 3D for 2D-only (1-eye) 3DS titles.
-    SwitchableSetting<bool> vr_synthetic_3d{false, "vr_synthetic_3d"};
+    // Next-gen 3D (3DS): Synthetic 3D for games that show one eye: 0 Off, 1 Depth Shift (the
+    // second eye from the depth buffer), 2 True 3D (the game drawn again for it).
+    SwitchableSetting<u32, true> vr_synthetic_3d{0, 0, 2, "vr_synthetic_3d_mode"};
     // Next-gen 3D (3DS): independent HUD Depth (-50..+50) and Stereo Debug Tint (0..3).
     SwitchableSetting<s32, true> vr_hud_depth{0, -50, 50, "vr_hud_depth"};
     SwitchableSetting<u32, true> vr_stereo_debug_tint{0, 0, 3, "vr_stereo_debug_tint"};

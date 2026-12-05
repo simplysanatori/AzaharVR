@@ -7289,8 +7289,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(Settings::RunningGraphics().stereo_debug_tint, std::min<u32>(u, 3u));
         break;
     case S::Synthetic3d:
-        set(v.vr_synthetic_3d, r.value != 0);
-        VideoCore::SyntheticStereo::Get().opt_in.store(r.value != 0, std::memory_order_relaxed);
+        set(v.vr_synthetic_3d, std::min<u32>(u, 2u));
+        VideoCore::SyntheticStereo::Get().mode.store(std::min<u32>(u, 2u),
+                                                     std::memory_order_relaxed);
         break;
     }
 #ifdef ENABLE_ALT_CORES
