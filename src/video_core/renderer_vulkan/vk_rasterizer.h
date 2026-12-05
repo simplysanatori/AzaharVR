@@ -166,6 +166,9 @@ private:
     /// Before a draw: when the draws into a source (vk_true_stereo.h MarkSource) end, its depth
     /// gives the convergence (DepthShift::ProbeScene).
     void EyeSceneProbe(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect);
+    /// HUD Depth's shift of a flat vertex in this draw (vr_hud_spacing.h), NDC across; True 3D's
+    /// right eye with `right_draw`.
+    float HudShiftFor(const Framebuffer* framebuffer, bool right_draw);
     /// A texture unit's image and sampler, kept for DrawRightEye. `copy`: the surface's copy view.
     void EyeUnit(vk::DescriptorSet set, u32 unit, vk::ImageView view, vk::Sampler sampler,
                  Surface* surface = nullptr, bool copy = false);

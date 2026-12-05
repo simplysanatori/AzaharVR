@@ -109,5 +109,28 @@ constexpr bool IsMono(uint32_t left, uint32_t right) {
 
 /// The top screen's last present showed one picture (IsMono): True 3D draws a right eye only then.
 inline std::atomic<bool> g_top_mono{true};
+/// Which way a shift along the drawn picture's clip y shows on the screen (+1 or -1): the sign
+/// of the top screen's last display transfer along the screen's width (a game that draws upside
+/// down flips it). True 3D's and HUD Depth's vertex shifts take it.
+inline std::atomic<float> g_top_axis_sign{1.0f};
+/// The top screen's eye pictures' addresses (both buffers of each eye), from the last present: a
+/// transfer into one says which eye the buffer it reads is (HUD Depth).
+inline std::atomic<uint32_t> g_top_left1{0}, g_top_left2{0}, g_top_right1{0}, g_top_right2{0};
+
+/// The eye of a transfer into `addr`: 0 left, 1 right, -1 neither.
+inline int EyeOfAddress(uint32_t addr) {
+    if (addr == 0) {
+        return -1;
+    }
+    if (addr == g_top_right1.load(std::memory_order_relaxed) ||
+        addr == g_top_right2.load(std::memory_order_relaxed)) {
+        return 1;
+    }
+    if (addr == g_top_left1.load(std::memory_order_relaxed) ||
+        addr == g_top_left2.load(std::memory_order_relaxed)) {
+        return 0;
+    }
+    return -1;
+}
 
 } // namespace VideoCore::DepthShift

@@ -215,6 +215,12 @@ void RendererVulkan::PrepareRendertarget() {
     const bool mono = top.address_right1 == 0 || top.address_right2 == 0 ||
                       VideoCore::DepthShift::IsMono(left, right);
     VideoCore::DepthShift::g_top_mono.store(mono, std::memory_order_relaxed);
+    VideoCore::DepthShift::g_top_left1.store(top.address_left1, std::memory_order_relaxed);
+    VideoCore::DepthShift::g_top_left2.store(top.address_left2, std::memory_order_relaxed);
+    VideoCore::DepthShift::g_top_right1.store(mono ? 0u : static_cast<u32>(top.address_right1),
+                                              std::memory_order_relaxed);
+    VideoCore::DepthShift::g_top_right2.store(mono ? 0u : static_cast<u32>(top.address_right2),
+                                              std::memory_order_relaxed);
     // True 3D (vk_true_stereo.h) gives only the right eye's: the left keeps the game's own.
     if (mono && !regs_lcd.color_fill_top.is_enabled && screen_infos[0].shifted[1]) {
         const std::array<vk::ImageView, 2> eyes = screen_infos[0].shifted;

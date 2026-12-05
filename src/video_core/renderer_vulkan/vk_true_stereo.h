@@ -98,6 +98,12 @@ public:
     Surface* SceneWithoutLayers(const Surface& color);
     /// The transfer used it: the next frame takes its own.
     void LayersUsed(const Surface& color);
+    /// HUD Depth: a transfer of [addr, end) (a part of a buffer the game drew) into `eye`'s picture
+    /// (0 left, 1 right).
+    void NoteEyeTransfer(u32 addr, u32 end, int eye);
+    /// The eye of the buffer a draw goes into, from the transfers of it: 0, 1, or -1 not known. A
+    /// buffer both eyes are drawn into in turn holds the eye after the one last taken from it.
+    int EyeOf(const Surface& color) const;
     /// True 3D is off: its right eyes go (the targets stay).
     void DropEyes();
     /// The surface goes: the cache makes it again from guest memory (an upload of what it held),
@@ -142,6 +148,12 @@ private:
     std::vector<Key> sources; ///< the targets that are sources (MarkSource)
     Scene scene;
     std::vector<Before> befores;
+    struct EyeRange {
+        u32 addr = 0, end = 0;
+        int eye = -1;
+        bool alternates = false; ///< both eyes drawn in turn into it: its draws are the other's
+    };
+    std::vector<EyeRange> eye_ranges;
     std::vector<Entry> entries;
     std::vector<Pair> pairs;
     std::vector<std::pair<std::unique_ptr<Surface>, u64>> retired_surfaces;

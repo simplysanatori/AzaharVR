@@ -54,7 +54,7 @@ R"(    float vr_immersive_mode_factor; // CitraVR: appended last to keep existin
     float vr_eye_depth_scale;
     float vr_eye_depth_offset;
     float vr_eye_wbuffer;
-    float vr_eye_pad1;
+    float vr_hud_shift;
     float vr_eye_pad2;
 };
 
@@ -84,7 +84,14 @@ vec2 VrFactor(vec4 pos) {
 // convergence depth not at all, nearer the other way. A 2D vertex (w = 1, the HUD) stays.
 // Linear in clip space, so a triangle stays exact (but where the near limit holds it).
 vec4 EyeShift(vec4 pos) {
-    if (vr_eye_shift == 0.0 || pos.w <= 0.0 || abs(pos.w - 1.0) < 0.0001) {
+    if (abs(pos.w - 1.0) < 0.0001) {
+        // HUD Depth: a flat piece (not a full-screen pass) moves as a whole across
+        if (vr_hud_shift != 0.0 && abs(pos.x) < 0.999 && abs(pos.y) < 0.999) {
+            pos.y += vr_hud_shift;
+        }
+        return pos;
+    }
+    if (vr_eye_shift == 0.0 || pos.w <= 0.0) {
         return pos;
     }
     float d = -(pos.z / pos.w) * vr_eye_depth_scale + vr_eye_depth_offset;

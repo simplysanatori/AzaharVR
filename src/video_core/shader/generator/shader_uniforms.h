@@ -107,7 +107,7 @@ struct VSUniformData {
     float vr_eye_depth_scale = 1.0f;
     float vr_eye_depth_offset = 0.0f;
     float vr_eye_wbuffer = 0.0f; ///< 1: the depth is W-buffered (depth times w)
-    float vr_eye_pad1 = 0.0f;
+    float vr_hud_shift = 0.0f; ///< HUD Depth: a flat (w 1) vertex across, this eye (NDC)
     float vr_eye_pad2 = 0.0f;
 };
 #ifdef ENABLE_FREECAM

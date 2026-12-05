@@ -21,6 +21,7 @@
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 #include "video_core/vr_depth_shift.h" // Next-gen 3D
+#include "video_core/vr_hud_spacing.h" // Next-gen 3D: HUD Depth
 #include "video_core/kiu_hud2.h" // AzaharFrame kiuhud2
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/texture/texture_decode.h"
@@ -1324,6 +1325,10 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     // Sync the LUTs within the texture buffer
     SyncAndUploadLUTs();
     SyncAndUploadLUTsLF();
+    if (const float hud = HudShiftFor(framebuffer, false); hud != vs_data.vr_hud_shift) {
+        vs_data.vr_hud_shift = hud; // Next-gen 3D: HUD Depth, this draw's eye
+        vs_data_dirty = true;
+    }
     UploadUniforms(accelerate);
     // AzaharFrame oot: a draw through the game's patched world camera (vr_immersive.h).
     if (accelerate && vr_world_uniforms) {
@@ -1460,6 +1465,36 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     return succeeded;
 }
 
+float RasterizerVulkan::HudShiftFor(const Framebuffer* framebuffer, bool right_draw) {
+    const s32 hud_depth = Settings::values.vr_hud_depth.GetValue();
+    if (hud_depth == 0 || !framebuffer->color_id || framebuffer->shadow_rendering) {
+        return 0.0f;
+    }
+    const Surface& color = res_cache.GetSurface(framebuffer->color_id);
+    // A draw that reads a picture the game drew lays its scene in (Pokemon X): not a HUD piece
+    for (const EyeUnitBound& unit : eye_units) {
+        if (unit.surface && unit.surface != &color &&
+            unit.surface->type == VideoCore::SurfaceType::Color &&
+            True(unit.surface->flags & VideoCore::SurfaceFlagBits::RenderTarget)) {
+            return 0.0f;
+        }
+    }
+    // The sign of a shift along clip y on the screen (the transfer may flip the picture)
+    const float axis = VideoCore::DepthShift::g_top_axis_sign.load(std::memory_order_relaxed);
+    if (right_draw) { // True 3D's right eye
+        return axis * VideoCore::HudSpacing::HudDepthShiftNdc(hud_depth, true);
+    }
+    auto& stereo = runtime.GetTrueStereo();
+    if (VideoCore::DepthShift::g_top_mono.load(std::memory_order_relaxed)) {
+        // One picture: only True 3D has a left eye of its own (Depth Shift moves its layers itself)
+        const bool true_3d = Settings::values.vr_synthetic_3d.GetValue() == 2 &&
+                             Settings::values.factor_3d.GetValue() > 0 && stereo.IsTarget(color);
+        return true_3d ? axis * VideoCore::HudSpacing::HudDepthShiftNdc(hud_depth, false) : 0.0f;
+    }
+    const int eye = stereo.EyeOf(color); // a game that draws both eyes: the buffer's eye
+    return eye < 0 ? 0.0f : axis * VideoCore::HudSpacing::HudDepthShiftNdc(hud_depth, eye == 1);
+}
+
 void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
                                      const Common::Rectangle<u32>& draw_rect) {
     auto& stereo = runtime.GetTrueStereo();
@@ -1579,18 +1614,20 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
     }
 
     // The right eye's vertex shift (glsl_shader_gen.cpp EyeShift): both eyes' worth, the left
-    // is the game's own. NDC is 2 wide. AZAHARVR_TRUE3D_SIDE=-1 turns it round, to compare.
+    // is the game's own. NDC is 2 wide; its sign on the screen from the transfer's. AZAHARVR_TRUE3D_SIDE=-1 turns it round, to compare.
     static const float side = [] {
         const char* v = std::getenv("AZAHARVR_TRUE3D_SIDE");
         return v && std::string_view{v} == "-1" ? -1.0f : 1.0f;
     }();
     vs_data.vr_eye_shift = 4.0f * VideoCore::DepthShift::kMaxShiftPerEye *
-                           (static_cast<float>(depth_pct) / 100.0f) * side;
+                           (static_cast<float>(depth_pct) / 100.0f) * side *
+                           VideoCore::DepthShift::g_top_axis_sign.load(std::memory_order_relaxed);
     vs_data.vr_eye_conv = runtime.GetDepthShift().Convergence();
     vs_data.vr_eye_reversed =
         depth && VideoCore::DepthShift::Reversed(depth->sky_clear_depth) ? 1.0f : 0.0f;
     vs_data.vr_eye_depth_scale = fs_data.depth_scale;
     vs_data.vr_eye_depth_offset = fs_data.depth_offset;
+    vs_data.vr_hud_shift = HudShiftFor(framebuffer, true);
     vs_data.vr_eye_wbuffer = regs.rasterizer.depthmap_enable ==
                                      Pica::RasterizerRegs::DepthBuffering::WBuffering
                                  ? 1.0f
@@ -1631,6 +1668,7 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
     }
     pipeline_info.density = left_density;
     vs_data.vr_eye_shift = 0.0f;
+    vs_data.vr_hud_shift = HudShiftFor(framebuffer, false);
     vs_data_dirty = true;
 }
 

@@ -2811,6 +2811,11 @@ GMainWindow::GMainWindow(Core::System& system_)
                 Settings::values.render_3d.SetValue(Settings::StereoRenderOption::SideBySideFull);
                 Settings::values.factor_3d.SetValue(100);
                 LOG_INFO(Frontend, "xr test: Synthetic 3D {}, Side by Side Full Width", mode);
+                // AZAHARFRAME_TEST_HUD_DEPTH="-50".."50": HUD Depth (vr_hud_depth) too
+                if (const QString hud = FrameTestEnv("AZAHARFRAME_TEST_HUD_DEPTH"); !hud.isEmpty()) {
+                    Settings::values.vr_hud_depth.SetValue(std::clamp(hud.toInt(), -50, 50));
+                    LOG_INFO(Frontend, "xr test: HUD Depth {}", Settings::values.vr_hud_depth.GetValue());
+                }
                 for (const QString& at : parts[1].split(QLatin1Char(','), Qt::SkipEmptyParts)) {
                     const int ms = static_cast<int>(at.toDouble() * 1000.0);
                     QTimer::singleShot(ms, this, [this, ms] {

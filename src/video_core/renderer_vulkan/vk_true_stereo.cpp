@@ -296,6 +296,32 @@ void TrueStereo::LayersUsed(const Surface& color) {
     }
 }
 
+void TrueStereo::NoteEyeTransfer(u32 addr, u32 end, int eye) {
+    if (eye < 0) {
+        return;
+    }
+    for (EyeRange& r : eye_ranges) {
+        if (r.addr == addr && r.end == end) {
+            r.alternates |= r.eye != eye;
+            r.eye = eye;
+            return;
+        }
+    }
+    if (eye_ranges.size() >= kMaxTargets) {
+        eye_ranges.erase(eye_ranges.begin());
+    }
+    eye_ranges.push_back({addr, end, eye});
+}
+
+int TrueStereo::EyeOf(const Surface& color) const {
+    for (const EyeRange& r : eye_ranges) {
+        if (color.addr <= r.addr && r.end <= color.end) {
+            return r.alternates ? 1 - r.eye : r.eye;
+        }
+    }
+    return -1;
+}
+
 void TrueStereo::DropEyes() {
     if (entries.empty()) {
         return;

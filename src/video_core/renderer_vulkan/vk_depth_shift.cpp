@@ -11,6 +11,7 @@
 
 #include "common/assert.h"
 #include "common/logging/log.h"
+#include "common/settings.h"
 #include "video_core/renderer_vulkan/vk_depth_shift.h"
 #include "video_core/renderer_vulkan/vk_descriptor_update_queue.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
@@ -19,6 +20,7 @@
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 #include "video_core/renderer_vulkan/vk_texture_runtime.h"
 #include "video_core/vr_depth_shift.h"
+#include "video_core/vr_hud_spacing.h"
 #include "video_core/vr_see_through.h"
 
 #include <vk_mem_alloc.h>
@@ -105,11 +107,13 @@ void main() {
     float qc = extra.w > 0.0 ? extra.w : sum; // the nearest of the middle: the screen's plane
     vec2 o = gl_FragCoord.xy;
     vec2 s = vec2(map.x + map.y * o.x, map.z + map.w * o.y);
-    if (IsLayer(s)) {
-        color = texture(color_tex, s / src.xy); // a 2D layer over the scene: at the screen
+    vec2 dir = shift.y > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+    // A 2D layer over the scene: at the screen, or moved by HUD Depth (layer.z, this eye)
+    vec2 h = s - dir * layer.z;
+    if (IsLayer(h)) {
+        color = texture(color_tex, h / src.xy);
         return;
     }
-    vec2 dir = shift.y > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
     vec2 p = s;
     for (int k = 0; k < 4; k++) {
         p = s - dir * (shift.x * ShiftOf(Near(p), qc));
@@ -564,15 +568,37 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
                  dst_width, dst_height, dst_id, color.GetScaledWidth(), color.GetScaledHeight(),
                  along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits, base.map[0], base.map[1], base.map[2], base.map[3]);
     }
+    // HUD Depth: the layers' shift per eye, in the source's pixels along the screen's width
+    const float hud_ndc = VideoCore::HudSpacing::HudDepthShiftNdc(
+        Settings::values.vr_hud_depth.GetValue(), true);
+    const float width_px = along_y ? std::abs(static_cast<float>(src_rect.top) -
+                                              static_cast<float>(src_rect.bottom))
+                                   : std::abs(static_cast<float>(src_rect.right) -
+                                              static_cast<float>(src_rect.left));
     for (int eye = 0; eye < 2; eye++) {
         Push push = base;
         // In the output's direction: a flipped transfer runs the source the other way
         const float along = along_y ? base.map[3] : base.map[1];
-        push.shift[0] =
-            (eye == 0 ? -1.0f : 1.0f) * shift * RightSide() * (along < 0.0f ? -1.0f : 1.0f);
+        const float side = (eye == 0 ? -1.0f : 1.0f) * RightSide() * (along < 0.0f ? -1.0f : 1.0f);
+        push.shift[0] = side * shift;
+        push.layer[2] = side * hud_ndc * 0.5f * width_px;
         Pass(pipeline, color, depth, entry->eyes[static_cast<std::size_t>(eye)],
              AreaOf(dst_rect), push, before);
     }
+}
+
+void DepthShift::PublishAxis(const Common::Rectangle<u32>& src_rect,
+                             const Common::Rectangle<u32>& dst_rect) {
+    const ST::Mapping map = ST::MapTransfer({src_rect.left, src_rect.top, src_rect.right,
+                                             src_rect.bottom},
+                                            {dst_rect.left, dst_rect.top, dst_rect.right,
+                                             dst_rect.bottom});
+    const u32 w = src_rect.right > src_rect.left ? src_rect.right - src_rect.left
+                                                 : src_rect.left - src_rect.right;
+    const u32 h = src_rect.top > src_rect.bottom ? src_rect.top - src_rect.bottom
+                                                 : src_rect.bottom - src_rect.top;
+    const float along = h >= w ? map.scale_y : map.scale_x; // the screen's width (BasePush)
+    DS::g_top_axis_sign.store(along < 0.0f ? -1.0f : 1.0f, std::memory_order_relaxed);
 }
 
 void DepthShift::MakeRight(Surface& color, Surface& depth, int depth_bits,

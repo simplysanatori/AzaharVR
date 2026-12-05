@@ -541,6 +541,16 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
             from = SeeThrough::MaskSource(pair->track);
             SeeThrough::NoteTransfer(pair->track, false);
         }
+        // Next-gen 3D: HUD Depth: which eye this transfer's picture is (a game that draws both),
+        // and which way it turns a shift (True 3D too)
+        if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+            if (SeeThrough::IsTopScreenSize(dst_params.width, dst_params.height)) {
+                runtime.GetTrueStereo().NoteEyeTransfer(
+                    src_params.addr, src_params.end,
+                    VideoCore::DepthShift::EyeOfAddress(dst_params.addr));
+                runtime.GetDepthShift().PublishAxis(blit.src_rect, blit.dst_rect);
+            }
+        }
         // Next-gen 3D: Depth Shift's two eyes of the top screen, from the drawn colour and depth
         if constexpr (requires(Runtime& r) { r.GetDepthShift(); }) {
             bool shifted = false;

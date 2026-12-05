@@ -60,6 +60,9 @@ public:
     /// True 3D's convergence depth (vr_depth_shift.h q_c), from the depth of the middle of the
     /// last pictures (read back a frame or two late; 0 when none yet, or all sky).
     float Convergence();
+    /// A top screen transfer of `src_rect` into `dst_rect`: vr_depth_shift.h g_top_axis_sign.
+    static void PublishAxis(const Common::Rectangle<u32>& src_rect,
+                            const Common::Rectangle<u32>& dst_rect);
     /// A transfer into `dst_id` without the eyes' pictures: the old ones no longer fit.
     void Invalidate(u32 dst_id);
     /// The surface went (its id may be used again).
@@ -95,6 +98,7 @@ private:
     Image MakeImage(u32 width, u32 height);
     Entry* Prepare(u32 dst_id, u32 dst_width, u32 dst_height);
     static Push Wide(const Push& push);
+
     Push BasePush(Surface& color, Surface& depth, int depth_bits,
                   const Common::Rectangle<u32>& src_rect, const Common::Rectangle<u32>& dst_rect,
                   float* shift_px, u32 depth_pct, bool* along_y) const;
