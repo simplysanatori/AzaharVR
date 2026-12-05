@@ -19,6 +19,7 @@
 #include "common/math_util.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 #include "video_core/renderer_vulkan/vk_resource_pool.h"
+#include "video_core/vr_depth_shift.h"
 
 VK_DEFINE_HANDLE(VmaAllocation)
 
@@ -41,10 +42,11 @@ public:
 
     /// After the blit of a display transfer into surface `dst_id` (`dst_width` x `dst_height`,
     /// scaled): both eyes' pictures of `dst_rect`, from `color` and its `depth` (the same size)
-    /// over the blit's `src_rect`, at 3D Depth `depth_pct`; `depth_bits` 16 or 24.
+    /// over the blit's `src_rect`, at 3D Depth `depth_pct`; `depth_bits` 16 or 24. `before`: the
+    /// scene before its 2D layers (vk_true_stereo.h LayerDraw), the layers kept at the screen.
     void Make(Surface& color, Surface& depth, int depth_bits, const Common::Rectangle<u32>& src_rect,
               u32 dst_id, u32 dst_width, u32 dst_height, const Common::Rectangle<u32>& dst_rect,
-              u32 depth_pct);
+              u32 depth_pct, Surface* before = nullptr);
     /// True 3D: the right eye's picture only, from the right eye's `color` (vk_true_stereo.h),
     /// unshifted; the left eye keeps the transferred picture. `depth` the left's (the
     /// convergence probe reads it).
@@ -87,6 +89,7 @@ private:
         std::array<float, 4> shift; ///< the eye's signed shift, the axis (0 x, 1 y), its range
         std::array<float, 4> conv;  ///< the middle of the source, for the convergence depth
         std::array<float, 4> extra; ///< the sky's depth tolerance, the near limit, debug, q_c
+        std::array<float, 4> layer{}; ///< 1 with the scene before its layers, the difference
     };
 
     Image MakeImage(u32 width, u32 height);
@@ -100,7 +103,7 @@ private:
     void Collect();
     void Build();
     void Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth, const Image& image,
-              const vk::Rect2D& area, const Push& push);
+              const vk::Rect2D& area, const Push& push, Surface* before = nullptr);
 
     const Instance& instance;
     Scheduler& scheduler;
@@ -123,6 +126,7 @@ private:
     bool probe_pending = false;
     bool scene_probed = false; ///< ProbeScene this frame: MakeRight leaves the probe
     float convergence = 0.0f;
+    VideoCore::DepthShift::ConvergenceEase ease;
     std::vector<std::pair<Image, u64>> retired; ///< and the tick after which it is free
     u64 uses = 0;
 };

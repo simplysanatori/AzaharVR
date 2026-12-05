@@ -232,8 +232,84 @@ void TrueStereo::Forget(const Surface& left) {
     }
 }
 
+void TrueStereo::LayerDraw(Surface& color, bool with_depth) {
+    if (!IsTarget(color)) {
+        return;
+    }
+    const Key key = KeyOf(color);
+    auto it = std::find_if(befores.begin(), befores.end(),
+                           [&](const Before& b) { return b.key == key; });
+    if (it == befores.end()) {
+        if (befores.size() >= kMaxTargets) {
+            retired_surfaces.emplace_back(std::move(befores.front().copy), scheduler.CurrentTick());
+            befores.erase(befores.begin());
+        }
+        befores.push_back({key, nullptr, false, false});
+        it = std::prev(befores.end());
+    }
+    if (with_depth) {
+        it->depth_drawn = true;
+        return;
+    }
+    if (!it->depth_drawn) {
+        return;
+    }
+    it->depth_drawn = false;
+    if (it->copy && (it->copy->GetScaledWidth() != color.GetScaledWidth() ||
+                     it->copy->GetScaledHeight() != color.GetScaledHeight())) {
+        retired_surfaces.emplace_back(std::move(it->copy), scheduler.CurrentTick());
+    }
+    if (!it->copy) {
+        it->copy = std::make_unique<Surface>(runtime,
+                                             static_cast<const VideoCore::SurfaceParams&>(color));
+    }
+    const VideoCore::TextureCopy copy{
+        .src_level = 0,
+        .dst_level = 0,
+        .src_layer = 0,
+        .dst_layer = 0,
+        .src_offset = {0, 0},
+        .dst_offset = {0, 0},
+        .extent = {color.GetScaledWidth(), color.GetScaledHeight()},
+    };
+    const bool was_busy = busy;
+    busy = true; // the copy has the target's key: not a write of the target
+    runtime.CopyTextures(color, *it->copy, copy);
+    busy = was_busy;
+    it->taken = true;
+}
+
+Surface* TrueStereo::SceneWithoutLayers(const Surface& color) {
+    const Key key = KeyOf(color);
+    const auto it = std::find_if(befores.begin(), befores.end(),
+                                 [&](const Before& b) { return b.key == key; });
+    return it != befores.end() && it->taken ? it->copy.get() : nullptr;
+}
+
+void TrueStereo::LayersUsed(const Surface& color) {
+    const Key key = KeyOf(color);
+    for (Before& b : befores) {
+        if (b.key == key) {
+            b.taken = false;
+            b.depth_drawn = false;
+        }
+    }
+}
+
+void TrueStereo::DropEyes() {
+    if (entries.empty()) {
+        return;
+    }
+    for (Entry& entry : entries) {
+        Retire(entry);
+    }
+    entries.clear();
+    sources.clear();
+    scene = {};
+}
+
 void TrueStereo::Clear() {
-    if (entries.empty() && targets.empty()) {
+    if (entries.empty() && targets.empty() && befores.empty()) {
         return;
     }
     for (Entry& entry : entries) {
@@ -243,6 +319,10 @@ void TrueStereo::Clear() {
     targets.clear();
     sources.clear();
     scene = {};
+    for (Before& b : befores) {
+        retired_surfaces.emplace_back(std::move(b.copy), scheduler.CurrentTick());
+    }
+    befores.clear();
 }
 
 void TrueStereo::Collect() {

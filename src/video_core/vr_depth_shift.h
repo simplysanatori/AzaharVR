@@ -54,6 +54,54 @@ constexpr float ShiftOf(float q, float q_c) {
     return std::clamp(1.0f - q / q_c, -kNearLimit, 1.0f);
 }
 
+/// At the near plane (within `tolerance`, the sky's): a flat layer the game draws over the
+/// scene (a 2D picture, text). Kept at the screen and left out of the convergence; no 3D point
+/// sits exactly there.
+constexpr bool IsLayer(float q, float tolerance) {
+    return q >= 1.0f - tolerance;
+}
+
+/// A pixel's shift (Depth Shift's shader): a layer none, else ShiftOf.
+constexpr float PixelShift(float q, float q_c, float tolerance) {
+    return IsLayer(q, tolerance) ? 0.0f : ShiftOf(q, q_c);
+}
+
+/// The convergence depth of samples of the middle of the picture: the nearest that is neither
+/// sky (q 0) nor a layer, so the subject sits at the screen and the rest behind it; 0 if none.
+template <typename Range>
+constexpr float NearestOf(const Range& samples, float tolerance) {
+    float best = 0.0f;
+    for (const float q : samples) {
+        if (q > 0.0f && !IsLayer(q, tolerance)) {
+            best = std::max(best, q);
+        }
+    }
+    return best;
+}
+
+/// The convergence over frames: eased, so a cut moves the 3D over a few frames; after
+/// kEmptyFrames with nothing in the middle (all sky or layers) it lets go (0: all far) instead
+/// of keeping the last scene's.
+struct ConvergenceEase {
+    static constexpr int kEmptyFrames = 30;
+    static constexpr float kEase = 0.15f;
+    float value = 0.0f;
+    int empty = 0;
+
+    /// One probe's result: `q` its convergence depth, `found` false when it had none.
+    constexpr float Add(float q, bool found) {
+        if (!found || !(q > 0.0f)) {
+            if (++empty >= kEmptyFrames) {
+                value = 0.0f;
+            }
+            return value;
+        }
+        empty = 0;
+        value = value > 0.0f ? value * (1.0f - kEase) + q * kEase : q;
+        return value;
+    }
+};
+
 /// The screen shows one picture to both eyes: no right eye address, or the left one again.
 constexpr bool IsMono(uint32_t left, uint32_t right) {
     return right == 0 || right == left;

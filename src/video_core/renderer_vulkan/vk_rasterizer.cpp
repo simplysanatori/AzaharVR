@@ -1462,10 +1462,20 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
 
 void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
                                      const Common::Rectangle<u32>& draw_rect) {
+    auto& stereo = runtime.GetTrueStereo();
+    if (Settings::values.vr_synthetic_3d.GetValue() == 1) {
+        // Depth Shift: the scene before its 2D layers (a draw without depth into the shown buffer)
+        if (framebuffer->color_id && !framebuffer->shadow_rendering &&
+            framebuffer->color_level == 0) {
+            stereo.LayerDraw(res_cache.GetSurface(framebuffer->color_id),
+                             framebuffer->depth_id &&
+                                 regs.framebuffer.output_merger.depth_test_enable.Value());
+        }
+        return;
+    }
     if (Settings::values.vr_synthetic_3d.GetValue() != 2) {
         return;
     }
-    auto& stereo = runtime.GetTrueStereo();
     auto& scene = stereo.SceneNow();
     Surface* color = framebuffer->color_id ? &res_cache.GetSurface(framebuffer->color_id) : nullptr;
     // The scene's buffer is left (a draw into another): its depth is the scene's, still
@@ -1486,6 +1496,10 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
     // Only for a game that shows one picture: one that draws both eyes keeps its own
     const bool on = Settings::values.vr_synthetic_3d.GetValue() == 2 && depth_pct > 0 &&
                     VideoCore::DepthShift::g_top_mono.load(std::memory_order_relaxed);
+    if (Settings::values.vr_synthetic_3d.GetValue() == 1) {
+        stereo.DropEyes(); // Depth Shift keeps the targets and its layer copies
+        return;
+    }
     if (!on) {
         stereo.Clear(); // nothing when there was none
         return;

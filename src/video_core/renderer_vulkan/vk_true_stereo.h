@@ -90,6 +90,16 @@ public:
                 const std::function<void(Surface& source, Surface& dest)>& again);
     /// After a clear of `left`: the same on its right eye.
     void Cleared(Surface& left, const VideoCore::TextureClear& clear);
+    /// Depth Shift's layers: a draw into a target with depth (`with_depth`) or without (a 2D
+    /// layer: text, a box). The first without after some with copies the target as it is (the
+    /// scene without its layers); what differs from that copy at the transfer is a layer.
+    void LayerDraw(Surface& color, bool with_depth);
+    /// The copy of the scene without its layers of this frame, or null.
+    Surface* SceneWithoutLayers(const Surface& color);
+    /// The transfer used it: the next frame takes its own.
+    void LayersUsed(const Surface& color);
+    /// True 3D is off: its right eyes go (the targets stay).
+    void DropEyes();
     /// The surface goes: the cache makes it again from guest memory (an upload of what it held),
     /// so its right eye stays as it is for the next surface of the same buffer.
     void Forget(const Surface& left);
@@ -110,6 +120,12 @@ private:
         bool reloading = false; ///< forgotten: the next upload is the buffer loaded again
         u64 used = 0;
     };
+    struct Before {
+        Key key;
+        std::unique_ptr<Surface> copy;
+        bool depth_drawn = false; ///< a draw with depth since the last copy
+        bool taken = false;       ///< copied this frame
+    };
     struct Pair {
         vk::Image color, depth;
         std::unique_ptr<Framebuffer> framebuffer;
@@ -125,6 +141,7 @@ private:
     std::vector<Key> targets;
     std::vector<Key> sources; ///< the targets that are sources (MarkSource)
     Scene scene;
+    std::vector<Before> befores;
     std::vector<Entry> entries;
     std::vector<Pair> pairs;
     std::vector<std::pair<std::unique_ptr<Surface>, u64>> retired_surfaces;

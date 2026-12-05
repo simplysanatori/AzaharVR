@@ -561,10 +561,18 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                     if (flip) {
                         std::swap(src_rect.top, src_rect.bottom);
                     }
+                    Surface* before = nullptr; // the scene before its 2D layers
+                    if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+                        runtime.GetTrueStereo().MarkTarget(color);
+                        before = runtime.GetTrueStereo().SceneWithoutLayers(color);
+                    }
                     runtime.GetDepthShift().Make(
                         color, depth, depth.pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
                         dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect,
-                        Settings::values.factor_3d.GetValue());
+                        Settings::values.factor_3d.GetValue(), before);
+                    if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+                        runtime.GetTrueStereo().LayersUsed(color);
+                    }
                     shifted = true;
                 }
             }

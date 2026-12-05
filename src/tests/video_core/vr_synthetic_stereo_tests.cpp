@@ -2,6 +2,8 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include <array>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
@@ -132,4 +134,30 @@ TEST_CASE("Depth Shift: the sky's depth says which way the depth runs, mono scre
     CHECK(DS::IsMono(0x18000000, 0));
     CHECK(DS::IsMono(0x18000000, 0x18000000));
     CHECK_FALSE(DS::IsMono(0x18000000, 0x18046500));
+}
+
+TEST_CASE("Synthetic 3D: layers stay flat, the subject at the screen", "[synthetic_3d]") {
+    namespace DS = VideoCore::DepthShift;
+    constexpr float tol = 1.0f / 65536.0f;
+    CHECK(DS::IsLayer(1.0f, tol));                       // drawn at the near plane: a 2D layer
+    CHECK_FALSE(DS::IsLayer(0.9f, tol));
+    CHECK(DS::PixelShift(1.0f, 0.2f, tol) == 0.0f);      // text over the scene stays at the screen
+    CHECK(DS::PixelShift(0.0f, 0.2f, tol) == 1.0f);      // the sky far
+    const std::array<float, 5> middle{0.0f, 0.01f, 0.3f, 1.0f, 0.05f};
+    CHECK(DS::NearestOf(middle, tol) == 0.3f);           // the nearest, not the layer or the sky
+    const std::array<float, 3> empty{0.0f, 1.0f, 0.0f};
+    CHECK(DS::NearestOf(empty, tol) == 0.0f);
+}
+
+TEST_CASE("Synthetic 3D: convergence eases and lets go of an empty middle", "[synthetic_3d]") {
+    VideoCore::DepthShift::ConvergenceEase ease;
+    CHECK(ease.Add(0.4f, true) == 0.4f);                 // the first at once
+    const float eased = ease.Add(0.2f, true);
+    CHECK(eased < 0.4f);
+    CHECK(eased > 0.2f);                                 // then over frames
+    for (int i = 0; i < VideoCore::DepthShift::ConvergenceEase::kEmptyFrames - 1; i++) {
+        CHECK(ease.Add(0.0f, false) == eased);           // a moment of nothing: kept
+    }
+    CHECK(ease.Add(0.0f, false) == 0.0f);                // nothing for a while: let go
+    CHECK(ease.Add(0.3f, true) == 0.3f);                 // a new scene at once
 }

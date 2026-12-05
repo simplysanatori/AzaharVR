@@ -54,12 +54,14 @@ constexpr std::string_view FRAG = R"(
 layout (location = 0) out vec4 color;
 layout (set = 0, binding = 0) uniform sampler2D color_tex;
 layout (set = 0, binding = 1) uniform sampler2D depth_tex;
+layout (set = 0, binding = 2) uniform sampler2D before_tex;
 layout (push_constant, std140) uniform Info {
     vec4 map;
     vec4 src;
     vec4 shift;
     vec4 conv;
     vec4 extra;
+    vec4 layer;
 };
 
 float Near(vec2 p) {
@@ -71,7 +73,20 @@ float Near(vec2 p) {
     return src.w > 0.5 ? d : 1.0 - d;
 }
 
+// layer.x 1: before_tex is the scene before its 2D layers; what differs from it is a layer
+bool IsLayer(vec2 p) {
+    if (layer.x < 0.5) {
+        return false;
+    }
+    ivec2 t = clamp(ivec2(floor(p)), ivec2(0), ivec2(src.xy) - 1);
+    vec4 d = abs(texelFetch(color_tex, t, 0) - texelFetch(before_tex, t, 0));
+    return max(max(d.r, d.g), d.b) > layer.y;
+}
+
 float ShiftOf(float q, float qc) {
+    if (q >= 1.0 - extra.x) {
+        return 0.0; // at the near plane: a flat layer (a 2D picture, text), kept at the screen
+    }
     return qc > 0.0 ? clamp(1.0 - q / qc, -extra.y, 1.0) : 1.0;
 }
 
@@ -81,7 +96,7 @@ void main() {
     for (int j = 0; j < 3; j++) {
         for (int i = 0; i < 3; i++) {
             float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
-            if (q > 0.0) {
+            if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
                 sum = max(sum, q);
                 n += 1.0;
             }
@@ -90,6 +105,10 @@ void main() {
     float qc = extra.w > 0.0 ? extra.w : sum; // the nearest of the middle: the screen's plane
     vec2 o = gl_FragCoord.xy;
     vec2 s = vec2(map.x + map.y * o.x, map.z + map.w * o.y);
+    if (IsLayer(s)) {
+        color = texture(color_tex, s / src.xy); // a 2D layer over the scene: at the screen
+        return;
+    }
     vec2 dir = shift.y > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
     vec2 p = s;
     for (int k = 0; k < 4; k++) {
@@ -97,7 +116,8 @@ void main() {
         float a = clamp(dot(p, dir), shift.z, shift.w);
         p += dir * (a - dot(p, dir));
     }
-    color = texture(color_tex, p / src.xy);
+    // Under a layer: the scene as it was before the layers
+    color = IsLayer(p) ? texture(before_tex, p / src.xy) : texture(color_tex, p / src.xy);
     if (extra.z > 0.5) { // AZAHARVR_DEPTH_SHIFT_VIEW=1: the shift (grey, mid none), sky red, q_c blue
         float q0 = Near(s);
         color = q0 > 0.0 ? vec4(vec3(ShiftOf(q0, qc) * 0.4 + 0.5), 1.0) : vec4(1.0, 0.0, 0.0, 1.0);
@@ -120,6 +140,7 @@ layout (push_constant, std140) uniform Info {
     vec4 shift;
     vec4 conv;
     vec4 extra;
+    vec4 layer;
 };
 
 float Near(vec2 p) {
@@ -137,7 +158,7 @@ void main() {
     for (int j = 0; j < 5; j++) {
         for (int i = 0; i < 5; i++) {
             float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
-            if (q > 0.0) {
+            if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
                 sum = max(sum, q);
                 n += 1.0;
             }
@@ -149,9 +170,10 @@ void main() {
 }
 )";
 
-constexpr std::array<vk::DescriptorSetLayoutBinding, 2> BINDINGS = {{
+constexpr std::array<vk::DescriptorSetLayoutBinding, 3> BINDINGS = {{
     {0, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
     {1, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
+    {2, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
 }};
 
 constexpr vk::ImageSubresourceRange kColorRange{
@@ -410,6 +432,9 @@ namespace {
 /// The convergence probe (True 3D, Depth Shift) reads the middle of the picture from this fraction to 1 minus it
 /// on both axes (wider than Depth Shift's 35-65%: a scene with a gap in the middle).
 constexpr float kProbeFrom = 0.2f;
+/// Depth Shift: a pixel that differs from the scene before its 2D layers by more than this (of 1)
+/// is a layer, kept at the screen.
+constexpr float kLayerDifference = 2.0f / 255.0f;
 } // namespace
 
 namespace {
@@ -509,7 +534,8 @@ vk::Rect2D AreaOf(const Common::Rectangle<u32>& dst_rect) {
 
 void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
                       const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
-                      u32 dst_height, const Common::Rectangle<u32>& dst_rect, u32 depth_pct) {
+                      u32 dst_height, const Common::Rectangle<u32>& dst_rect, u32 depth_pct,
+                      Surface* before) {
     Entry* entry = Prepare(dst_id, dst_width, dst_height);
     if (!entry) {
         return;
@@ -523,6 +549,12 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
     // the first is read back
     Probe(color, depth, Wide(base));
     base.extra[3] = Convergence();
+    if (before && before->GetScaledWidth() == color.GetScaledWidth() &&
+        before->GetScaledHeight() == color.GetScaledHeight()) {
+        base.layer = {1.0f, kLayerDifference, 0.0f, 0.0f};
+    } else {
+        before = nullptr;
+    }
     static int said = 0;
     if (said < 3) { // the first few, for the log
         said++;
@@ -539,7 +571,7 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
         push.shift[0] =
             (eye == 0 ? -1.0f : 1.0f) * shift * RightSide() * (along < 0.0f ? -1.0f : 1.0f);
         Pass(pipeline, color, depth, entry->eyes[static_cast<std::size_t>(eye)],
-             AreaOf(dst_rect), push);
+             AreaOf(dst_rect), push, before);
     }
 }
 
@@ -650,26 +682,27 @@ float DepthShift::Convergence() {
     if (probe_pending && scheduler.IsFree(probe_tick)) {
         probe_pending = false;
         vmaInvalidateAllocation(instance.GetAllocator(), probe_allocation, 0, VK_WHOLE_SIZE);
-        if (probe_mapped[2] > 127) {
-            const float q = static_cast<float>(probe_mapped[0] * 256 + probe_mapped[1]) / 65535.0f;
-            // Eased, so a cut or a flash moves the 3D over a few frames, not at once
-            convergence = convergence > 0.0f ? convergence * 0.85f + q * 0.15f : q;
-        }
+        const float q = static_cast<float>(probe_mapped[0] * 256 + probe_mapped[1]) / 65535.0f;
+        convergence = ease.Add(q, probe_mapped[2] > 127); // DS::ConvergenceEase
     }
     return convergence;
 }
 
 void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth,
-                      const Image& image, const vk::Rect2D& area, const Push& push) {
+                      const Image& image, const vk::Rect2D& area, const Push& push,
+                      Surface* before) {
     const auto set = heap.Commit();
     const vk::ImageView depth_view = depth.type == VideoCore::SurfaceType::DepthStencil
                                          ? depth.DepthView()
                                          : depth.ImageView();
     update_queue.AddImageSampler(set, 0, 0, color.ImageView(), linear);
     update_queue.AddImageSampler(set, 1, 0, depth_view, nearest);
+    update_queue.AddImageSampler(set, 2, 0, before ? before->ImageView() : color.ImageView(),
+                                 linear);
 
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Convert);
     scheduler.Record([this, pass_pipeline, push, area, set, color_image = color.Image(),
+                      before_image = before ? before->Image() : color.Image(),
                       depth_image = depth.Image(), depth_aspect = depth.Aspect(),
                       image](vk::CommandBuffer cmdbuf) {
         const std::array before = {
@@ -699,6 +732,23 @@ void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .image = color_image,
+                .subresourceRange{
+                    .aspectMask = vk::ImageAspectFlagBits::eColor,
+                    .baseMipLevel = 0,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = VK_REMAINING_ARRAY_LAYERS,
+                },
+            },
+            vk::ImageMemoryBarrier{
+                .srcAccessMask =
+                    vk::AccessFlagBits::eColorAttachmentWrite | vk::AccessFlagBits::eTransferWrite,
+                .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+                .oldLayout = vk::ImageLayout::eGeneral,
+                .newLayout = vk::ImageLayout::eGeneral,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .image = before_image,
                 .subresourceRange{
                     .aspectMask = vk::ImageAspectFlagBits::eColor,
                     .baseMipLevel = 0,
