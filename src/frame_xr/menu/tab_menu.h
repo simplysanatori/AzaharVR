@@ -422,6 +422,14 @@ enum class Id : int {
     DepthEdges,       ///< index: Stretch, Crop, Overscan, Black (depth_edges), while Layer Depth is on
     DepthOn,          ///< DS games: index: both screens, top, bottom (ds_depth_on), as that one
     DepthFollows,     ///< index: the DS's screens, the slots (ds_depth_by_slot), as that one
+    // Next-gen 3D (per-system under Settings -> Graphics -> Experimental; draft labels)
+    StereoStyle,      ///< GB/GBA/DS: 0 Flat Stereo, 1 3D Diorama
+    DominantEye,      ///< GB/GBA/DS (Flat Stereo): 0 Balanced, 1 Left, 2 Right
+    DioramaVolume,    ///< GB/GBA/DS (3D Diorama): 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
+    DioramaAutoDepth, ///< GB/GBA/DS (3D Diorama): 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
+    HudDepth,         ///< 3DS & DS: slider -50..+50
+    StereoDebugTint,  ///< 3DS & DS: 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
+    Synthetic3d,      ///< 3DS only: switch for 1-eye (2D-only) 3DS games
     /// AzaharVR: Position's Move Screens (PC schemes only): the menu goes, the grips grab the
     /// screens until B (docs/PCVR_PLAN.md 3.4)
     MoveScreensMode,
@@ -735,6 +743,14 @@ struct MenuModel {
     int ds_screen_rotation = 0;   ///< 0 = 0°, 1 = 90°, 2 = 270°
     int ds_primary_screen = 0;    ///< AzaharVR ds-follow3d: 0 Top Screen, 1 3D Screen
     bool ds_lid_closed = false;   ///< DS lid closed toggle
+    // Next-gen 3D graphics settings (per system)
+    int stereo_style = 0;         ///< 0 Flat Stereo, 1 3D Diorama
+    int dominant_eye = 0;         ///< 0 Balanced, 1 Left, 2 Right
+    int diorama_volume = 0;       ///< 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
+    int diorama_auto_depth = 0;   ///< 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
+    int hud_depth = 0;            ///< -50..+50
+    int stereo_debug_tint = 0;    ///< 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
+    bool synthetic_3d = false;    ///< 3DS 1-eye Synthetic 3D opt-in
     bool operator==(const MenuModel&) const = default;
 };
 

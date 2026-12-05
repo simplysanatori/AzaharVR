@@ -107,8 +107,9 @@ std::string SliderText(Id id, float value) {
     if (id == Id::Depth3d) {
         return Format("%.0f%%", value);
     }
-    if (id == Id::ScaleX || id == Id::ScaleY) { // AzaharFrame kiu: "+10%", "0%", "-10%"
-        return Format(value > 0.5f ? "+%.0f%%" : "%.0f%%", value);
+    if (id == Id::ScaleX || id == Id::ScaleY || id == Id::HudDepth) {
+        return Format(value > 0.5f ? "+%.0f" : "%.0f", value) +
+               (id == Id::HudDepth ? "" : "%");
     }
     if (id == Id::ScreenCurve || id == Id::MarginX || id == Id::MarginY) { // the stop's own text
         const auto& stops = OptionsFor(id);
@@ -642,17 +643,39 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             layers.value = SliderText(Id::LayerDepth, lv);
             rows.push_back(layers);
             if (m.layer_depth > 0) { // drops down under it, as Match Bottom Screen's
+                // Next-gen 3D (GB/GBC/GBA/DS): Flat Stereo vs 3D Diorama (draft labels)
+                rows.push_back(
+                    row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1)));
                 Row ds3d = row(Id::Ds3dDepth, RowKind::Slider);
                 const SliderRange dr = SliderFor(Id::Ds3dDepth);
                 const float dv = std::clamp(static_cast<float>(m.ds_3d_depth), dr.min, dr.max);
                 ds3d.t = (dv - dr.min) / (dr.max - dr.min);
                 ds3d.value = SliderText(Id::Ds3dDepth, dv);
                 rows.push_back(ds3d);
+                if (!Is3ds(m.core)) {
+                    Row hdepth = row(Id::HudDepth, RowKind::Slider);
+                    const SliderRange hr = SliderFor(Id::HudDepth);
+                    const float hv = std::clamp(static_cast<float>(m.hud_depth), hr.min, hr.max);
+                    hdepth.t = (hv - hr.min) / (hr.max - hr.min);
+                    hdepth.value = SliderText(Id::HudDepth, hv);
+                    rows.push_back(hdepth);
+                }
                 rows.push_back(row(Id::DepthOn, RowKind::Segmented, std::clamp(m.depth_on, 0, 2)));
                 rows.push_back(row(Id::DepthFollows, RowKind::Segmented, m.depth_by_slot ? 1 : 0));
+                if (m.stereo_style == 0) {
+                    rows.push_back(row(Id::DominantEye, RowKind::Segmented,
+                                       std::clamp(m.dominant_eye, 0, 2)));
+                } else {
+                    rows.push_back(row(Id::DioramaVolume, RowKind::Segmented,
+                                       std::clamp(m.diorama_volume, 0, 3)));
+                    rows.push_back(row(Id::DioramaAutoDepth, RowKind::Segmented,
+                                       std::clamp(m.diorama_auto_depth, 0, 2)));
+                }
                 rows.push_back(row(Id::InvertDepth, RowKind::Switch, 0, m.invert_depth));
-                rows.push_back(
-                    row(Id::DepthEdges, RowKind::Segmented, std::clamp(m.depth_edges, 0, 3)));
+                if (m.stereo_style == 0) {
+                    rows.push_back(
+                        row(Id::DepthEdges, RowKind::Segmented, std::clamp(m.depth_edges, 0, 3)));
+                }
                 // AzaharVR passthrough: DS, GBA and Game Boy games: the backmost layer
                 if (!Is3ds(m.core)) {
                     Row sky = row(Id::SeeThroughSky, RowKind::Switch, 0, m.see_through_sky);
@@ -660,11 +683,23 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                         sky.lock = SeeThroughSkyLock(m.passthrough_ok, m.background);
                     }
                     rows.push_back(sky);
+                    rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
+                                       std::clamp(m.stereo_debug_tint, 0, 3)));
                 }
             }
-            // AzaharVR passthrough: 3DS games (both normal 3D and immersive modes); greyed while
-            // the Background is Black (or Passthrough where the runtime does not offer it).
+            // AzaharVR passthrough & Next-gen 3D: 3DS games (normal 3D, Synthetic 3D, HUD Depth)
             if (Is3ds(m.core)) {
+                rows.push_back(row(Id::Synthetic3d, RowKind::Switch, 0, m.synthetic_3d));
+                if (m.synthetic_3d) {
+                    rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
+                                       std::clamp(m.stereo_debug_tint, 0, 3)));
+                }
+                Row hdepth = row(Id::HudDepth, RowKind::Slider);
+                const SliderRange hr = SliderFor(Id::HudDepth);
+                const float hv = std::clamp(static_cast<float>(m.hud_depth), hr.min, hr.max);
+                hdepth.t = (hv - hr.min) / (hr.max - hr.min);
+                hdepth.value = SliderText(Id::HudDepth, hv);
+                rows.push_back(hdepth);
                 Row sky = row(Id::SeeThroughSky, RowKind::Switch, 0, m.see_through_sky);
                 if (sky.lock == Lock::None) {
                     sky.lock = SeeThroughSkyLock(m.passthrough_ok, m.background);
@@ -886,6 +921,13 @@ SettingsSection SectionOf(Id id) {
     case Id::DepthEdges:
     case Id::DepthOn:
     case Id::DepthFollows:
+    case Id::StereoStyle:
+    case Id::DominantEye:
+    case Id::DioramaVolume:
+    case Id::DioramaAutoDepth:
+    case Id::HudDepth:
+    case Id::StereoDebugTint:
+    case Id::Synthetic3d:
     case Id::AccurateImageCopies: // AzaharFrame accxfer
     case Id::AsyncShaders:
     case Id::MotionClarityNormal: // AzaharFrame fixa
@@ -1111,6 +1153,13 @@ bool PerGameSetting(Id id) {
     case Id::DepthEdges:
     case Id::DepthOn:
     case Id::DepthFollows:
+    case Id::StereoStyle:
+    case Id::DominantEye:
+    case Id::DioramaVolume:
+    case Id::DioramaAutoDepth:
+    case Id::HudDepth:
+    case Id::StereoDebugTint:
+    case Id::Synthetic3d:
         return true;
     default:
         return false;
@@ -1590,6 +1639,28 @@ const std::vector<std::string>& OptionsFor(Id id) {
     case Id::DepthEdges: {
         static const std::vector<std::string> kDepthEdges{"Stretch", "Crop", "Overscan", "Black"};
         return kDepthEdges;
+    }
+    case Id::StereoStyle: { // draft labels
+        static const std::vector<std::string> kStereoStyle{"Flat Stereo", "3D Diorama"};
+        return kStereoStyle;
+    }
+    case Id::DominantEye: { // draft labels
+        static const std::vector<std::string> kDominantEye{"Balanced", "Left", "Right"};
+        return kDominantEye;
+    }
+    case Id::DioramaVolume: { // draft labels
+        static const std::vector<std::string> kDioramaVolume{"Flat", "Slices", "Bas-Relief",
+                                                             "Extruded"};
+        return kDioramaVolume;
+    }
+    case Id::DioramaAutoDepth: { // draft labels
+        static const std::vector<std::string> kAutoDepth{"Off", "Dynamic", "Y-Sort"};
+        return kAutoDepth;
+    }
+    case Id::StereoDebugTint: { // draft labels
+        static const std::vector<std::string> kDebugTint{"Off", "Cyan / Red", "Depth Heat",
+                                                         "Layer ID"};
+        return kDebugTint;
     }
     case Id::SecondScreen: {
         static const std::vector<std::string> kSecondScreen{"PokeDaisy", "GBA DS", "Off"};
@@ -2188,6 +2259,20 @@ std::string LabelFor(Id id) {
         return kDepthOnLabel;
     case Id::DepthFollows:
         return kDepthFollowsLabel;
+    case Id::StereoStyle: // draft
+        return "3D Style";
+    case Id::DominantEye: // draft
+        return "Dominant Eye";
+    case Id::DioramaVolume: // draft
+        return "Diorama Thickness";
+    case Id::DioramaAutoDepth: // draft
+        return "Auto Depth";
+    case Id::HudDepth: // draft
+        return "HUD Depth";
+    case Id::StereoDebugTint: // draft
+        return "Stereo Debug Tint";
+    case Id::Synthetic3d: // draft
+        return "Synthetic 3D (2D Games)";
     case Id::DsTouchEnabled:
         return "Touch Screen Input";
     case Id::DsMicBlow:
@@ -2283,6 +2368,21 @@ std::string ExplainOption(Id id, int index) {
             break;
         }
     }
+    if (id == Id::DominantEye) {
+        switch (index) {
+        case 0:
+            return "Splits the shift evenly between both eyes for balanced edges and comfort "
+                   "(recommended).";
+        case 1:
+            return "Keeps the left eye untouched and puts the full shift on the right eye. Pair "
+                   "with Crop or Overscan edges if one side looks slanted.";
+        case 2:
+            return "Keeps the right eye untouched and puts the full shift on the left eye. Pair "
+                   "with Crop or Overscan edges if one side looks slanted.";
+        default:
+            break;
+        }
+    }
     return "";
 }
 
@@ -2291,7 +2391,8 @@ bool HasOptionTips(Id id) {
            id == Id::ScaleMode || // AzaharFrame fovscale
            id == Id::ControllersInFront || // AzaharFrame ctrlfront
            id == Id::TriggerLayout ||      // AzaharFrame kiufire
-           id == Id::DepthEdges;
+           id == Id::DepthEdges ||
+           id == Id::DominantEye;
 }
 
 std::string ExplainFor(Id id, const CoreCaps& core) {
@@ -2351,6 +2452,23 @@ std::string ExplainFor(Id id) {
         return "How deep a DS game's 3D scenes look. Lower it if 2D text floats above the world.";
     case Id::DepthEdges:
         return "How the screen's edges fill when Layer Depth shifts layers apart.";
+    case Id::StereoStyle:
+        return "Flat Stereo shifts scanlines between eyes; 3D Diorama stacks layers in 3D space "
+               "so leaning your head reveals parallax.";
+    case Id::DominantEye:
+        return "Balanced splits the shift evenly for comfort and even edges. Left or Right keeps "
+               "one eye untouched and shifts only the other.";
+    case Id::DioramaVolume:
+        return "Adds solid 2.5D thickness, luminance relief, or extruded side walls to 3D Diorama "
+               "layers.";
+    case Id::DioramaAutoDepth:
+        return "Automatically separates HUD overlays, playfields, and top-down RPG sprite depths.";
+    case Id::HudDepth:
+        return "Pushes 2D HUD overlays closer or farther independently of the 3D scene.";
+    case Id::StereoDebugTint:
+        return "Highlights eye disparity, depth heat, or hardware layer buckets to help tune 3D.";
+    case Id::Synthetic3d:
+        return "Generates stereo 3D for 3DS games that normally render only one eye.";
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
     case Id::PcFaceButtons: // AzaharVR (owner-approved 2026-12-01)
@@ -2702,6 +2820,10 @@ SliderRange SliderFor(Id id) {
     if (id == Id::HudSpacingX || id == Id::HudSpacingY) { // AzaharFrame hudmove: 0 to 150 %
         return {static_cast<float>(VideoCore::HudSpacing::kMinSpacing),
                 static_cast<float>(VideoCore::HudSpacing::kMaxSpacing), 1.0f};
+    }
+    if (id == Id::HudDepth) {
+        return {static_cast<float>(VideoCore::HudSpacing::kMinHudDepth),
+                static_cast<float>(VideoCore::HudSpacing::kMaxHudDepth), 5.0f};
     }
     if (id == Id::FoveationInnerRadius) { // AzaharVR foveation: 10 to 80 %
         return {10.0f, 80.0f, 5.0f};

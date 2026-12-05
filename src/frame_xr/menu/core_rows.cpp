@@ -43,6 +43,7 @@ enum class Need {
     PokeDaisyGroup,
     LayerDepth,
     DepthPerScreen,
+    HudDepth3D, ///< 3DS or DS (systems with 3D geometry + HUD depth / debug tint)
 };
 
 struct Rule {
@@ -78,6 +79,12 @@ constexpr Rule kRules[] = {
     {Id::DepthFollows, Need::DepthPerScreen},
     {Id::InvertDepth, Need::LayerDepth},
     {Id::DepthEdges, Need::LayerDepth},
+    {Id::StereoStyle, Need::LayerDepth},
+    {Id::DominantEye, Need::LayerDepth},
+    {Id::DioramaVolume, Need::LayerDepth},
+    {Id::DioramaAutoDepth, Need::LayerDepth},
+    {Id::HudDepth, Need::HudDepth3D},
+    {Id::StereoDebugTint, Need::HudDepth3D},
     {Id::SeeThroughSky, Need::Any}, // AzaharVR passthrough: Graphics (3DS; else under Layer Depth)
     {Id::DsTouchEnabled, Need::DsTouch},
     {Id::DsPrimaryScreen, Need::DsScreens}, // AzaharVR ds-follow3d
@@ -130,7 +137,7 @@ constexpr Rule kRules[] = {
 };
 
 constexpr bool ForOthersOnly(Need need) {
-    return need >= Need::ConsoleGroup;
+    return need >= Need::ConsoleGroup && need != Need::HudDepth3D;
 }
 
 bool Has(Need need, const CoreCaps& core) {
@@ -191,6 +198,8 @@ bool Has(Need need, const CoreCaps& core) {
         return core.layer_depth;
     case Need::DepthPerScreen:
         return core.layer_depth && core.depth_per_screen;
+    case Need::HudDepth3D:
+        return core.layer_depth && core.depth_per_screen; // 3DS handled via !ForOthersOnly above
     }
     return false;
 }

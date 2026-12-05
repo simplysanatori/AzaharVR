@@ -1,0 +1,106 @@
+// Copyright 2026 AzaharVR contributors
+// Licensed under GPLv3 or any later version
+// Refer to the license.txt file included.
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include "common/stereo_projection.h"
+#include "video_core/vr_synthetic_stereo.h"
+
+using Catch::Approx;
+using namespace VideoCore::SyntheticStereo;
+
+TEST_CASE("Phase 5: SyntheticStereo only engages on opted-in 1-eye 3DS games",
+          "[video_core][synthetic_3d]") {
+    CHECK_FALSE(ShouldEngage(false, 1, 50)); // opt-in off
+    CHECK_FALSE(ShouldEngage(true, 2, 50));  // native 2-eye game -> never overridden
+    CHECK_FALSE(ShouldEngage(true, 0, 50));  // no world draws
+    CHECK_FALSE(ShouldEngage(true, 1, 0));   // 3D depth at 0%
+    CHECK(ShouldEngage(true, 1, 50));        // opted-in 1-eye game with depth > 0
+}
+
+TEST_CASE("Phase 5: SyntheticStereo shifts 3D vertices, aligns secondary projections, protects HUD",
+          "[video_core][synthetic_3d]") {
+    Params left{};
+    left.separation_ndc = SeparationFromDepthPct(100);
+    left.convergence_w = 5.0f;
+    left.hud_depth = 50;
+    left.right_eye = false;
+
+    Params right = left;
+    right.right_eye = true;
+
+    // 1. Vertex at convergence (w == 5.0) has zero stereo shift
+    const VideoCore::HudSpacing::Clip at_conv{0.0f, 1.0f, 5.0f, 3.0f};
+    CHECK(ApplyVertex(at_conv, left).y == Approx(1.0f));
+    CHECK(ApplyVertex(at_conv, right).y == Approx(1.0f));
+
+    // 2. Distant world vertex (w == 50.0 > convergence) shifts left in left eye, right in right eye
+    const VideoCore::HudSpacing::Clip far_v{0.0f, 0.0f, 50.0f, 45.0f};
+    const auto far_l = ApplyVertex(far_v, left);
+    const auto far_r = ApplyVertex(far_v, right);
+    CHECK(far_l.y < 0.0f);
+    CHECK(far_r.y > 0.0f);
+    CHECK(far_r.y == Approx(-far_l.y));
+
+    // 3. 2D interior HUD vertex (w == 1.0) skips world parallax and gets independent HUD Depth
+    const VideoCore::HudSpacing::Clip hud{0.2f, 0.4f, 1.0f, 0.0f};
+    const auto hud_l = ApplyVertex(hud, left);
+    const auto hud_r = ApplyVertex(hud, right);
+    CHECK(hud_r.y - 0.4f == Approx(VideoCore::HudSpacing::kMaxHudDepthNdc));
+    CHECK(hud_l.y - 0.4f == Approx(-VideoCore::HudSpacing::kMaxHudDepthNdc));
+
+    // 4. Full-screen pass (|x| or |y| >= 0.999, w == 1.0) stays completely untouched
+    const VideoCore::HudSpacing::Clip mask{1.0f, -1.0f, 1.0f, 0.0f};
+    CHECK(ApplyVertex(mask, right).y == -1.0f);
+    CHECK(ApplyVertex(mask, left).y == -1.0f);
+
+    // 5. Secondary projection alignment via Common::StereoProjection::ProjectionLine
+    Common::StereoProjection::ProjectionLine ref{};
+    ref.valid = true;
+    ref.a = 100.0 / 99.0;
+    ref.b = -100.0 / 99.0; // near=1, far=100
+    ref.w_min = 1.0;
+    ref.w_max = 100.0;
+    // Secondary weapon vertex at w=2.0 with z/w=0.9 (which maps to w ~= 9.0 in reference)
+    const VideoCore::HudSpacing::Clip sec{0.0f, 0.0f, 2.0f, 1.8f};
+    const auto sec_r = ApplyVertex(sec, right, &ref);
+    CHECK(sec_r.y > 0.0f); // pushed behind convergence=5.0 because aligned w ~= 9.0 > 5.0
+}
+
+TEST_CASE("Phase 5: Packed stereo UV clamp prevents PostFX cross-eye seam bleed",
+          "[video_core][synthetic_3d]") {
+    constexpr uint32_t full_w = 800; // 400px per eye
+    const float half_px = 0.5f / static_cast<float>(full_w);
+
+    // Left eye strictly inside [half_px, 0.5 - half_px]
+    CHECK(ClampPackedStereoU(0.0f, false, full_w) == Approx(half_px));
+    CHECK(ClampPackedStereoU(0.5f, false, full_w) == Approx(0.5f - half_px));
+    CHECK(ClampPackedStereoU(0.75f, false, full_w) == Approx(0.5f - half_px));
+
+    // Right eye strictly inside [0.5 + half_px, 1.0 - half_px]
+    CHECK(ClampPackedStereoU(0.25f, true, full_w) == Approx(0.5f + half_px));
+    CHECK(ClampPackedStereoU(0.5f, true, full_w) == Approx(0.5f + half_px));
+    CHECK(ClampPackedStereoU(1.0f, true, full_w) == Approx(1.0f - half_px));
+}
+
+TEST_CASE("Phase 5: AutoConvergence and ConvergencePresets track and cycle smoothly",
+          "[video_core][synthetic_3d]") {
+    AutoConvergence ac;
+    ac.BeginFrame();
+    for (float w : {4.0f, 8.0f, 16.0f, 32.0f, 64.0f, 1.0f}) { // 1.0 ignored as 2D
+        ac.AddVertexW(w);
+    }
+    const float c1 = ac.EndFrame();
+    CHECK(c1 > 2.0f);
+    CHECK(c1 < 16.0f);
+
+    ConvergencePresets presets;
+    presets.Parse("0, 3, 6, 12");
+    CHECK(presets.Current() == 0.0f);
+    CHECK(presets.Next() == 3.0f);
+    CHECK(presets.Next() == 6.0f);
+    CHECK(presets.Next() == 12.0f);
+    CHECK(presets.Next() == 0.0f);
+}

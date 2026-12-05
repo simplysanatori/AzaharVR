@@ -14,7 +14,9 @@
 #include <fmt/format.h>
 #include "common/cpu_affinity.h" // AzaharVR cpuwide // AzaharVR pchelp
 #include "common/frame_product.h"
+#include "common/diorama_layers.h"
 #include "common/layer_depth.h"
+#include "video_core/vr_synthetic_stereo.h"
 #include "common/logging/log.h"
 #include "common/param_package.h"
 #include "common/settings.h"
@@ -516,6 +518,20 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::DepthOn;
     case Id::DepthFollows:
         return MenuSetting::DepthFollows;
+    case Id::StereoStyle:
+        return MenuSetting::StereoStyle;
+    case Id::DominantEye:
+        return MenuSetting::DominantEye;
+    case Id::DioramaVolume:
+        return MenuSetting::DioramaVolume;
+    case Id::DioramaAutoDepth:
+        return MenuSetting::DioramaAutoDepth;
+    case Id::HudDepth:
+        return MenuSetting::HudDepth;
+    case Id::StereoDebugTint:
+        return MenuSetting::StereoDebugTint;
+    case Id::Synthetic3d:
+        return MenuSetting::Synthetic3d;
     case Id::AutosaveKeep:
     default: // UseGlobal checks PerGameSetting first
         return MenuSetting::AutosaveKeep;
@@ -1678,6 +1694,13 @@ void MenuPanel::BuildModel(const Host& host) {
         m.depth_edges = static_cast<int>(own.depth_edges.GetValue());
         m.depth_on = static_cast<int>(own.depth_on.GetValue());
         m.depth_by_slot = own.depth_by_slot.GetValue();
+        m.stereo_style = static_cast<int>(own.stereo_style.GetValue());
+        m.dominant_eye = static_cast<int>(own.dominant_eye.GetValue());
+        m.diorama_volume = static_cast<int>(own.diorama_volume.GetValue());
+        m.diorama_auto_depth = static_cast<int>(own.diorama_auto_depth.GetValue());
+        m.hud_depth = own.hud_depth.GetValue();
+        m.stereo_debug_tint = static_cast<int>(own.stereo_debug_tint.GetValue());
+        m.synthetic_3d = v.vr_synthetic_3d.GetValue();
         const DsHeld held = GetDsHeld();
         m.ds_lid_closed = held.lid_closed;
         if (!Menu::TabShown(view.tab, m)) {
@@ -2557,6 +2580,70 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
             Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).depth_by_slot,
             r.value != 0, per_game);
         r.setting = MenuSetting::DepthFollows;
+        break;
+    case Id::StereoStyle:
+        r.value = std::clamp(value, 0, 1);
+        Apply(
+            Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).stereo_style,
+            static_cast<u32>(r.value), per_game);
+        Common::Diorama::Get().style.store(static_cast<Common::Diorama::StereoStyle>(r.value),
+                                           std::memory_order_relaxed);
+        Common::Diorama::Get().depth_level.store(
+            Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind))
+                .layer_depth.GetValue(),
+            std::memory_order_relaxed);
+        r.setting = MenuSetting::StereoStyle;
+        break;
+    case Id::DominantEye:
+        r.value = std::clamp(value, 0, 2);
+        Apply(
+            Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).dominant_eye,
+            static_cast<u32>(r.value), per_game);
+        Common::LayerDepth::Get().dominant_eye.store(
+            static_cast<Common::LayerDepth::DominantEye>(r.value), std::memory_order_relaxed);
+        r.setting = MenuSetting::DominantEye;
+        break;
+    case Id::DioramaVolume:
+        r.value = std::clamp(value, 0, 3);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind))
+                  .diorama_volume,
+              static_cast<u32>(r.value), per_game);
+        Common::Diorama::Get().volume.store(static_cast<Common::Diorama::VolumeMode>(r.value),
+                                            std::memory_order_relaxed);
+        r.setting = MenuSetting::DioramaVolume;
+        break;
+    case Id::DioramaAutoDepth:
+        r.value = std::clamp(value, 0, 2);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind))
+                  .diorama_auto_depth,
+              static_cast<u32>(r.value), per_game);
+        Common::Diorama::Get().auto_depth.store(
+            static_cast<Common::Diorama::AutoDepthMode>(r.value), std::memory_order_relaxed);
+        r.setting = MenuSetting::DioramaAutoDepth;
+        break;
+    case Id::HudDepth:
+        r.value = VideoCore::HudSpacing::ClampHudDepth(value);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).hud_depth,
+              static_cast<s32>(r.value), per_game);
+        VideoCore::SyntheticStereo::Get().hud_depth.store(r.value, std::memory_order_relaxed);
+        r.setting = MenuSetting::HudDepth;
+        break;
+    case Id::StereoDebugTint:
+        r.value = std::clamp(value, 0, 3);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind))
+                  .stereo_debug_tint,
+              static_cast<u32>(r.value), per_game);
+        Common::Diorama::Get().debug_tint.store(static_cast<Common::Diorama::DebugTint>(r.value),
+                                                std::memory_order_relaxed);
+        VideoCore::SyntheticStereo::Get().debug_tint.store(
+            static_cast<Common::Diorama::DebugTint>(r.value), std::memory_order_relaxed);
+        r.setting = MenuSetting::StereoDebugTint;
+        break;
+    case Id::Synthetic3d:
+        r.value = value != 0 ? 1 : 0;
+        Apply(v.vr_synthetic_3d, r.value != 0, per_game);
+        VideoCore::SyntheticStereo::Get().opt_in.store(r.value != 0, std::memory_order_relaxed);
+        r.setting = MenuSetting::Synthetic3d;
         break;
     default:
         return;
@@ -3456,6 +3543,11 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::DepthOn:
     case Id::DepthFollows:
     case Id::DepthEdges:
+    case Id::StereoStyle:
+    case Id::DominantEye:
+    case Id::DioramaVolume:
+    case Id::DioramaAutoDepth:
+    case Id::StereoDebugTint:
         if (t.index >= 0) {
             // AzaharFrame kiuweap2: Aiming turned on in Kid Icarus: "Angel's Aim Is On", once
             // (a plain new key remembers it).
@@ -3484,6 +3576,9 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::InvertDepth:
         SetSetting(Id::InvertDepth, model.invert_depth ? 0 : 1, host);
+        break;
+    case Id::Synthetic3d:
+        SetSetting(Id::Synthetic3d, model.synthetic_3d ? 0 : 1, host);
         break;
     case Id::RotatePages:
         SetSetting(Id::RotatePages, model.gba_rotate_pages ? 0 : 1, host);

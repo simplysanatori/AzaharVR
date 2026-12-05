@@ -224,6 +224,7 @@ add_executable(tests
     video_core/custom_texture_astc_decode.cpp
     video_core/foveation_low_rings.cpp # AzaharVR: ASTC decoded for GPUs without it
     video_core/vr_content_repeat.cpp # AzaharFrame bfikit
+    video_core/vr_synthetic_stereo_tests.cpp
     video_core/gpu_merge.cpp # AzaharFrame gpumerge
     video_core/surface_sync.cpp # AzaharFrame eyeshaders
     video_core/gpu_pass_stats.cpp # AzaharFrame gpupasses

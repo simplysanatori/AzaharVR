@@ -47,6 +47,9 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_immersive_depth);
     f(v.vr_immersive_follow_screen);
     f(v.vr_see_through_sky); // AzaharVR passthrough
+    f(v.vr_synthetic_3d);
+    f(v.vr_hud_depth);
+    f(v.vr_stereo_debug_tint);
     f(v.vr_immersive_game_fov);
     f(v.vr_immersive_match_camera_mode); // AzaharFrame depth, fovonce
     f(v.vr_immersive_fov_measured);

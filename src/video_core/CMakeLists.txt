@@ -117,6 +117,8 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     texture/texture_decode.cpp
     texture/texture_decode.h
     utils.h
+    vr_synthetic_stereo.cpp
+    vr_synthetic_stereo.h
     video_core.cpp
     video_core.h
 )

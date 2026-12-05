@@ -185,6 +185,27 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::DepthFollows:
         f(Settings::RunningGraphics().depth_by_slot);
         return true;
+    case Id::StereoStyle:
+        f(Settings::RunningGraphics().stereo_style);
+        return true;
+    case Id::DominantEye:
+        f(Settings::RunningGraphics().dominant_eye);
+        return true;
+    case Id::DioramaVolume:
+        f(Settings::RunningGraphics().diorama_volume);
+        return true;
+    case Id::DioramaAutoDepth:
+        f(Settings::RunningGraphics().diorama_auto_depth);
+        return true;
+    case Id::HudDepth:
+        f(Settings::RunningGraphics().hud_depth);
+        return true;
+    case Id::StereoDebugTint:
+        f(Settings::RunningGraphics().stereo_debug_tint);
+        return true;
+    case Id::Synthetic3d:
+        f(v.vr_synthetic_3d);
+        return true;
     case Id::TouchpadTouch: // AzaharFrame reticle: the Controls tab's rows
         f(v.vr_touchpad_touch);
         return true;

@@ -140,7 +140,10 @@
 #include "common/dynamic_library.h"
 #include "common/cpu_affinity.h" // AzaharVR cpuwide
 #include "common/file_util.h"
+#include "common/diorama_layers.h"
 #include "common/layer_depth.h"
+#include "video_core/vr_hud_spacing.h"
+#include "video_core/vr_synthetic_stereo.h"
 #include "common/literals.h"
 #include "common/logging/backend.h"
 #include "common/logging/log.h"
@@ -4444,6 +4447,17 @@ bool GMainWindow::BootAltGame(const QString& filename) {
     Common::LayerDepth::Get().inverted = Settings::RunningGraphics().invert_depth.GetValue();
     Common::LayerDepth::Get().edge_mode = static_cast<Common::LayerDepth::EdgeMode>(
         Settings::RunningGraphics().depth_edges.GetValue());
+    Common::LayerDepth::Get().dominant_eye = static_cast<Common::LayerDepth::DominantEye>(
+        Settings::RunningGraphics().dominant_eye.GetValue());
+    Common::Diorama::Get().style = static_cast<Common::Diorama::StereoStyle>(
+        Settings::RunningGraphics().stereo_style.GetValue());
+    Common::Diorama::Get().volume = static_cast<Common::Diorama::VolumeMode>(
+        Settings::RunningGraphics().diorama_volume.GetValue());
+    Common::Diorama::Get().auto_depth = static_cast<Common::Diorama::AutoDepthMode>(
+        Settings::RunningGraphics().diorama_auto_depth.GetValue());
+    Common::Diorama::Get().debug_tint = static_cast<Common::Diorama::DebugTint>(
+        Settings::RunningGraphics().stereo_debug_tint.GetValue());
+    Common::Diorama::Get().depth_level = Settings::RunningGraphics().layer_depth.GetValue();
     if (!AltWindowOpen(info) ||
         !alt_core_host->Boot(path, data_dir, /*headless_for_test=*/false, options)) {
         LOG_CRITICAL(Frontend, "Failed to load application!");
@@ -4578,6 +4592,17 @@ void GMainWindow::ApplyAltSettings() {
         Common::LayerDepth::Get().inverted = Settings::RunningGraphics().invert_depth.GetValue();
         Common::LayerDepth::Get().edge_mode = static_cast<Common::LayerDepth::EdgeMode>(
             Settings::RunningGraphics().depth_edges.GetValue());
+        Common::LayerDepth::Get().dominant_eye = static_cast<Common::LayerDepth::DominantEye>(
+            Settings::RunningGraphics().dominant_eye.GetValue());
+        Common::Diorama::Get().style = static_cast<Common::Diorama::StereoStyle>(
+            Settings::RunningGraphics().stereo_style.GetValue());
+        Common::Diorama::Get().volume = static_cast<Common::Diorama::VolumeMode>(
+            Settings::RunningGraphics().diorama_volume.GetValue());
+        Common::Diorama::Get().auto_depth = static_cast<Common::Diorama::AutoDepthMode>(
+            Settings::RunningGraphics().diorama_auto_depth.GetValue());
+        Common::Diorama::Get().debug_tint = static_cast<Common::Diorama::DebugTint>(
+            Settings::RunningGraphics().stereo_debug_tint.GetValue());
+        Common::Diorama::Get().depth_level = Settings::RunningGraphics().layer_depth.GetValue();
         alt_core_host->SetDepthOn(Settings::RunningGraphics().depth_on.GetValue(),
                                   Settings::RunningGraphics().depth_by_slot.GetValue());
         alt_core_host->SetDs3dDepth(Settings::RunningGraphics().ds_3d_depth.GetValue());
@@ -7243,6 +7268,29 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::DepthFollows:
         set(Settings::RunningGraphics().depth_by_slot, r.value != 0);
+        break;
+    case S::StereoStyle:
+        set(Settings::RunningGraphics().stereo_style, std::min<u32>(u, 1u));
+        break;
+    case S::DominantEye:
+        set(Settings::RunningGraphics().dominant_eye, std::min<u32>(u, 2u));
+        break;
+    case S::DioramaVolume:
+        set(Settings::RunningGraphics().diorama_volume, std::min<u32>(u, 3u));
+        break;
+    case S::DioramaAutoDepth:
+        set(Settings::RunningGraphics().diorama_auto_depth, std::min<u32>(u, 2u));
+        break;
+    case S::HudDepth:
+        set(Settings::RunningGraphics().hud_depth,
+            static_cast<s32>(VideoCore::HudSpacing::ClampHudDepth(r.value)));
+        break;
+    case S::StereoDebugTint:
+        set(Settings::RunningGraphics().stereo_debug_tint, std::min<u32>(u, 3u));
+        break;
+    case S::Synthetic3d:
+        set(v.vr_synthetic_3d, r.value != 0);
+        VideoCore::SyntheticStereo::Get().opt_in.store(r.value != 0, std::memory_order_relaxed);
         break;
     }
 #ifdef ENABLE_ALT_CORES

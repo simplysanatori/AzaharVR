@@ -28,7 +28,8 @@ const std::set<Id> kOthersOnly{
     Id::TradeEvolutions, Id::PokeHud,          Id::PokeDarkMode,  Id::BattleInfo,
     Id::BattleHints,     Id::OneTapMoves,      Id::BattleStyle,   Id::QuickMenuStyle,
     Id::LayerDepth,      Id::Ds3dDepth,        Id::InvertDepth,   Id::DepthEdges,
-    Id::DepthOn,         Id::DepthFollows};
+    Id::DepthOn,         Id::DepthFollows,     Id::StereoStyle,   Id::DominantEye,
+    Id::DioramaVolume,   Id::DioramaAutoDepth};
 
 /// Every console's.
 const std::set<Id> kCommon{
@@ -462,8 +463,8 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Graphics) ==
           std::vector<Id>{Id::Depth3d, Id::InternalResolution, Id::DynamicResolution,
                           Id::TextureFilter, Id::AsyncShaders, Id::AccurateImageCopies,
-                          Id::ExperimentalHeader, Id::SeeThroughSky, Id::MotionClarityNormal,
-                          Id::MatchBottomNormal});
+                          Id::ExperimentalHeader, Id::Synthetic3d, Id::HudDepth,
+                          Id::SeeThroughSky, Id::MotionClarityNormal, Id::MatchBottomNormal});
     const std::vector<Id> immersive{
         Id::ImmersiveMode,  Id::FillView,      Id::WorldScale,         Id::FollowScreen,
         Id::ScaleMode,      Id::ScaleX,        Id::ScaleY,             Id::MarginX,
@@ -494,8 +495,11 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
     m.immersive_mode = 4;
     for (const int hud : {0, 1}) { // the game's own, In View
         m.kiu_hud = hud;
-        std::vector<Id> angels = immersive;
-        angels.insert(angels.begin() + 1, Id::AngelsAimLink);
+        std::vector<Id> angels;
+        angels.reserve(immersive.size() + 1);
+        angels.push_back(immersive.front());
+        angels.push_back(Id::AngelsAimLink);
+        angels.insert(angels.end(), immersive.begin() + 1, immersive.end());
         if (hud == 1) { // HUD Spacing has nothing to move
             std::erase(angels, Id::HudSpacingX);
             std::erase(angels, Id::HudSpacingY);
@@ -921,4 +925,70 @@ TEST_CASE("Core rows: the game editing notice", "[frame_xr][tabmenu]") {
           "This can corrupt your save. Your save is backed up first.");
     CHECK(std::string(A::kGameEditingConfirm) == "Turn On");
     CHECK(std::string(A::kGameEditingCancel) == "Cancel");
+}
+
+TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[frame_xr][tabmenu]") {
+    const auto cap_3ds = CoreCaps::ForN3DS();
+    auto cap_ds = CoreCaps::ForNDS(false);
+    cap_ds.layer_depth = true;
+    cap_ds.depth_per_screen = true;
+    auto cap_gba = CoreCaps::ForGBA();
+    cap_gba.layer_depth = true;
+
+    // 3DS: Synthetic 3D, HUD Depth, Stereo Debug Tint; never Diorama or Dominant Eye
+    CHECK(RowApplies(Id::Synthetic3d, cap_3ds));
+    CHECK(RowApplies(Id::HudDepth, cap_3ds));
+    CHECK(RowApplies(Id::StereoDebugTint, cap_3ds));
+    CHECK_FALSE(RowApplies(Id::StereoStyle, cap_3ds));
+    CHECK_FALSE(RowApplies(Id::DominantEye, cap_3ds));
+    CHECK_FALSE(RowApplies(Id::DioramaVolume, cap_3ds));
+    CHECK_FALSE(RowApplies(Id::DioramaAutoDepth, cap_3ds));
+
+    // DS: Stereo Style, Dominant Eye, Diorama Volume/Auto Depth, HUD Depth, Debug Tint; not Synthetic 3D
+    CHECK_FALSE(RowApplies(Id::Synthetic3d, cap_ds));
+    CHECK(RowApplies(Id::StereoStyle, cap_ds));
+    CHECK(RowApplies(Id::DominantEye, cap_ds));
+    CHECK(RowApplies(Id::DioramaVolume, cap_ds));
+    CHECK(RowApplies(Id::DioramaAutoDepth, cap_ds));
+    CHECK(RowApplies(Id::HudDepth, cap_ds));
+    CHECK(RowApplies(Id::StereoDebugTint, cap_ds));
+
+    // GBA/GB: Stereo Style, Dominant Eye, Diorama Volume/Auto Depth; not Synthetic 3D / HUD Depth
+    CHECK_FALSE(RowApplies(Id::Synthetic3d, cap_gba));
+    CHECK_FALSE(RowApplies(Id::HudDepth, cap_gba));
+    CHECK_FALSE(RowApplies(Id::StereoDebugTint, cap_gba));
+    CHECK(RowApplies(Id::StereoStyle, cap_gba));
+    CHECK(RowApplies(Id::DominantEye, cap_gba));
+    CHECK(RowApplies(Id::DioramaVolume, cap_gba));
+    CHECK(RowApplies(Id::DioramaAutoDepth, cap_gba));
+
+    // Progressive disclosure under Graphics -> Experimental
+    MenuModel m = Game(cap_gba);
+    m.layer_depth = 2;
+    m.stereo_style = 0; // Flat Stereo
+    const auto flat_rows = RowIds(Tab::Settings, m, SettingsSection::Graphics);
+    CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::StereoStyle) != flat_rows.end());
+    CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::DominantEye) != flat_rows.end());
+    CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::DepthEdges) != flat_rows.end());
+    CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::DioramaVolume) == flat_rows.end());
+
+    m.stereo_style = 1; // 3D Diorama
+    const auto diorama_rows = RowIds(Tab::Settings, m, SettingsSection::Graphics);
+    CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DioramaVolume) !=
+          diorama_rows.end());
+    CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DioramaAutoDepth) !=
+          diorama_rows.end());
+    CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DominantEye) ==
+          diorama_rows.end());
+    CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DepthEdges) ==
+          diorama_rows.end());
+
+    // Dominant Eye defaults to Balanced (0) and provides per-option comfort tooltips
+    CHECK(MenuModel{}.dominant_eye == 0);
+    CHECK(OptionsFor(Id::DominantEye) == std::vector<std::string>{"Balanced", "Left", "Right"});
+    CHECK(HasOptionTips(Id::DominantEye));
+    for (int i = 0; i < 3; ++i) {
+        CHECK(!ExplainOption(Id::DominantEye, i).empty());
+    }
+    CHECK(ExplainOption(Id::DominantEye, 0).find("recommended") != std::string::npos);
 }

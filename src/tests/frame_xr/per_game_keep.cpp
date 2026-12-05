@@ -146,12 +146,18 @@ TEST_CASE("Per-Game: every per-game row's key is kept across the read of the gam
         for (int i = 0; i < FrameXr::Menu::kIdCount; i++) {
             const Id id = static_cast<Id>(i);
             if (group == Settings::ConsoleGroup::N3DS &&
-                (id == Id::LayerDepth || id == Id::InvertDepth || id == Id::DepthEdges)) {
+                (id == Id::LayerDepth || id == Id::InvertDepth || id == Id::DepthEdges ||
+                 id == Id::StereoStyle || id == Id::DominantEye || id == Id::DioramaVolume ||
+                 id == Id::DioramaAutoDepth)) {
                 continue; // a 3DS game has no such row
             }
             if (group != Settings::ConsoleGroup::DS &&
                 (id == Id::Ds3dDepth || id == Id::DepthOn || id == Id::DepthFollows)) {
                 continue; // the DS's alone
+            }
+            if (group == Settings::ConsoleGroup::GBA &&
+                (id == Id::HudDepth || id == Id::StereoDebugTint)) {
+                continue; // 3DS and DS only
             }
             const std::vector<std::string> keys = FrameXr::PerGame::KeysOf(id);
             CHECK(keys.empty() == !FrameXr::Menu::PerGameSetting(id));

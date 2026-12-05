@@ -515,6 +515,13 @@ enum class MenuSetting {
     KeyColor,
     SeeThroughSky, ///< AzaharVR passthrough: `value` 0 or 1 (vr_see_through_sky), per game
     UseAllCpuCores, ///< AzaharVR cpuwide: `value` 0 or 1 (vr_use_all_cpu_cores, global)
+    StereoStyle,    ///< `value`: 0 Flat Stereo, 1 3D Diorama (per console group, per game)
+    DominantEye,    ///< `value`: 0 Balanced, 1 Left, 2 Right (per console group, per game)
+    DioramaVolume,  ///< `value`: 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded (per console, per game)
+    DioramaAutoDepth, ///< `value`: 0 Off, 1 Dynamic, 2 Top-Down Y-Sort (per console, per game)
+    HudDepth,       ///< `value`: -50..+50 (3DS & DS, per game)
+    StereoDebugTint, ///< `value`: 0 Off, 1 Cyan/Red, 2 Depth Heat, 3 Layer ID (3DS & DS, per game)
+    Synthetic3d,    ///< `value`: 0 Off, 1 On (3DS 1-eye games, per game)
 };
 struct MenuRequest {
     MenuCommand command = MenuCommand::Continue;

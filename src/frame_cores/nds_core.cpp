@@ -39,6 +39,7 @@
 #include "common/diorama_layers.h"
 #include "common/ds_three_d_screen.h"
 #include "common/logging/log.h"
+#include "common/settings.h"
 #include "frame_cores/cheat_merge.h"
 #include "frame_cores/nds_resolution.h"
 #include "frame_cores/nds_stereo_renderer.h"
@@ -296,9 +297,10 @@ struct NdsCore::Impl {
             Common::LayerDepth::Get().edge_mode.load(std::memory_order_relaxed);
         const Common::LayerDepth::DominantEye dominant =
             Common::LayerDepth::Get().dominant_eye.load(std::memory_order_relaxed);
+        const int hud_depth = Settings::Graphics(Settings::ConsoleGroup::DS).hud_depth.GetValue();
         return NdsDepth::MakeDepth(opts.layer_depth, max_layer_shift, inverted, depth_convergence,
                                    NdsDepth::MakeScreens(ScreensOn(), depth_on_secondary),
-                                   opts.ds_3d_depth, edge_mode, dominant);
+                                   opts.ds_3d_depth, edge_mode, dominant, hud_depth);
     }
 
     /// Between frames.

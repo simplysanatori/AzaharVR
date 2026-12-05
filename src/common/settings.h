@@ -887,6 +887,11 @@ struct Values {
     // AzaharVR passthrough: See-Through Sky (per game): where the top screen draws only its sky,
     // the Background shows (video_core/vr_see_through.h).
     SwitchableSetting<bool> vr_see_through_sky{false, "vr_see_through_sky"};
+    // Next-gen 3D (3DS): per-game opt-in Synthetic 3D for 2D-only (1-eye) 3DS titles.
+    SwitchableSetting<bool> vr_synthetic_3d{false, "vr_synthetic_3d"};
+    // Next-gen 3D (3DS): independent HUD Depth (-50..+50) and Stereo Debug Tint (0..3).
+    SwitchableSetting<s32, true> vr_hud_depth{0, -50, 50, "vr_hud_depth"};
+    SwitchableSetting<u32, true> vr_stereo_debug_tint{0, 0, 3, "vr_stereo_debug_tint"};
     // AzaharFrame flash: Motion Clarity: each top screen picture of a game at its full rate is
     // shown on one display refresh only, with a black backing on the rest
     // (frame_xr/motion_clarity.h). AzaharFrame fixa: two independent rows, both "Motion
@@ -1367,6 +1372,13 @@ struct Values {
     SwitchableSetting<bool> ds_depth_by_slot{false, "ds_depth_by_slot"};
     // DS 3D scene stereo strength (0 to 100 %, step 5, default 100), inside Layer Depth's room.
     SwitchableSetting<u32, true> ds_3d_depth{100, 0, 100, "ds_3d_depth"};
+    // Next-gen 3D (DS): 3D Style, Dominant Eye, Diorama Volume, Auto Depth, HUD Depth, Debug Tint
+    SwitchableSetting<u32, true> ds_stereo_style{0, 0, 1, "ds_stereo_style"};
+    SwitchableSetting<u32, true> ds_dominant_eye{0, 0, 2, "ds_dominant_eye"};
+    SwitchableSetting<u32, true> ds_diorama_volume{0, 0, 3, "ds_diorama_volume"};
+    SwitchableSetting<u32, true> ds_diorama_auto_depth{0, 0, 2, "ds_diorama_auto_depth"};
+    SwitchableSetting<s32, true> ds_hud_depth{0, -50, 50, "ds_hud_depth"};
+    SwitchableSetting<u32, true> ds_stereo_debug_tint{0, 0, 3, "ds_stereo_debug_tint"};
     SwitchableSetting<u32, true> gba_resolution_factor{kGbaResolutionDefault, 0, 18,
                                                        "gba_resolution_factor"};
     SwitchableSetting<TextureFilter> gba_texture_filter{TextureFilter::NoFilter,
@@ -1374,6 +1386,20 @@ struct Values {
     SwitchableSetting<u32, true> layer_depth{0, 0, 6, "layer_depth"};
     SwitchableSetting<bool> invert_depth{false, "invert_depth"};
     SwitchableSetting<u32, true> depth_edges{3, 0, 3, "depth_edges"};
+    // Next-gen 3D (GB/GBC/GBA): 3D Style, Dominant Eye, Diorama Volume, Auto Depth
+    SwitchableSetting<u32, true> gba_stereo_style{0, 0, 1, "gba_stereo_style"};
+    SwitchableSetting<u32, true> gba_dominant_eye{0, 0, 2, "gba_dominant_eye"};
+    SwitchableSetting<u32, true> gba_diorama_volume{0, 0, 3, "gba_diorama_volume"};
+    SwitchableSetting<u32, true> gba_diorama_auto_depth{0, 0, 2, "gba_diorama_auto_depth"};
+    // Unused placeholders for ConsoleGraphics uniformity
+    SwitchableSetting<u32, true> n3ds_stereo_style_unused{0, 0, 1, "n3ds_stereo_style_unused"};
+    SwitchableSetting<u32, true> n3ds_dominant_eye_unused{0, 0, 2, "n3ds_dominant_eye_unused"};
+    SwitchableSetting<u32, true> n3ds_diorama_volume_unused{0, 0, 3, "n3ds_diorama_volume_unused"};
+    SwitchableSetting<u32, true> n3ds_diorama_auto_depth_unused{0, 0, 2,
+                                                                "n3ds_diorama_auto_depth_unused"};
+    SwitchableSetting<s32, true> gba_hud_depth_unused{0, -50, 50, "gba_hud_depth_unused"};
+    SwitchableSetting<u32, true> gba_stereo_debug_tint_unused{0, 0, 3,
+                                                              "gba_stereo_debug_tint_unused"};
     // Position: Screen Layout, Screen Gap, Hide Secondary Screen and Screen Curve (a global value
     // and a game's own), as vr_screen_layout, vr_screen_gap, vr_hide_bottom_screen and
     // vr_screen_curve are the 3DS's.
@@ -1414,6 +1440,12 @@ struct ConsoleGraphics {
     SwitchableSetting<u32, true>& screen_gap;
     SwitchableSetting<bool>& hide_bottom_screen;
     SwitchableSetting<u32, true>& screen_curve;
+    SwitchableSetting<u32, true>& stereo_style;
+    SwitchableSetting<u32, true>& dominant_eye;
+    SwitchableSetting<u32, true>& diorama_volume;
+    SwitchableSetting<u32, true>& diorama_auto_depth;
+    SwitchableSetting<s32, true>& hud_depth;
+    SwitchableSetting<u32, true>& stereo_debug_tint;
 };
 
 ConsoleGraphics Graphics(ConsoleGroup group);
@@ -1451,6 +1483,16 @@ void ForEachConsoleSetting(F&& f) {
     f(v.gba_vr_hide_bottom_screen);
     f(v.ds_vr_screen_curve);
     f(v.gba_vr_screen_curve);
+    f(v.ds_stereo_style);
+    f(v.ds_dominant_eye);
+    f(v.ds_diorama_volume);
+    f(v.ds_diorama_auto_depth);
+    f(v.ds_hud_depth);
+    f(v.ds_stereo_debug_tint);
+    f(v.gba_stereo_style);
+    f(v.gba_dominant_eye);
+    f(v.gba_diorama_volume);
+    f(v.gba_diorama_auto_depth);
 }
 
 bool IsConfiguringGlobal();
