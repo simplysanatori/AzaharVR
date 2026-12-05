@@ -2281,3 +2281,52 @@ TEST_CASE("NDS Layer Depth: inverted while the game runs", "[frame_cores]") {
     game.Run(3);
     CHECK(game.out.layer_shift == EdgeShift(Shifts(2)[3]));
 }
+
+TEST_CASE("NDS Layer Depth: DominantEye and ConvergenceCycle", "[frame_cores]") {
+    SECTION("DominantEye keeps exact disparity across EyeLayers, SceneOffset, and EdgeShift") {
+        const LayerShifts base = Shifts(3); // {0, 3, 6, 9}
+        const LayerShifts left_dom_l = EyeLayers(base, Eye::Left, DominantEye::Left);
+        const LayerShifts left_dom_r = EyeLayers(base, Eye::Right, DominantEye::Left);
+        CHECK(left_dom_l == LayerShifts{0, 0, 0, 0});
+        CHECK(left_dom_r == base);
+
+        const LayerShifts right_dom_l = EyeLayers(base, Eye::Left, DominantEye::Right);
+        const LayerShifts right_dom_r = EyeLayers(base, Eye::Right, DominantEye::Right);
+        CHECK(right_dom_r == LayerShifts{0, 0, 0, 0});
+        CHECK(right_dom_l == LayerShifts{0, -3, -6, -9});
+
+        const SceneRoom room{0, 3, 9};
+        CHECK(SceneOffset(room, Eye::Left, DominantEye::Left) == 0);
+        CHECK(SceneOffset(room, Eye::Right, DominantEye::Left) == 0);
+        CHECK(SceneOffset(room, Eye::Right, DominantEye::Right) == 0);
+        CHECK(SceneOffset(room, Eye::Left, DominantEye::Right) == 9);
+
+        CHECK(EdgeShift(5, Common::LayerDepth::EdgeMode::Crop, DominantEye::Balanced) ==
+              static_cast<float>(6) / kWidth);
+        CHECK(EdgeShift(5, Common::LayerDepth::EdgeMode::Crop, DominantEye::Left) ==
+              static_cast<float>(10) / kWidth);
+    }
+
+    SECTION("ConvergenceCycle parses, deduplicates, clamps, and cycles cleanly") {
+        ConvergenceCycle cycle;
+        CHECK(cycle.count == 5);
+        CHECK(cycle.Current() == 0.0f);
+        CHECK(cycle.Next() == 2.0f);
+        CHECK(cycle.Next() == 4.0f);
+        CHECK(cycle.Next() == 8.0f);
+        CHECK(cycle.Next() == 16.0f);
+        CHECK(cycle.Next() == 0.0f);
+
+        cycle.Parse("0, 3.5, 3.5, bad, -5, 10.25, 9999");
+        REQUIRE(cycle.count == 4);
+        CHECK(cycle.Current() == 0.0f);
+        CHECK(cycle.Next() == 3.5f);
+        CHECK(cycle.Next() == 10.25f);
+        CHECK(cycle.Next() == 4095.0f);
+        CHECK(cycle.Next() == 0.0f);
+
+        cycle.Parse("invalid, , ;");
+        CHECK(cycle.count == 5);
+        CHECK(cycle.Current() == 0.0f);
+    }
+}

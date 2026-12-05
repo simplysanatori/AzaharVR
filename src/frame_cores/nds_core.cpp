@@ -195,6 +195,7 @@ struct NdsCore::Impl {
     StereoSoft* stereo = nullptr; ///< `nds`'s renderer, once it was made for Layer Depth
     float max_layer_shift = Common::LayerDepth::kNoLimit;
     int32_t depth_convergence = 0; ///< 0: each scene's own
+    NdsDepth::ConvergenceCycle convergence_cycle{};
     bool depth_on_secondary = false; ///< what shows the game can
     /// The screens' pictures are one for each eye. It stays through a change of the renderer.
     std::array<bool, 2> shows_depth{};
@@ -292,9 +293,11 @@ struct NdsCore::Impl {
         const bool inverted = Common::LayerDepth::Get().inverted.load(std::memory_order_relaxed);
         const Common::LayerDepth::EdgeMode edge_mode =
             Common::LayerDepth::Get().edge_mode.load(std::memory_order_relaxed);
+        const Common::LayerDepth::DominantEye dominant =
+            Common::LayerDepth::Get().dominant_eye.load(std::memory_order_relaxed);
         return NdsDepth::MakeDepth(opts.layer_depth, max_layer_shift, inverted, depth_convergence,
                                    NdsDepth::MakeScreens(ScreensOn(), depth_on_secondary),
-                                   opts.ds_3d_depth, edge_mode);
+                                   opts.ds_3d_depth, edge_mode, dominant);
     }
 
     /// Between frames.
@@ -886,7 +889,7 @@ void NdsCore::RunFrame(FrameOutput& out) {
             left.keyed = right.keyed = screen == 0 && impl->stereo->Keyed();
             farthest = impl->stereo->Shift(screen);
         }
-        shift = NdsDepth::EdgeShift(farthest, depth.edge_mode);
+        shift = NdsDepth::EdgeShift(farthest, depth.edge_mode, depth.dominant);
     };
     eyes_pictures(0, out.primary, out.primary_left, out.primary_right, out.layer_shift);
     eyes_pictures(1, out.secondary, out.secondary_left, out.secondary_right, out.secondary_shift);
@@ -1153,6 +1156,16 @@ void NdsCore::SetMaxLayerShift(float share) {
 void NdsCore::SetDepthConvergence(float w) {
     impl->depth_convergence =
         w > 0.0f ? static_cast<int32_t>(std::min(w, 4095.0f) * NdsDepth::kOneW) : 0;
+}
+
+float NdsCore::CycleDepthConvergence() {
+    const float next = impl->convergence_cycle.Next();
+    SetDepthConvergence(next);
+    return next;
+}
+
+void NdsCore::SetDepthConvergencePresets(std::string_view csv) {
+    impl->convergence_cycle.Parse(csv);
 }
 
 void NdsCore::SetDepthOn(uint32_t screens, bool by_slot) {

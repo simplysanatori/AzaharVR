@@ -12,6 +12,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 #include "common/layer_depth.h"
 
@@ -32,13 +33,15 @@ constexpr int kWidth = 256;
 /// screen; nothing comes in front of it. With Invert Depth all are to the left, so everything does.
 using LayerShifts = std::array<int, 4>;
 
+using Common::LayerDepth::DominantEye;
 using Common::LayerDepth::Eye;
 using Common::LayerDepth::EyeShift;
 
 /// Where an eye's layers are, of those that a depth has.
-constexpr LayerShifts EyeLayers(const LayerShifts& layers, Eye eye) {
-    return {EyeShift(layers[0], eye), EyeShift(layers[1], eye), EyeShift(layers[2], eye),
-            EyeShift(layers[3], eye)};
+constexpr LayerShifts EyeLayers(const LayerShifts& layers, Eye eye,
+                                DominantEye dominant = DominantEye::Balanced) {
+    return {EyeShift(layers[0], eye, dominant), EyeShift(layers[1], eye, dominant),
+            EyeShift(layers[2], eye, dominant), EyeShift(layers[3], eye, dominant)};
 }
 
 /// A background's shift: by the priority in its BGxCNT.
@@ -166,8 +169,10 @@ constexpr SceneRoom MakeRoom(const LayerShifts& layers, uint32_t dispcnt,
 /// What is moved left would be squeezed against the picture's left edge (ShiftVertexX) instead of
 /// going past it. So the scene is drawn this much further right, where nothing is left of where
 /// the game has it, and its lines are scrolled back by as much.
-constexpr int SceneOffset(const SceneRoom& room, Eye eye) {
-    return std::max({0, -EyeShift(room.nearest, eye), -EyeShift(room.farthest, eye)});
+constexpr int SceneOffset(const SceneRoom& room, Eye eye,
+                          DominantEye dominant = DominantEye::Balanced) {
+    return std::max({0, -EyeShift(room.nearest, eye, dominant),
+                     -EyeShift(room.farthest, eye, dominant)});
 }
 
 /// The scroll of the scene's lines for BG0's: 9 bits, from 256 on to the left.
@@ -658,12 +663,15 @@ constexpr bool kCutsEdge = false;
 
 /// FrameOutput::layer_shift of a picture whose farthest layer is `farthest` pixels to the right.
 constexpr float EdgeShift(int farthest,
-                          Common::LayerDepth::EdgeMode mode = Common::LayerDepth::EdgeMode::Black) {
+                          Common::LayerDepth::EdgeMode mode = Common::LayerDepth::EdgeMode::Black,
+                          DominantEye dominant = DominantEye::Balanced) {
     if (farthest < 0) {
         return static_cast<float>(farthest) / kWidth;
     }
     if (farthest > 0 && (kCutsEdge || mode == Common::LayerDepth::EdgeMode::Crop)) {
-        const int trim = kCutsEdge ? farthest : 2 * EyeShift(farthest, Eye::Right);
+        const int max_eye = std::max(std::abs(EyeShift(farthest, Eye::Left, dominant)),
+                                     std::abs(EyeShift(farthest, Eye::Right, dominant)));
+        const int trim = kCutsEdge ? farthest : 2 * max_eye;
         return static_cast<float>(trim) / kWidth;
     }
     return 0.0f;
@@ -672,12 +680,13 @@ constexpr float EdgeShift(int farthest,
 /// The shifts to blank or stretch the eye's edge by (zero in Crop and Overscan, or inverted).
 constexpr LayerShifts EdgeLayers(
     const LayerShifts& layers, Eye eye,
-    Common::LayerDepth::EdgeMode mode = Common::LayerDepth::EdgeMode::Black) {
+    Common::LayerDepth::EdgeMode mode = Common::LayerDepth::EdgeMode::Black,
+    DominantEye dominant = DominantEye::Balanced) {
     if (kCutsEdge || layers[3] < 0 || mode == Common::LayerDepth::EdgeMode::Crop ||
         mode == Common::LayerDepth::EdgeMode::Overscan) {
         return LayerShifts{};
     }
-    return EyeLayers(layers, eye);
+    return EyeLayers(layers, eye, dominant);
 }
 
 /// The columns that are the shift's alone, at the left edge or the right one: what the game has in
@@ -743,17 +752,19 @@ struct Depth {
     int32_t convergence = 0; ///< a fixed one for the game; 0: the scene's own view (ViewTrack)
     uint32_t scene_depth = 100; ///< 3D scene depth strength (0 to 100 %)
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
+    DominantEye dominant = DominantEye::Balanced;
     constexpr bool operator==(const Depth&) const = default;
 };
 
 /// The one place that turns the level (0 to kMaxLevel), the limit from the IPD and the screen's
 /// width (Common::LayerDepth::MaxShift), Invert Depth, a game's fixed convergence (if any),
-/// the 3D scene depth percentage, and the edge mode into shifts.
+/// the 3D scene depth percentage, edge mode, and dominant eye into shifts.
 constexpr Depth MakeDepth(uint32_t level, float max_shift, bool inverted = false,
                           int32_t convergence = 0, Screens screens = {},
                           uint32_t scene_depth = 100,
                           Common::LayerDepth::EdgeMode edge_mode =
-                              Common::LayerDepth::EdgeMode::Black) {
+                              Common::LayerDepth::EdgeMode::Black,
+                          DominantEye dominant = DominantEye::Balanced) {
     Depth depth;
     depth.on = level > 0 && max_shift > 0.0f && screens.Any();
     if (depth.on) {
@@ -765,9 +776,109 @@ constexpr Depth MakeDepth(uint32_t level, float max_shift, bool inverted = false
         depth.convergence = convergence;
         depth.scene_depth = std::min<uint32_t>(scene_depth, 100u);
         depth.edge_mode = edge_mode;
+        depth.dominant = dominant;
     }
     return depth;
 }
+
+/// Convergence preset cycler (inspired by PCSX2 Stereoscopic): parses a comma-separated list of
+/// convergence w values (0 = Auto ViewTrack, >0 = fixed w clamped to [0, 4095]) and cycles them.
+struct ConvergenceCycle {
+    static constexpr std::size_t kMaxPresets = 16;
+    static constexpr float kMaxW = 4095.0f;
+
+    std::array<float, kMaxPresets> presets{0.0f, 2.0f, 4.0f, 8.0f, 16.0f};
+    std::size_t count = 5;
+    std::size_t index = 0;
+
+    /// Parses comma/semicolon/whitespace-separated numeric convergence presets.
+    /// Falls back to default presets if nothing valid is parsed.
+    constexpr void Parse(std::string_view text) {
+        std::array<float, kMaxPresets> parsed{};
+        std::size_t n = 0;
+        std::size_t pos = 0;
+        while (pos < text.size() && n < kMaxPresets) {
+            while (pos < text.size() &&
+                   (text[pos] == ' ' || text[pos] == '\t' || text[pos] == ',' ||
+                    text[pos] == ';')) {
+                ++pos;
+            }
+            if (pos >= text.size()) {
+                break;
+            }
+            std::size_t end = pos;
+            while (end < text.size() && text[end] != ',' && text[end] != ';' &&
+                   text[end] != ' ' && text[end] != '\t') {
+                ++end;
+            }
+            const std::string_view token = text.substr(pos, end - pos);
+            pos = end;
+
+            // Parse non-negative decimal number (constexpr-safe, locale-independent)
+            bool has_digit = false;
+            bool valid = !token.empty();
+            bool saw_dot = false;
+            double value = 0.0;
+            double frac = 0.1;
+            for (const char ch : token) {
+                if (ch >= '0' && ch <= '9') {
+                    has_digit = true;
+                    if (!saw_dot) {
+                        value = value * 10.0 + static_cast<double>(ch - '0');
+                    } else {
+                        value += static_cast<double>(ch - '0') * frac;
+                        frac *= 0.1;
+                    }
+                } else if (ch == '.' && !saw_dot) {
+                    saw_dot = true;
+                } else {
+                    valid = false;
+                    break;
+                }
+            }
+            if (!valid || !has_digit) {
+                continue;
+            }
+            const float clamped =
+                static_cast<float>(std::clamp(value, 0.0, static_cast<double>(kMaxW)));
+            bool duplicate = false;
+            for (std::size_t j = 0; j < n; ++j) {
+                const float diff = parsed[j] - clamped;
+                if (diff > -1e-4f && diff < 1e-4f) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) {
+                parsed[n++] = clamped;
+            }
+        }
+        if (n == 0) {
+            presets = {0.0f, 2.0f, 4.0f, 8.0f, 16.0f};
+            count = 5;
+        } else {
+            presets = parsed;
+            count = n;
+        }
+        index = 0;
+    }
+
+    constexpr float Current() const {
+        return count > 0 ? presets[index % count] : 0.0f;
+    }
+
+    constexpr float Next() {
+        if (count == 0) {
+            return 0.0f;
+        }
+        index = (index + 1) % count;
+        return presets[index];
+    }
+
+    constexpr void Reset() {
+        index = 0;
+    }
+};
 
 /// Lines of a right picture: drawn at all, not copied from the left one, and of those with 3D of
 /// its own.

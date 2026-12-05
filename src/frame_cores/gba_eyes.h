@@ -41,6 +41,21 @@ constexpr bool IsOneMap(const GbaMapLayer& a, const GbaMapLayer& b, const GbaMap
     return together(a, b) && together(b, c) && a.map != c.map;
 }
 
+/// True when GBA background `bg` (0..3) uses affine/bitmap coordinates (`sx`, `sy`, `dx`, `dy`)
+/// in video `mode` (DISPCNT & 7): Mode 1 BG2, Mode 2 BG2/3, and bitmap Modes 3..5 BG2.
+constexpr bool IsGbaAffineBg(uint32_t mode, std::size_t bg) {
+    return (mode == 1 && bg == 2) || (mode == 2 && (bg == 2 || bg == 3)) ||
+           (mode >= 3 && mode <= 5 && bg == 2);
+}
+
+/// Shift an affine/bitmap GBA background right on screen by `shift` pixels.
+/// mGBA samples column `outX` at `(sx + outX * dx, sy + outX * dy)`, so shifting the image right
+/// by `shift` pixels subtracts `shift * (dx, dy)` from the scanline reference point.
+constexpr void ShiftGbaAffine(int32_t& sx, int32_t& sy, int16_t dx, int16_t dy, int32_t shift) {
+    sx -= shift * static_cast<int32_t>(dx);
+    sy -= shift * static_cast<int32_t>(dy);
+}
+
 /// The two eyes' pictures of a GBA game (Layer Depth): a software renderer for each that draws each
 /// line from what the game's has as it draws it, with the layers moved. They sit below whatever a
 /// driver hooks above them, so a layer or sprite the driver leaves out is left out here too.

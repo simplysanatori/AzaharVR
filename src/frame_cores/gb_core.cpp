@@ -19,8 +19,8 @@
 #include "frame_cores/cheat_merge.h"
 #include "frame_cores/cheat_store.h"
 #include "frame_cores/driver_runner.h"
+#include "frame_cores/gb_eyes.h"
 #include "frame_cores/rom_info.h"
-#include "frame_cores/shadow_eye.h"
 #include "frame_cores/utf8_path.h"
 
 extern "C" {
@@ -128,19 +128,17 @@ struct GbCore::Impl {
     GbRumbleWrapper rumble{};
     Common::AltCore::InputState input{};
     DriverRunner driver;
-    std::array<ShadowEye, 2> eyes{ShadowEye{Common::LayerDepth::Eye::Left},
-                                  ShadowEye{Common::LayerDepth::Eye::Right}};
+    GbEyes eyes;
 
     void StartDriver(DriverKind kind, const DriverRunner::Known& known) {
         DriverServices services;
         services.core = core;
         services.step = [this](uint32_t keys) {
             // Bits 0..7 match GB_KEY_A..GB_KEY_DOWN 1:1; the GBA's R and L are none of them.
-            for (ShadowEye& eye : eyes) {
-                eye.Run(keys & 0xFFu);
-            }
+            eyes.BeginFrame();
             core->setKeys(core, keys & 0xFFu);
             core->runFrame(core);
+            eyes.EndFrame();
         };
         services.drain_audio = [this](int16_t* out, std::size_t max_frames) -> std::size_t {
             mAudioBuffer* buffer = core->getAudioBuffer(core);
@@ -150,27 +148,19 @@ struct GbCore::Impl {
         services.picture = [this] {
             return DriverPicture{fb.data(), width, height, stride}; // XBGR8888
         };
-        services.layer_shift = [this] { return eyes[1].EdgeShift(); };
+        services.layer_shift = [this] { return eyes.EdgeShift(); };
         services.rom_path = rom_path;
         services.game_dir = paths.game_dir;
 
         RomInfo info;
         info.kind = Common::AltCore::CoreKind::GB;
+        caps.layer_depth = eyes.Attach(core);
         driver.Start(kind, known, std::move(services), info, opts, save_path, caps);
-
-        caps.layer_depth = ShadowEye::Fits(core);
         ApplyLayerDepth();
     }
 
     void ApplyLayerDepth() {
-        for (ShadowEye& eye : eyes) {
-            eye.SetDepth(opts.layer_depth);
-            if (opts.layer_depth == 0 || !caps.layer_depth) {
-                eye.Stop();
-            } else if (!eye.Started()) {
-                eye.Start(core, width, height);
-            }
-        }
+        eyes.SetDepth(caps.layer_depth ? opts.layer_depth : 0);
     }
 
     std::vector<CheatEntry> custom_cheats; ///< the cheats the player added (kept beside the save)
@@ -369,10 +359,8 @@ void GbCore::Unload() {
     if (!impl) {
         return;
     }
-    for (ShadowEye& eye : impl->eyes) {
-        eye.Stop();
-    }
     impl->driver.Stop();
+    impl->eyes.Detach();
     if (impl->core) {
         impl->core->unloadROM(impl->core);
         mCoreConfigDeinit(&impl->core->config);
@@ -400,10 +388,10 @@ void GbCore::SetInput(const Common::AltCore::InputState& input) {
 
 void GbCore::RunFrame(FrameOutput& out) {
     impl->driver.RunFrame(impl->input, out, impl->caps);
-    impl->driver.SetEyes(impl->eyes[0].Picture(), impl->eyes[1].Picture(),
+    impl->driver.SetEyes(impl->eyes.Picture(Common::LayerDepth::Eye::Left),
+                         impl->eyes.Picture(Common::LayerDepth::Eye::Right),
                          {impl->fb.data(), impl->width, impl->height, impl->stride},
-                         impl->eyes[1].EdgeShift(), out,
-                         impl->eyes[0].Keyed() && impl->eyes[1].Keyed());
+                         impl->eyes.EdgeShift(), out, impl->eyes.Keyed());
 }
 
 uint32_t GbCore::AudioSampleRate() const {
@@ -492,9 +480,7 @@ void GbCore::SetLayerDepth(uint32_t level) {
 }
 
 void GbCore::SetMaxLayerShift(float share) {
-    for (ShadowEye& eye : impl->eyes) {
-        eye.SetMaxShift(share);
-    }
+    impl->eyes.SetMaxShift(share);
 }
 
 void GbCore::TurnPage() {

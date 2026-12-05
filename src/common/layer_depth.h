@@ -49,9 +49,25 @@ constexpr int32_t Directed(uint32_t shift, bool inverted) {
 /// the right eye's, to the right: so nothing is seen further to one side than the game has it.
 enum class Eye : int { Left, Right };
 
-/// The eye's part of a layer's shift in whole pixels, to the right. The right eye takes the odd one.
-/// Never out of the order of the shifts.
-constexpr int32_t EyeShift(int32_t shift, Eye eye) {
+/// Dominant Eye mode (inspired by PCSX2 Stereoscopic): Balanced splits disparity across both eyes,
+/// while Left or Right keeps the chosen eye 100 % unshifted for razor-sharp text and halves
+/// stereo redraw cost on software/2D cores.
+enum class DominantEye : uint32_t {
+    Balanced = 0,
+    Left = 1,
+    Right = 2,
+};
+
+/// The eye's part of a layer's shift in whole pixels, to the right. In Balanced mode the right eye
+/// takes the odd one. Disparity (Right - Left) is always exactly `shift`.
+constexpr int32_t EyeShift(int32_t shift, Eye eye,
+                           DominantEye dominant = DominantEye::Balanced) {
+    if (dominant == DominantEye::Left) {
+        return eye == Eye::Left ? 0 : shift;
+    }
+    if (dominant == DominantEye::Right) {
+        return eye == Eye::Right ? 0 : -shift;
+    }
     const int32_t right = shift >= 0 ? (shift + 1) / 2 : -((1 - shift) / 2);
     return eye == Eye::Right ? right : right - shift;
 }
@@ -84,15 +100,17 @@ constexpr int32_t EdgeColumns(int32_t shift, EdgeMode mode = EdgeMode::Black) {
 }
 
 /// FrameOutput::layer_shift of a picture whose farthest layer is moved this far.
-/// Positive values (Crop mode) use an even symmetric trim (`2 * EyeShift(farthest, Right)`) so
-/// both eyes lose the exact same width from left and right at any scale factor with zero offset.
-constexpr float EdgeShift(int32_t farthest, uint32_t width_px, EdgeMode mode = EdgeMode::Black) {
+/// Positive values (Crop mode) use an even symmetric trim (`2 * max(|left|, |right|)`) so both
+/// eyes lose the exact same width from left and right at any scale factor with zero offset.
+constexpr float EdgeShift(int32_t farthest, uint32_t width_px, EdgeMode mode = EdgeMode::Black,
+                          DominantEye dominant = DominantEye::Balanced) {
     if (farthest < 0) {
         return static_cast<float>(farthest) / static_cast<float>(width_px);
     }
     if (farthest > 0 && (kCutsEdge || mode == EdgeMode::Crop)) {
-        const int32_t trim =
-            kCutsEdge ? farthest : 2 * EyeShift(farthest, Eye::Right);
+        const int32_t max_eye = std::max(std::abs(EyeShift(farthest, Eye::Left, dominant)),
+                                         std::abs(EyeShift(farthest, Eye::Right, dominant)));
+        const int32_t trim = kCutsEdge ? farthest : 2 * max_eye;
         return static_cast<float>(trim) / static_cast<float>(width_px);
     }
     return 0.0f;
@@ -143,6 +161,8 @@ struct Shared {
     /// The frontend: Depth Edges (0 Stretch, 1 Crop, 2 Overscan, 3 Black). Default Black in
     /// standalone core tests; frontend syncs Settings::RunningGraphics().depth_edges (default 3, Black, as 1.4.1 had it).
     std::atomic<EdgeMode> edge_mode{EdgeMode::Black};
+    /// Dominant Eye (0 Balanced, 1 Left, 2 Right). Default Balanced.
+    std::atomic<DominantEye> dominant_eye{DominantEye::Balanced};
 };
 
 inline Shared& Get() {

@@ -152,10 +152,12 @@ NdsDepth::SceneShift NdsEye3D::Prepare(const NdsDepth::Depth& depth, int screen,
     const NdsDepth::SceneRoom room =
         NdsDepth::MakeRoom(depth.layers, engine.DispCnt,
                            {engine.BGCnt[0], engine.BGCnt[1], engine.BGCnt[2], engine.BGCnt[3]});
-    offset = NdsDepth::SceneOffset(room, eye);
-    far_shift = NdsDepth::EyeShift(room.farthest, eye);
-    left_end = eye == NdsDepth::Eye::Right || depth.layers[3] < 0;
-    blank_edge = depth.edge_mode == Common::LayerDepth::EdgeMode::Black;
+    dominant = depth.dominant;
+    offset = NdsDepth::SceneOffset(room, eye, dominant);
+    far_shift = NdsDepth::EyeShift(room.farthest, eye, dominant);
+    left_end = far_shift >= 0;
+    blank_edge = depth.edge_mode == Common::LayerDepth::EdgeMode::Black &&
+                 (far_shift != 0 || offset != 0);
     Scene();
     const NdsDepth::SceneShift shift = NdsDepth::MakeScene(room, view, depth.scene_depth);
     FillScene(shift);
@@ -305,7 +307,7 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
     const std::size_t count = from.NumVertices;
     const NdsDepth::PolygonPlace place = Place(from);
     const auto by_w = [&](int32_t w) {
-        return NdsDepth::EyeShift(NdsDepth::VertexShift(shift, w), eye) + offset;
+        return NdsDepth::EyeShift(NdsDepth::VertexShift(shift, w), eye, dominant) + offset;
     };
     const int placed = by_w(place.w);
 
@@ -319,7 +321,8 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
         const int by = place.each ? by_w(w) : placed;
         // HiresPosition's, which only a renderer over 1x reads
         const int fine =
-            NdsDepth::EyeShift(NdsDepth::VertexShiftUnits(shift, w, kFine), eye) + offset * kFine;
+            NdsDepth::EyeShift(NdsDepth::VertexShiftUnits(shift, w, kFine), eye, dominant) +
+            offset * kFine;
         Slot& slot = slots[game_index][place.each ? 0 : 1];
         if (slot.frame != frame || slot.shift != by || slot.fine != fine) {
             if (vertex_count == kVertices) {

@@ -177,14 +177,17 @@ public:
 
     /// Between frames.
     void Set(bool draw_, NdsDepth::Eye eye, const NdsDepth::LayerShifts& depth,
-             Common::LayerDepth::EdgeMode edge_mode_, u32 flat_captures_) {
+             Common::LayerDepth::EdgeMode edge_mode_, NdsDepth::DominantEye dominant_,
+             u32 flat_captures_) {
         draw = draw_;
         flat_captures = flat_captures_;
-        const NdsDepth::LayerShifts shifts_ = NdsDepth::EyeLayers(depth, eye);
-        if (shifts != shifts_ || edge_mode != edge_mode_) {
+        const NdsDepth::LayerShifts shifts_ = NdsDepth::EyeLayers(depth, eye, dominant_);
+        if (shifts != shifts_ || edge_mode != edge_mode_ || dominant != dominant_) {
             shifts = shifts_;
             edge_mode = edge_mode_;
-            const NdsDepth::LayerShifts ends = NdsDepth::EdgeLayers(depth, eye, edge_mode);
+            dominant = dominant_;
+            const NdsDepth::LayerShifts ends =
+                NdsDepth::EdgeLayers(depth, eye, edge_mode, dominant);
             std::array<GLuint, 4> edge{};
             for (std::size_t i = 0; i < edge.size(); ++i) {
                 edge[i] = static_cast<GLuint>(ends[i]);
@@ -288,6 +291,7 @@ private:
     bool draw = false;
     NdsDepth::LayerShifts shifts{};
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
+    NdsDepth::DominantEye dominant = NdsDepth::DominantEye::Balanced;
     bool sky_key = false; ///< AzaharVR passthrough: the compositor's uSkyKey
     u32 flat_captures = 0;
 };
@@ -313,9 +317,10 @@ public:
     }
 
     void Set(int engine, bool draw, const NdsDepth::LayerShifts& depth,
-             Common::LayerDepth::EdgeMode edge_mode, u32 flat_captures) {
+             Common::LayerDepth::EdgeMode edge_mode, NdsDepth::DominantEye dominant,
+             u32 flat_captures) {
         static_cast<Eye2D&>(engine == 0 ? *Rend2D_A : *Rend2D_B)
-            .Set(draw, eye, depth, edge_mode, flat_captures);
+            .Set(draw, eye, depth, edge_mode, dominant, flat_captures);
     }
 
     GLuint Output() {
@@ -593,8 +598,9 @@ void StereoGl::StartScene() {
             const NdsDepth::SceneShift shift = eye_scene.Prepare(wanted, screen, first);
             first = &eye_scene;
             // Where the clear plane ends on the screen, in the scene, whose lines are scrolled
-            const bool ends = wanted.edge_mode == Common::LayerDepth::EdgeMode::Black &&
-                              NdsDepth::EdgeLayers(wanted.layers, eye, wanted.edge_mode)[3] != 0;
+            const bool ends =
+                wanted.edge_mode == Common::LayerDepth::EdgeMode::Black &&
+                NdsDepth::EdgeLayers(wanted.layers, eye, wanted.edge_mode, wanted.dominant)[3] != 0;
             const int scroll = NdsDepth::ScrollOf(GPU.GPU3D.RenderXPos);
             const NdsDepth::SceneEnds at = eye_scene.Ends(scroll);
             const int moved = scroll + eye_scene.Offset();
@@ -645,7 +651,7 @@ void StereoGl::BeginFrame() {
         const InState state{eye};
         for (int engine = 0; engine < 2; ++engine) {
             Of(eye).renderer->Set(engine, draws[static_cast<std::size_t>(engine)], wanted.layers,
-                                  wanted.edge_mode, flat_captures);
+                                  wanted.edge_mode, wanted.dominant, flat_captures);
         }
     }
 }

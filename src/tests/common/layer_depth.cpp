@@ -191,3 +191,29 @@ TEST_CASE("LayerDepth: the pictures are cut, or their layers end; never both",
     CHECK(EdgeColumns(6, EdgeMode::Black) == 6);
     CHECK(EdgeShift(6, 240, EdgeMode::Black) == Approx(0.0));
 }
+
+TEST_CASE("LayerDepth: DominantEye preserves exact disparity while leaving dominant eye untouched",
+          "[common][layer_depth]") {
+    for (int32_t shift = -12; shift <= 12; ++shift) {
+        const int32_t bal_l = EyeShift(shift, Eye::Left, DominantEye::Balanced);
+        const int32_t bal_r = EyeShift(shift, Eye::Right, DominantEye::Balanced);
+        CHECK(bal_r - bal_l == shift);
+
+        const int32_t left_l = EyeShift(shift, Eye::Left, DominantEye::Left);
+        const int32_t left_r = EyeShift(shift, Eye::Right, DominantEye::Left);
+        CHECK(left_l == 0);
+        CHECK(left_r == shift);
+        CHECK(left_r - left_l == shift);
+
+        const int32_t right_l = EyeShift(shift, Eye::Left, DominantEye::Right);
+        const int32_t right_r = EyeShift(shift, Eye::Right, DominantEye::Right);
+        CHECK(right_r == 0);
+        CHECK(right_l == -shift);
+        CHECK(right_r - right_l == shift);
+    }
+
+    // Crop EdgeShift symmetrically trims 2 * max(|left|, |right|) so neither eye shows overscan
+    CHECK(EdgeShift(5, 240, EdgeMode::Crop, DominantEye::Balanced) == Approx(6.0 / 240.0));
+    CHECK(EdgeShift(5, 240, EdgeMode::Crop, DominantEye::Left) == Approx(10.0 / 240.0));
+    CHECK(EdgeShift(5, 240, EdgeMode::Crop, DominantEye::Right) == Approx(10.0 / 240.0));
+}

@@ -140,6 +140,7 @@ private:
     int far_shift = 0;    ///< of what is behind the scene
     bool left_end = true; ///< where that ends (NdsDepth::MakeSceneEnds)
     bool blank_edge = true; ///< only Black mode clears the 3D clear plane at the edge
+    NdsDepth::DominantEye dominant = NdsDepth::DominantEye::Balanced;
 
     /// Strips share vertices: each is copied once by its own w and once by its polygon's place
     std::array<std::array<Slot, 2>, kVertices> slots{};

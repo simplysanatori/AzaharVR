@@ -101,6 +101,7 @@ struct EyeRenderer {
     std::array<int32_t, kPriorities> shifts{};
     bool ends = false;    ///< the layers end in it, as in the game's own picture
     bool at_left = false; ///< where; else at the right
+    bool unshifted = false; ///< dominant eye: all layer shifts are 0, copy game line directly
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
 
     Backgrounds drawn_before{}; ///< the line's backgrounds as Draw saw them, for Finish
@@ -111,14 +112,18 @@ struct EyeRenderer {
 
     /// `depth`: between the eyes.
     void SetShifts(const std::array<int32_t, kPriorities>& depth,
-                   Common::LayerDepth::EdgeMode mode) {
+                   Common::LayerDepth::EdgeMode mode,
+                   Common::LayerDepth::DominantEye dominant) {
         edge_mode = mode;
+        bool any_shift = false;
         for (std::size_t i = 0; i < shifts.size(); ++i) {
-            shifts[i] = Common::LayerDepth::EyeShift(depth[i], eye);
+            shifts[i] = Common::LayerDepth::EyeShift(depth[i], eye, dominant);
+            any_shift = any_shift || shifts[i] != 0;
         }
+        unshifted = !any_shift;
         const auto [lo, hi] = std::minmax_element(shifts.begin(), shifts.end());
         max_seam = *hi - *lo;
-        ends = Common::LayerDepth::EdgeColumns(depth[kFarthest], mode) != 0;
+        ends = any_shift && Common::LayerDepth::EdgeColumns(depth[kFarthest], mode) != 0;
         at_left = eye == Eye::Right;
     }
 
@@ -156,9 +161,15 @@ struct EyeRenderer {
         own.outputBufferStride = static_cast<int>(kWidth);
         own.scanlineDirty[y >> 5] |= 1u << (y & 31);
         one_map = gen3 && OneMap(game);
+        const uint32_t mode = own.dispcnt & 7u;
         for (std::size_t i = 0; i < std::size(own.bg); ++i) {
             own.bg[i].yCache = -1;
-            own.bg[i].offsetX = shifts[DepthOf(i, own.bg[i].priority)];
+            const int32_t shift = shifts[DepthOf(i, own.bg[i].priority)];
+            if (IsGbaAffineBg(mode, i)) {
+                ShiftGbaAffine(own.bg[i].sx, own.bg[i].sy, own.bg[i].dx, own.bg[i].dy, shift);
+            } else {
+                own.bg[i].offsetX = shift;
+            }
         }
         // Shift each OAM sprite by its own hardware priority (0..3), matching DS Layer Depth.
         if (own.oamDirty && own.d.oam) {
@@ -188,6 +199,32 @@ struct EyeRenderer {
     /// After the game's own line has run: seal interior parallax-opened gaps where no layer wrote,
     /// then clip each layer at the picture's edge.
     void Finish(const GBAVideoSoftwareRenderer& game, int y) {
+        if (unshifted) {
+            const auto line = static_cast<std::size_t>(y);
+            std::copy_n(game.outputBuffer +
+                            static_cast<std::ptrdiff_t>(y) * game.outputBufferStride,
+                        kWidth, pixels.begin() + static_cast<std::ptrdiff_t>(line * kWidth));
+            int32_t farthest = -1;
+            int32_t nearest = static_cast<int32_t>(kPriorities);
+            for (std::size_t i = 0; i < std::size(game.bg); ++i) {
+                if ((kModeBackgrounds[game.dispcnt & 7u] >> i & 1u) != 0 &&
+                    game.bg[i].enabled == kShown && !game.d.disableBG[i]) {
+                    const auto priority = static_cast<int32_t>(game.bg[i].priority);
+                    farthest = std::max(farthest, priority);
+                    nearest = std::min(nearest, priority);
+                }
+            }
+            const int32_t kp = farthest > nearest ? farthest : -1;
+            uint8_t* const keys = keyed.data() + line * kWidth;
+            for (int32_t x = 0; x < static_cast<int32_t>(kWidth); ++x) {
+                const uint32_t v = game.row[x];
+                const bool backdrop = (v & FLAG_UNWRITTEN) == FLAG_UNWRITTEN;
+                const bool back_bg = kp >= 0 && (v & FLAG_IS_BACKGROUND) != 0 &&
+                                     static_cast<int32_t>((v & FLAG_PRIORITY) >> OFFSET_PRIORITY) == kp;
+                keys[x] = backdrop || back_bg ? 1 : 0;
+            }
+            return;
+        }
         SealSeams(game, y);
         EndLayers(game, drawn_before, y);
     }
@@ -424,6 +461,7 @@ struct GbaEyes::Impl {
     std::bitset<kHeight> redraw; ///< lines the eyes have not, or not with these shifts
     std::array<int32_t, kPriorities> shifts{}; ///< between the eyes
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
+    Common::LayerDepth::DominantEye dominant_eye = Common::LayerDepth::DominantEye::Balanced;
     std::array<EyeRenderer, 2> eyes{EyeRenderer{Eye::Left}, EyeRenderer{Eye::Right}};
     uint32_t depth = 0;
     float max_shift = Common::LayerDepth::kNoLimit;
@@ -454,7 +492,9 @@ struct GbaEyes::Impl {
         const bool draw = redraw[line] || LineChanges(game, y);
         if (draw) {
             for (EyeRenderer& eye : eyes) {
-                eye.Draw(game, y, gen3);
+                if (!eye.unshifted) {
+                    eye.Draw(game, y, gen3);
+                }
             }
         }
         SoftwareLine()(&game.d, y);
@@ -473,16 +513,19 @@ struct GbaEyes::Impl {
         const bool inverted = Common::LayerDepth::Get().inverted.load(std::memory_order_relaxed);
         const Common::LayerDepth::EdgeMode now_mode =
             Common::LayerDepth::Get().edge_mode.load(std::memory_order_relaxed);
+        const Common::LayerDepth::DominantEye now_dominant =
+            Common::LayerDepth::Get().dominant_eye.load(std::memory_order_relaxed);
         std::array<int32_t, kPriorities> now;
         for (uint32_t i = 0; i < kPriorities; ++i) {
             now[i] = Common::LayerDepth::Directed(
                 Common::LayerDepth::LayerShift(depth, i, kFarthest, kWidth, max_shift), inverted);
         }
-        if (now != shifts || now_mode != edge_mode) {
+        if (now != shifts || now_mode != edge_mode || now_dominant != dominant_eye) {
             shifts = now;
             edge_mode = now_mode;
+            dominant_eye = now_dominant;
             for (EyeRenderer& eye : eyes) {
-                eye.SetShifts(now, now_mode);
+                eye.SetShifts(now, now_mode, now_dominant);
             }
             redraw.set();
         }
@@ -608,9 +651,9 @@ DriverPicture GbaEyes::GamePicture() const {
 }
 
 float GbaEyes::EdgeShift() const {
-    return impl->on
-               ? Common::LayerDepth::EdgeShift(impl->shifts[kFarthest], kWidth, impl->edge_mode)
-               : 0.0f;
+    return impl->on ? Common::LayerDepth::EdgeShift(impl->shifts[kFarthest], kWidth,
+                                                    impl->edge_mode, impl->dominant_eye)
+                    : 0.0f;
 }
 
 } // namespace FrameCores

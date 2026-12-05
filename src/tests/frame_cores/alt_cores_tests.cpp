@@ -41,7 +41,9 @@
 #include "frame_cores/driver_runner.h"
 #include "frame_cores/frame_driver.h"
 #include "frame_cores/gb_core.h"
+#include "frame_cores/gb_eyes.h"
 #include "frame_cores/gba_core.h"
+#include "frame_cores/gba_eyes.h"
 #include "frame_cores/nds_core.h"
 #include "frame_cores/pokedaisy_driver.h"
 #include "frame_cores/rom_info.h"
@@ -3039,6 +3041,112 @@ TEST_CASE("GBA widescreen: a GBA DS widescreen IPS patch widens the picture", "[
         core.RunFrame(out);
         CHECK(out.primary.width == 240u);
         CHECK(out.primary.height == 180u);
+        core.Unload();
+    }
+}
+
+TEST_CASE("Phase 1: GBA affine shift helpers and GB 6-layer PPU stereo", "[frame_cores]") {
+    SECTION("IsGbaAffineBg matches GBA display modes 0..5") {
+        // Mode 0: all text BGs
+        for (std::size_t bg = 0; bg < 4; ++bg) {
+            CHECK_FALSE(FrameCores::IsGbaAffineBg(0, bg));
+        }
+        // Mode 1: BG2 affine
+        CHECK_FALSE(FrameCores::IsGbaAffineBg(1, 0));
+        CHECK_FALSE(FrameCores::IsGbaAffineBg(1, 1));
+        CHECK(FrameCores::IsGbaAffineBg(1, 2));
+        CHECK_FALSE(FrameCores::IsGbaAffineBg(1, 3));
+        // Mode 2: BG2 + BG3 affine
+        CHECK_FALSE(FrameCores::IsGbaAffineBg(2, 1));
+        CHECK(FrameCores::IsGbaAffineBg(2, 2));
+        CHECK(FrameCores::IsGbaAffineBg(2, 3));
+        // Modes 3..5: BG2 bitmap affine
+        for (uint32_t mode = 3; mode <= 5; ++mode) {
+            CHECK(FrameCores::IsGbaAffineBg(mode, 2));
+            CHECK_FALSE(FrameCores::IsGbaAffineBg(mode, 3));
+        }
+    }
+
+    SECTION("ShiftGbaAffine shifts texture origin so pixel x + shift matches original pixel x") {
+        int32_t sx = 0x12340;
+        int32_t sy = -0x04560;
+        const int16_t dx = 0x0180; // 1.5x scale
+        const int16_t dy = -0x0080;
+        const int32_t shift = 4;
+        const int32_t orig_sx = sx;
+        const int32_t orig_sy = sy;
+        FrameCores::ShiftGbaAffine(sx, sy, dx, dy, shift);
+        constexpr int32_t x = 50;
+        CHECK(sx + (x + shift) * dx == orig_sx + x * dx);
+        CHECK(sy + (x + shift) * dy == orig_sy + x * dy);
+    }
+
+    SECTION("GbEyes 6-layer table is strictly ordered back-to-front") {
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::Backdrop) == 4);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::SpritesBehind) == 3);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::BgLow) == 2);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::SpritesFront) == 1);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::BgHigh) == 0);
+        CHECK(FrameCores::GbLayerStep(FrameCores::GbLayerId::Window) == 0);
+        for (std::size_t i = 0; i < FrameCores::kGbLayerCount; ++i) {
+            CHECK(FrameCores::GbLayerName(static_cast<FrameCores::GbLayerId>(i)) != nullptr);
+        }
+    }
+
+    SECTION("GbCore with DominantEye::Left keeps left eye bit-identical to primary") {
+        TempDir tmp("gb_dom_eye");
+        // Minimal valid Game Boy ROM (32 KB) with valid Nintendo logo checksum
+        std::vector<uint8_t> rom(0x8000, 0);
+        static constexpr uint8_t kLogo[48] = {
+            0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B, 0x03, 0x73, 0x00, 0x83,
+            0x00, 0x0C, 0x00, 0x0D, 0x00, 0x08, 0x11, 0x1F, 0x88, 0x89, 0x00, 0x0E,
+            0xDC, 0xCC, 0x6E, 0xE6, 0xDD, 0xDD, 0xD9, 0x99, 0xBB, 0xBB, 0x67, 0x63,
+            0x6E, 0x0E, 0xEC, 0xCC, 0xDD, 0xDC, 0x99, 0x9F, 0xBB, 0xB9, 0x33, 0x3E,
+        };
+        std::memcpy(&rom[0x104], kLogo, sizeof(kLogo));
+        std::memcpy(&rom[0x134], "GB6LAYERTEST", 12);
+        rom[0x100] = 0x00; // nop
+        rom[0x101] = 0xC3; // jp 0x0150
+        rom[0x102] = 0x50;
+        rom[0x103] = 0x01;
+        // 0x0150: infinite halt/jr loop
+        rom[0x150] = 0x18; // jr -2
+        rom[0x151] = 0xFE;
+        uint8_t hdr = 0;
+        for (std::size_t i = 0x134; i <= 0x14C; ++i) {
+            hdr = static_cast<uint8_t>(hdr - rom[i] - 1);
+        }
+        rom[0x14D] = hdr;
+
+        const auto rom_path = tmp.path / "gb6layer.gb";
+        WriteFile(rom_path, rom);
+
+        const auto prev_dom = Common::LayerDepth::Get().dominant_eye.exchange(
+            Common::LayerDepth::DominantEye::Left, std::memory_order_relaxed);
+        struct RestoreDom {
+            Common::LayerDepth::DominantEye prev;
+            ~RestoreDom() {
+                Common::LayerDepth::Get().dominant_eye.store(prev, std::memory_order_relaxed);
+            }
+        } restore{prev_dom};
+
+        FrameCores::CorePaths paths;
+        paths.game_dir = (tmp.path / "game").string();
+        paths.cheat_dir = (tmp.path / "cheats").string();
+        FrameCores::CoreBootOptions opts;
+        opts.layer_depth = 2;
+
+        FrameCores::GbCore core;
+        REQUIRE(core.Load(rom_path.string(), paths, opts));
+        FrameCores::FrameOutput out;
+        for (int f = 0; f < 4; ++f) {
+            core.RunFrame(out);
+        }
+        REQUIRE(out.primary.HasPicture());
+        REQUIRE(out.primary_left.HasPicture());
+        REQUIRE(out.primary_right.HasPicture());
+        const std::size_t n = static_cast<std::size_t>(out.primary.width) * out.primary.height;
+        CHECK(std::memcmp(out.primary.pixels, out.primary_left.pixels, n * sizeof(uint32_t)) == 0);
         core.Unload();
     }
 }

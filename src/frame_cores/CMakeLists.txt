@@ -26,6 +26,8 @@ add_library(frame_cores STATIC EXCLUDE_FROM_ALL
     frame_driver.h
     gb_core.cpp
     gb_core.h
+    gb_eyes.cpp
+    gb_eyes.h
     gba_core.cpp
     gba_core.h
     gba_eyes.cpp

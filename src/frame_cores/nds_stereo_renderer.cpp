@@ -325,9 +325,10 @@ public:
     }
 
     /// Of the depth.
-    void SetLayers(const NdsDepth::LayerShifts& depth, Common::LayerDepth::EdgeMode edge_mode) {
-        layers = NdsDepth::EyeLayers(depth, eye);
-        const NdsDepth::LayerShifts ends = NdsDepth::EdgeLayers(depth, eye, edge_mode);
+    void SetLayers(const NdsDepth::LayerShifts& depth, Common::LayerDepth::EdgeMode edge_mode,
+                   NdsDepth::DominantEye dominant) {
+        layers = NdsDepth::EyeLayers(depth, eye, dominant);
+        const NdsDepth::LayerShifts ends = NdsDepth::EdgeLayers(depth, eye, edge_mode, dominant);
         static_cast<Eye2D&>(*Rend2D_A).SetEnds(ends, edge_mode);
         static_cast<Eye2D&>(*Rend2D_B).SetEnds(ends, edge_mode);
         static_cast<Eye2D&>(*Rend2D_A).SetShifts(layers);
@@ -560,7 +561,7 @@ void StereoSoft::BeginFrame() {
         if (!renderer) {
             renderer = std::make_unique<EyeRenderer>(GPU.NDS, eye);
         }
-        renderer->SetLayers(depth.layers, depth.edge_mode);
+        renderer->SetLayers(depth.layers, depth.edge_mode, depth.dominant);
     }
     watch.BeginFrame(GPU.ScreenSwap);
     a_on_top = watch.a_on_top;

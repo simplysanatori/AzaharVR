@@ -91,6 +91,8 @@ public:
     void SetDepthOn(uint32_t screens, bool by_slot = false) override;
     void SetDepthOnSecondary(bool on) override;
     void SetDs3dDepth(uint32_t pct) override;
+    float CycleDepthConvergence() override;
+    void SetDepthConvergencePresets(std::string_view csv) override;
 
     /// Layer Depth: the w of the 3D scene that stands on its layer, for a game that is to have a
     /// fixed one; 0 (as it starts): each scene's own view (NdsDepth::ViewTrack).
