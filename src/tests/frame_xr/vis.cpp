@@ -1094,6 +1094,10 @@ TEST_CASE("FrameXr vis: projection screens: the screen's points, flat and curved
 TEST_CASE("FrameXr vis: projection screens: the eye buffer's scale switch", "[frame_xr]") {
     CHECK(ProjScaleFrom(std::nullopt) == 1.0f);
     CHECK(ProjScaleFrom(std::string("1.4")) == Approx(1.4f));
+    // 3D Diorama: drawn at least 1.25x; a bigger test scale wins; off: the test scale.
+    CHECK(ProjScaleFor(1.0f, true) == Approx(kDioramaProjScale));
+    CHECK(ProjScaleFor(1.6f, true) == Approx(1.6f));
+    CHECK(ProjScaleFor(1.0f, false) == Approx(1.0f));
     CHECK(ProjScaleFrom(std::string("9")) == 2.0f);
     CHECK(ProjScaleFrom(std::string("0.1")) == 0.5f);
     CHECK(ProjScaleFrom(std::string("x")) == 1.0f);

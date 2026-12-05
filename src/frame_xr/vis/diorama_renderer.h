@@ -70,6 +70,16 @@ constexpr uint32_t DioramaInstanceCount(const Common::Diorama::OwnedLayer& layer
     return 1u + (extra > 0u ? extra : 1u);
 }
 
+/// The size a layer `z_offset` metres from the screen (negative: behind) is drawn at, so from the
+/// viewer `distance` metres away it fills the same frame as the screen.
+constexpr float DioramaWindowScale(float z_offset, float distance) {
+    if (!(distance > 0.05f)) {
+        return 1.0f;
+    }
+    const float s = (distance - z_offset) / distance;
+    return s < 0.25f ? 0.25f : s > 4.0f ? 4.0f : s;
+}
+
 /// True if a layer should be skipped when rendering (e.g. See-Through Sky skips the backdrop).
 constexpr bool DioramaSkipLayer(const Common::Diorama::OwnedLayer& layer,
                                 const Common::Diorama::Config& cfg) {

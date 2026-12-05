@@ -42,6 +42,16 @@ constexpr bool IsOneMap(const GbaMapLayer& a, const GbaMapLayer& b, const GbaMap
     return together(a, b) && together(b, c) && a.map != c.map;
 }
 
+/// 3D Diorama: the plane (1 farthest map .. 3, 5 the front) a background pixel goes on, by its
+/// priority (0..3) and background (0..3). One map (IsOneMap): backgrounds 1 to 3 share the
+/// farthest plane, as Layer Depth does, so the map isn't torn into strips.
+constexpr std::size_t GbaDioramaPlane(uint32_t priority, uint32_t background, bool one_map) {
+    if (one_map && background != 0) {
+        return 1;
+    }
+    return priority == 0 ? 5 : 4 - priority;
+}
+
 /// True when GBA background `bg` (0..3) uses affine/bitmap coordinates (`sx`, `sy`, `dx`, `dy`)
 /// in video `mode` (DISPCNT & 7): Mode 1 BG2, Mode 2 BG2/3, and bitmap Modes 3..5 BG2.
 constexpr bool IsGbaAffineBg(uint32_t mode, std::size_t bg) {

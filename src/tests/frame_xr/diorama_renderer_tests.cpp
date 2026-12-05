@@ -293,3 +293,16 @@ TEST_CASE("Phase 3: VR Laser Layer Picker hits topmost layer, nudges depth, and 
     std::error_code ec;
     std::filesystem::remove(path, ec);
 }
+
+TEST_CASE("Diorama window box: every layer fills the screen's frame from the middle",
+          "[diorama]") {
+    using FrameXr::Vis::DioramaWindowScale;
+    const float d = 1.5f;
+    CHECK(DioramaWindowScale(0.0f, d) == Catch::Approx(1.0f));
+    // 0.3 m behind the screen: 1.2x as big, so it spans the same angle.
+    CHECK(DioramaWindowScale(-0.3f, d) == Catch::Approx(1.2f));
+    // In front (Invert Depth): smaller.
+    CHECK(DioramaWindowScale(0.3f, d) == Catch::Approx(0.8f));
+    // No distance yet: unscaled.
+    CHECK(DioramaWindowScale(-0.3f, 0.0f) == Catch::Approx(1.0f));
+}

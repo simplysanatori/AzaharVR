@@ -146,6 +146,14 @@ inline float ProjScaleFrom(const std::optional<std::string>& v) {
     return f < 0.5f ? 0.5f : f > 2.0f ? 2.0f : f;
 }
 
+/// 3D Diorama draws pixel art into the eye buffer, which the compositor then scales to the panel:
+/// at the runtime's recommended size it looked soft next to Flat Stereo's quad. Drawn 1.25x
+/// bigger (the Frame's panel from its 1728 recommendation) while the Diorama is on.
+inline constexpr float kDioramaProjScale = 1.25f;
+inline float ProjScaleFor(float test_scale, bool diorama) {
+    return diorama && test_scale < kDioramaProjScale ? kDioramaProjScale : test_scale;
+}
+
 /// The test marks: the picture points (u, v in -1..1) the magenta dots sit on, row by row from
 /// the top, left to right. hold.py --proj reads them in this order.
 inline constexpr std::array<std::array<float, 2>, 15> kProjMarks{{

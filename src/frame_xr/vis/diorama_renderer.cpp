@@ -184,7 +184,7 @@ struct DioramaRenderer::Impl {
 
         const vk::ImageCreateInfo img_info{
             .imageType = vk::ImageType::e2D,
-            .format = vk::Format::eR8G8B8A8Unorm,
+            .format = vk::Format::eR8G8B8A8Srgb, // sRGB pixels into the sRGB eye images (was washed out)
             .extent = {w, h, 1},
             .mipLevels = 1,
             .arrayLayers = static_cast<uint32_t>(Common::Diorama::kMaxLayers),
@@ -208,7 +208,7 @@ struct DioramaRenderer::Impl {
         array_view = device.createImageView({
             .image = array_image,
             .viewType = vk::ImageViewType::e2DArray,
-            .format = vk::Format::eR8G8B8A8Unorm,
+            .format = vk::Format::eR8G8B8A8Srgb, // sRGB pixels into the sRGB eye images (was washed out)
             .subresourceRange =
                 {
                     .aspectMask = vk::ImageAspectFlagBits::eColor,
@@ -565,9 +565,14 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         const uint32_t rows = is_relief ? DioramaRows(cfg.volume) : 1u;
         const uint32_t instances = DioramaInstanceCount(l, cfg);
 
+        // A window box: each layer scaled by its distance so, seen from the middle, every layer
+        // fills the screen's frame exactly (back layers had shrunk inside it, their edges showing).
+        // A curved screen's arc is already one angle at every layer; only its height scales.
+        const float window = DioramaWindowScale(z_off, screen_distance_m);
         DioramaPushConstants pc{};
         pc.mvp = mvp;
-        pc.shape = {screen_width_m * 0.5f, screen_height_m * 0.5f, curve_radius,
+        pc.shape = {screen_width_m * 0.5f * (curve_radius > 0.0f ? 1.0f : window),
+                    screen_height_m * 0.5f * window, curve_radius,
                     static_cast<float>(cols | (rows << 16))};
         pc.layer = {z_off, static_cast<float>(i),
                     instances > 1 ? cfg.slice_thickness_m : 0.0f,

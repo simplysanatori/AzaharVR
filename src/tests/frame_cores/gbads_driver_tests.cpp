@@ -1233,3 +1233,22 @@ TEST_CASE("Layer Depth: a third-generation Pokemon map's three backgrounds are o
     middle.map = 0xE800; // the same picture twice
     CHECK_FALSE(IsOneMap(top, middle, bottom));
 }
+
+TEST_CASE("3D Diorama: a third-generation Pokemon map stays on one plane",
+          "[frame_cores][diorama]") {
+    using namespace FrameCores;
+    // One map: backgrounds 1 to 3 go on the farthest plane whatever their priority.
+    for (uint32_t prio = 0; prio < 4; ++prio) {
+        for (uint32_t bg = 1; bg < 4; ++bg) {
+            CHECK(GbaDioramaPlane(prio, bg, true) == 1);
+        }
+    }
+    // Background 0 (the text box) keeps its own plane.
+    CHECK(GbaDioramaPlane(0, 0, true) == 5);
+    CHECK(GbaDioramaPlane(1, 0, true) == 3);
+    // Other games: by priority, as before.
+    CHECK(GbaDioramaPlane(3, 2, false) == 1);
+    CHECK(GbaDioramaPlane(2, 1, false) == 2);
+    CHECK(GbaDioramaPlane(1, 3, false) == 3);
+    CHECK(GbaDioramaPlane(0, 2, false) == 5);
+}

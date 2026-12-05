@@ -492,6 +492,7 @@ struct GbaEyes::Impl {
         const bool alpha_blend = game.blendEffect == BLEND_ALPHA;
         const uint32_t blend_alpha =
             static_cast<uint32_t>(std::clamp<int>(game.blda * 255 / 16, 48, 255)) << 24;
+        const bool one_map = gen3 && EyeRenderer::OneMap(game);
 
         for (uint32_t x = 0; x < kWidth; ++x) {
             const std::size_t idx = row_off + x;
@@ -510,8 +511,9 @@ struct GbaEyes::Impl {
                 diorama_owners[0][idx] = 15;
             } else if ((flags & FLAG_IS_BACKGROUND) != 0) {
                 const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
-                // Bucket: prio 3 -> 1, prio 2 -> 2, prio 1 -> 3, prio 0 (HUD) -> 5
-                const std::size_t bucket = prio == 0 ? 5 : (4 - prio);
+                static_assert(FLAG_INDEX == 0x30000000u);
+                const uint32_t background = (flags & FLAG_INDEX) >> 28;
+                const std::size_t bucket = GbaDioramaPlane(prio, background, one_map);
                 diorama_pixels[bucket][idx] = px;
                 diorama_owners[bucket][idx] = static_cast<uint16_t>(prio);
             } else {

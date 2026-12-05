@@ -1209,10 +1209,10 @@ void Runtime::FrameLoop() {
         // AzaharFrame projdef: the top screen's path from the settings (vis/proj_path.h), after the
         // callbacks (Immersive's state for this frame), before the panels and the models' pass.
         bool want_proj = false;
+        const bool diorama_on =
+            Common::Diorama::Get().IsDioramaActive() && Common::Diorama::Get().mailbox.HasFrame();
         {
             const Immersive::PathState ps = Immersive::ScreensPathState();
-            const bool diorama_on =
-                Common::Diorama::Get().IsDioramaActive() && Common::Diorama::Get().mailbox.HasFrame();
             Vis::PathInputs pin;
             pin.forced = proj_forced;
             pin.game_on_view = (ps.game_on_view && core_caps.has_immersive_modes) || diorama_on;
@@ -1234,7 +1234,7 @@ void Runtime::FrameLoop() {
             }
         }
         if (ui) {
-            ui->SetScreensInProjection(want_proj, test_proj_scale); // AzaharFrame projscreen
+            ui->SetScreensInProjection(want_proj, Vis::ProjScaleFor(test_proj_scale, diorama_on));
             ui->Frame(*this, info, ui_quads);
             phases.ui_input_ms = ui->split_ms[0]; // AzaharVR xreblue
             phases.ui_screens_ms = ui->split_ms[1];
