@@ -982,6 +982,27 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
           diorama_rows.end());
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DepthEdges) ==
           diorama_rows.end());
+    // 3D Convergence moves Flat Stereo's two pictures; the Diorama is drawn in 3D
+    CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::Convergence) != flat_rows.end());
+    CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::Convergence) ==
+          diorama_rows.end());
+
+    // A DS game above 1x: its hardware renderer gives the Diorama nothing, so Flat Stereo stays
+    const auto style_lock = [](const MenuModel& model) { return StereoStyleLock(model); };
+    MenuModel ds = Game(cap_ds);
+    ds.layer_depth = 2;
+    ds.stereo_style = 0;
+    ds.internal_resolution = 3;
+    CHECK(style_lock(ds) == Lock::DioramaAt1x);
+    CHECK(!ExplainLock(Lock::DioramaAt1x).empty());
+    ds.internal_resolution = 1;
+    CHECK(style_lock(ds) == Lock::None);
+    ds.internal_resolution = 3;
+    ds.stereo_style = 1; // chosen before: free, to go back
+    CHECK(style_lock(ds) == Lock::None);
+    m.stereo_style = 0; // GBA: never
+    m.internal_resolution = 4;
+    CHECK(style_lock(m) == Lock::None);
 
     // Dominant Eye defaults to Balanced (0) and provides per-option comfort tooltips
     CHECK(MenuModel{}.dominant_eye == 0);

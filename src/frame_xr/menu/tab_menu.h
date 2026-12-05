@@ -463,6 +463,7 @@ enum class Lock : uint8_t {
     EditingOff,    ///< AzaharVR: what edits the game while Allow Game Editing is off
     NoGameValues,  ///< AzaharFrame reticle: the scope's ⋮ while nothing on the tab is per game
     NoGame,        ///< AzaharFrame reticle: the scope with no game that can have its own values
+    DioramaAt1x,   ///< Next-gen 3D: a DS game's 3D Diorama, drawn from its 1x picture only
 };
 
 struct SaveSlot {
@@ -920,6 +921,9 @@ int BackgroundIndex(bool passthrough_ok, int value);
 /// AzaharVR passthrough: See-Through Sky's lock: BackgroundBlack while the Background shows black
 /// (Black, or Passthrough where the runtime does not offer it), else None.
 Lock SeeThroughSkyLock(bool passthrough_ok, int background);
+/// Next-gen 3D: 3D Style's lock: a DS game above 1x keeps Flat Stereo (its hardware renderer
+/// gives the Diorama no layers); back from the Diorama is never locked.
+Lock StereoStyleLock(const MenuModel& m);
 /// The label of an item, as on the menu.
 std::string LabelFor(Id id);
 /// One short sentence about a setting (the tooltip), or "".

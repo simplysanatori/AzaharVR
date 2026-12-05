@@ -657,8 +657,12 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             rows.push_back(layers);
             if (m.layer_depth > 0) { // drops down under it, as Match Bottom Screen's
                 // Next-gen 3D (GB/GBC/GBA/DS): Flat Stereo vs 3D Diorama (draft labels)
-                rows.push_back(
-                    row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1)));
+                Row style =
+                    row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1));
+                if (style.lock == Lock::None) {
+                    style.lock = StereoStyleLock(m);
+                }
+                rows.push_back(style);
                 Row ds3d = row(Id::Ds3dDepth, RowKind::Slider);
                 const SliderRange dr = SliderFor(Id::Ds3dDepth);
                 const float dv = std::clamp(static_cast<float>(m.ds_3d_depth), dr.min, dr.max);
@@ -699,18 +703,16 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                         sky.lock = SeeThroughSkyLock(m.passthrough_ok, m.background);
                     }
                     rows.push_back(sky);
-                    rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
-                                       std::clamp(m.stereo_debug_tint, 0, 3)));
+                    if (m.stereo_style == 1) { // only the Diorama draws it so far
+                        rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
+                                           std::clamp(m.stereo_debug_tint, 0, 3)));
+                    }
                 }
             }
             // AzaharVR passthrough & Next-gen 3D: 3DS games (normal 3D, Synthetic 3D, HUD Depth)
             if (Is3ds(m.core)) {
                 rows.push_back(row(Id::Synthetic3d, RowKind::Segmented,
                                    std::clamp(m.synthetic_3d, 0, 2)));
-                if (m.synthetic_3d != 0) {
-                    rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
-                                       std::clamp(m.stereo_debug_tint, 0, 3)));
-                }
                 Row hdepth = row(Id::HudDepth, RowKind::Slider);
                 const SliderRange hr = SliderFor(Id::HudDepth);
                 const float hv = std::clamp(static_cast<float>(m.hud_depth), hr.min, hr.max);
@@ -2801,6 +2803,12 @@ std::string ExplainFor(Id id) {
     }
 }
 
+Lock StereoStyleLock(const MenuModel& m) {
+    return Common::AltCore::IsDs(m.core.kind) && m.internal_resolution != 1 && m.stereo_style == 0
+               ? Lock::DioramaAt1x
+               : Lock::None;
+}
+
 std::string ExplainLock(Lock lock) {
     switch (lock) {
     case Lock::GameValue:
@@ -2823,6 +2831,8 @@ std::string ExplainLock(Lock lock) {
         return "Nothing on this tab is set for this game.";
     case Lock::NoGame:
         return "Per-Game values need a running game.";
+    case Lock::DioramaAt1x: // draft
+        return "3D Diorama needs Internal Resolution 1x on the DS.";
     default:
         return {};
     }
