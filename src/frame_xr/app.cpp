@@ -63,6 +63,7 @@
 #include "frame_xr/vis/proj_screen_layer.h"
 #include "frame_xr/watchdog.h"
 #include "frame_xr/xr_loader.h"
+#include "video_core/vr_hud_spacing.h" // Next-gen 3D: 3D Convergence
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/kiu_talk.h" // AzaharFrame kiutalk
 #include "video_core/vr_content_repeat.h" // AzaharFrame bfikit
@@ -1768,6 +1769,18 @@ void Runtime::FrameLoop() {
                     q.size.height = grown.height;
                 }
                 q.eye = eye;
+                // Next-gen 3D: 3D Convergence: each eye's picture of a top screen with two moves
+                // sideways (vr_hud_spacing.h), the whole picture nearer or farther
+                if (top && ((packed_now && top) || chain.both_eyes) &&
+                    (eye == XR_EYE_VISIBILITY_LEFT || eye == XR_EYE_VISIBILITY_RIGHT)) {
+                    const int conv = Settings::RunningGraphics().convergence.GetValue();
+                    if (conv != 0) {
+                        const float dx = VideoCore::HudSpacing::ConvergenceOffset(
+                            conv, q.size.width, eye == XR_EYE_VISIBILITY_RIGHT);
+                        q.pose = Vis::ComposePose(q.pose, {{0.0f, 0.0f, 0.0f, 1.0f},
+                                                           {dx, 0.0f, 0.0f}});
+                    }
+                }
                 // AzaharFrame kiu131: Bottom Screen Opacity: blended by the picture's alpha.
                 if (!top && (shown.bottom_alpha < 1.0f || talk.width != 0)) {
                     q.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
@@ -1785,8 +1798,9 @@ void Runtime::FrameLoop() {
                     pe.image_width = chain.width;
                     pe.image_height = chain.height;
                     pe.rect = q.image_rect;
-                    pe.pose = space == view_space ? Vis::ComposePose(LatestViewPose().head, pose)
-                                                  : pose;
+                    pe.pose = space == view_space
+                                  ? Vis::ComposePose(LatestViewPose().head, q.pose)
+                                  : q.pose; // q.pose: 3D Convergence's move
                     pe.size = size;
                     pe.curve = curve;
                     pe.serial = chain.frame_serial;

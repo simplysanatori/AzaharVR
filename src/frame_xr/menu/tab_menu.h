@@ -428,6 +428,7 @@ enum class Id : int {
     DioramaVolume,    ///< GB/GBA/DS (3D Diorama): 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
     DioramaAutoDepth, ///< GB/GBA/DS (3D Diorama): 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
     HudDepth,         ///< 3DS & DS: slider -50..+50
+    Convergence,      ///< 3D Convergence: slider -50..+50 (every system with 3D)
     StereoDebugTint,  ///< 3DS & DS: 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
     Synthetic3d,      ///< 3DS only: switch for 1-eye (2D-only) 3DS games
     /// AzaharVR: Position's Move Screens (PC schemes only): the menu goes, the grips grab the
@@ -749,6 +750,7 @@ struct MenuModel {
     int diorama_volume = 0;       ///< 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
     int diorama_auto_depth = 0;   ///< 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
     int hud_depth = 0;            ///< -50..+50
+    int convergence = 0;          ///< 3D Convergence -50..+50
     int stereo_debug_tint = 0;    ///< 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
     int synthetic_3d = 0;         ///< 3DS Synthetic 3D: 0 Off, 1 Depth Shift, 2 True 3D
     bool operator==(const MenuModel&) const = default;

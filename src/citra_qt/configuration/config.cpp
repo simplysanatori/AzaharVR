@@ -548,6 +548,7 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_see_through_sky); // AzaharVR passthrough
     ReadGlobalSetting(Settings::values.vr_synthetic_3d);
     ReadGlobalSetting(Settings::values.vr_hud_depth);
+    ReadGlobalSetting(Settings::values.vr_convergence);
     ReadGlobalSetting(Settings::values.vr_stereo_debug_tint);
     // AzaharFrame fixa: vr_motion_clarity (1.2.0's development builds) is no longer read or
     // written: it stays in the file as it is, for those builds.
@@ -1477,6 +1478,7 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_see_through_sky); // AzaharVR passthrough
     WriteGlobalSetting(Settings::values.vr_synthetic_3d);
     WriteGlobalSetting(Settings::values.vr_hud_depth);
+    WriteGlobalSetting(Settings::values.vr_convergence);
     WriteGlobalSetting(Settings::values.vr_stereo_debug_tint);
     WriteGlobalSetting(Settings::values.vr_motion_clarity_immersive); // AzaharFrame projdef
     WriteGlobalSetting(Settings::values.vr_motion_clarity_normal);    // AzaharFrame fixa

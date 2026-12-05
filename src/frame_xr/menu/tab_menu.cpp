@@ -107,9 +107,9 @@ std::string SliderText(Id id, float value) {
     if (id == Id::Depth3d) {
         return Format("%.0f%%", value);
     }
-    if (id == Id::ScaleX || id == Id::ScaleY || id == Id::HudDepth) {
+    if (id == Id::ScaleX || id == Id::ScaleY || id == Id::HudDepth || id == Id::Convergence) {
         return Format(value > 0.5f ? "+%.0f" : "%.0f", value) +
-               (id == Id::HudDepth ? "" : "%");
+               (id == Id::HudDepth || id == Id::Convergence ? "" : "%");
     }
     if (id == Id::ScreenCurve || id == Id::MarginX || id == Id::MarginY) { // the stop's own text
         const auto& stops = OptionsFor(id);
@@ -466,6 +466,19 @@ void OptionRows(const MenuModel& m, std::vector<Row>& rows, const MakeRow& row) 
 }
 
 /// Every console's rows; RowsFor keeps the running game's.
+namespace {
+/// Next-gen 3D: the 3D Convergence slider at `value` (-50..+50); `row` makes the row.
+template <typename MakeRow>
+Row ConvergenceRow(MakeRow& row, int value) {
+    Row r = row(Id::Convergence, RowKind::Slider);
+    const SliderRange cr = SliderFor(Id::Convergence);
+    const float cv = std::clamp(static_cast<float>(value), cr.min, cr.max);
+    r.t = (cv - cr.min) / (cr.max - cr.min);
+    r.value = SliderText(Id::Convergence, cv);
+    return r;
+}
+} // namespace
+
 std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section) {
     const auto lock = [&m](Id id) { return m.locked[static_cast<std::size_t>(id)]; };
     const auto row = [&](Id id, RowKind kind, int selected = 0, bool on = false) {
@@ -652,6 +665,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 ds3d.t = (dv - dr.min) / (dr.max - dr.min);
                 ds3d.value = SliderText(Id::Ds3dDepth, dv);
                 rows.push_back(ds3d);
+                if (m.stereo_style == 0) { // Flat Stereo's two pictures (the Diorama is drawn in 3D)
+                    rows.push_back(ConvergenceRow(row, m.convergence));
+                }
                 if (!Is3ds(m.core)) {
                     Row hdepth = row(Id::HudDepth, RowKind::Slider);
                     const SliderRange hr = SliderFor(Id::HudDepth);
@@ -701,6 +717,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 hdepth.t = (hv - hr.min) / (hr.max - hr.min);
                 hdepth.value = SliderText(Id::HudDepth, hv);
                 rows.push_back(hdepth);
+                rows.push_back(ConvergenceRow(row, m.convergence));
                 Row sky = row(Id::SeeThroughSky, RowKind::Switch, 0, m.see_through_sky);
                 if (sky.lock == Lock::None) {
                     sky.lock = SeeThroughSkyLock(m.passthrough_ok, m.background);
@@ -927,6 +944,7 @@ SettingsSection SectionOf(Id id) {
     case Id::DioramaVolume:
     case Id::DioramaAutoDepth:
     case Id::HudDepth:
+    case Id::Convergence:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
     case Id::AccurateImageCopies: // AzaharFrame accxfer
@@ -1159,6 +1177,7 @@ bool PerGameSetting(Id id) {
     case Id::DioramaVolume:
     case Id::DioramaAutoDepth:
     case Id::HudDepth:
+    case Id::Convergence:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
         return true;
@@ -2274,6 +2293,8 @@ std::string LabelFor(Id id) {
         return "Auto Depth";
     case Id::HudDepth: // draft
         return "HUD Depth";
+    case Id::Convergence: // draft
+        return "3D Convergence";
     case Id::StereoDebugTint: // draft
         return "Stereo Debug Tint";
     case Id::Synthetic3d: // draft
@@ -2484,6 +2505,8 @@ std::string ExplainFor(Id id) {
         return "Automatically separates HUD overlays, playfields, and top-down RPG sprite depths.";
     case Id::HudDepth:
         return "Pushes 2D HUD overlays closer or farther independently of the 3D scene.";
+    case Id::Convergence:
+        return "Moves the whole picture nearer or farther."; // draft
     case Id::StereoDebugTint:
         return "Highlights eye disparity, depth heat, or hardware layer buckets to help tune 3D.";
     case Id::Synthetic3d:
@@ -2840,7 +2863,7 @@ SliderRange SliderFor(Id id) {
         return {static_cast<float>(VideoCore::HudSpacing::kMinSpacing),
                 static_cast<float>(VideoCore::HudSpacing::kMaxSpacing), 1.0f};
     }
-    if (id == Id::HudDepth) {
+    if (id == Id::HudDepth || id == Id::Convergence) {
         return {static_cast<float>(VideoCore::HudSpacing::kMinHudDepth),
                 static_cast<float>(VideoCore::HudSpacing::kMaxHudDepth), 5.0f};
     }

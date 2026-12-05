@@ -200,6 +200,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::HudDepth:
         f(Settings::RunningGraphics().hud_depth);
         return true;
+    case Id::Convergence:
+        f(Settings::RunningGraphics().convergence);
+        return true;
     case Id::StereoDebugTint:
         f(Settings::RunningGraphics().stereo_debug_tint);
         return true;

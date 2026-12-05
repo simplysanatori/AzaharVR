@@ -44,6 +44,7 @@ enum class Need {
     LayerDepth,
     DepthPerScreen,
     HudDepth3D, ///< 3DS or DS (systems with 3D geometry + HUD depth / debug tint)
+    AnyDepth,   ///< 3DS, or a core with Layer Depth (3D Convergence)
 };
 
 struct Rule {
@@ -84,6 +85,7 @@ constexpr Rule kRules[] = {
     {Id::DioramaVolume, Need::LayerDepth},
     {Id::DioramaAutoDepth, Need::LayerDepth},
     {Id::HudDepth, Need::HudDepth3D},
+    {Id::Convergence, Need::AnyDepth},
     {Id::StereoDebugTint, Need::HudDepth3D},
     {Id::SeeThroughSky, Need::Any}, // AzaharVR passthrough: Graphics (3DS; else under Layer Depth)
     {Id::DsTouchEnabled, Need::DsTouch},
@@ -137,7 +139,7 @@ constexpr Rule kRules[] = {
 };
 
 constexpr bool ForOthersOnly(Need need) {
-    return need >= Need::ConsoleGroup && need != Need::HudDepth3D;
+    return need >= Need::ConsoleGroup && need != Need::HudDepth3D && need != Need::AnyDepth;
 }
 
 bool Has(Need need, const CoreCaps& core) {
@@ -200,6 +202,8 @@ bool Has(Need need, const CoreCaps& core) {
         return core.layer_depth && core.depth_per_screen;
     case Need::HudDepth3D:
         return core.layer_depth && core.depth_per_screen; // 3DS handled via !ForOthersOnly above
+    case Need::AnyDepth:
+        return core.layer_depth; // 3DS handled via !ForOthersOnly above
     }
     return false;
 }

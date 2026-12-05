@@ -464,7 +464,7 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
           std::vector<Id>{Id::Depth3d, Id::InternalResolution, Id::DynamicResolution,
                           Id::TextureFilter, Id::AsyncShaders, Id::AccurateImageCopies,
                           Id::ExperimentalHeader, Id::Synthetic3d, Id::HudDepth,
-                          Id::SeeThroughSky, Id::MotionClarityNormal, Id::MatchBottomNormal});
+                          Id::Convergence, Id::SeeThroughSky, Id::MotionClarityNormal, Id::MatchBottomNormal});
     const std::vector<Id> immersive{
         Id::ImmersiveMode,  Id::FillView,      Id::WorldScale,         Id::FollowScreen,
         Id::ScaleMode,      Id::ScaleX,        Id::ScaleY,             Id::MarginX,

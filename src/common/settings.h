@@ -892,6 +892,8 @@ struct Values {
     SwitchableSetting<u32, true> vr_synthetic_3d{0, 0, 2, "vr_synthetic_3d_mode"};
     // Next-gen 3D (3DS): independent HUD Depth (-50..+50) and Stereo Debug Tint (0..3).
     SwitchableSetting<s32, true> vr_hud_depth{0, -50, 50, "vr_hud_depth"};
+    // Next-gen 3D: 3D Convergence (-50 nearer .. +50 farther), the whole picture per eye
+    SwitchableSetting<s32, true> vr_convergence{0, -50, 50, "vr_convergence"};
     SwitchableSetting<u32, true> vr_stereo_debug_tint{0, 0, 3, "vr_stereo_debug_tint"};
     // AzaharFrame flash: Motion Clarity: each top screen picture of a game at its full rate is
     // shown on one display refresh only, with a black backing on the rest
@@ -1379,6 +1381,7 @@ struct Values {
     SwitchableSetting<u32, true> ds_diorama_volume{0, 0, 3, "ds_diorama_volume"};
     SwitchableSetting<u32, true> ds_diorama_auto_depth{0, 0, 2, "ds_diorama_auto_depth"};
     SwitchableSetting<s32, true> ds_hud_depth{0, -50, 50, "ds_hud_depth"};
+    SwitchableSetting<s32, true> ds_convergence{0, -50, 50, "ds_convergence"};
     SwitchableSetting<u32, true> ds_stereo_debug_tint{0, 0, 3, "ds_stereo_debug_tint"};
     SwitchableSetting<u32, true> gba_resolution_factor{kGbaResolutionDefault, 0, 18,
                                                        "gba_resolution_factor"};
@@ -1399,6 +1402,7 @@ struct Values {
     SwitchableSetting<u32, true> n3ds_diorama_auto_depth_unused{0, 0, 2,
                                                                 "n3ds_diorama_auto_depth_unused"};
     SwitchableSetting<s32, true> gba_hud_depth_unused{0, -50, 50, "gba_hud_depth_unused"};
+    SwitchableSetting<s32, true> gba_convergence{0, -50, 50, "gba_convergence"};
     SwitchableSetting<u32, true> gba_stereo_debug_tint_unused{0, 0, 3,
                                                               "gba_stereo_debug_tint_unused"};
     // Position: Screen Layout, Screen Gap, Hide Secondary Screen and Screen Curve (a global value
@@ -1447,6 +1451,7 @@ struct ConsoleGraphics {
     SwitchableSetting<u32, true>& diorama_auto_depth;
     SwitchableSetting<s32, true>& hud_depth;
     SwitchableSetting<u32, true>& stereo_debug_tint;
+    SwitchableSetting<s32, true>& convergence; ///< 3D Convergence
 };
 
 ConsoleGraphics Graphics(ConsoleGroup group);
@@ -1490,6 +1495,8 @@ void ForEachConsoleSetting(F&& f) {
     f(v.ds_diorama_auto_depth);
     f(v.ds_hud_depth);
     f(v.ds_stereo_debug_tint);
+    f(v.ds_convergence);
+    f(v.gba_convergence);
     f(v.gba_stereo_style);
     f(v.gba_dominant_eye);
     f(v.gba_diorama_volume);

@@ -298,6 +298,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_see_through_sky.SetGlobal(true);
     values.vr_synthetic_3d.SetGlobal(true);
     values.vr_hud_depth.SetGlobal(true);
+    values.vr_convergence.SetGlobal(true);
     values.vr_stereo_debug_tint.SetGlobal(true); // AzaharVR passthrough
     values.vr_motion_clarity_immersive.SetGlobal(true); // AzaharFrame projdef
     values.vr_motion_clarity_normal.SetGlobal(true);    // AzaharFrame fixa
@@ -454,14 +455,16 @@ ConsoleGraphics Graphics(ConsoleGroup group) {
                 v.ds_depth_by_slot,     v.ds_3d_depth,       v.ds_vr_screen_layout,
                 v.ds_vr_screen_gap,     v.ds_vr_hide_bottom_screen, v.ds_vr_screen_curve,
                 v.ds_stereo_style,      v.ds_dominant_eye,   v.ds_diorama_volume,
-                v.ds_diorama_auto_depth, v.ds_hud_depth,     v.ds_stereo_debug_tint};
+                v.ds_diorama_auto_depth, v.ds_hud_depth,     v.ds_stereo_debug_tint,
+                v.ds_convergence};
     case ConsoleGroup::GBA:
         return {v.gba_resolution_factor, v.gba_texture_filter, v.layer_depth,
                 v.invert_depth,          v.depth_edges,        v.depth_on_unused,
                 v.depth_by_slot_unused,  v.ds_3d_depth_unused, v.gba_vr_screen_layout,
                 v.gba_vr_screen_gap,     v.gba_vr_hide_bottom_screen, v.gba_vr_screen_curve,
                 v.gba_stereo_style,      v.gba_dominant_eye,   v.gba_diorama_volume,
-                v.gba_diorama_auto_depth, v.gba_hud_depth_unused, v.gba_stereo_debug_tint_unused};
+                v.gba_diorama_auto_depth, v.gba_hud_depth_unused, v.gba_stereo_debug_tint_unused,
+                v.gba_convergence};
     case ConsoleGroup::N3DS:
         break;
     }
@@ -470,7 +473,8 @@ ConsoleGraphics Graphics(ConsoleGroup group) {
             v.depth_by_slot_unused,     v.ds_3d_depth_unused,    v.vr_screen_layout,
             v.vr_screen_gap,            v.vr_hide_bottom_screen, v.vr_screen_curve,
             v.n3ds_stereo_style_unused, v.n3ds_dominant_eye_unused, v.n3ds_diorama_volume_unused,
-            v.n3ds_diorama_auto_depth_unused, v.vr_hud_depth,    v.vr_stereo_debug_tint};
+            v.n3ds_diorama_auto_depth_unused, v.vr_hud_depth,    v.vr_stereo_debug_tint,
+            v.vr_convergence};
 }
 
 ConsoleGroup ActiveConsole() {

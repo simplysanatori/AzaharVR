@@ -528,6 +528,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::DioramaAutoDepth;
     case Id::HudDepth:
         return MenuSetting::HudDepth;
+    case Id::Convergence:
+        return MenuSetting::Convergence;
     case Id::StereoDebugTint:
         return MenuSetting::StereoDebugTint;
     case Id::Synthetic3d:
@@ -1699,6 +1701,7 @@ void MenuPanel::BuildModel(const Host& host) {
         m.diorama_volume = static_cast<int>(own.diorama_volume.GetValue());
         m.diorama_auto_depth = static_cast<int>(own.diorama_auto_depth.GetValue());
         m.hud_depth = own.hud_depth.GetValue();
+        m.convergence = own.convergence.GetValue();
         m.stereo_debug_tint = static_cast<int>(own.stereo_debug_tint.GetValue());
         m.synthetic_3d = static_cast<int>(v.vr_synthetic_3d.GetValue());
         const DsHeld held = GetDsHeld();
@@ -2627,6 +2630,12 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
               static_cast<s32>(r.value), per_game);
         VideoCore::SyntheticStereo::Get().hud_depth.store(r.value, std::memory_order_relaxed);
         r.setting = MenuSetting::HudDepth;
+        break;
+    case Id::Convergence:
+        r.value = VideoCore::HudSpacing::ClampHudDepth(value); // the same -50..+50
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).convergence,
+              static_cast<s32>(r.value), per_game);
+        r.setting = MenuSetting::Convergence;
         break;
     case Id::StereoDebugTint:
         r.value = std::clamp(value, 0, 3);

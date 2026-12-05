@@ -7314,6 +7314,10 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(Settings::RunningGraphics().hud_depth,
             static_cast<s32>(VideoCore::HudSpacing::ClampHudDepth(r.value)));
         break;
+    case S::Convergence:
+        set(Settings::RunningGraphics().convergence,
+            static_cast<s32>(VideoCore::HudSpacing::ClampHudDepth(r.value)));
+        break;
     case S::StereoDebugTint:
         set(Settings::RunningGraphics().stereo_debug_tint, std::min<u32>(u, 3u));
         break;

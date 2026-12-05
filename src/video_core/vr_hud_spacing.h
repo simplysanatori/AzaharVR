@@ -184,6 +184,18 @@ inline float HudDepthShiftNdc(int hud_depth, bool right_eye, bool second_layer =
     return right_eye ? layered : -layered;
 }
 
+/// 3D Convergence (-50..+50, the HUD Depth range): each eye's picture moves sideways by up to
+/// this part of its width, the right eye's right for a positive value (the picture farther), the
+/// left eye's left. 0.75% each, 1.5% between the eyes at +/-50.
+inline constexpr float kMaxConvergencePerEye = 0.0075f;
+
+/// The sideways move of an eye's picture `width` wide (in its units) at 3D Convergence `c`.
+inline float ConvergenceOffset(int c, float width, bool right_eye) {
+    const float t = static_cast<float>(ClampHudDepth(c)) / static_cast<float>(kMaxHudDepth);
+    const float d = t * kMaxConvergencePerEye * width;
+    return right_eye ? d : -d;
+}
+
 /// Applies independent HUD Depth shift to a 2D/far-plane HUD vertex (leaving 3D world and
 /// full-screen passes untouched). Note: 3DS top screen is drawn turned 90 deg, so `p.y` is across.
 inline Clip ApplyHudDepth(Clip p, float hud_shift_ndc, bool far_plane) {

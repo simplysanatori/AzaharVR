@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "common/stereo_projection.h"
+#include "video_core/vr_hud_spacing.h"
 #include "video_core/vr_synthetic_stereo.h"
 
 using Catch::Approx;
@@ -160,4 +161,16 @@ TEST_CASE("Synthetic 3D: convergence eases and lets go of an empty middle", "[sy
     }
     CHECK(ease.Add(0.0f, false) == 0.0f);                // nothing for a while: let go
     CHECK(ease.Add(0.3f, true) == 0.3f);                 // a new scene at once
+}
+
+TEST_CASE("3D Convergence: opposite sideways moves, the right eye's right for farther",
+          "[synthetic_3d]") {
+    using VideoCore::HudSpacing::ConvergenceOffset;
+    REQUIRE(ConvergenceOffset(0, 2.0f, true) == 0.0f);
+    REQUIRE(ConvergenceOffset(50, 2.0f, true) == Catch::Approx(0.015f));
+    REQUIRE(ConvergenceOffset(50, 2.0f, false) == Catch::Approx(-0.015f));
+    REQUIRE(ConvergenceOffset(-50, 2.0f, true) == Catch::Approx(-0.015f));
+    REQUIRE(ConvergenceOffset(25, 2.0f, true) == Catch::Approx(0.0075f));
+    // beyond the range: clamped
+    REQUIRE(ConvergenceOffset(500, 2.0f, true) == Catch::Approx(0.015f));
 }
