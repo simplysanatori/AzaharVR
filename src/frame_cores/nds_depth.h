@@ -122,6 +122,13 @@ constexpr int VertexShiftUnits(const SceneShift& scene, int32_t w, int units) {
                                                 int64_t{scene.farthest} * units));
 }
 
+/// Converts a player HUD Depth setting (-50..+50, 0 = default screen plane) into an extra pixel
+/// shift for HUD/2D-overlay polygons (`w == kNearestW`), clamped safely within `[-6, +6]` px.
+constexpr int HudDepthPixelShift(int hud_depth) {
+    const int clamped = std::clamp(hud_depth, -50, 50);
+    return (clamped * 6 + (clamped >= 0 ? 25 : -25)) / 50;
+}
+
 /// The same in whole pixels.
 constexpr int VertexShift(const SceneShift& scene, int32_t w) {
     return VertexShiftUnits(scene, w, 1);
@@ -753,18 +760,19 @@ struct Depth {
     uint32_t scene_depth = 100; ///< 3D scene depth strength (0 to 100 %)
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
     DominantEye dominant = DominantEye::Balanced;
+    int hud_depth = 0; ///< Independent HUD depth offset (-50..+50; 0 = screen plane)
     constexpr bool operator==(const Depth&) const = default;
 };
 
 /// The one place that turns the level (0 to kMaxLevel), the limit from the IPD and the screen's
 /// width (Common::LayerDepth::MaxShift), Invert Depth, a game's fixed convergence (if any),
-/// the 3D scene depth percentage, edge mode, and dominant eye into shifts.
+/// the 3D scene depth percentage, edge mode, dominant eye, and HUD depth into shifts.
 constexpr Depth MakeDepth(uint32_t level, float max_shift, bool inverted = false,
                           int32_t convergence = 0, Screens screens = {},
                           uint32_t scene_depth = 100,
                           Common::LayerDepth::EdgeMode edge_mode =
                               Common::LayerDepth::EdgeMode::Black,
-                          DominantEye dominant = DominantEye::Balanced) {
+                          DominantEye dominant = DominantEye::Balanced, int hud_depth = 0) {
     Depth depth;
     depth.on = level > 0 && max_shift > 0.0f && screens.Any();
     if (depth.on) {
@@ -777,6 +785,7 @@ constexpr Depth MakeDepth(uint32_t level, float max_shift, bool inverted = false
         depth.scene_depth = std::min<uint32_t>(scene_depth, 100u);
         depth.edge_mode = edge_mode;
         depth.dominant = dominant;
+        depth.hud_depth = std::clamp(hud_depth, -50, 50);
     }
     return depth;
 }

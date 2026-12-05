@@ -12,6 +12,7 @@
 #include "GPU3D.h"
 #include "GPU3D_Soft.h"
 
+#include "common/stereo_projection.h"
 #include "frame_cores/nds_depth.h"
 
 namespace FrameCores {
@@ -131,6 +132,7 @@ private:
 
     std::array<NdsDepth::ViewTrack, 2> tracks{}; ///< of the top and the bottom screen
     NdsDepth::DepthLine line{};                  ///< this frame's
+    Common::StereoProjection::Tracker proj_tracker{}; ///< PCSX2-style multi-projection clusterer
     NdsDepth::SceneView view{};                  ///< and the view it is drawn with
     melonDS::s32 convergence = 0;
 
@@ -141,6 +143,7 @@ private:
     bool left_end = true; ///< where that ends (NdsDepth::MakeSceneEnds)
     bool blank_edge = true; ///< only Black mode clears the 3D clear plane at the edge
     NdsDepth::DominantEye dominant = NdsDepth::DominantEye::Balanced;
+    int hud_shift = 0; ///< Independent HUD depth offset in pixels for kNearestW polygons
 
     /// Strips share vertices: each is copied once by its own w and once by its polygon's place
     std::array<std::array<Slot, 2>, kVertices> slots{};

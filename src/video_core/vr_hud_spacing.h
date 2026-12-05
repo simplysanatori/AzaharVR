@@ -159,4 +159,46 @@ inline Clip ApplyVertex(Clip p, float factor, float factor_y, Scales s) {
             p.y / ClipDivisor(p.y, p.z, p.w, factor, s.across, s.far_plane), p.w, p.z};
 }
 
+/// Independent HUD Depth range (inspired by PCSX2 Stereoscopic's HUD Depth + 2nd-layer parallax):
+/// -50 pushes HUD forward (pop-out), 0 keeps HUD at screen plane, +50 pushes HUD deeper.
+inline constexpr int kMinHudDepth = -50;
+inline constexpr int kMaxHudDepth = 50;
+inline constexpr int kDefaultHudDepth = 0;
+/// Maximum horizontal NDC shift at +/-50 (3% of half-screen width per eye: comfortable & crisp).
+inline constexpr float kMaxHudDepthNdc = 0.03f;
+
+inline int ClampHudDepth(int depth) {
+    return std::clamp(depth, kMinHudDepth, kMaxHudDepth);
+}
+
+/// Horizontal clip-space shift for a 2D HUD vertex in `right_eye` (opposite sign in left eye).
+/// `second_layer`: optional secondary HUD sub-layer (e.g. text/reticle over dialog box) receives
+/// 60% additional popout separation for layered floating UI readability.
+inline float HudDepthShiftNdc(int hud_depth, bool right_eye, bool second_layer = false) {
+    const int d = ClampHudDepth(hud_depth);
+    if (d == 0) {
+        return 0.0f;
+    }
+    const float base = (static_cast<float>(d) / static_cast<float>(kMaxHudDepth)) * kMaxHudDepthNdc;
+    const float layered = second_layer ? (base * 1.6f) : base;
+    return right_eye ? layered : -layered;
+}
+
+/// Applies independent HUD Depth shift to a 2D/far-plane HUD vertex (leaving 3D world and
+/// full-screen passes untouched). Note: 3DS top screen is drawn turned 90 deg, so `p.y` is across.
+inline Clip ApplyHudDepth(Clip p, float hud_shift_ndc, bool far_plane) {
+    if (hud_shift_ndc == 0.0f) {
+        return p;
+    }
+    const bool is_flat =
+        std::abs(p.w - 1.0f) < kFlatW && std::abs(p.x) < kEdge && std::abs(p.y) < kEdge;
+    const bool is_far = far_plane && OnFarPlane(p.z, p.w) &&
+                        std::abs(p.x) < kEdge * std::abs(p.w) &&
+                        std::abs(p.y) < kEdge * std::abs(p.w);
+    if (is_flat || is_far) {
+        p.y += hud_shift_ndc * p.w;
+    }
+    return p;
+}
+
 } // namespace VideoCore::HudSpacing

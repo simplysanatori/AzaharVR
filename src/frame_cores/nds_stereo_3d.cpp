@@ -144,6 +144,7 @@ NdsDepth::SceneShift NdsEye3D::Prepare(const NdsDepth::Depth& depth, int screen,
     const melonDS::GPU2D& engine = GPU.GPU2D_A;
     if (same) {
         line = same->line;
+        proj_tracker = same->proj_tracker;
         view = same->view;
     } else {
         view = Follow(depth, screen);
@@ -153,6 +154,7 @@ NdsDepth::SceneShift NdsEye3D::Prepare(const NdsDepth::Depth& depth, int screen,
         NdsDepth::MakeRoom(depth.layers, engine.DispCnt,
                            {engine.BGCnt[0], engine.BGCnt[1], engine.BGCnt[2], engine.BGCnt[3]});
     dominant = depth.dominant;
+    hud_shift = NdsDepth::HudDepthPixelShift(depth.hud_depth);
     offset = NdsDepth::SceneOffset(room, eye, dominant);
     far_shift = NdsDepth::EyeShift(room.farthest, eye, dominant);
     left_end = far_shift >= 0;
@@ -217,6 +219,7 @@ u32 NdsEye3D::ClearPixel(int x, int line) const {
 void NdsEye3D::Cut() {
     Drop();
     tracks = {};
+    proj_tracker.Reset();
 }
 
 void NdsEye3D::NoScene(int screen) {
@@ -229,6 +232,8 @@ void NdsEye3D::NoScene(int screen) {
 NdsDepth::SceneView NdsEye3D::Measure() {
     const u32 count = std::min<u32>(GPU3D.RenderNumPolygons, kPolygons);
     line = {};
+    proj_tracker.BeginFrame();
+    std::array<Common::StereoProjection::Sample, kMaxVertices> poly_samples{};
     for (u32 i = 0; i < count; ++i) {
         const melonDS::Polygon* polygon = GPU3D.RenderPolygonRAM[i];
         if (!IsDrawn(polygon) || polygon->WBuffer) {
@@ -236,14 +241,26 @@ NdsDepth::SceneView NdsEye3D::Measure() {
         }
         u32 nearest = 0;
         u32 farthest = 0;
-        for (u32 v = 1; v < polygon->NumVertices; ++v) {
+        std::size_t sc = 0;
+        for (u32 v = 0; v < polygon->NumVertices; ++v) {
             const s32 w = polygon->Vertices[v]->Position[3];
-            nearest = w < polygon->Vertices[nearest]->Position[3] ? v : nearest;
-            farthest = w > polygon->Vertices[farthest]->Position[3] ? v : farthest;
+            if (v > 0) {
+                nearest = w < polygon->Vertices[nearest]->Position[3] ? v : nearest;
+                farthest = w > polygon->Vertices[farthest]->Position[3] ? v : farthest;
+            }
+            if (w > 0 && sc < poly_samples.size()) {
+                poly_samples[sc++] = {static_cast<double>(w),
+                                      static_cast<double>(polygon->FinalZ[v]) /
+                                          NdsDepth::DepthLine::kWhole};
+            }
         }
         line.Add(polygon->Vertices[nearest]->Position[3], polygon->FinalZ[nearest],
                  polygon->Vertices[farthest]->Position[3], polygon->FinalZ[farthest]);
+        if (sc >= 2 && !polygon->IsShadowMask && !polygon->IsShadow) {
+            proj_tracker.AddSamples({poly_samples.data(), sc}, 1u);
+        }
     }
+    proj_tracker.EndFrame();
 
     NdsDepth::SceneStats stats;
     for (u32 i = 0; i < count; ++i) {
@@ -259,12 +276,34 @@ NdsDepth::SceneView NdsEye3D::Measure() {
 }
 
 NdsDepth::PolygonPlace NdsEye3D::Place(const melonDS::Polygon& polygon) const {
+    // DS stencil shadow volumes (IsShadowMask / IsShadow) must always follow their true world w
+    // so shadows stay locked onto cast surfaces in both eyes without being misclassified as HUD.
+    if (polygon.IsShadowMask || polygon.IsShadow) {
+        return {true, 0, true};
+    }
     std::array<s32, kMaxVertices> w{};
     for (u32 v = 0; v < polygon.NumVertices; ++v) {
         w[v] = polygon.Vertices[v]->Position[3];
     }
-    return NdsDepth::PlacePolygon(w.data(), polygon.NumVertices, polygon.FinalZ[0], polygon.WBuffer,
-                                  line);
+    NdsDepth::PolygonPlace place =
+        NdsDepth::PlacePolygon(w.data(), polygon.NumVertices, polygon.FinalZ[0], polygon.WBuffer,
+                               line);
+    // Multi-projection alignment (PCSX2-style): when a secondary projection pass (e.g. skybox or
+    // held weapon drawn with a different near/far plane) has valid reference clusters, align its
+    // effective stereo w onto the dominant world projection.
+    if (!polygon.WBuffer && !place.world && proj_tracker.Reference().valid && w[0] > 0) {
+        const double z_norm =
+            static_cast<double>(polygon.FinalZ[0]) / NdsDepth::DepthLine::kWhole;
+        const double aligned = proj_tracker.AlignW(static_cast<double>(w[0]), z_norm,
+                                                   1.0 / 256.0, 1.0, NdsDepth::DepthLine::kMostW);
+        if (aligned < proj_tracker.Reference().w_min) {
+            place.w = NdsDepth::kNearestW;
+        } else {
+            place.w = static_cast<int32_t>(
+                std::clamp(aligned, 1.0, static_cast<double>(NdsDepth::DepthLine::kMostW)));
+        }
+    }
+    return place;
 }
 
 void NdsEye3D::FillScene(const NdsDepth::SceneShift& shift) {
@@ -307,7 +346,9 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
     const std::size_t count = from.NumVertices;
     const NdsDepth::PolygonPlace place = Place(from);
     const auto by_w = [&](int32_t w) {
-        return NdsDepth::EyeShift(NdsDepth::VertexShift(shift, w), eye, dominant) + offset;
+        const int extra_hud = (w == NdsDepth::kNearestW) ? hud_shift : 0;
+        return NdsDepth::EyeShift(NdsDepth::VertexShift(shift, w) + extra_hud, eye, dominant) +
+               offset;
     };
     const int placed = by_w(place.w);
 
@@ -320,8 +361,10 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
         const int32_t w = place.each ? from.Vertices[i]->Position[3] : place.w;
         const int by = place.each ? by_w(w) : placed;
         // HiresPosition's, which only a renderer over 1x reads
+        const int extra_hud_fine = (w == NdsDepth::kNearestW) ? hud_shift * kFine : 0;
         const int fine =
-            NdsDepth::EyeShift(NdsDepth::VertexShiftUnits(shift, w, kFine), eye, dominant) +
+            NdsDepth::EyeShift(NdsDepth::VertexShiftUnits(shift, w, kFine) + extra_hud_fine, eye,
+                               dominant) +
             offset * kFine;
         Slot& slot = slots[game_index][place.each ? 0 : 1];
         if (slot.frame != frame || slot.shift != by || slot.fine != fine) {

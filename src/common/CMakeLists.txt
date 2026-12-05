@@ -91,6 +91,9 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     diorama_layers.h
     dynamic_depth_router.cpp
     dynamic_depth_router.h
+    settings_transaction.h
+    stereo_projection.cpp
+    stereo_projection.h
     ds_three_d_screen.h # AzaharVR ds-follow3d
     serialization/atomic.h
     serialization/boost_discrete_interval.hpp
