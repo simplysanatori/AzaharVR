@@ -48,7 +48,7 @@ for req in \
 done
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE"/{classes,dex,assets/fonts,assets/art,assets/art/controller-models,assets/certs,apk/lib/arm64-v8a}
+mkdir -p "$STAGE"/{classes,dex,assets/fonts,assets/art,assets/art/controller-models,assets/certs,assets/shaders,apk/lib/arm64-v8a}
 
 echo "[1/5] Compiling Java activity..."
 javac --release 17 -cp "$ANDROID_JAR" \
@@ -79,6 +79,11 @@ if [[ -z "${AZAHAR_RELEASE:-}" && -d "$MODELS_CACHE" ]]; then
     done
 fi
 cp "$ROOT_DIR/dist/pcvr/certs/cacert.pem" "$STAGE/assets/certs/"
+if [[ -d "$ROOT_DIR/steam-frame/shaders" ]]; then
+    for sf in "$ROOT_DIR/steam-frame/shaders/"*.slang "$ROOT_DIR/steam-frame/shaders/"*.slangp; do
+        [[ -f "$sf" ]] && cp "$sf" "$STAGE/assets/shaders/"
+    done
+fi
 mkdir -p "$STAGE/assets/licenses"
 cp "$ROOT_DIR/LICENSE.txt" "$ROOT_DIR/THIRD_PARTY_NOTICES.md" "$STAGE/assets/licenses/"
 cp "$ROOT_DIR"/steam-frame/portable/licenses/*.txt "$STAGE/assets/licenses/"

@@ -128,6 +128,31 @@ public class AzaharVrActivity extends Activity {
         }
     }
 
+    private void extractStarterShaders(File userDir) {
+        File shadersDir = new File(userDir, "shaders");
+        if (!shadersDir.exists()) {
+            shadersDir.mkdirs();
+        }
+        try {
+            String[] shaders = getAssets().list("shaders");
+            if (shaders == null) {
+                return;
+            }
+            for (String name : shaders) {
+                if (!name.endsWith(".slang") && !name.endsWith(".slangp")) {
+                    continue;
+                }
+                File dst = new File(shadersDir, name);
+                if (dst.exists() && dst.length() > 0) {
+                    continue; // Preserve user-edited shaders
+                }
+                extractAsset("shaders/" + name, dst);
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "No bundled starter shaders: " + e.getMessage());
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -262,6 +287,7 @@ public class AzaharVrActivity extends Activity {
             }
         }
         new File(externalBase, "roms").mkdirs();
+        extractStarterShaders(externalBase);
 
         loadNativeLibraries();
 

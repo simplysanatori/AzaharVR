@@ -316,10 +316,18 @@ bool SpawnApplyScript(const QString& stage_dir, const QString& extracted_root,
         << "  i=$((i + 1))\n"
         << "done\n";
 #if defined(__aarch64__)
-    // Steam Frame: delegate to the release's own install.sh (handles lib/, plugins/, art/,
-    // starter shaders, and leaves ~/.local/share/AzaharFrame/user untouched). Skip touching Steam's
-    // shortcuts so FrameDrop and existing Steam library entries are never duplicated.
-    out << "rc=1\n"
+    // Steam Frame: wait until any lingering azahar process under APP_DIR exits (so install.sh's
+    // running-process guard and azaharframe.sh's marker cleanup never race), then delegate to the
+    // release's own install.sh (handles lib/, plugins/, art/, starter shaders, and leaves
+    // ~/.local/share/AzaharFrame/user untouched). Skip touching Steam's shortcuts so FrameDrop
+    // and existing Steam library entries are never duplicated.
+    out << "j=0\n"
+        << "while [ \"$j\" -lt 25 ] && pgrep -f \"^$APP_DIR/azahar\" >/dev/null 2>&1; do\n"
+        << "  sleep 0.2\n"
+        << "  j=$((j + 1))\n"
+        << "done\n"
+        << "sleep 0.3\n"
+        << "rc=1\n"
         << "if [ -f \"$SRC_DIR/install.sh\" ]; then\n"
         << "  AZAHARFRAME_APP=\"$APP_DIR\" AZAHARFRAME_SKIP_STEAM=1 bash \"$SRC_DIR/install.sh\"\n"
         << "  rc=$?\n"
@@ -345,6 +353,26 @@ bool SpawnApplyScript(const QString& stage_dir, const QString& extracted_root,
     if (!out) {
         return false;
     }
+#if defined(__aarch64__)
+    // Escape azaharframe-$$.scope (systemd-run --user --scope) so Steam/systemd teardown of the
+    // exiting emulator scope cannot terminate apply.sh mid-install.
+    const QString systemd_run = QStandardPaths::findExecutable(QStringLiteral("systemd-run"));
+    if (!systemd_run.isEmpty()) {
+        const QStringList args{
+            QStringLiteral("--user"),
+            QStringLiteral("--scope"),
+            QStringLiteral("--quiet"),
+            QStringLiteral("--collect"),
+            QStringLiteral("--unit=azaharframe-update-%1").arg(pid),
+            QStringLiteral("--"),
+            QStringLiteral("/bin/sh"),
+            script_path,
+        };
+        if (QProcess::startDetached(systemd_run, args)) {
+            return true;
+        }
+    }
+#endif
     return QProcess::startDetached(QStringLiteral("/bin/sh"), {script_path});
 #endif
 }

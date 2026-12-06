@@ -6,8 +6,13 @@ name: pcvr
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (e.g. 1.5.2); leave empty for unversioned test artifact
+        default: ''
   push:
     branches: ['ci/**']
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -36,9 +41,14 @@ jobs:
           restore-keys: pcvr-linux-
       - name: Build
         run: |
+          V="${{ github.event.inputs.version }}"
+          if [ -z "$V" ] && [ "$GITHUB_REF_TYPE" = tag ]; then V="${GITHUB_REF_NAME#v}"; fi
+          echo "$V" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || V=""
+          echo "RELEASE_VERSION=$V" >> "$GITHUB_ENV"
           pc/build-linux.sh build -- \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DAZAHARFRAME_TEST_HOOKS=OFF
+            -DAZAHARFRAME_TEST_HOOKS=OFF \
+            ${V:+-DGIT_TAG="$V"}
       - name: Unit tests (the PC controller schemes; then the VR frontend's)
         run: |
           QT_QPA_PLATFORM=offscreen build/bin/Release/tests "[pcvr]"
@@ -52,12 +62,16 @@ jobs:
           mkdir -p artifacts/azahar-vr/art artifacts/azahar-vr/shaders
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* artifacts/azahar-vr/art/
           cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp artifacts/azahar-vr/shaders/
-          tar -C artifacts -czf artifacts/azahar-vr-linux-x86_64.tar.gz azahar-vr
+          OUT_NAME="azahar-vr${RELEASE_VERSION:+-$RELEASE_VERSION}-linux-x86_64.tar.gz"
+          tar -C artifacts -czf "artifacts/$OUT_NAME" azahar-vr
+          (cd artifacts && sha256sum "$OUT_NAME" > SHA256SUMS-linux.txt)
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: azahar-vr-linux-x86_64
-          path: artifacts/azahar-vr-linux-x86_64.tar.gz
+          path: |
+            artifacts/azahar-vr*-linux-x86_64.tar.gz
+            artifacts/SHA256SUMS-linux.txt
 
   windows-msvc:
     runs-on: windows-2025
@@ -115,6 +129,10 @@ jobs:
         run: git config --global core.autocrlf input
       - name: Build
         run: |
+          V="${{ github.event.inputs.version }}"
+          if [ -z "$V" ] && [ "$GITHUB_REF_TYPE" = tag ]; then V="${GITHUB_REF_NAME#v}"; fi
+          echo "$V" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || V=""
+          echo "RELEASE_VERSION=$V" >> "$GITHUB_ENV"
           mkdir build && cd build
           cmake .. -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
@@ -124,6 +142,7 @@ jobs:
             -DENABLE_ALT_CORES=${{ matrix.frame_xr }} \
             -DAZAHARVR_PC=ON \
             ${CLANG_CL_EXECUTABLE:+-DCLANG_CL_EXECUTABLE="$CLANG_CL_EXECUTABLE"} \
+            ${V:+-DGIT_TAG="$V"} \
             -DAZAHARFRAME_SENTRY=OFF \
             -DAZAHARFRAME_TEST_HOOKS=OFF \
             -DCITRA_WARNINGS_AS_ERRORS=OFF \
@@ -152,10 +171,14 @@ jobs:
           mkdir -p build/bundle/certs build/bundle/shaders
           cp dist/pcvr/certs/cacert.pem build/bundle/certs/
           cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp build/bundle/shaders/
-          (cd build/bundle && 7z a -tzip "$GITHUB_WORKSPACE/artifacts/azahar-vr-windows-x86_64.zip" . > /dev/null)
+          OUT_NAME="azahar-vr${RELEASE_VERSION:+-$RELEASE_VERSION}-windows-x86_64.zip"
+          (cd build/bundle && 7z a -tzip "$GITHUB_WORKSPACE/artifacts/$OUT_NAME" . > /dev/null)
+          (cd "$GITHUB_WORKSPACE/artifacts" && sha256sum "$OUT_NAME" > SHA256SUMS-windows.txt)
       - name: Upload
         if: ${{ matrix.frame_xr == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: azahar-vr-windows-x86_64
-          path: artifacts/azahar-vr-windows-x86_64.zip
+          path: |
+            artifacts/azahar-vr*-windows-x86_64.zip
+            artifacts/SHA256SUMS-windows.txt
