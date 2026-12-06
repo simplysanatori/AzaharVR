@@ -44,7 +44,7 @@ float WidthDeg(float distance, float scale) {
 
 TEST_CASE("FrameXr screen rig: the size limits let the top screen fill the view", "[frame_xr]") {
     REQUIRE(ClampScale(0.1f) == Approx(kMinScale));
-    REQUIRE(ClampScale(9.0f) == Approx(kMaxScale));
+    REQUIRE(ClampScale(15.0f) == Approx(kMaxScale));
     REQUIRE(ClampScale(NAN) == Approx(1.0f));
     // At the start distance the largest screen is wider than the Frame's view both eyes see
     // (about 100 degrees), at the nearest distance more again; scale 1 is the old 45 degrees.
@@ -65,7 +65,7 @@ TEST_CASE("FrameXr screen rig: a bigger screen gets less 3D depth", "[frame_xr]"
     for (const float s : {1.5f, 2.0f, kMaxScale}) {
         REQUIRE(DepthScale(s) * s == Approx(1.0f));
     }
-    REQUIRE(DepthScale(9.0f) == Approx(1.0f / kMaxScale));
+    REQUIRE(DepthScale(15.0f) == Approx(1.0f / kMaxScale));
 }
 
 TEST_CASE("FrameXr screen rig: the stick resizes", "[frame_xr]") {
@@ -359,7 +359,7 @@ constexpr Shape kShapes[] = {
 template <class F>
 void EveryPair(float setting, F&& f) {
     const Placed places[] = {{{0.0f, 0.0f, -2.0f}, 1.0f},    {{0.0f, 0.0f, -2.0f}, kMinScale},
-                             {{0.0f, 0.0f, -2.0f}, kMaxScale}, {{0.0f, 0.46f, -2.91f}, 2.35f},
+                             {{0.0f, 0.0f, -2.0f}, 3.0f},    {{0.0f, 0.46f, -2.91f}, 2.35f},
                              {{-0.9f, -0.3f, -2.53f}, 1.58f}, {{0.7f, 0.5f, -1.2f}, 0.8f}};
     for (const Shape& shape : kShapes) {
         for (const Placed& at : places) {
@@ -951,7 +951,7 @@ TEST_CASE("FrameXr screen rig: detach, relink and reset of the slots", "[frame_x
     }
     SECTION("scales out of range are clamped") {
         Slots s;
-        s.main_scale = 9.0f;
+        s.main_scale = 15.0f;
         s.second_scale = 0.1f;
         s.second_free = true;
         const Slots c = ForMode(s, kDetachBoth);
@@ -992,7 +992,7 @@ TEST_CASE("FrameXr screen rig: a free slot's distance and nudge", "[frame_xr]") 
     REQUIRE(FreeDistance(1.5f, -0.1f) == Approx(1.6f));
     REQUIRE(FreeDistance(1.5f, 0.1f) == Approx(1.4f));
     REQUIRE(FreeDistance(0.55f, 0.5f) == Approx(kFreeMinDistance));
-    REQUIRE(FreeDistance(9.9f, -1.0f) == Approx(kFreeMaxDistance));
+    REQUIRE(FreeDistance(kFreeMaxDistance - 0.1f, -1.0f) == Approx(kFreeMaxDistance));
     REQUIRE(FreeDistance(NAN, 0.0f) == Approx(kFreeMinDistance));
 
     const Vec3f eye{0.1f, 1.5f, 0.2f};
@@ -1061,7 +1061,7 @@ TEST_CASE("FrameXr screen rig: the per-game screen placement file", "[frame_xr]"
                 "0004000000070000 main 0 0 -90 0 0 0 1 1\n"      // far away
                 "0004000000080000 main 0 0 -2 0 0 0 1 nan\n"     // not a number
                 "0004000000090000 second 0 0 -2 0 0 0 1 1\n"     // no main line
-                "00040000000A0000 main 0 0 -2 0 0 0 2 7\n");     // unnormalised, too big
+                "00040000000A0000 main 0 0 -2 0 0 0 2 25\n");    // unnormalised, too big
         REQUIRE(f.Get(0x0004000000030800ull));
         for (const uint64_t id : {0x0004000000040000ull, 0x0004000000050000ull,
                                   0x0004000000060000ull, 0x0004000000070000ull,

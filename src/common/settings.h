@@ -1118,8 +1118,8 @@ struct Values {
     // Free Screen Position (Position tab): Off locks grabbing to the vertical centre track;
     // On lets the Primary Screen (and its linked Secondary Screen) be placed anywhere in 3D space.
     SwitchableSetting<bool> vr_free_screen_position{false, "vr_free_screen_position"};
-    // Secondary Screen Size multiplier (25..300%, default 100%) when linked in Stacked / Side by Side.
-    SwitchableSetting<u32, true> vr_secondary_screen_scale{100, 25, 300,
+    // Secondary Screen Size multiplier (25..1000%, default 100%) when linked in Stacked / Side by Side.
+    SwitchableSetting<u32, true> vr_secondary_screen_scale{100, 25, 1000,
                                                            "vr_secondary_screen_scale"};
     // AzaharFrame menu: Touchpad (AzaharFrame reticle: per game too): 1 Tap for Input (a finger on the pad touches), 2 Click
     // for Input (pressing the pad touches, held it drags); 0 Off (config file only). The

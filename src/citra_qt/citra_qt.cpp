@@ -7046,7 +7046,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(v.vr_free_screen_position, r.value != 0);
         break;
     case S::SecondaryScreenSize:
-        set(v.vr_secondary_screen_scale, std::clamp(u, 25u, 300u));
+        set(v.vr_secondary_screen_scale, std::clamp(u, 25u, 1000u));
         break;
     case S::TouchpadTouch: // AzaharFrame menu
         set(v.vr_touchpad_touch, std::min<u32>(u, 2));

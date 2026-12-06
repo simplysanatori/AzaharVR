@@ -1236,12 +1236,12 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
         current_place.second_free &&
         Rig::ClampDetach(Settings::values.vr_move_screens.GetValue()) != Rig::kDetachOff;
     host.primary_size_pct =
-        std::clamp(static_cast<int>(std::lround(current_place.top_scale * 100.0f)), 50, 400);
+        std::clamp(static_cast<int>(std::lround(current_place.top_scale * 100.0f)), 50, 1000);
     host.secondary_size_pct =
-        std::clamp(static_cast<int>(std::lround(current_place.second_scale * 100.0f)), 25, 300);
+        std::clamp(static_cast<int>(std::lround(current_place.second_scale * 100.0f)), 25, 1000);
     host.set_primary_size = [this](int pct) {
         ScreenPlacement p = GetScreenPlacement();
-        p.top_scale = Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 400)) * 0.01f);
+        p.top_scale = Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 1000)) * 0.01f);
         p.top_size = NormalTopSize(p.top_scale);
         if (!p.second_free) {
             p.bottom_pose = BottomFromTop(p.top_pose, p.top_scale);
@@ -1253,7 +1253,7 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
         ScreenPlacement p = GetScreenPlacement();
         if (p.second_free) {
             p.second_scale =
-                std::clamp(static_cast<float>(std::clamp(pct, 25, 300)) * 0.01f, 0.25f, 3.0f);
+                std::clamp(static_cast<float>(std::clamp(pct, 25, 1000)) * 0.01f, 0.25f, 10.0f);
             SetScreenPlacement(p);
             SavePlacement("resized");
         }
@@ -3158,8 +3158,6 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     const bool free_pos = Settings::values.vr_free_screen_position.GetValue();
     const bool drag_main = cmd.drag_panel != Input::Panel::None &&
                            screen_view.InMainSlot(cmd.drag_panel == Input::Panel::Top);
-    const bool drag_free =
-        cmd.top_drag_active && (free_pos || Rig::SlotFree(detach, drag_main));
     if (!cmd.top_drag_active) {
         free_held = false;
     }
@@ -3178,6 +3176,28 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             place = GetScreenPlacement();
         }
     }
+    const bool move_second_slot = !drag_main && place.second_free;
+    const bool drag_free =
+        cmd.top_drag_active &&
+        (move_second_slot ? Rig::SlotFree(detach, false) : (free_pos || Rig::SlotFree(detach, true)));
+    // Smoothly scale the linked Secondary Screen when gripping it with stick sideways.
+    const auto scale_linked_secondary = [&](float stick_x, float dt_s) {
+        if (!linked_secondary_dirty) {
+            linked_secondary_scale =
+                static_cast<float>(std::clamp(Settings::values.vr_secondary_screen_scale.GetValue(),
+                                              25u, 1000u)) *
+                0.01f;
+        }
+        const float dt_clamped = std::clamp(dt_s, 0.0f, 0.1f);
+        linked_secondary_scale = std::clamp(
+            linked_secondary_scale * std::exp(Rig::kScaleRate * stick_x * dt_clamped), 0.25f,
+            Rig::kMaxScale);
+        const u32 pct =
+            std::clamp<u32>(static_cast<u32>(std::lround(linked_secondary_scale * 100.0f)), 25u,
+                            1000u);
+        Settings::values.vr_secondary_screen_scale.SetValue(pct);
+        linked_secondary_dirty = true;
+    };
     const ViewPose head_view = LatestViewPose();
     const Input::Vec3f eye = head_view.valid ? ToInput(head_view.head).position : Input::Vec3f{};
     if (cmd.reset_panels) {
@@ -3193,24 +3213,34 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         // facing you; the stick sets its distance and size.
         const Input::Ray ray =
             Input::RayFromPose(game_in.hand[static_cast<std::size_t>(cmd.drag_hand)].aim);
-        XrPosef& pose_xr = drag_main ? place.top_pose : place.second_pose;
-        float& scale = drag_main ? place.top_scale : place.second_scale;
+        XrPosef& pose_xr = move_second_slot ? place.second_pose : place.top_pose;
         Input::Posef pose = ToInput(pose_xr);
-        if (!free_held || free_held_main != drag_main || free_rebase) {
+        if (!free_held || free_held_main != !move_second_slot || free_rebase) {
             free_grab.Begin(eye, pose, ray);
             free_distance = Rig::FreeDistance(Input::Length(pose.position - eye), 0.0f);
             free_held = true;
-            free_held_main = drag_main;
+            free_held_main = !move_second_slot;
             free_rebase = false;
         }
         free_distance = Rig::FreeDistance(free_distance, cmd.top_depth_delta_z);
         pose = Rig::FreePose(eye, free_grab.Direction(eye, ray, free_distance), free_distance);
         pose_xr = ToXr(pose);
         if (cmd.top_scale_stick != 0.0f) {
-            scale = Rig::ScaleWithStick(scale, cmd.top_scale_stick, cmd.top_scale_dt, 0.0f);
+            if (move_second_slot) {
+                const float dt_clamped = std::clamp(cmd.top_scale_dt, 0.0f, 0.1f);
+                place.second_scale = std::clamp(
+                    place.second_scale *
+                        std::exp(Rig::kScaleRate * cmd.top_scale_stick * dt_clamped),
+                    0.25f, Rig::kMaxScale);
+            } else if (drag_main) {
+                place.top_scale = Rig::ScaleWithStick(place.top_scale, cmd.top_scale_stick,
+                                                      cmd.top_scale_dt, 0.0f);
+            } else {
+                scale_linked_secondary(cmd.top_scale_stick, cmd.top_scale_dt);
+            }
         }
         place.top_size = NormalTopSize(place.top_scale);
-        if (drag_main && !place.second_free) {
+        if (!move_second_slot && !place.second_free) {
             place.bottom_pose = BottomFromTop(place.top_pose, place.top_scale);
         }
         SetScreenPlacement(place);
@@ -3232,13 +3262,18 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             }
         }
         if (cmd.top_depth_delta_z != 0.0f) {
-            top.position.z = Input::ApplyDepth(top.position.z, cmd.top_depth_delta_z, kNearestTopZ);
+            top.position.z =
+                Input::ApplyDepth(top.position.z, cmd.top_depth_delta_z, kNearestTopZ, -30.0f);
         }
-        // AzaharFrame vrsize: the stick sideways makes the pair bigger or smaller.
+        // AzaharFrame vrsize: the stick sideways makes the held screen bigger or smaller.
         if (cmd.top_scale_stick != 0.0f) {
-            place.top_scale =
-                Rig::ScaleWithStick(place.top_scale, cmd.top_scale_stick, cmd.top_scale_dt, 0.0f);
-            place.top_size = NormalTopSize(place.top_scale);
+            if (drag_main || cmd.drag_panel == Input::Panel::None) {
+                place.top_scale = Rig::ScaleWithStick(place.top_scale, cmd.top_scale_stick,
+                                                      cmd.top_scale_dt, 0.0f);
+                place.top_size = NormalTopSize(place.top_scale);
+            } else {
+                scale_linked_secondary(cmd.top_scale_stick, cmd.top_scale_dt);
+            }
         }
         place.top_pose = ToXr(top);
         place.bottom_pose = BottomFromTop(place.top_pose, place.top_scale);
@@ -3290,8 +3325,12 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             // only while the main slot is held.
             if (nudge.right != 0) {
                 ScreenPlacement now = GetScreenPlacement();
-                XrPosef& pose_xr = drag_main ? now.top_pose : now.second_pose;
+                const bool nudge_second = !drag_main && now.second_free;
+                XrPosef& pose_xr = nudge_second ? now.second_pose : now.top_pose;
                 pose_xr = ToXr(Rig::NudgeFree(ToInput(pose_xr), eye, nudge.right));
+                if (!nudge_second && !now.second_free) {
+                    now.bottom_pose = BottomFromTop(now.top_pose, now.top_scale);
+                }
                 SetScreenPlacement(now);
                 free_rebase = true; // the hand carries on from the new place
                 bridge.mapper().ReanchorDrag();
@@ -3334,6 +3373,16 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
                      now.top_scale, now.top_size.width, now.top_size.height,
                      Rig::DepthScale(now.top_scale));
             SavePlacement("moved"); // AzaharFrame move: per game
+            if (linked_secondary_dirty) {
+                linked_secondary_dirty = false;
+                std::scoped_lock lock{hooks_mutex};
+                const auto& changed = Settings::values.vr_secondary_screen_scale.UsingGlobal()
+                                          ? hooks.vr_setting_changed
+                                          : hooks.game_setting_changed;
+                if (changed) {
+                    changed();
+                }
+            }
         }
     }
     // From 20 % on, so a short View press (Select) logs nothing.

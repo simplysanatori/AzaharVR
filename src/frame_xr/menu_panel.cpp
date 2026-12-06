@@ -1234,11 +1234,11 @@ void MenuPanel::BuildModel(const Host& host) {
     m.screen_layout = static_cast<int>(std::min<u32>(position.screen_layout.GetValue(), 2));
     m.screen_gap = static_cast<int>(std::min<u32>(position.screen_gap.GetValue(), 20));
     m.second_free = host.second_free;
-    m.primary_screen_size = std::clamp(host.primary_size_pct, 50, 400);
+    m.primary_screen_size = std::clamp(host.primary_size_pct, 50, 1000);
     m.secondary_screen_size =
         host.second_free
-            ? std::clamp(host.secondary_size_pct, 25, 300)
-            : static_cast<int>(std::clamp<u32>(v.vr_secondary_screen_scale.GetValue(), 25, 300));
+            ? std::clamp(host.secondary_size_pct, 25, 1000)
+            : static_cast<int>(std::clamp<u32>(v.vr_secondary_screen_scale.GetValue(), 25, 1000));
     m.free_screen_position = v.vr_free_screen_position.GetValue();
     m.pc_scheme = scheme != Input::ControllerScheme::Frame; // AzaharVR: Move Screens
     m.move_screens = static_cast<int>(std::min<u32>(v.vr_move_screens.GetValue(), 2)); // menu
@@ -1866,11 +1866,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         break;
     case Id::PrimaryScreenSize:
         if (host.set_primary_size) {
-            host.set_primary_size(std::clamp(value, 50, 400));
+            host.set_primary_size(std::clamp(value, 50, 1000));
         }
         return;
     case Id::SecondaryScreenSize:
-        r.value = std::clamp(value, 25, 300);
+        r.value = std::clamp(value, 25, 1000);
         if (host.second_free && host.set_secondary_size) {
             host.set_secondary_size(r.value);
             return;

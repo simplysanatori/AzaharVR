@@ -27,8 +27,8 @@ namespace FrameXr::Input::ScreenRig {
 
 /// The top screen's scale, times its normal size (1 m high).
 inline constexpr float kMinScale = 0.5f;
-/// Up to 4x normal screen size (400%) so users can scale the virtual screen well past full view.
-inline constexpr float kMaxScale = 4.0f;
+/// Up to 10x normal screen size (1000%) so users can scale screens as large as desired (e.g. pushed far back).
+inline constexpr float kMaxScale = 10.0f;
 /// Full stick sideways: the scale changes by e^(rate x seconds) (as the immersive screen's size).
 inline constexpr float kScaleRate = 0.5f;
 /// The top screen stays at least this far ahead (z), as when it is dragged.
@@ -217,7 +217,7 @@ inline constexpr uint32_t kDetachOther = 1;
 inline constexpr uint32_t kDetachBoth = 2;
 /// A free slot is kept this far from the eyes (metres).
 inline constexpr float kFreeMinDistance = 0.5f;
-inline constexpr float kFreeMaxDistance = 10.0f;
+inline constexpr float kFreeMaxDistance = 30.0f;
 /// A free slot's middle goes no further up or down than this, seen from the eyes (degrees).
 inline constexpr float kFreeMaxPitchDeg = 75.0f;
 

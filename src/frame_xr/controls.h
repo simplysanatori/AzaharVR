@@ -251,6 +251,8 @@ private:
     bool free_held_main = false; ///< ... the main one
     bool free_rebase = false;    ///< the slot moved under the hand: take the grab again
     float free_distance = 0.0f;  ///< its distance from the eyes
+    float linked_secondary_scale = 1.0f; ///< smooth stick resize accumulator for linked Secondary
+    bool linked_secondary_dirty = false; ///< linked Secondary size changed during this grip hold
     bool placement_live = false; ///< this game's placement was loaded (WatchPlacement)
     uint64_t placement_title = 0;
     uint32_t seen_detach = 0;
