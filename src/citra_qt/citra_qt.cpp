@@ -127,7 +127,7 @@
 #include "citra_qt/update_checker.h"
 #include "citra_qt/frame_open_link.h" // AzaharVR updatecheck
 #include "citra_qt/update_prompt.h" // AzaharVR updatecheck
-#ifdef AZAHARVR_QUEST
+#ifdef __ANDROID__
 #include "citra_qt/quest_update.h"
 #else
 #include "citra_qt/desktop_update.h"
@@ -145,7 +145,6 @@
 #include "common/diorama_layers.h"
 #include "common/layer_depth.h"
 #include "video_core/vr_hud_spacing.h"
-#include "video_core/vr_synthetic_stereo.h"
 #include "common/literals.h"
 #include "common/logging/backend.h"
 #include "common/logging/log.h"
@@ -2502,26 +2501,7 @@ GMainWindow::GMainWindow(Core::System& system_)
                             });
                             g_frame_mods->SetShaderSelectedCallback(
                                 [this](const std::string& path, bool per_game) {
-                                    auto g = Settings::RunningGraphics();
-                                    if (per_game && !g_frame_game_config_name.empty()) {
-                                        g.custom_shader.SetGlobal(false);
-                                        g.custom_shader.SetValue(path);
-                                        g.shader.SetGlobal(false);
-                                        g.shader.SetValue(7u);
-                                        std::optional<QtConfig> game_config;
-                                        {
-                                            FrameXr::PerGame::KeepMenuKeys keep;
-                                            game_config.emplace(g_frame_game_config_name,
-                                                                QtConfig::ConfigType::PerGameConfig);
-                                        }
-                                        game_config->Save();
-                                    } else {
-                                        g.custom_shader.SetGlobal(true);
-                                        g.custom_shader.SetValue(path);
-                                        g.shader.SetGlobal(true);
-                                        g.shader.SetValue(7u);
-                                        config->Save();
-                                    }
+                                    ApplyCustomShaderSelection(path, per_game);
                                 });
                             // AzaharFrame modcat: the game's code, for mods that fit a game build
                             g_frame_mods->SetCodeCrcSource([this]() -> std::optional<u32> {
@@ -6420,6 +6400,41 @@ bool GMainWindow::FrameStepImmersiveDepth(int step) {
     return true;
 }
 
+void GMainWindow::ApplyCustomShaderSelection(const std::string& path, bool per_game) {
+    auto g = Settings::RunningGraphics();
+    if (per_game && !g_frame_game_config_name.empty()) {
+        g.custom_shader.SetGlobal(false);
+        g.custom_shader.SetValue(path);
+        g.shader.SetGlobal(false);
+        g.shader.SetValue(7u);
+        std::optional<QtConfig> game_config;
+        {
+            FrameXr::PerGame::KeepMenuKeys keep;
+            game_config.emplace(g_frame_game_config_name, QtConfig::ConfigType::PerGameConfig);
+        }
+        game_config->Save();
+    } else {
+        const bool keep_custom_local = !g.custom_shader.UsingGlobal();
+        const bool keep_shader_local = !g.shader.UsingGlobal();
+        g.custom_shader.SetGlobal(true);
+        g.custom_shader.SetValue(path);
+        g.shader.SetGlobal(true);
+        g.shader.SetValue(7u);
+        config->Save();
+        if (keep_custom_local) {
+            g.custom_shader.SetGlobal(false);
+        }
+        if (keep_shader_local) {
+            g.shader.SetGlobal(false);
+        }
+    }
+#ifdef ENABLE_ALT_CORES
+    if (AltGameRunning()) {
+        ApplyAltSettings();
+    }
+#endif
+}
+
 // AzaharFrame tabmenu: what the in-game menu's buttons and settings do. The XR thread has set a
 // setting already (the menu shows it at once); here it is set again and saved.
 void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
@@ -6765,7 +6780,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
                 (r.command == C::InstallFromZip &&
                  r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders)) ||
                 ((r.command == C::ZipBrowse || r.command == C::ZipPick ||
-                  r.command == C::ZipClose) &&
+                  r.command == C::ZipClose || r.command == C::ZipDialog) &&
                  g_frame_mods && g_frame_mods->IsShaderZipOpen());
             if (!shader_zip) {
                 FrameAltMods::Command(r, *alt_core_host, [this]() -> FrameCores::AltCoreHost* {
@@ -6781,26 +6796,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
             g_frame_mods = new FrameMods(this);
             g_frame_mods->SetShaderSelectedCallback(
                 [this](const std::string& path, bool per_game) {
-                    auto g = Settings::RunningGraphics();
-                    if (per_game && !g_frame_game_config_name.empty()) {
-                        g.custom_shader.SetGlobal(false);
-                        g.custom_shader.SetValue(path);
-                        g.shader.SetGlobal(false);
-                        g.shader.SetValue(7u);
-                        std::optional<QtConfig> game_config;
-                        {
-                            FrameXr::PerGame::KeepMenuKeys keep;
-                            game_config.emplace(g_frame_game_config_name,
-                                                QtConfig::ConfigType::PerGameConfig);
-                        }
-                        game_config->Save();
-                    } else {
-                        g.custom_shader.SetGlobal(true);
-                        g.custom_shader.SetValue(path);
-                        g.shader.SetGlobal(true);
-                        g.shader.SetValue(7u);
-                        config->Save();
-                    }
+                    ApplyCustomShaderSelection(path, per_game);
                 });
         }
         if (g_frame_mods) {
@@ -7446,12 +7442,21 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::Synthetic3d:
         set(v.vr_synthetic_3d, std::min<u32>(u, 2u));
-        VideoCore::SyntheticStereo::Get().mode.store(std::min<u32>(u, 2u),
-                                                     std::memory_order_relaxed);
         break;
-    case S::Shader:
-        set(Settings::RunningGraphics().shader, std::min<u32>(u, 8u));
+    case S::CameraZoom:
+        set(v.vr_camera_zoom, std::clamp(u, 100u, 160u));
         break;
+    case S::CameraPullback:
+        set(v.vr_immersive_pullback, static_cast<s32>(std::clamp(r.value, -100, 300)));
+        break;
+    case S::Shader: {
+        auto g = Settings::RunningGraphics();
+        set(g.shader, std::min<u32>(u, 8u));
+        if (use_global) {
+            g.custom_shader.SetGlobal(true);
+        }
+        break;
+    }
     case S::ShaderStrength:
         set(Settings::RunningGraphics().shader_strength, std::min<u32>(u, 100u));
         break;
@@ -10358,7 +10363,7 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
         UpdatePrompt::Make(this, version_string, QString::fromStdString(current.value_or(std::string{})),
                            QString::fromUtf8(Common::FrameProduct::kName));
     QMessageBox& update_prompt = *prompt_box;
-#ifdef AZAHARVR_QUEST
+#ifdef __ANDROID__
     // The standalone headsets install it from here. Not the XR Elite: Android asks on a 2D page,
     // which it draws flat on the view, with no working controls.
     if (UpdateChecker::kApkFlavor == "xr-elite") {
@@ -10384,7 +10389,7 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
         }
     }
     return;
-#endif
+#else
     const bool can_self_update = DesktopUpdate::CanAutoUpdate();
     QPushButton* github_button = nullptr;
     if (can_self_update) {
@@ -10396,17 +10401,27 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
         const DesktopUpdate::Result result =
             DesktopUpdate::Run(this, version_string.toStdString());
         if (result == DesktopUpdate::Result::Installing) {
+            close();
             QCoreApplication::quit();
             return;
         }
+        const auto show_error = [this](const char* vr_msg, const QString& desktop_msg) {
+#ifdef ENABLE_FRAME_XR
+            if (FrameXr::VrShowing()) {
+                FrameXr::ShowToastText(vr_msg, FrameXr::ToastTime::Long);
+                return;
+            }
+#else
+            (void)vr_msg;
+#endif
+            QMessageBox::warning(this, tr("Update Failed"), desktop_msg);
+        };
         if (result == DesktopUpdate::Result::NotDownloaded) {
-#ifdef ENABLE_FRAME_XR
-            FrameXr::ShowToastText("Update Not Downloaded", FrameXr::ToastTime::Long);
-#endif
+            show_error("Update Not Downloaded",
+                       tr("Could not download or verify the update package."));
         } else if (result == DesktopUpdate::Result::NotInstalled) {
-#ifdef ENABLE_FRAME_XR
-            FrameXr::ShowToastText("Update Not Installed", FrameXr::ToastTime::Long);
-#endif
+            show_error("Update Not Installed",
+                       tr("Could not extract or apply the update package."));
         }
         return;
     }
@@ -10424,6 +10439,7 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
 #endif
         }
     }
+#endif
 }
 #endif
 

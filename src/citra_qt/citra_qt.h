@@ -427,6 +427,8 @@ private slots:
 #ifdef ENABLE_FRAME_XR // AzaharVR: builds with ENABLE_FRAME_XR off
     /// AzaharFrame tabmenu: a button or setting of the in-game menu in VR (frame_xr/menu_panel.h).
     void FrameMenuRequest(const FrameXr::MenuRequest& r);
+    /// Applies a shader picked from the VR custom shader browser globally or per game.
+    void ApplyCustomShaderSelection(const std::string& path, bool per_game);
     /// AzaharFrame natural: the 3D Factor shortcuts in VR in the Full modes step their own 3D
     /// Depth; false when they do not apply (Normal and Wide: the 3DS 3D Depth).
     bool FrameStepImmersiveDepth(int step);

@@ -2145,20 +2145,22 @@ void FrameMods::ZipStart(int target) {
     zip.chips = QuickFolders();
     std::string start = zip_folder;
     if (zip.target == Menu::ZipTarget::Shaders) {
-        const std::filesystem::path shaders_dir =
-            std::filesystem::path(FileUtil::GetUserPath(FileUtil::UserPath::UserDir)) / "shaders";
-        std::error_code ec;
-        std::filesystem::create_directories(shaders_dir, ec);
-        const std::string sdir = QDir::cleanPath(QString::fromStdString(shaders_dir.string())).toStdString();
+        const QString shaders_q =
+            QDir::cleanPath(QString::fromStdString(FileUtil::GetUserPath(FileUtil::UserPath::UserDir)) +
+                            QStringLiteral("/shaders"));
+        QDir().mkpath(shaders_q);
+        const std::string sdir = shaders_q.toStdString();
         zip.chips.insert(zip.chips.begin(), {"Shaders", sdir});
         const std::string cur = Settings::RunningGraphics().custom_shader.GetValue();
-        if (!cur.empty() && std::filesystem::is_directory(std::filesystem::path(cur).parent_path())) {
-            start = std::filesystem::path(cur).parent_path().string();
+        const QString cur_parent =
+            cur.empty() ? QString{} : QFileInfo(QString::fromStdString(cur)).absolutePath();
+        if (!cur_parent.isEmpty() && QFileInfo(cur_parent).isDir()) {
+            start = cur_parent.toStdString();
         } else {
             start = sdir;
         }
     }
-    if (start.empty() || !std::filesystem::is_directory(start)) {
+    if (start.empty() || !QFileInfo(QString::fromStdString(start)).isDir()) {
         start = zip.chips.empty() ? HomeDir() : zip.chips.front().path; // Downloads
     }
     if (FrameXr::VrShowing()) {
@@ -2205,13 +2207,15 @@ void FrameMods::ZipStart(int target) {
 }
 
 void FrameMods::ZipBrowse(const std::string& folder_in) {
-    std::string folder = QDir::cleanPath(QString::fromStdString(folder_in)).toStdString();
-    if (folder.empty() || folder[0] != '/') {
+    const QString folder_q = QDir::cleanPath(QString::fromStdString(folder_in));
+    if (folder_q.isEmpty() || !QDir::isAbsolutePath(folder_q)) {
         return;
     }
+    std::string folder = folder_q.toStdString();
+    QDir up_dir(folder_q);
     zip.folder = folder;
     zip.folder_text = FolderText(folder);
-    zip.can_go_up = folder != "/";
+    zip.can_go_up = up_dir.cdUp();
     zip.loading = true;
     zip.entries.clear();
     zip.error.clear();

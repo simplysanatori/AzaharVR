@@ -54,6 +54,10 @@ mkdir -p "$STAGE/licenses"
 cp "$REPO/src/frame_xr/menu/licenses/GoogleSansFlex-OFL.txt" "$REPO/src/frame_xr/menu/licenses/MaterialSymbols-LICENSE.txt" "$STAGE/licenses/"
 mkdir -p "$STAGE/art"
 cp "$SF/art/portrait.png" "$SF/art/wide.png" "$SF/art/hero.png" "$SF/art/logo.png" "$SF/art/icon.png" "$SF/art/icon-64.png" "$SF/art/icon-128.png" "$SF/art/icon-256.png" "$STAGE/art/"
+if [ -d "$SF/shaders" ]; then
+  mkdir -p "$STAGE/shaders"
+  cp "$SF/shaders/"*.slang "$SF/shaders/"*.slangp "$STAGE/shaders/"
+fi
 mkdir -p "$STAGE/tools"
 # AzaharFrame cppconv: astcenc (Apache-2.0) is linked into the program; its licence ships with it
 ASTCLIC=$SF/../externals/astcenc/LICENSE.txt
@@ -65,6 +69,7 @@ cp "$SF"/portable/licenses/{melonDS,gba-ds,mGBA}-*.txt "$STAGE/licenses/"
 chmod +x "$STAGE/azahar" "$STAGE/azaharframe.sh" "$STAGE/install.sh" "$STAGE/uninstall.sh"
 echo "$VERSION" > "$STAGE/VERSION"
 FILES="azahar azaharframe.sh install.sh uninstall.sh VERSION LICENSE.txt THIRD_PARTY_NOTICES.md licenses art tools"
+[ -d "$STAGE/shaders" ] && FILES="$FILES shaders"
 # the program's own Qt and libraries (portable.sh; steam-frame/build-portable.sh)
 . "$HERE/portable.sh"
 portable_stage "$STAGE"

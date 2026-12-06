@@ -623,6 +623,8 @@ void ConfigureFrameVr::SetupPerGameUI() {
         };
         hint(hide_bottom_check, Settings::values.vr_hide_bottom_screen.UsingGlobal());
         hint(shape_combo, Settings::values.vr_top_aspect.UsingGlobal());
+        hint(background_combo, Settings::values.vr_background.UsingGlobal());
+        hint(key_color_combo, Settings::values.vr_chroma_key_color.UsingGlobal());
         hint(screen_layout_combo, Settings::values.vr_screen_layout.UsingGlobal());
         hint(curve_combo, Settings::values.vr_screen_curve.UsingGlobal());
         hint(fov_spin, Settings::values.vr_immersive_game_fov.UsingGlobal());
@@ -801,9 +803,9 @@ void ConfigureFrameVr::SetConfiguration() {
         motion_combo->setCurrentIndex( // AzaharFrame kiu: the global value, not a game's
             static_cast<int>(Settings::values.vr_motion_controls.GetValue(true)));
         background_combo->setCurrentIndex(
-            static_cast<int>(std::min<u32>(Settings::values.vr_background.GetValue(), 2)));
+            static_cast<int>(std::min<u32>(Settings::values.vr_background.GetValue(true), 2)));
         key_color_combo->setCurrentIndex(static_cast<int>( // AzaharVR passthrough
-            std::min<u32>(Settings::values.vr_chroma_key_color.GetValue(), 2)));
+            std::min<u32>(Settings::values.vr_chroma_key_color.GetValue(true), 2)));
         show_controllers_check->setChecked(Settings::values.vr_show_controllers.GetValue());
         controllers_in_front_combo->setCurrentIndex(static_cast<int>(
             std::min<u32>(Settings::values.vr_controllers_in_front.GetValue(), 3))); // ctrlfront
@@ -1008,10 +1010,20 @@ void ConfigureFrameVr::ApplyConfiguration() {
             Settings::values.vr_controller_type.SetValue(
                 static_cast<u32>(std::max(controller_type_combo->currentIndex(), 0)));
         }
-        Settings::values.vr_background.SetValue(
-            static_cast<u32>(background_combo->currentIndex()));
-        Settings::values.vr_chroma_key_color.SetValue( // AzaharVR passthrough
-            static_cast<u32>(std::max(key_color_combo->currentIndex(), 0)));
+        {
+            auto& bg = Settings::values.vr_background;
+            const bool bg_own = !bg.UsingGlobal();
+            bg.SetGlobal(true);
+            bg.SetValue(static_cast<u32>(background_combo->currentIndex()));
+            bg.SetGlobal(!bg_own);
+        }
+        {
+            auto& kc = Settings::values.vr_chroma_key_color;
+            const bool kc_own = !kc.UsingGlobal();
+            kc.SetGlobal(true);
+            kc.SetValue(static_cast<u32>(std::max(key_color_combo->currentIndex(), 0)));
+            kc.SetGlobal(!kc_own);
+        }
         Settings::values.vr_show_controllers.SetValue(show_controllers_check->isChecked());
         Settings::values.vr_controllers_in_front.SetValue(
             static_cast<u32>(controllers_in_front_combo->currentIndex())); // AzaharFrame ctrlfront

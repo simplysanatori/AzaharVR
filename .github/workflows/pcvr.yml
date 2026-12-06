@@ -49,8 +49,9 @@ jobs:
           mkdir -p artifacts/azahar-vr
           cp build/bin/Release/azahar artifacts/azahar-vr/
           cp LICENSE.txt artifacts/azahar-vr/
-          mkdir -p artifacts/azahar-vr/art
+          mkdir -p artifacts/azahar-vr/art artifacts/azahar-vr/shaders
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* artifacts/azahar-vr/art/
+          cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp artifacts/azahar-vr/shaders/
           tar -C artifacts -czf artifacts/azahar-vr-linux-x86_64.tar.gz azahar-vr
       - name: Upload
         uses: actions/upload-artifact@v4
@@ -148,8 +149,9 @@ jobs:
           cp "$(find D:/a/_temp/openxr -path '*/x64/bin/*' -name openxr_loader.dll | head -1)" build/bundle/
           mkdir -p build/bundle/art artifacts
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* build/bundle/art/
-          mkdir -p build/bundle/certs
+          mkdir -p build/bundle/certs build/bundle/shaders
           cp dist/pcvr/certs/cacert.pem build/bundle/certs/
+          cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp build/bundle/shaders/
           (cd build/bundle && 7z a -tzip "$GITHUB_WORKSPACE/artifacts/azahar-vr-windows-x86_64.zip" . > /dev/null)
       - name: Upload
         if: ${{ matrix.frame_xr == 'ON' }}

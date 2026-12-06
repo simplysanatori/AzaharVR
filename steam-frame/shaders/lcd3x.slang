@@ -33,10 +33,15 @@ layout(set = 0, binding = 2) uniform sampler2D Source;
 void main() {
     vec2 base = max(params.SourceSize.xy, vec2(1.0));
     vec2 pix = vTexCoord * base;
-    vec3 col = texture(Source, (floor(pix) + 0.5) / base).rgb;
+    vec4 src_px = texture(Source, (floor(pix) + 0.5) / base);
+    if (src_px.a <= 0.004) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    vec3 col = src_px.rgb;
     vec2 angle = 2.0 * 3.141592654 * pix;
     float yfactor = (params.BRIGHTEN_SCANLINES + sin(angle.y)) / (params.BRIGHTEN_SCANLINES + 1.0);
     const vec3 offsets = 3.141592654 * vec3(0.5, -1.0 / 6.0, -5.0 / 6.0);
     vec3 xfactors = (params.BRIGHTEN_LCD + sin(angle.x + offsets)) / (params.BRIGHTEN_LCD + 1.0);
-    FragColor = vec4(clamp(yfactor * xfactors * col * 1.08, 0.0, 1.0), 1.0);
+    FragColor = vec4(clamp(yfactor * xfactors * col * 1.08, 0.0, 1.0) * src_px.a, src_px.a);
 }

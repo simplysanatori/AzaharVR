@@ -300,6 +300,8 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_hud_depth.SetGlobal(true);
     values.vr_convergence.SetGlobal(true);
     values.vr_stereo_debug_tint.SetGlobal(true); // AzaharVR passthrough
+    values.vr_camera_zoom.SetGlobal(true);
+    values.vr_immersive_pullback.SetGlobal(true);
     values.vr_motion_clarity_immersive.SetGlobal(true); // AzaharFrame projdef
     values.vr_motion_clarity_normal.SetGlobal(true);    // AzaharFrame fixa
     values.vr_motion_clarity_match_bottom.SetGlobal(true); // AzaharFrame fixa

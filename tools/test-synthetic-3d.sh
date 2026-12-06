@@ -1,8 +1,8 @@
 #!/bin/bash
 # Synthetic 3D check on the mock headset: Off, Depth Shift and True 3D on a game that draws one eye
-# (the game sees its 3D slider down). Pokemon X's intro by default: the professor is the subject.
+# (the game sees its 3D slider down). Pass a 3DS ROM via --rom or AZAHARVR_TEST_ROM.
 #
-#   tools/test-synthetic-3d.sh --bin PATH [--rom PATH] [--out DIR] [--seconds N]
+#   tools/test-synthetic-3d.sh --bin PATH --rom PATH [--out DIR] [--seconds N]
 #
 # Fails when:
 #   - Off shows two different eyes,
@@ -71,9 +71,13 @@ for name in sorted(glob.glob(folder + "/sc*_shown_f*.png"), key=lambda f: int(re
     left, right = a[:half], a[h - half:]
     diff = np.abs(left - right).mean()
     y0, y1, x0, x1 = int(half * .3), int(half * .6), int(w * .38), int(w * .56)
-    errs = {s: np.abs(left[y0:y1, x0:x1] - right[y0:y1, x0 + s:x1 + s]).mean() for s in range(-80, 81)}
+    s_lo = max(-80, -x0)
+    s_hi = min(80, w - x1)
+    errs = {s: np.abs(left[y0:y1, x0:x1] - right[y0:y1, x0 + s:x1 + s]).mean() for s in range(s_lo, s_hi + 1)}
     b0, b1, c0, c1 = int(half * .78), int(half * .9), int(w * .1), int(w * .5)  # the text box
-    box = {s: np.abs(left[b0:b1, c0:c1] - right[b0:b1, c0 + s:c1 + s]).mean() for s in range(-80, 81)}
+    bs_lo = max(-80, -c0)
+    bs_hi = min(80, w - c1)
+    box = {s: np.abs(left[b0:b1, c0:c1] - right[b0:b1, c0 + s:c1 + s]).mean() for s in range(bs_lo, bs_hi + 1)}
     frames.append((name.split("/")[-1], diff, min(errs, key=errs.get), w, min(box, key=box.get)))
 if not frames:
     print(f"{names[mode]}: no top screen pictures"); sys.exit(1)

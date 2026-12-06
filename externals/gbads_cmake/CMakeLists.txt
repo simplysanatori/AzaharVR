@@ -241,7 +241,6 @@ add_library(gbads_core STATIC
     "${GBADS_SRC_DIR}/profiles.c"
     "${GBADS_SRC_DIR}/logo_masks.c"
     "${GBADS_SRC_DIR}/climb.c"
-    "${GBADS_SRC_DIR}/trace.c"
     "${GBADS_SRC_DIR}/cheats.c"
     "${GBADS_SRC_DIR}/patch.c"
     "${GBADS_SRC_DIR}/config.c"
@@ -250,6 +249,9 @@ add_library(gbads_core STATIC
     "${GBADS_RZSTD_DIR}/src/encoding_xxh64.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/stubs/gbads_stubs.c"
 )
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
+    target_sources(gbads_core PRIVATE "${GBADS_SRC_DIR}/trace.c")
+endif()
 
 target_include_directories(gbads_core
     PUBLIC

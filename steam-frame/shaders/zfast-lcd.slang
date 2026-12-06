@@ -32,7 +32,12 @@ void main() {
     vec2 base = max(params.SourceSize.xy, vec2(1.0));
     vec2 pix = vTexCoord * base;
     vec2 cell = fract(pix);
-    vec3 col = texture(Source, (floor(pix) + 0.5) / base).rgb;
+    vec4 src_px = texture(Source, (floor(pix) + 0.5) / base);
+    if (src_px.a <= 0.004) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    vec3 col = src_px.rgb;
     float bx = smoothstep(0.0, 0.14, cell.x) * smoothstep(1.0, 0.86, cell.x);
     float by = smoothstep(0.0, 0.14, cell.y) * smoothstep(1.0, 0.86, cell.y);
     float grid = mix(params.BORDER_DARK, 1.0, bx * by);
@@ -40,5 +45,5 @@ void main() {
     vec3 mask = tri == 0 ? vec3(1.06, 0.96, 0.96)
               : tri == 1 ? vec3(0.96, 1.06, 0.96)
                          : vec3(0.96, 0.96, 1.06);
-    FragColor = vec4(clamp(col * grid * mask * 1.04, 0.0, 1.0), 1.0);
+    FragColor = vec4(clamp(col * grid * mask * 1.04, 0.0, 1.0) * src_px.a, src_px.a);
 }

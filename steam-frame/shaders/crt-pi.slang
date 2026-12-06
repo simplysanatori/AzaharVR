@@ -38,7 +38,12 @@ void main() {
     vec2 f = fract(pix) - 0.5;
     float v_axis = rotated ? f.x : f.y;
 
-    vec3 col = texture(Source, vTexCoord).rgb;
+    vec4 src_px = texture(Source, vTexCoord);
+    if (src_px.a <= 0.004) {
+        FragColor = vec4(0.0);
+        return;
+    }
+    vec3 col = src_px.rgb;
     vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
     float lum = dot(lin, vec3(0.299, 0.587, 0.114));
     float scan = mix(params.SCAN_DARK, 1.18, exp(-v_axis * v_axis * mix(11.0, 6.5, lum)));
@@ -47,5 +52,5 @@ void main() {
     if (mx < 0.5) mask.r = 1.0 + params.MASK_STR;
     else if (mx < 1.5) mask.g = 1.0 + params.MASK_STR;
     else mask.b = 1.0 + params.MASK_STR;
-    FragColor = vec4(pow(clamp(lin * scan * mask, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+    FragColor = vec4(pow(clamp(lin * scan * mask, 0.0, 1.0), vec3(1.0 / 2.2)) * src_px.a, src_px.a);
 }

@@ -17,3 +17,5 @@
 ^src/frame_xr/menu/menu_dump\.cpp$	Kid Icarus \(USA\)
 # An earlier commit's debug print in the relocation tool named USA Rev 1 with a bracketed tag (reworded since).
 ^tools/kiu_hooks/relocate/resolve\.py$	cave \(USA\)
+# Unit test verifying SplitHttpsUrl rejects userinfo@host URLs.
+^src/tests/citra_qt/update_version\.cpp$	evil@github\.com
