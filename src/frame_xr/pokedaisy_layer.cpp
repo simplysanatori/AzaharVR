@@ -6,6 +6,7 @@
 
 #include "frame_xr/pokedaisy_layer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -111,8 +112,9 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         out.replace_secondary = true;
         out.quad = q;
     } else if (side_panel) {
-        const float h = (in.bottom_size.height > 0.0f) ? in.bottom_size.height
-                                                       : (in.top_size.height * 0.80f);
+        // Always size relative to the Primary Screen (never in.bottom_size, which can be a tiny
+        // wrist screen) so the Side Panel stays legible next to the main screen.
+        const float h = std::clamp(in.top_size.height * 0.65f, 0.28f, 1.10f);
         q.size = {h * (4.0f / 3.0f), h};
         q.pose = SidePanelPose(in.top_pose, in.top_size, q.size);
         out.show_side_panel = true;

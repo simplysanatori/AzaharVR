@@ -120,9 +120,14 @@ TEST_CASE("Depth Shift: far points shift fully, the convergence depth not at all
     CHECK(DS::ShiftOf(0.3f, 0.2f) < 0.0f);               // nearer: out of the screen
     CHECK(DS::ShiftOf(10.0f, 0.2f) == -DS::kNearLimit);  // held
     CHECK(DS::ShiftOf(0.5f, 0.0f) == 1.0f);              // the middle all sky: all far
-    CHECK(DS::ShiftPixels(100, 400.0f) == Catch::Approx(5.0f));
+    CHECK(DS::ShiftPixels(100, 400.0f) == Catch::Approx(8.8f));
     CHECK(DS::ShiftPixels(0, 400.0f) == 0.0f);
     CHECK(DS::ShiftPixels(250, 400.0f) == DS::ShiftPixels(100, 400.0f));
+    // 2x vertical AA (e.g. Dragon Quest VIII: 480x400 -> 240x400): screen width still runs along Y
+    // because the destination 3DS LCD rect is 240x400 (dst_h >= dst_w).
+    CHECK(DS::ScreenWidthAlongY(960, 1600));
+    CHECK(DS::ScreenWidthAlongY(240, 400));
+    CHECK_FALSE(DS::ScreenWidthAlongY(400, 240));
 }
 
 TEST_CASE("Depth Shift: the sky's depth says which way the depth runs, mono screens only",

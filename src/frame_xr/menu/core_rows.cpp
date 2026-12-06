@@ -42,6 +42,7 @@ enum class Need {
     GbaDsGroup,
     PokeDaisyGroup,
     LayerDepth,
+    Diorama, ///< GB/GBC only (GBA and DS use Flat Stereo)
     DepthPerScreen,
     HudDepth3D, ///< 3DS or DS (systems with 3D geometry + HUD depth / debug tint)
     AnyDepth,   ///< 3DS, or a core with Layer Depth (3D Convergence)
@@ -81,10 +82,10 @@ constexpr Rule kRules[] = {
     {Id::DepthFollows, Need::DepthPerScreen},
     {Id::InvertDepth, Need::LayerDepth},
     {Id::DepthEdges, Need::LayerDepth},
-    {Id::StereoStyle, Need::LayerDepth},
+    {Id::StereoStyle, Need::Diorama},
     {Id::DominantEye, Need::LayerDepth},
-    {Id::DioramaVolume, Need::LayerDepth},
-    {Id::DioramaAutoDepth, Need::LayerDepth},
+    {Id::DioramaVolume, Need::Diorama},
+    {Id::DioramaAutoDepth, Need::Diorama},
     {Id::HudDepth, Need::HudDepth3D},
     {Id::Convergence, Need::AnyDepth},
     {Id::StereoDebugTint, Need::HudDepth3D},
@@ -199,6 +200,8 @@ bool Has(Need need, const CoreCaps& core) {
         return core.driver == DriverName::PokeDaisy && core.driver_options != 0;
     case Need::LayerDepth:
         return core.layer_depth;
+    case Need::Diorama:
+        return core.layer_depth && core.kind == Common::AltCore::CoreKind::GB;
     case Need::DepthPerScreen:
         return core.layer_depth && core.depth_per_screen;
     case Need::HudDepth3D:

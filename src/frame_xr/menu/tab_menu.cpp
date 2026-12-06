@@ -675,20 +675,24 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             layers.value = SliderText(Id::LayerDepth, lv);
             rows.push_back(layers);
             if (m.layer_depth > 0) { // drops down under it, as Match Bottom Screen's
-                // Next-gen 3D (GB/GBC/GBA/DS): Flat Stereo vs 3D Diorama (draft labels)
-                Row style =
-                    row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1));
-                if (style.lock == Lock::None) {
-                    style.lock = StereoStyleLock(m);
+                const bool has_diorama = m.core.kind == Common::AltCore::CoreKind::GB;
+                const bool diorama_on = has_diorama && m.stereo_style == 1;
+                // Next-gen 3D (GB/GBC): Flat Stereo vs 3D Diorama (GBA/DS stay on Flat Stereo)
+                if (has_diorama) {
+                    Row style =
+                        row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1));
+                    if (style.lock == Lock::None) {
+                        style.lock = StereoStyleLock(m);
+                    }
+                    rows.push_back(style);
                 }
-                rows.push_back(style);
                 Row ds3d = row(Id::Ds3dDepth, RowKind::Slider);
                 const SliderRange dr = SliderFor(Id::Ds3dDepth);
                 const float dv = std::clamp(static_cast<float>(m.ds_3d_depth), dr.min, dr.max);
                 ds3d.t = (dv - dr.min) / (dr.max - dr.min);
                 ds3d.value = SliderText(Id::Ds3dDepth, dv);
                 rows.push_back(ds3d);
-                if (m.stereo_style == 0) { // Flat Stereo's two pictures (the Diorama is drawn in 3D)
+                if (!diorama_on) { // Flat Stereo's two pictures (the Diorama is drawn in 3D)
                     rows.push_back(ConvergenceRow(row, m.convergence));
                 }
                 if (!Is3ds(m.core)) {
@@ -701,7 +705,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 }
                 rows.push_back(row(Id::DepthOn, RowKind::Segmented, std::clamp(m.depth_on, 0, 2)));
                 rows.push_back(row(Id::DepthFollows, RowKind::Segmented, m.depth_by_slot ? 1 : 0));
-                if (m.stereo_style == 0) {
+                if (!diorama_on) {
                     rows.push_back(row(Id::DominantEye, RowKind::Segmented,
                                        std::clamp(m.dominant_eye, 0, 2)));
                 } else {
@@ -711,7 +715,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                                        std::clamp(m.diorama_auto_depth, 0, 2)));
                 }
                 rows.push_back(row(Id::InvertDepth, RowKind::Switch, 0, m.invert_depth));
-                if (m.stereo_style == 0) {
+                if (!diorama_on) {
                     rows.push_back(
                         row(Id::DepthEdges, RowKind::Segmented, std::clamp(m.depth_edges, 0, 3)));
                 }
@@ -722,7 +726,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                         sky.lock = SeeThroughSkyLock(m.passthrough_ok, m.background);
                     }
                     rows.push_back(sky);
-                    if (m.stereo_style == 1) { // only the Diorama draws it so far
+                    if (diorama_on) { // only the Diorama draws it so far
                         rows.push_back(row(Id::StereoDebugTint, RowKind::Segmented,
                                            std::clamp(m.stereo_debug_tint, 0, 3)));
                     }

@@ -15,8 +15,8 @@
 namespace Vulkan {
 
 namespace {
-constexpr std::size_t kMaxTargets = 8; ///< the colour buffers the top screen shows, their sources
-constexpr std::size_t kMaxEntries = 16; ///< right eyes: targets, their depth, copies of them
+constexpr std::size_t kMaxTargets = 32; ///< the colour buffers the top screen shows, their sources
+constexpr std::size_t kMaxEntries = 64; ///< right eyes: targets, their depth, copies of them
 } // namespace
 
 TrueStereo::TrueStereo(TextureRuntime& runtime_, Scheduler& scheduler_)
@@ -107,9 +107,8 @@ Surface* TrueStereo::Right(Surface& left) {
         entry->width = width;
         entry->height = height;
         entry->stale = true;
-        static int said = 0;
-        if (said < 4) {
-            said++;
+        if (logged_right < 6) {
+            logged_right++;
             LOG_INFO(Render_Vulkan, "True 3D: a right eye for a {}x{} {} buffer", width, height,
                      VideoCore::PixelFormatAsString(left.pixel_format));
         }

@@ -829,18 +829,12 @@ void NdsCore::RunFrame(FrameOutput& out) {
         impl->nds->ReleaseScreen();
     }
 
-    const bool want_diorama = Common::Diorama::Get().IsDioramaActive();
+    // 3D Diorama is GB/GBC-only; DS stays on Flat Stereo.
     impl->ApplyRenderer();
     if (impl->stereo) {
-        impl->stereo->SetExtractLayers(want_diorama);
+        impl->stereo->SetExtractLayers(false);
     }
     impl->nds->RunFrame();
-    if (want_diorama && impl->stereo) {
-        Common::Diorama::StackView stack{};
-        if (impl->stereo->ExportDiorama(stack)) {
-            Common::Diorama::Get().mailbox.Publish(stack);
-        }
-    }
     impl->WatchThreeDScreen();
 
     void* top_fb = nullptr;

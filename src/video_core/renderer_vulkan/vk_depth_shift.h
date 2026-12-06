@@ -133,6 +133,7 @@ private:
     VideoCore::DepthShift::ConvergenceEase ease;
     std::vector<std::pair<Image, u64>> retired; ///< and the tick after which it is free
     u64 uses = 0;
+    int logged_make = 0; ///< first few Make() calls logged per game boot
 };
 
 } // namespace Vulkan

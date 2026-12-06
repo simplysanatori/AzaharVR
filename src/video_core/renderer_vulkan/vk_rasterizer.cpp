@@ -1421,6 +1421,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     }
 
     // Draw the vertex batch
+    draw_recorded = false;
     bool succeeded = true;
     if (accelerate) {
         succeeded = AccelerateDrawBatchInternal(is_indexed);
@@ -1446,6 +1447,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
             std::memcpy(buffer, vertex_batch.data(), vertex_size);
             stream_buffer.Commit(vertex_size);
 
+            draw_recorded = true;
             eye_draw = {.valid = true,
                         .software = true,
                         .vertex_count = vertex_count,
@@ -1561,6 +1563,11 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
             }
         }
     }
+    if (!draw_recorded) {
+        // Draw was skipped (e.g. Async Shader Compilation): nothing was written to the left eye,
+        // so keep the right eye intact instead of marking it stale and overwriting it mid-frame.
+        return;
+    }
     if (!target || !eye_draw.valid) {
         // A write the right eyes do not get: they are copied again before their next draw
         if (color) {
@@ -1615,14 +1622,18 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
     }
 
     // The right eye's vertex shift (glsl_shader_gen.cpp EyeShift): both eyes' worth, the left
-    // is the game's own. NDC is 2 wide; its sign on the screen from the transfer's. AZAHARVR_TRUE3D_SIDE=-1 turns it round, to compare.
+    // is the game's own. NDC is 2 wide; its sign on the screen from the transfer's.
+    // When `reads_right` is true (a post-process pass reading an already-stereo right-eye target),
+    // do not apply a second vertex shift. AZAHARVR_TRUE3D_SIDE=-1 turns it round, to compare.
     static const float side = [] {
         const char* v = std::getenv("AZAHARVR_TRUE3D_SIDE");
         return v && std::string_view{v} == "-1" ? -1.0f : 1.0f;
     }();
-    vs_data.vr_eye_shift = 4.0f * VideoCore::DepthShift::kMaxShiftPerEye *
-                           (static_cast<float>(depth_pct) / 100.0f) * side *
-                           VideoCore::DepthShift::g_top_axis_sign.load(std::memory_order_relaxed);
+    vs_data.vr_eye_shift =
+        reads_right ? 0.0f
+                    : 4.0f * VideoCore::DepthShift::kMaxShiftPerEye *
+                          (static_cast<float>(depth_pct) / 100.0f) * side *
+                          VideoCore::DepthShift::g_top_axis_sign.load(std::memory_order_relaxed);
     vs_data.vr_eye_conv = runtime.GetDepthShift().Convergence();
     vs_data.vr_eye_reversed =
         depth && VideoCore::DepthShift::Reversed(depth->sky_clear_depth) ? 1.0f : 0.0f;

@@ -24,9 +24,20 @@
 namespace VideoCore::DepthShift {
 
 /// The most a pixel moves, per eye, at 100% 3D Depth: a fraction of the picture's width.
-inline constexpr float kMaxShiftPerEye = 0.0125f;
+/// 2.2% per eye (4.4% total at 100%, 2.2% at 50% default) matches DS 3D pop while staying within
+/// comfortable VR disparity limits.
+inline constexpr float kMaxShiftPerEye = 0.022f;
 /// How far out of the screen a near pixel may come, in shifts (comfort).
 inline constexpr float kNearLimit = 1.5f;
+
+/// True when the 3DS screen's horizontal width runs along the Y axis of the display transfer.
+/// Always determined from the destination LCD rect (240x400 rotated 90° -> dst_h >= dst_w), never
+/// from the source surface's aspect ratio: games using 2x vertical anti-aliasing (e.g., Dragon
+/// Quest VIII's 480x400 -> 240x400 transfer) have src_w > src_h even though the screen width still
+/// runs along Y.
+constexpr bool ScreenWidthAlongY(uint32_t dst_w, uint32_t dst_h) {
+    return dst_h >= dst_w;
+}
 
 /// The shift per eye, in pixels along a picture `width_px` wide, at 3D Depth `depth_pct`.
 constexpr float ShiftPixels(uint32_t depth_pct, float width_px) {

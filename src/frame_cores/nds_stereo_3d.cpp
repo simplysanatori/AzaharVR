@@ -156,6 +156,10 @@ NdsDepth::SceneShift NdsEye3D::Prepare(const NdsDepth::Depth& depth, int screen,
     dominant = depth.dominant;
     hud_shift = NdsDepth::HudDepthPixelShift(depth.hud_depth);
     offset = NdsDepth::SceneOffset(room, eye, dominant);
+    if (hud_shift != 0) {
+        const int hud_eye = NdsDepth::EyeShift(room.nearest + hud_shift, eye, dominant);
+        offset = std::max(offset, -hud_eye);
+    }
     far_shift = NdsDepth::EyeShift(room.farthest, eye, dominant);
     left_end = far_shift >= 0;
     blank_edge = depth.edge_mode == Common::LayerDepth::EdgeMode::Black &&
@@ -254,9 +258,14 @@ NdsDepth::SceneView NdsEye3D::Measure() {
                                           NdsDepth::DepthLine::kWhole};
             }
         }
-        line.Add(polygon->Vertices[nearest]->Position[3], polygon->FinalZ[nearest],
-                 polygon->Vertices[farthest]->Position[3], polygon->FinalZ[farthest]);
-        if (sc >= 2 && !polygon->IsShadowMask && !polygon->IsShadow) {
+        const s32 w_near = polygon->Vertices[nearest]->Position[3];
+        const s32 w_far = polygon->Vertices[farthest]->Position[3];
+        line.Add(w_near, polygon->FinalZ[nearest], w_far, polygon->FinalZ[farthest]);
+        // Only feed polygons with a clear depth span (>= 15%) into the RANSAC projection tracker
+        // so heavily quantized distant quads (e.g. trees/hills in Wizard of Oz) cannot outvote the
+        // true world perspective projection.
+        if (sc >= 2 && !polygon->IsShadowMask && !polygon->IsShadow && w_near > 0 &&
+            static_cast<int64_t>(w_far) * 100 >= static_cast<int64_t>(w_near) * 115) {
             proj_tracker.AddSamples({poly_samples.data(), sc}, 1u);
         }
     }
@@ -290,17 +299,24 @@ NdsDepth::PolygonPlace NdsEye3D::Place(const melonDS::Polygon& polygon) const {
                                line);
     // Multi-projection alignment (PCSX2-style): when a secondary projection pass (e.g. skybox or
     // held weapon drawn with a different near/far plane) has valid reference clusters, align its
-    // effective stereo w onto the dominant world projection.
+    // effective stereo w onto the dominant world projection. Only snap to `kNearestW` when the
+    // polygon's Z actually lies in front of the world's nearest plane (never pop far billboards
+    // into the viewer's face).
     if (!polygon.WBuffer && !place.world && proj_tracker.Reference().valid && w[0] > 0) {
+        const auto& ref = proj_tracker.Reference();
         const double z_norm =
             static_cast<double>(polygon.FinalZ[0]) / NdsDepth::DepthLine::kWhole;
         const double aligned = proj_tracker.AlignW(static_cast<double>(w[0]), z_norm,
                                                    1.0 / 256.0, 1.0, NdsDepth::DepthLine::kMostW);
-        if (aligned < proj_tracker.Reference().w_min) {
+        const bool nearer_than_world =
+            ref.b < 0.0 ? (z_norm <= ref.PredictZ(ref.w_min))
+                        : (z_norm >= ref.PredictZ(ref.w_min));
+        if (aligned < ref.w_min && nearer_than_world) {
             place.w = NdsDepth::kNearestW;
         } else {
             place.w = static_cast<int32_t>(
-                std::clamp(aligned, 1.0, static_cast<double>(NdsDepth::DepthLine::kMostW)));
+                std::clamp(aligned, std::max(1.0, ref.w_min),
+                           static_cast<double>(NdsDepth::DepthLine::kMostW)));
         }
     }
     return place;

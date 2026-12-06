@@ -124,6 +124,7 @@ struct DioramaRenderer::Impl {
     vk::SampleCountFlagBits samples = vk::SampleCountFlagBits::e1;
 
     vk::Sampler sampler{};
+    vk::Sampler nearest_sampler{}; ///< crisp pixel-art sampling for GB Diorama layers (no alpha-bleed halos)
     std::vector<uint32_t> scaled; ///< the HUD after MMPX 2x (UploadHud)
     vk::DescriptorSetLayout set_layout{};
     vk::DescriptorPool desc_pool{};
@@ -366,7 +367,7 @@ struct DioramaRenderer::Impl {
         staging_size = bytes;
 
         const vk::DescriptorImageInfo img_desc{
-            .sampler = sampler,
+            .sampler = nearest_sampler,
             .imageView = array_view,
             .imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
         };
@@ -404,6 +405,14 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
         impl->sampler = device.createSampler({
             .magFilter = vk::Filter::eLinear,
             .minFilter = vk::Filter::eLinear,
+            .mipmapMode = vk::SamplerMipmapMode::eNearest,
+            .addressModeU = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeV = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeW = vk::SamplerAddressMode::eClampToEdge,
+        });
+        impl->nearest_sampler = device.createSampler({
+            .magFilter = vk::Filter::eNearest,
+            .minFilter = vk::Filter::eNearest,
             .mipmapMode = vk::SamplerMipmapMode::eNearest,
             .addressModeU = vk::SamplerAddressMode::eClampToEdge,
             .addressModeV = vk::SamplerAddressMode::eClampToEdge,
@@ -567,6 +576,10 @@ void DioramaRenderer::Destroy() {
     if (impl->set_layout) {
         d.destroyDescriptorSetLayout(impl->set_layout);
         impl->set_layout = nullptr;
+    }
+    if (impl->nearest_sampler) {
+        d.destroySampler(impl->nearest_sampler);
+        impl->nearest_sampler = nullptr;
     }
     if (impl->sampler) {
         d.destroySampler(impl->sampler);
@@ -796,7 +809,7 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
                     static_cast<float>(instances)};
         pc.volume = {is_relief ? 2.0f : static_cast<float>(cfg.volume),
                      is_relief ? cfg.relief_strength_m : 0.0f, cfg.roundness,
-                     cfg.sharp_bilinear ? 1.0f : 0.0f};
+                     0.0f};
         const bool is_hovered =
             cfg.hovered_owner != Common::Diorama::kOwnerNone && !l.owners.empty() &&
             std::find(l.owners.begin(), l.owners.end(), cfg.hovered_owner) != l.owners.end();

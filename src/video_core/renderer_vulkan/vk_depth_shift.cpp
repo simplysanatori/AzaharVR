@@ -93,18 +93,23 @@ float ShiftOf(float q, float qc) {
 }
 
 void main() {
-    float sum = 0.0;
+    float total = 0.0;
+    float nearest = 0.0;
     float n = 0.0;
     for (int j = 0; j < 3; j++) {
         for (int i = 0; i < 3; i++) {
             float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
             if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
-                sum = max(sum, q);
+                total += q;
+                nearest = max(nearest, q);
                 n += 1.0;
             }
         }
     }
-    float qc = extra.w > 0.0 ? extra.w : sum; // the nearest of the middle: the screen's plane
+    // Balanced convergence (75% mean, 25% nearest) so foreground/hero pops cleanly out of the
+    // screen while midground sits at the screen plane and background recedes behind it.
+    float mid = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
+    float qc = extra.w > 0.0 ? extra.w : mid;
     vec2 o = gl_FragCoord.xy;
     vec2 s = vec2(map.x + map.y * o.x, map.z + map.w * o.y);
     vec2 dir = shift.y > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
@@ -157,18 +162,21 @@ float Near(vec2 p) {
 }
 
 void main() {
-    float sum = 0.0;
+    float total = 0.0;
+    float nearest = 0.0;
     float n = 0.0;
     for (int j = 0; j < 5; j++) {
         for (int i = 0; i < 5; i++) {
             float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
             if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
-                sum = max(sum, q);
+                total += q;
+                nearest = max(nearest, q);
                 n += 1.0;
             }
         }
     }
-    float v = floor(clamp(sum, 0.0, 1.0) * 65535.0 + 0.5);
+    float mid = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
+    float v = floor(clamp(mid, 0.0, 1.0) * 65535.0 + 0.5);
     float hi = floor(v / 256.0);
     color = vec4(hi / 255.0, (v - hi * 256.0) / 255.0, n > 0.0 ? 1.0 : 0.0, 1.0);
 }
@@ -502,12 +510,14 @@ DepthShift::Push DepthShift::BasePush(Surface& color, Surface& depth, int depth_
                                              src_rect.bottom},
                                             {dst_rect.left, dst_rect.top, dst_rect.right,
                                              dst_rect.bottom});
-    // The screen's width runs along the source's longer side (the 3DS draws its screens turned).
+    // The screen's width runs along the destination LCD's longer side (240x400 turned 90 deg ->
+    // dst_h >= dst_w). Never decide from src_rect: 2x vertical AA games (e.g. Dragon Quest VIII's
+    // 480x400 -> 240x400) have src_w > src_h while screen width still runs along Y.
     const float x0 = static_cast<float>(std::min(src_rect.left, src_rect.right));
     const float x1 = static_cast<float>(std::max(src_rect.left, src_rect.right));
     const float y0 = static_cast<float>(std::min(src_rect.bottom, src_rect.top));
     const float y1 = static_cast<float>(std::max(src_rect.bottom, src_rect.top));
-    const bool along_y = (y1 - y0) >= (x1 - x0);
+    const bool along_y = DS::ScreenWidthAlongY(dst_rect.GetWidth(), dst_rect.GetHeight());
     const float lo = (along_y ? y0 : x0) + 0.5f;
     const float hi = (along_y ? y1 : x1) - 0.5f;
     *shift_px = DS::ShiftPixels(depth_pct, along_y ? y1 - y0 : x1 - x0);
@@ -559,9 +569,8 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
     } else {
         before = nullptr;
     }
-    static int said = 0;
-    if (said < 3) { // the first few, for the log
-        said++;
+    if (logged_make < 3) { // the first few per game boot, for the log
+        logged_make++;
         LOG_INFO(Render_Vulkan,
                  "Depth Shift: {}x{} pictures of surface {}, source {}x{} along {}, {:.1f} pixels "
                  "per eye, depth cleared to {} ({} bits), map {} {} {} {}",
@@ -593,11 +602,8 @@ void DepthShift::PublishAxis(const Common::Rectangle<u32>& src_rect,
                                              src_rect.bottom},
                                             {dst_rect.left, dst_rect.top, dst_rect.right,
                                              dst_rect.bottom});
-    const u32 w = src_rect.right > src_rect.left ? src_rect.right - src_rect.left
-                                                 : src_rect.left - src_rect.right;
-    const u32 h = src_rect.top > src_rect.bottom ? src_rect.top - src_rect.bottom
-                                                 : src_rect.bottom - src_rect.top;
-    const float along = h >= w ? map.scale_y : map.scale_x; // the screen's width (BasePush)
+    const bool along_y = DS::ScreenWidthAlongY(dst_rect.GetWidth(), dst_rect.GetHeight());
+    const float along = along_y ? map.scale_y : map.scale_x; // the screen's width (BasePush)
     DS::g_top_axis_sign.store(along < 0.0f ? -1.0f : 1.0f, std::memory_order_relaxed);
 }
 

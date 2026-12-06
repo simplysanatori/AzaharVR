@@ -160,6 +160,7 @@ private:
     std::vector<std::pair<std::unique_ptr<Framebuffer>, u64>> retired_framebuffers;
     u64 uses = 0;
     bool busy = false; ///< a write of a right eye (a clear, a copy) is not a write of a left one
+    int logged_right = 0; ///< first few right-eye allocations logged per game boot
 };
 
 } // namespace Vulkan

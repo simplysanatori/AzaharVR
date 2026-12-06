@@ -342,7 +342,7 @@ struct DepthLine {
     int32_t least_w = kMostW; ///< the nearest of the world's polygons comes
 
     static constexpr int32_t kMostW = 0xFFFFFF;
-    static constexpr double kLeastSpan = 1.02;
+    static constexpr double kLeastSpan = 1.005;
     static constexpr double kWhole = 16777216.0; ///< the depth buffer's range
     /// What the buffer's 15 bits and clipped vertices make of it, and then some
     static constexpr double kTolerance = kWhole / 256;
@@ -350,7 +350,7 @@ struct DepthLine {
     /// The two vertices of a polygon of the least and the largest w, z-buffered. The polygon with
     /// the largest span is the world's. A polygon whose depth does not change with w is none.
     constexpr void Add(int32_t w_near, int32_t depth_near, int32_t w_far, int32_t depth_far) {
-        if (w_near <= 0 || w_far <= w_near || depth_far - depth_near < kTolerance / 8) {
+        if (w_near <= 0 || w_far <= w_near || depth_far - depth_near < kTolerance / 32) {
             return;
         }
         least_w = std::min(least_w, w_near);
