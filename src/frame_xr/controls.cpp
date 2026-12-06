@@ -1236,12 +1236,12 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
         current_place.second_free &&
         Rig::ClampDetach(Settings::values.vr_move_screens.GetValue()) != Rig::kDetachOff;
     host.primary_size_pct =
-        std::clamp(static_cast<int>(std::lround(current_place.top_scale * 100.0f)), 50, 300);
+        std::clamp(static_cast<int>(std::lround(current_place.top_scale * 100.0f)), 50, 400);
     host.secondary_size_pct =
-        std::clamp(static_cast<int>(std::lround(current_place.second_scale * 100.0f)), 50, 200);
+        std::clamp(static_cast<int>(std::lround(current_place.second_scale * 100.0f)), 25, 300);
     host.set_primary_size = [this](int pct) {
         ScreenPlacement p = GetScreenPlacement();
-        p.top_scale = Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 300)) * 0.01f);
+        p.top_scale = Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 400)) * 0.01f);
         p.top_size = NormalTopSize(p.top_scale);
         if (!p.second_free) {
             p.bottom_pose = BottomFromTop(p.top_pose, p.top_scale);
@@ -1253,7 +1253,7 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
         ScreenPlacement p = GetScreenPlacement();
         if (p.second_free) {
             p.second_scale =
-                Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 200)) * 0.01f);
+                std::clamp(static_cast<float>(std::clamp(pct, 25, 300)) * 0.01f, 0.25f, 3.0f);
             SetScreenPlacement(p);
             SavePlacement("resized");
         }

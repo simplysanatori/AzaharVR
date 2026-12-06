@@ -6,6 +6,7 @@
 #include "frame_cores/nds_stereo_3d.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <type_traits>
 
@@ -325,6 +326,18 @@ NdsDepth::SceneView NdsEye3D::Measure() {
         if (!Place(*polygon).world) {
             continue;
         }
+        // Skip secondary-projection polygons (e.g. skyboxes / distant background hills whose
+        // clip w doesn't match the dominant world perspective Z) so they never drag convergence.
+        if (!polygon->WBuffer && !polygon->IsShadowMask && !polygon->IsShadow &&
+            proj_tracker.Reference().valid) {
+            const auto& ref = proj_tracker.Reference();
+            const s32 w0 = polygon->Vertices[0]->Position[3];
+            const double z0 =
+                static_cast<double>(polygon->FinalZ[0]) / NdsDepth::DepthLine::kWhole;
+            if (w0 > 0 && std::fabs(z0 - ref.PredictZ(static_cast<double>(w0))) > (1.0 / 32.0)) {
+                continue;
+            }
+        }
         for (u32 v = 0; v < polygon->NumVertices; ++v) {
             stats.Add(polygon->Vertices[v]->Position[3]);
         }
@@ -418,6 +431,31 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
     };
     const int placed = by_w(place.w);
 
+    const bool align_secondary = !use_ortho && !from.WBuffer && !from.IsShadowMask &&
+                                 !from.IsShadow && proj_tracker.Reference().valid;
+    const auto align_vertex_w = [&](int32_t raw_w, int32_t final_z) -> int32_t {
+        if (!align_secondary || raw_w <= 0) {
+            return raw_w;
+        }
+        const auto& ref = proj_tracker.Reference();
+        const double z_norm = static_cast<double>(final_z) / NdsDepth::DepthLine::kWhole;
+        const double pred = ref.PredictZ(static_cast<double>(raw_w));
+        if (std::fabs(z_norm - pred) <= (1.0 / 64.0)) {
+            return raw_w;
+        }
+        const double aligned =
+            ref.SolveW(z_norm, 1.0, static_cast<double>(NdsDepth::DepthLine::kMostW));
+        const bool nearer_than_world =
+            ref.b < 0.0 ? (z_norm <= ref.PredictZ(ref.w_min))
+                        : (z_norm >= ref.PredictZ(ref.w_min));
+        if (aligned < ref.w_min && nearer_than_world) {
+            return NdsDepth::kNearestW;
+        }
+        return static_cast<int32_t>(
+            std::clamp(aligned, std::max(1.0, ref.w_min),
+                       static_cast<double>(NdsDepth::DepthLine::kMostW)));
+    };
+
     to = from;
     for (std::size_t i = 0; i < count; ++i) {
         const auto game_index = static_cast<std::size_t>(from.Vertices[i] - &GPU3D.VertexRAM[0]);
@@ -425,8 +463,10 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
             return false;
         }
         const int32_t w =
-            use_ortho ? NdsDepth::OrthoVirtualW(from.FinalZ[i], ortho_z_near, ortho_z_far)
-                      : (place.each ? from.Vertices[i]->Position[3] : place.w);
+            use_ortho
+                ? NdsDepth::OrthoVirtualW(from.FinalZ[i], ortho_z_near, ortho_z_far)
+                : (place.each ? align_vertex_w(from.Vertices[i]->Position[3], from.FinalZ[i])
+                              : place.w);
         const int by = place.each ? by_w(w) : placed;
         // HiresPosition's, which only a renderer over 1x reads
         const int extra_hud_fine = (w == NdsDepth::kNearestW) ? hud_shift * kFine : 0;

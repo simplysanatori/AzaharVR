@@ -3239,11 +3239,11 @@ SliderRange SliderFor(Id id) {
     if (id == Id::MuzzleFlashSize) { // AzaharFrame kiuweap2: 50 to 300 %
         return {50.0f, 300.0f, 10.0f};
     }
-    if (id == Id::PrimaryScreenSize) { // 50 to 300 %
-        return {50.0f, 300.0f, 5.0f};
+    if (id == Id::PrimaryScreenSize) { // 50 to 400 %
+        return {50.0f, 400.0f, 5.0f};
     }
-    if (id == Id::SecondaryScreenSize) { // 50 to 200 %
-        return {50.0f, 200.0f, 5.0f};
+    if (id == Id::SecondaryScreenSize) { // 25 to 300 %
+        return {25.0f, 300.0f, 5.0f};
     }
     if (id == Id::KiuBottomSize || id == Id::WristScreenSize) { // AzaharFrame kiu131: 50 to 200 %
         return {50.0f, 200.0f, 10.0f};

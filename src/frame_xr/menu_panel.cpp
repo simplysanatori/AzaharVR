@@ -1234,11 +1234,11 @@ void MenuPanel::BuildModel(const Host& host) {
     m.screen_layout = static_cast<int>(std::min<u32>(position.screen_layout.GetValue(), 2));
     m.screen_gap = static_cast<int>(std::min<u32>(position.screen_gap.GetValue(), 20));
     m.second_free = host.second_free;
-    m.primary_screen_size = std::clamp(host.primary_size_pct, 50, 300);
+    m.primary_screen_size = std::clamp(host.primary_size_pct, 50, 400);
     m.secondary_screen_size =
         host.second_free
-            ? std::clamp(host.secondary_size_pct, 50, 200)
-            : static_cast<int>(std::clamp<u32>(v.vr_secondary_screen_scale.GetValue(), 50, 200));
+            ? std::clamp(host.secondary_size_pct, 25, 300)
+            : static_cast<int>(std::clamp<u32>(v.vr_secondary_screen_scale.GetValue(), 25, 300));
     m.free_screen_position = v.vr_free_screen_position.GetValue();
     m.pc_scheme = scheme != Input::ControllerScheme::Frame; // AzaharVR: Move Screens
     m.move_screens = static_cast<int>(std::min<u32>(v.vr_move_screens.GetValue(), 2)); // menu
@@ -1866,11 +1866,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         break;
     case Id::PrimaryScreenSize:
         if (host.set_primary_size) {
-            host.set_primary_size(std::clamp(value, 50, 300));
+            host.set_primary_size(std::clamp(value, 50, 400));
         }
         return;
     case Id::SecondaryScreenSize:
-        r.value = std::clamp(value, 50, 200);
+        r.value = std::clamp(value, 25, 300);
         if (host.second_free && host.set_secondary_size) {
             host.set_secondary_size(r.value);
             return;
@@ -3606,6 +3606,9 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::HideBottomScreen:
         SetSetting(t.id, model.hide_bottom_screen ? 0 : 1, host);
         break;
+    case Id::FreeScreenPosition:
+        SetSetting(t.id, model.free_screen_position ? 0 : 1, host);
+        break;
     case Id::ShowStats:
         SetSetting(t.id, model.show_stats ? 0 : 1, host);
         break;
@@ -4201,6 +4204,22 @@ void MenuPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool h
                     if (at != model.screen_gap) {
                         SetSetting(Id::ScreenGap, at, host);
                         model.screen_gap = at;
+                    }
+                } else if (view.dragging == Id::PrimaryScreenSize) {
+                    const Menu::SliderRange sr = Menu::SliderFor(Id::PrimaryScreenSize);
+                    const int at = static_cast<int>(
+                        sr.min + std::round(t * (sr.max - sr.min) / sr.step) * sr.step);
+                    if (at != model.primary_screen_size) {
+                        SetSetting(Id::PrimaryScreenSize, at, host);
+                        model.primary_screen_size = at;
+                    }
+                } else if (view.dragging == Id::SecondaryScreenSize) {
+                    const Menu::SliderRange sr = Menu::SliderFor(Id::SecondaryScreenSize);
+                    const int at = static_cast<int>(
+                        sr.min + std::round(t * (sr.max - sr.min) / sr.step) * sr.step);
+                    if (at != model.secondary_screen_size) {
+                        SetSetting(Id::SecondaryScreenSize, at, host);
+                        model.secondary_screen_size = at;
                     }
                 }
             }

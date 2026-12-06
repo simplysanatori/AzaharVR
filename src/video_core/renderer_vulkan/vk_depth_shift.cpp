@@ -171,14 +171,16 @@ void main() {
         return;
     }
     // Front-to-back parallax search along the epipolar shift span [-extra.y, +1.0].
-    // Eliminates fixed-point oscillation and foreground face/silhouette doubling in disoccluded
-    // gaps: across a depth discontinuity, the farther (background) side fills the gap.
+    // Eliminates fixed-point oscillation, foreground face doubling, and silhouette smearing:
+    // across a depth discontinuity, evaluates the true unoccluded background directly rather
+    // than interpolating across empty air or stretching foreground outlines.
     vec2 p = s;
     if (abs(shift.x) > 1e-4) {
         const float t_min = -extra.y;
         const float t_max = 1.0;
-        const int kSteps = 16;
+        const int kSteps = 32;
         const float dt = (t_max - t_min) / float(kSteps);
+        const float kJumpThresh = 0.08;
         float prev_t = t_min;
         vec2 prev_p = ClampAlong(s - dir * (shift.x * prev_t), dir);
         float prev_sh = SampleShift(prev_p, wbuf, qc);
@@ -190,10 +192,18 @@ void main() {
             float cur_sh = SampleShift(cur_p, wbuf, qc);
             float cur_err = cur_sh - cur_t;
             if (prev_err >= 0.0 && cur_err <= 0.0) {
-                if (abs(cur_sh - prev_sh) > dt * 2.5) {
-                    // Disocclusion jump: sample the farther (larger shift) background side
-                    // instead of duplicating the foreground character.
-                    p = prev_sh > cur_sh ? prev_p : cur_p;
+                if (abs(cur_sh - prev_sh) > kJumpThresh) {
+                    // Disocclusion jump: try sampling the exact unoccluded background plane at
+                    // max(prev_sh, cur_sh); if occluded by foreground, fall back to the closest
+                    // unoccluded background neighbor without smearing the foreground edge.
+                    float bg_sh = max(prev_sh, cur_sh);
+                    vec2 bg_p = ClampAlong(s - dir * (shift.x * bg_sh), dir);
+                    float bg_check = SampleShift(bg_p, wbuf, qc);
+                    if (bg_check >= bg_sh - kJumpThresh) {
+                        p = bg_p;
+                    } else {
+                        p = prev_sh > cur_sh ? prev_p : cur_p;
+                    }
                 } else {
                     float denom = prev_err - cur_err;
                     float frac = denom > 1e-5 ? clamp(prev_err / denom, 0.0, 1.0) : 0.5;

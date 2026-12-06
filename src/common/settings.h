@@ -1118,8 +1118,8 @@ struct Values {
     // Free Screen Position (Position tab): Off locks grabbing to the vertical centre track;
     // On lets the Primary Screen (and its linked Secondary Screen) be placed anywhere in 3D space.
     SwitchableSetting<bool> vr_free_screen_position{false, "vr_free_screen_position"};
-    // Secondary Screen Size multiplier (50..200%, default 100%) when linked in Stacked / Side by Side.
-    SwitchableSetting<u32, true> vr_secondary_screen_scale{100, 50, 200,
+    // Secondary Screen Size multiplier (25..300%, default 100%) when linked in Stacked / Side by Side.
+    SwitchableSetting<u32, true> vr_secondary_screen_scale{100, 25, 300,
                                                            "vr_secondary_screen_scale"};
     // AzaharFrame menu: Touchpad (AzaharFrame reticle: per game too): 1 Tap for Input (a finger on the pad touches), 2 Click
     // for Input (pressing the pad touches, held it drags); 0 Off (config file only). The
@@ -1400,7 +1400,7 @@ struct Values {
     // Next-gen 3D (DS): 3D Style, Dominant Eye, Diorama Volume, Auto Depth, HUD Depth, Debug Tint
     SwitchableSetting<u32, true> ds_stereo_style{0, 0, 1, "ds_stereo_style"};
     SwitchableSetting<u32, true> ds_dominant_eye{0, 0, 2, "ds_dominant_eye"};
-    SwitchableSetting<u32, true> ds_diorama_volume{0, 0, 3, "ds_diorama_volume"};
+    SwitchableSetting<u32, true> ds_diorama_volume{3, 0, 3, "ds_diorama_volume"};
     SwitchableSetting<u32, true> ds_diorama_auto_depth{0, 0, 2, "ds_diorama_auto_depth"};
     SwitchableSetting<s32, true> ds_hud_depth{0, -50, 50, "ds_hud_depth"};
     SwitchableSetting<s32, true> ds_convergence{0, -100, 100, "ds_convergence"};
@@ -1415,12 +1415,12 @@ struct Values {
     SwitchableSetting<std::string> ds_custom_shader{"", "ds_custom_shader"};
     SwitchableSetting<u32, true> ds_shader_strength{100, 0, 100, "ds_shader_strength"};
     SwitchableSetting<u32, true> ds_crt_curvature{50, 0, 100, "ds_crt_curvature"};
-    SwitchableSetting<bool> ds_diorama_shader{false, "ds_diorama_shader"};
+    SwitchableSetting<bool> ds_diorama_shader{true, "ds_diorama_shader"};
     SwitchableSetting<u32, true> gba_shader{0, 0, 8, "gba_shader"};
     SwitchableSetting<std::string> gba_custom_shader{"", "gba_custom_shader"};
     SwitchableSetting<u32, true> gba_shader_strength{100, 0, 100, "gba_shader_strength"};
     SwitchableSetting<u32, true> gba_crt_curvature{50, 0, 100, "gba_crt_curvature"};
-    SwitchableSetting<bool> gba_diorama_shader{false, "gba_diorama_shader"};
+    SwitchableSetting<bool> gba_diorama_shader{true, "gba_diorama_shader"};
     SwitchableSetting<u32, true> ds_color_correction{0, 0, 2, "ds_color_correction"};
     SwitchableSetting<u32, true> gba_color_correction{0, 0, 1, "gba_color_correction"};
     SwitchableSetting<u32, true> n3ds_color_correction_unused{0, 0, 2,
@@ -1437,7 +1437,7 @@ struct Values {
     // Next-gen 3D (GB/GBC/GBA): 3D Style, Dominant Eye, Diorama Volume, Auto Depth
     SwitchableSetting<u32, true> gba_stereo_style{0, 0, 1, "gba_stereo_style"};
     SwitchableSetting<u32, true> gba_dominant_eye{0, 0, 2, "gba_dominant_eye"};
-    SwitchableSetting<u32, true> gba_diorama_volume{0, 0, 3, "gba_diorama_volume"};
+    SwitchableSetting<u32, true> gba_diorama_volume{3, 0, 3, "gba_diorama_volume"};
     SwitchableSetting<u32, true> gba_diorama_auto_depth{0, 0, 2, "gba_diorama_auto_depth"};
     // Unused placeholders for ConsoleGraphics uniformity
     SwitchableSetting<u32, true> n3ds_stereo_style_unused{0, 0, 1, "n3ds_stereo_style_unused"};

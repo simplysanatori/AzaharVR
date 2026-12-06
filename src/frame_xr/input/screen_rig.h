@@ -27,9 +27,8 @@ namespace FrameXr::Input::ScreenRig {
 
 /// The top screen's scale, times its normal size (1 m high).
 inline constexpr float kMinScale = 0.5f;
-/// 3 times: at the start distance (2 m) a 5:3 screen is then 2 x atan(1.25) = 103 degrees wide,
-/// more than the Frame's whole view; at 1 m it is 136 degrees.
-inline constexpr float kMaxScale = 3.0f;
+/// Up to 4x normal screen size (400%) so users can scale the virtual screen well past full view.
+inline constexpr float kMaxScale = 4.0f;
 /// Full stick sideways: the scale changes by e^(rate x seconds) (as the immersive screen's size).
 inline constexpr float kScaleRate = 0.5f;
 /// The top screen stays at least this far ahead (z), as when it is dragged.

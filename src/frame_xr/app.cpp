@@ -310,8 +310,8 @@ ScreenPlacement WithSecondSlot(ScreenPlacement place) {
     place.join_share = Input::ScreenRig::JoinShare(gap);
     const Common::AltCore::ScreenMetrics screens = GetCoreCapabilities().screens;
     const float secondary_mult =
-        static_cast<float>(std::clamp(Settings::values.vr_secondary_screen_scale.GetValue(), 50u,
-                                      200u)) *
+        static_cast<float>(std::clamp(Settings::values.vr_secondary_screen_scale.GetValue(), 25u,
+                                      300u)) *
         0.01f;
     place.bottom_size = NormalBottomSize(
         Input::ScreenRig::LinkedScale(screens.equal_screens, layout) * secondary_mult);
