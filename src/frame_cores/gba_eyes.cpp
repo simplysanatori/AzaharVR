@@ -477,6 +477,8 @@ struct GbaEyes::Impl {
     /// whole frame's. The sprite layer goes at the depth of the one most of them stand on.
     std::array<uint32_t, kDioramaLayers> sprite_planes{};
     std::array<uint32_t, kDioramaLayers> sprite_planes_last{};
+    uint32_t one_map_lines = 0;
+    uint32_t one_map_lines_last = 0;
 
     bool Wanted() const {
         return renderer && depth > 0 && max_shift > 0.0f;
@@ -496,6 +498,10 @@ struct GbaEyes::Impl {
         const bool one_map = gen3 && EyeRenderer::OneMap(game);
         if (y == 0) {
             sprite_planes.fill(0);
+            one_map_lines = 0;
+        }
+        if (one_map) {
+            ++one_map_lines;
         }
         std::array<bool, 4> shown{};
         std::array<uint32_t, 4> bg_priority{};
@@ -535,6 +541,7 @@ struct GbaEyes::Impl {
         }
         if (y == static_cast<int>(kHeight) - 1) {
             sprite_planes_last = sprite_planes;
+            one_map_lines_last = one_map_lines;
         }
     }
 
@@ -748,7 +755,13 @@ bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
     }
     static constexpr std::array<float, Impl::kDioramaLayers> kDepths{
         1.0f, 0.80f, 0.60f, 0.40f, 0.25f, 0.0f};
-    static constexpr float kSpriteLift = 0.02f;
+    // Flatter, cohesive layout for top-down gen-3 Pokemon (`one_map`) so background tiles stay
+    // solid while sprites and UI lift cleanly above the map instead of creating floating panels.
+    static constexpr std::array<float, Impl::kDioramaLayers> kOneMapDepths{
+        0.55f, 0.45f, 0.35f, 0.25f, 0.33f, 0.0f};
+    const bool is_one_map = impl->one_map_lines_last > kHeight / 2;
+    const auto& depths = is_one_map ? kOneMapDepths : kDepths;
+    const float sprite_lift = is_one_map ? 0.12f : 0.02f;
     out = {};
     out.width = kWidth;
     out.height = kHeight;
@@ -761,14 +774,14 @@ bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
         layer.height = kHeight;
         layer.stride_pixels = kWidth;
         layer.bgra = false;
-        layer.depth_norm = kDepths[i];
+        layer.depth_norm = depths[i];
         if (i == 4) {
-            // On what they stand on, a hair in front (apart, each eye sees them somewhere else)
+            // On what they stand on, lifted cleanly in front
             const auto& planes = impl->sprite_planes_last;
             const auto most = static_cast<std::size_t>(
                 std::max_element(planes.begin(), planes.end()) - planes.begin());
             if (planes[most] > 0 && most != 4) {
-                layer.depth_norm = std::max(0.0f, kDepths[most] - kSpriteLift);
+                layer.depth_norm = std::max(0.0f, depths[most] - sprite_lift);
             }
         }
         layer.layer_id = static_cast<uint8_t>(i);

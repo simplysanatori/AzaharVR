@@ -761,6 +761,8 @@ void RasterizerCache<T>::CopySurface(Surface& src_surface, Surface& dst_surface,
             // the old clear value), then the new clear value is the sky's
             KeepSkyBeforeClear(dst_surface);
             dst_surface.sky_clear_depth = clear.value.depth;
+            dst_surface.depth_draws_w = 0;
+            dst_surface.depth_draws_z = 0;
         }
         runtime.ClearTexture(dst_surface, clear);
         return;

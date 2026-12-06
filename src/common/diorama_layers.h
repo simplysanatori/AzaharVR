@@ -152,13 +152,17 @@ inline float ComputeSpanMeters(uint32_t depth_level, float screen_width_m, float
         return 0.0f;
     }
     const uint32_t clamped = std::min<uint32_t>(depth_level, Common::LayerDepth::kMaxLevel);
-    // Target ~4% of screen width per level (level 3 ~= 12% of screen width: crisp diorama box)
-    const float desired = screen_width_m * 0.04f * static_cast<float>(clamped);
-    // Comfort cap: never push far plane past 35% of screen distance or where disparity > 0.85 * IPD
+    // Levels 1-3 stay comfortable (4-12% of screen width); levels 4-6 stretch noticeably deeper
+    // (20-48% of screen width) for players who want wider physical separation between layers.
+    static constexpr std::array<float, 7> kSpanFactor{0.0f, 0.04f, 0.08f, 0.12f,
+                                                      0.20f, 0.32f, 0.48f};
+    const float desired = screen_width_m * kSpanFactor[clamped];
+    // Comfort cap: keep every layer within 60% of viewing distance (never clips near the eyes even
+    // when inverted) and bounded by half screen width / IPD scale.
     const float safe_ipd = std::clamp(ipd_m, 0.045f, 0.085f);
-    const float max_by_dist = screen_distance_m * 0.35f;
-    const float max_by_width = screen_width_m * 0.25f;
-    const float comfort_cap = std::min(max_by_dist, std::max(max_by_width, safe_ipd * 4.0f));
+    const float max_by_dist = screen_distance_m * 0.60f;
+    const float max_by_width = screen_width_m * 0.50f;
+    const float comfort_cap = std::min(max_by_dist, std::max(max_by_width, safe_ipd * 8.0f));
     return std::min(desired, comfort_cap);
 }
 

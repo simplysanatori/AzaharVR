@@ -75,6 +75,17 @@ float Near(vec2 p) {
     return src.w > 0.5 ? d : 1.0 - d;
 }
 
+// W-buffering (layer.w > 0.5): linear distance u in (0, 1] (0.0 = sky, -1.0 = flat 2D near layer)
+float LinearDist(vec2 p) {
+    ivec2 t = clamp(ivec2(floor(p)), ivec2(0), ivec2(src.xy) - 1);
+    float d = texelFetch(depth_tex, t, 0).r;
+    if (abs(d - src.z) <= extra.x) {
+        return 0.0;
+    }
+    float u = src.w > 0.5 ? 1.0 - d : d;
+    return u <= 1e-5 ? -1.0 : u;
+}
+
 // layer.x 1: before_tex is the scene before its 2D layers; what differs from it is a layer
 bool IsLayer(vec2 p) {
     if (layer.x < 0.5) {
@@ -92,23 +103,54 @@ float ShiftOf(float q, float qc) {
     return qc > 0.0 ? clamp(1.0 - q / qc, -extra.y, 1.0) : 1.0;
 }
 
+float ShiftOfW(float u, float uc) {
+    if (u < 0.0) {
+        return 0.0; // at the near plane: a flat 2D layer, kept at the screen
+    }
+    if (u == 0.0) {
+        return 1.0; // sky / far plane
+    }
+    return uc > 0.0 ? clamp(1.0 - uc / u, -extra.y, 1.0) : 1.0;
+}
+
 void main() {
-    float total = 0.0;
-    float nearest = 0.0;
-    float n = 0.0;
-    for (int j = 0; j < 3; j++) {
-        for (int i = 0; i < 3; i++) {
-            float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
-            if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
-                total += q;
-                nearest = max(nearest, q);
-                n += 1.0;
+    bool wbuf = layer.w > 0.5;
+    float mid = 0.0;
+    if (wbuf) {
+        float sum_inv = 0.0;
+        float max_inv = 0.0;
+        float n = 0.0;
+        for (int j = 0; j < 3; j++) {
+            for (int i = 0; i < 3; i++) {
+                float u = LinearDist(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
+                if (u > 1e-5) {
+                    float inv_u = 1.0 / u;
+                    sum_inv += inv_u;
+                    max_inv = max(max_inv, inv_u);
+                    n += 1.0;
+                }
             }
         }
+        float mid_inv = n > 0.0 ? mix(sum_inv / n, max_inv, 0.25) : 0.0;
+        mid = mid_inv > 0.0 ? clamp(1.0 / mid_inv, 0.0, 1.0) : 0.0;
+    } else {
+        float total = 0.0;
+        float nearest = 0.0;
+        float n = 0.0;
+        for (int j = 0; j < 3; j++) {
+            for (int i = 0; i < 3; i++) {
+                float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
+                if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
+                    total += q;
+                    nearest = max(nearest, q);
+                    n += 1.0;
+                }
+            }
+        }
+        // Balanced convergence (75% mean, 25% nearest) so foreground/hero pops cleanly out of the
+        // screen while midground sits at the screen plane and background recedes behind it.
+        mid = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
     }
-    // Balanced convergence (75% mean, 25% nearest) so foreground/hero pops cleanly out of the
-    // screen while midground sits at the screen plane and background recedes behind it.
-    float mid = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
     float qc = extra.w > 0.0 ? extra.w : mid;
     vec2 o = gl_FragCoord.xy;
     vec2 s = vec2(map.x + map.y * o.x, map.z + map.w * o.y);
@@ -121,23 +163,31 @@ void main() {
     }
     vec2 p = s;
     for (int k = 0; k < 4; k++) {
-        p = s - dir * (shift.x * ShiftOf(Near(p), qc));
+        float sh = wbuf ? ShiftOfW(LinearDist(p), qc) : ShiftOf(Near(p), qc);
+        p = s - dir * (shift.x * sh);
         float a = clamp(dot(p, dir), shift.z, shift.w);
         p += dir * (a - dot(p, dir));
     }
     // Under a layer: the scene as it was before the layers
     color = IsLayer(p) ? texture(before_tex, p / src.xy) : texture(color_tex, p / src.xy);
     if (extra.z > 0.5) { // AZAHARVR_DEPTH_SHIFT_VIEW=1: the shift (grey, mid none), sky red, q_c blue
-        float q0 = Near(s);
-        color = q0 > 0.0 ? vec4(vec3(ShiftOf(q0, qc) * 0.4 + 0.5), 1.0) : vec4(1.0, 0.0, 0.0, 1.0);
+        if (wbuf) {
+            float u0 = LinearDist(s);
+            color = u0 != 0.0 ? vec4(vec3(ShiftOfW(u0, qc) * 0.4 + 0.5), 1.0)
+                              : vec4(1.0, 0.0, 0.0, 1.0);
+        } else {
+            float q0 = Near(s);
+            color = q0 > 0.0 ? vec4(vec3(ShiftOf(q0, qc) * 0.4 + 0.5), 1.0)
+                             : vec4(1.0, 0.0, 0.0, 1.0);
+        }
         color.b = qc * 50.0;
     }
 }
 )";
 
-// The convergence probe: one pixel, the greatest nearness of 25 points of the middle (the subject
-// at the screen's plane, the rest behind it) (Near and
-// the push constants as FRAG's) in two bytes (r high, g low; b: 1 when any was not sky).
+// The convergence probe: one pixel, balanced convergence of 25 points of the middle (75% mean,
+// 25% nearest; in W-buffer mode layer.w > 0.5 encodes sqrt(u_c) for high small-distance precision)
+// in two bytes (r high, g low; b: 1 when any was not sky).
 constexpr std::string_view PROBE_FRAG = R"(
 #version 450 core
 
@@ -161,22 +211,52 @@ float Near(vec2 p) {
     return src.w > 0.5 ? d : 1.0 - d;
 }
 
+float LinearDist(vec2 p) {
+    ivec2 t = clamp(ivec2(floor(p)), ivec2(0), ivec2(src.xy) - 1);
+    float d = texelFetch(depth_tex, t, 0).r;
+    if (abs(d - src.z) <= extra.x) {
+        return 0.0;
+    }
+    float u = src.w > 0.5 ? 1.0 - d : d;
+    return u <= 1e-5 ? -1.0 : u;
+}
+
 void main() {
-    float total = 0.0;
-    float nearest = 0.0;
+    float enc = 0.0;
     float n = 0.0;
-    for (int j = 0; j < 5; j++) {
-        for (int i = 0; i < 5; i++) {
-            float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
-            if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
-                total += q;
-                nearest = max(nearest, q);
-                n += 1.0;
+    if (layer.w > 0.5) {
+        float sum_inv = 0.0;
+        float max_inv = 0.0;
+        for (int j = 0; j < 5; j++) {
+            for (int i = 0; i < 5; i++) {
+                float u = LinearDist(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
+                if (u > 1e-5) { // not sky, not a flat layer
+                    float inv_u = 1.0 / u;
+                    sum_inv += inv_u;
+                    max_inv = max(max_inv, inv_u);
+                    n += 1.0;
+                }
             }
         }
+        float mid_inv = n > 0.0 ? mix(sum_inv / n, max_inv, 0.25) : 0.0;
+        float uc = mid_inv > 0.0 ? clamp(1.0 / mid_inv, 0.0, 1.0) : 0.0;
+        enc = sqrt(uc);
+    } else {
+        float total = 0.0;
+        float nearest = 0.0;
+        for (int j = 0; j < 5; j++) {
+            for (int i = 0; i < 5; i++) {
+                float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
+                if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
+                    total += q;
+                    nearest = max(nearest, q);
+                    n += 1.0;
+                }
+            }
+        }
+        enc = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
     }
-    float mid = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
-    float v = floor(clamp(mid, 0.0, 1.0) * 65535.0 + 0.5);
+    float v = floor(clamp(enc, 0.0, 1.0) * 65535.0 + 0.5);
     float hi = floor(v / 256.0);
     color = vec4(hi / 255.0, (v - hi * 256.0) / 255.0, n > 0.0 ? 1.0 : 0.0, 1.0);
 }
@@ -532,6 +612,7 @@ DepthShift::Push DepthShift::BasePush(Surface& color, Surface& depth, int depth_
                  y0 + 0.65f * (y1 - y0)},
         .extra = {ST::SkyTolerance(depth_bits), DS::kNearLimit,
                   ShowShift() ? 1.0f : 0.0f, 0.0f},
+        .layer = {0.0f, 0.0f, 0.0f, depth.IsWBuffered() ? 1.0f : 0.0f},
     };
 }
 
@@ -559,13 +640,14 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
     bool along_y = false;
     Push base =
         BasePush(color, depth, depth_bits, src_rect, dst_rect, &shift, depth_pct, &along_y);
+    const bool wbuffer = depth.IsWBuffered();
     // The convergence as True 3D's (the probe, eased over frames); the pass's own middle until
     // the first is read back
     Probe(color, depth, Wide(base));
-    base.extra[3] = Convergence();
+    base.extra[3] = Convergence(wbuffer);
     if (before && before->GetScaledWidth() == color.GetScaledWidth() &&
         before->GetScaledHeight() == color.GetScaledHeight()) {
-        base.layer = {1.0f, kLayerDifference, 0.0f, 0.0f};
+        base.layer = {1.0f, kLayerDifference, 0.0f, wbuffer ? 1.0f : 0.0f};
     } else {
         before = nullptr;
     }
@@ -573,9 +655,11 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
         logged_make++;
         LOG_INFO(Render_Vulkan,
                  "Depth Shift: {}x{} pictures of surface {}, source {}x{} along {}, {:.1f} pixels "
-                 "per eye, depth cleared to {} ({} bits), map {} {} {} {}",
+                 "per eye, depth cleared to {} ({} bits, {}), map {} {} {} {}",
                  dst_width, dst_height, dst_id, color.GetScaledWidth(), color.GetScaledHeight(),
-                 along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits, base.map[0], base.map[1], base.map[2], base.map[3]);
+                 along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits,
+                 wbuffer ? "W-buffer" : "Z-buffer", base.map[0], base.map[1], base.map[2],
+                 base.map[3]);
     }
     // HUD Depth: the layers' shift per eye, in the source's pixels along the screen's width
     const float hud_ndc = VideoCore::HudSpacing::HudDepthShiftNdc(
@@ -642,6 +726,7 @@ void DepthShift::ProbeScene(Surface& color, Surface& depth, const Common::Rectan
                  x0 + (1.0f - kProbeFrom) * (x1 - x0), y0 + (1.0f - kProbeFrom) * (y1 - y0)},
         .extra = {ST::SkyTolerance(depth.pixel_format == VideoCore::PixelFormat::D16 ? 16 : 24),
                   DS::kNearLimit, 0.0f, 0.0f},
+        .layer = {0.0f, 0.0f, 0.0f, depth.IsWBuffered() ? 1.0f : 0.0f},
     };
     Probe(color, depth, push);
     scene_probed = true;
@@ -708,16 +793,33 @@ void DepthShift::Probe(Surface& color, Surface& depth, const Push& push) {
     });
     probe_tick = scheduler.CurrentTick();
     probe_pending = true;
+    probe_wbuffer = push.layer[3] > 0.5f;
 }
 
 float DepthShift::Convergence() {
     if (probe_pending && scheduler.IsFree(probe_tick)) {
         probe_pending = false;
         vmaInvalidateAllocation(instance.GetAllocator(), probe_allocation, 0, VK_WHOLE_SIZE);
-        const float q = static_cast<float>(probe_mapped[0] * 256 + probe_mapped[1]) / 65535.0f;
-        convergence = ease.Add(q, probe_mapped[2] > 127); // DS::ConvergenceEase
+        const float raw =
+            static_cast<float>(probe_mapped[0] * 256 + probe_mapped[1]) / 65535.0f;
+        const float val = probe_wbuffer ? (raw * raw) : raw;
+        if (ease_wbuffer != probe_wbuffer) {
+            ease = {};
+            ease_wbuffer = probe_wbuffer;
+        }
+        convergence = ease.Add(val, probe_mapped[2] > 127); // DS::ConvergenceEase
+        if (!logged_conv && convergence > 0.0f) {
+            logged_conv = true;
+            LOG_INFO(Render_Vulkan, "Depth Shift: converged ({}, {:.5f})",
+                     ease_wbuffer ? "W-buffer" : "Z-buffer", convergence);
+        }
     }
     return convergence;
+}
+
+float DepthShift::Convergence(bool want_wbuffer) {
+    const float c = Convergence();
+    return ease_wbuffer == want_wbuffer ? c : 0.0f;
 }
 
 void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth,

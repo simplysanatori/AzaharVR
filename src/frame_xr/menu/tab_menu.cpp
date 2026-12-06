@@ -675,17 +675,14 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             layers.value = SliderText(Id::LayerDepth, lv);
             rows.push_back(layers);
             if (m.layer_depth > 0) { // drops down under it, as Match Bottom Screen's
-                const bool has_diorama = m.core.kind == Common::AltCore::CoreKind::GB;
-                const bool diorama_on = has_diorama && m.stereo_style == 1;
-                // Next-gen 3D (GB/GBC): Flat Stereo vs 3D Diorama (GBA/DS stay on Flat Stereo)
-                if (has_diorama) {
-                    Row style =
-                        row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1));
-                    if (style.lock == Lock::None) {
-                        style.lock = StereoStyleLock(m);
-                    }
-                    rows.push_back(style);
+                const bool diorama_on = m.stereo_style == 1;
+                // Next-gen 3D (GB/GBC/GBA/DS): Flat Stereo vs Depth Layers
+                Row style =
+                    row(Id::StereoStyle, RowKind::Segmented, std::clamp(m.stereo_style, 0, 1));
+                if (style.lock == Lock::None) {
+                    style.lock = StereoStyleLock(m);
                 }
+                rows.push_back(style);
                 Row ds3d = row(Id::Ds3dDepth, RowKind::Slider);
                 const SliderRange dr = SliderFor(Id::Ds3dDepth);
                 const float dv = std::clamp(static_cast<float>(m.ds_3d_depth), dr.min, dr.max);
@@ -1715,8 +1712,8 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kDepthEdges{"Stretch", "Crop", "Overscan", "Black"};
         return kDepthEdges;
     }
-    case Id::StereoStyle: { // draft labels
-        static const std::vector<std::string> kStereoStyle{"Flat Stereo", "3D Diorama"};
+    case Id::StereoStyle: {
+        static const std::vector<std::string> kStereoStyle{"Flat Stereo", "Depth Layers"};
         return kStereoStyle;
     }
     case Id::DominantEye: { // draft labels
@@ -2373,8 +2370,8 @@ std::string LabelFor(Id id) {
         return "3D Style";
     case Id::DominantEye: // draft
         return "Dominant Eye";
-    case Id::DioramaVolume: // draft
-        return "Diorama Thickness";
+    case Id::DioramaVolume:
+        return "Layer Thickness";
     case Id::DioramaAutoDepth: // draft
         return "Auto Depth";
     case Id::HudDepth: // draft
@@ -2579,14 +2576,14 @@ std::string ExplainFor(Id id) {
     case Id::DepthEdges:
         return "How the screen's edges fill when Layer Depth shifts layers apart.";
     case Id::StereoStyle:
-        return "Flat Stereo shifts scanlines between eyes; 3D Diorama stacks layers in 3D space "
-               "so leaning your head reveals parallax.";
+        return "Flat Stereo shifts scanlines between eyes; Depth Layers stacks hardware layers in "
+               "3D space so leaning your head reveals parallax.";
     case Id::DominantEye:
         return "Balanced splits the shift evenly for comfort and even edges. Left or Right keeps "
                "one eye untouched and shifts only the other.";
     case Id::DioramaVolume:
-        return "Adds solid 2.5D thickness, luminance relief, or extruded side walls to 3D Diorama "
-               "layers.";
+        return "Adds solid 2.5D thickness, luminance relief, or extruded side walls to Depth "
+               "Layers.";
     case Id::DioramaAutoDepth:
         return "Automatically separates HUD overlays, playfields, and top-down RPG sprite depths.";
     case Id::HudDepth:
@@ -2925,8 +2922,8 @@ std::string ExplainLock(Lock lock) {
         return "Nothing on this tab is set for this game.";
     case Lock::NoGame:
         return "Per-Game values need a running game.";
-    case Lock::DioramaAt1x: // draft
-        return "3D Diorama needs Internal Resolution 1x on the DS.";
+    case Lock::DioramaAt1x:
+        return "Depth Layers needs Internal Resolution 1x on the DS.";
     default:
         return {};
     }

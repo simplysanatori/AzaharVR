@@ -946,25 +946,25 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     CHECK_FALSE(RowApplies(Id::DioramaVolume, cap_3ds));
     CHECK_FALSE(RowApplies(Id::DioramaAutoDepth, cap_3ds));
 
-    // DS: Flat Stereo only (3D Diorama removed from DS); Dominant Eye, HUD Depth, Debug Tint
+    // DS: Stereo Style (Depth Layers), Dominant Eye, Layer Thickness, Auto Depth, HUD Depth, Debug Tint
     CHECK_FALSE(RowApplies(Id::Synthetic3d, cap_ds));
-    CHECK_FALSE(RowApplies(Id::StereoStyle, cap_ds));
+    CHECK(RowApplies(Id::StereoStyle, cap_ds));
     CHECK(RowApplies(Id::DominantEye, cap_ds));
-    CHECK_FALSE(RowApplies(Id::DioramaVolume, cap_ds));
-    CHECK_FALSE(RowApplies(Id::DioramaAutoDepth, cap_ds));
+    CHECK(RowApplies(Id::DioramaVolume, cap_ds));
+    CHECK(RowApplies(Id::DioramaAutoDepth, cap_ds));
     CHECK(RowApplies(Id::HudDepth, cap_ds));
     CHECK(RowApplies(Id::StereoDebugTint, cap_ds));
 
-    // GBA: Flat Stereo only (3D Diorama is GB/GBC-only); no Synthetic 3D / HUD Depth
+    // GBA: Stereo Style (Depth Layers), Dominant Eye, Layer Thickness, Auto Depth; no Synthetic 3D / HUD Depth
     CHECK_FALSE(RowApplies(Id::Synthetic3d, cap_gba));
     CHECK_FALSE(RowApplies(Id::HudDepth, cap_gba));
     CHECK_FALSE(RowApplies(Id::StereoDebugTint, cap_gba));
-    CHECK_FALSE(RowApplies(Id::StereoStyle, cap_gba));
-    CHECK_FALSE(RowApplies(Id::DioramaVolume, cap_gba));
-    CHECK_FALSE(RowApplies(Id::DioramaAutoDepth, cap_gba));
+    CHECK(RowApplies(Id::StereoStyle, cap_gba));
+    CHECK(RowApplies(Id::DioramaVolume, cap_gba));
+    CHECK(RowApplies(Id::DioramaAutoDepth, cap_gba));
     CHECK(RowApplies(Id::DominantEye, cap_gba));
 
-    // GB/GBC: Stereo Style, Dominant Eye, Diorama Volume/Auto Depth
+    // GB/GBC: Stereo Style, Dominant Eye, Layer Thickness, Auto Depth
     CoreCaps cap_gb = CoreCaps::ForGB();
     cap_gb.layer_depth = true;
     CHECK(RowApplies(Id::StereoStyle, cap_gb));
@@ -972,8 +972,8 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     CHECK(RowApplies(Id::DioramaVolume, cap_gb));
     CHECK(RowApplies(Id::DioramaAutoDepth, cap_gb));
 
-    // Progressive disclosure under Graphics -> Experimental (GB has Diorama; GBA stays Flat Stereo)
-    MenuModel m = Game(cap_gb);
+    // Progressive disclosure under Graphics -> Experimental (GB/GBA/DS all offer Depth Layers)
+    MenuModel m = Game(cap_gba);
     m.layer_depth = 2;
     m.stereo_style = 0; // Flat Stereo
     const auto flat_rows = RowIds(Tab::Settings, m, SettingsSection::Graphics);
@@ -982,7 +982,7 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::DepthEdges) != flat_rows.end());
     CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::DioramaVolume) == flat_rows.end());
 
-    m.stereo_style = 1; // 3D Diorama
+    m.stereo_style = 1; // Depth Layers
     const auto diorama_rows = RowIds(Tab::Settings, m, SettingsSection::Graphics);
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DioramaVolume) !=
           diorama_rows.end());
@@ -992,22 +992,12 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
           diorama_rows.end());
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DepthEdges) ==
           diorama_rows.end());
-    // 3D Convergence moves Flat Stereo's two pictures; the Diorama is drawn in 3D
+    // 3D Convergence moves Flat Stereo's two pictures; Depth Layers is drawn in 3D
     CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::Convergence) != flat_rows.end());
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::Convergence) ==
           diorama_rows.end());
 
-    // Even if a saved GBA/DS config has stereo_style == 1, Flat Stereo rows stay shown
-    MenuModel gba_saved = Game(cap_gba);
-    gba_saved.layer_depth = 2;
-    gba_saved.stereo_style = 1;
-    const auto gba_rows = RowIds(Tab::Settings, gba_saved, SettingsSection::Graphics);
-    CHECK(std::find(gba_rows.begin(), gba_rows.end(), Id::StereoStyle) == gba_rows.end());
-    CHECK(std::find(gba_rows.begin(), gba_rows.end(), Id::Convergence) != gba_rows.end());
-    CHECK(std::find(gba_rows.begin(), gba_rows.end(), Id::DominantEye) != gba_rows.end());
-    CHECK(std::find(gba_rows.begin(), gba_rows.end(), Id::DepthEdges) != gba_rows.end());
-
-    // A DS game above 1x: its hardware renderer gives the Diorama nothing, so Flat Stereo stays
+    // A DS game above 1x: its hardware renderer gives Depth Layers nothing, so Flat Stereo stays
     const auto style_lock = [](const MenuModel& model) { return StereoStyleLock(model); };
     MenuModel ds = Game(cap_ds);
     ds.layer_depth = 2;

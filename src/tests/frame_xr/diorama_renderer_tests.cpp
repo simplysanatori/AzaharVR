@@ -57,11 +57,19 @@ TEST_CASE("Diorama: ComputeSpanMeters and LayerZOffsetMeters respect comfort cap
     const float s1 = ComputeSpanMeters(1, 2.0f, 2.0f);
     const float s2 = ComputeSpanMeters(2, 2.0f, 2.0f);
     const float s3 = ComputeSpanMeters(3, 2.0f, 2.0f);
+    const float s4 = ComputeSpanMeters(4, 2.0f, 2.0f);
+    const float s5 = ComputeSpanMeters(5, 2.0f, 2.0f);
+    const float s6 = ComputeSpanMeters(6, 2.0f, 2.0f);
     CHECK(s1 > 0.0f);
     CHECK(s2 > s1);
-    CHECK(s3 >= s2);
-    // Comfort cap never exceeds 35% of viewing distance
-    CHECK(ComputeSpanMeters(6, 10.0f, 1.0f) <= 0.351f);
+    CHECK(s3 > s2);
+    CHECK(s4 > s3);
+    CHECK(s5 > s4);
+    CHECK(s6 > s5);
+    // Upper levels stretch noticeably deeper than linear 0.04 * level * width
+    CHECK(s6 > 2.0f * s3);
+    // Comfort cap never exceeds 60% of viewing distance
+    CHECK(ComputeSpanMeters(6, 10.0f, 1.0f) <= 0.601f);
 
     Config cfg{};
     cfg.depth_level = 3;

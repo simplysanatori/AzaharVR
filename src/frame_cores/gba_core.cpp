@@ -346,13 +346,25 @@ void GbaCore::SetInput(const Common::AltCore::InputState& input) {
 }
 
 void GbaCore::RunFrame(FrameOutput& out) {
-    // 3D Diorama is GB/GBC-only; GBA stays on Flat Stereo.
-    impl->eyes.SetExtractLayers(false);
+    const bool want_diorama = Common::Diorama::Get().IsDioramaActive();
+    impl->eyes.SetExtractLayers(want_diorama);
     impl->driver.RunFrame(impl->input, out, impl->caps);
     using Common::LayerDepth::Eye;
     impl->driver.SetEyes(impl->eyes.Picture(Eye::Left), impl->eyes.Picture(Eye::Right),
                          impl->eyes.GamePicture(), impl->eyes.EdgeShift(), out,
                          impl->eyes.Keyed());
+    if (want_diorama) {
+        Common::Diorama::StackView stack{};
+        if (impl->eyes.ExportDiorama(stack)) {
+            // PokeDaisy's HUD, drawn over the picture at its own size: in front, at the screen
+            if (out.overlay.pixels) {
+                stack.hud = {out.overlay.pixels, nullptr, out.overlay.width, out.overlay.height,
+                             out.overlay.stride_pixels, out.overlay.bgra};
+                stack.hud.is_hud = true;
+            }
+            Common::Diorama::Get().mailbox.Publish(stack);
+        }
+    }
 }
 
 uint32_t GbaCore::AudioSampleRate() const {

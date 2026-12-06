@@ -181,3 +181,21 @@ TEST_CASE("3D Convergence: opposite sideways moves, the right eye's right for fa
     REQUIRE(ConvergenceOffset(-100, 2.0f, false) == Catch::Approx(0.03f));
     REQUIRE(ConvergenceOffset(500, 2.0f, true) == Catch::Approx(0.03f));
 }
+
+TEST_CASE("Synthetic 3D: W-buffering linear depth produces true stereo pop and flat layers",
+          "[video_core][synthetic_3d]") {
+    namespace DS = VideoCore::DepthShift;
+    // Linear eye depth u = z / far (e.g. Dragon Quest VIII: hero at u=0.01, midground at u_c=0.02,
+    // town at u=0.05, distant hills at u=0.20, near-plane 2D layer at u=0.0).
+    CHECK(DS::LinearDepth(0.02f, false) == Catch::Approx(0.02f));
+    CHECK(DS::LinearDepth(0.98f, true) == Catch::Approx(0.02f));
+    CHECK(DS::IsLayerW(0.0f));
+    CHECK_FALSE(DS::IsLayerW(0.01f));
+    CHECK(DS::PixelShiftW(0.0f, 0.02f) == 0.0f);                // 2D near layer stays flat
+    CHECK(DS::ShiftOfW(0.02f, 0.02f) == Catch::Approx(0.0f));   // midground sits at screen plane
+    CHECK(DS::ShiftOfW(0.01f, 0.02f) == Catch::Approx(-1.0f));  // hero pops cleanly out of screen
+    CHECK(DS::ShiftOfW(0.004f, 0.02f) == Catch::Approx(-1.5f)); // very close clamped at -kNearLimit
+    CHECK(DS::ShiftOfW(0.05f, 0.02f) == Catch::Approx(0.6f));   // buildings recede behind screen
+    CHECK(DS::ShiftOfW(0.20f, 0.02f) == Catch::Approx(0.9f));   // hills deep in background
+    CHECK(DS::ShiftOfW(0.05f, 0.0f) == 1.0f);                   // no convergence yet -> far
+}

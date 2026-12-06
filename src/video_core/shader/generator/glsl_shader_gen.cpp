@@ -96,7 +96,13 @@ vec4 EyeShift(vec4 pos) {
     }
     float d = -(pos.z / pos.w) * vr_eye_depth_scale + vr_eye_depth_offset;
     if (vr_eye_wbuffer != 0.0) {
-        d *= pos.w;
+        d = clamp(d * pos.w, 0.0, 1.0);
+        float u = vr_eye_reversed != 0.0 ? 1.0 - d : d;
+        float f = u <= 1e-5
+                      ? 0.0
+                      : (vr_eye_conv > 0.0 ? clamp(1.0 - vr_eye_conv / u, -1.5, 1.0) : 1.0);
+        pos.y += vr_eye_shift * f * pos.w;
+        return pos;
     }
     float q = vr_eye_reversed != 0.0 ? d : 1.0 - d;
     float f = vr_eye_conv > 0.0 ? clamp(1.0 - q / vr_eye_conv, -1.5, 1.0) : 1.0;

@@ -1500,6 +1500,18 @@ float RasterizerVulkan::HudShiftFor(const Framebuffer* framebuffer, bool right_d
 
 void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
                                      const Common::Rectangle<u32>& draw_rect) {
+    // Track PICA200 W-buffering (linear depth) vs Z-buffering (hyperbolic depth) per depth target
+    // so both Depth Shift and True 3D apply the right disparity formula (e.g. Dragon Quest VIII).
+    if (framebuffer->depth_id && !framebuffer->shadow_rendering &&
+        regs.framebuffer.output_merger.depth_test_enable.Value() &&
+        regs.framebuffer.output_merger.depth_write_enable.Value()) {
+        Surface& depth_surface = res_cache.GetSurface(framebuffer->depth_id);
+        if (regs.rasterizer.depthmap_enable == Pica::RasterizerRegs::DepthBuffering::WBuffering) {
+            ++depth_surface.depth_draws_w;
+        } else {
+            ++depth_surface.depth_draws_z;
+        }
+    }
     auto& stereo = runtime.GetTrueStereo();
     if (Settings::values.vr_synthetic_3d.GetValue() == 1) {
         // Depth Shift: the scene before its 2D layers (a draw without depth into the shown buffer)
@@ -1623,27 +1635,30 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
 
     // The right eye's vertex shift (glsl_shader_gen.cpp EyeShift): both eyes' worth, the left
     // is the game's own. NDC is 2 wide; its sign on the screen from the transfer's.
-    // When `reads_right` is true (a post-process pass reading an already-stereo right-eye target),
-    // do not apply a second vertex shift. AZAHARVR_TRUE3D_SIDE=-1 turns it round, to compare.
+    // When `reads_right` is true on a depth-disabled post-process pass reading an already-stereo
+    // right-eye target, do not apply a second vertex shift. Depth-tested 3D meshes that sample an
+    // auxiliary render target (e.g. shadow/light/env pass) still keep their full vertex shift.
     static const float side = [] {
         const char* v = std::getenv("AZAHARVR_TRUE3D_SIDE");
         return v && std::string_view{v} == "-1" ? -1.0f : 1.0f;
     }();
+    const bool post_process_reads_right =
+        reads_right && (!depth || !regs.framebuffer.output_merger.depth_test_enable.Value());
+    const bool draw_wbuffer =
+        regs.rasterizer.depthmap_enable == Pica::RasterizerRegs::DepthBuffering::WBuffering;
     vs_data.vr_eye_shift =
-        reads_right ? 0.0f
-                    : 4.0f * VideoCore::DepthShift::kMaxShiftPerEye *
-                          (static_cast<float>(depth_pct) / 100.0f) * side *
-                          VideoCore::DepthShift::g_top_axis_sign.load(std::memory_order_relaxed);
-    vs_data.vr_eye_conv = runtime.GetDepthShift().Convergence();
+        post_process_reads_right
+            ? 0.0f
+            : 4.0f * VideoCore::DepthShift::kMaxShiftPerEye *
+                  (static_cast<float>(depth_pct) / 100.0f) * side *
+                  VideoCore::DepthShift::g_top_axis_sign.load(std::memory_order_relaxed);
+    vs_data.vr_eye_conv = runtime.GetDepthShift().Convergence(draw_wbuffer);
     vs_data.vr_eye_reversed =
         depth && VideoCore::DepthShift::Reversed(depth->sky_clear_depth) ? 1.0f : 0.0f;
     vs_data.vr_eye_depth_scale = fs_data.depth_scale;
     vs_data.vr_eye_depth_offset = fs_data.depth_offset;
     vs_data.vr_hud_shift = HudShiftFor(framebuffer, true);
-    vs_data.vr_eye_wbuffer = regs.rasterizer.depthmap_enable ==
-                                     Pica::RasterizerRegs::DepthBuffering::WBuffering
-                                 ? 1.0f
-                                 : 0.0f;
+    vs_data.vr_eye_wbuffer = draw_wbuffer ? 1.0f : 0.0f;
     vs_data_dirty = true;
     UploadUniforms(false);
 

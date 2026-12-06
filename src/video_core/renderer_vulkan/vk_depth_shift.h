@@ -57,9 +57,11 @@ public:
     /// it is laid into the shown buffer, whose depth the layers may write): the middle of `rect`
     /// of `depth`. The transfer's own probe is skipped for this frame.
     void ProbeScene(Surface& color, Surface& depth, const Common::Rectangle<u32>& rect);
-    /// True 3D's convergence depth (vr_depth_shift.h q_c), from the depth of the middle of the
-    /// last pictures (read back a frame or two late; 0 when none yet, or all sky).
+    /// True 3D's convergence depth (vr_depth_shift.h q_c for Z-buffer, u_c for W-buffer), from
+    /// the depth of the middle of the last pictures (read back a frame or two late; 0 when none
+    /// yet, all sky, or when the cached probe was taken in the opposite depth-buffering mode).
     float Convergence();
+    float Convergence(bool want_wbuffer);
     /// A top screen transfer of `src_rect` into `dst_rect`: vr_depth_shift.h g_top_axis_sign.
     static void PublishAxis(const Common::Rectangle<u32>& src_rect,
                             const Common::Rectangle<u32>& dst_rect);
@@ -92,7 +94,7 @@ private:
         std::array<float, 4> shift; ///< the eye's signed shift, the axis (0 x, 1 y), its range
         std::array<float, 4> conv;  ///< the middle of the source, for the convergence depth
         std::array<float, 4> extra; ///< the sky's depth tolerance, the near limit, debug, q_c
-        std::array<float, 4> layer{}; ///< 1 with the scene before its layers, the difference
+        std::array<float, 4> layer{}; ///< x: before_tex on, y: diff tol, z: hud shift, w: W-buffer
     };
 
     Image MakeImage(u32 width, u32 height);
@@ -128,12 +130,15 @@ private:
     u8* probe_mapped = nullptr;
     u64 probe_tick = 0;                ///< the probe's copy is done after this tick
     bool probe_pending = false;
+    bool probe_wbuffer = false; ///< whether the in-flight probe sampled a W-buffered depth target
+    bool ease_wbuffer = false;  ///< depth mode of `ease` / `convergence`
     bool scene_probed = false; ///< ProbeScene this frame: MakeRight leaves the probe
     float convergence = 0.0f;
     VideoCore::DepthShift::ConvergenceEase ease;
     std::vector<std::pair<Image, u64>> retired; ///< and the tick after which it is free
     u64 uses = 0;
     int logged_make = 0; ///< first few Make() calls logged per game boot
+    bool logged_conv = false; ///< first non-zero convergence logged per game boot
 };
 
 } // namespace Vulkan

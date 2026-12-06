@@ -77,6 +77,35 @@ constexpr float PixelShift(float q, float q_c, float tolerance) {
     return IsLayer(q, tolerance) ? 0.0f : ShiftOf(q, q_c);
 }
 
+/// W-buffering (linear eye depth, u = z / far, 0 near, 1 far): points at or below this threshold
+/// are flat 2D layers at the exact near plane (d = 0), kept at the screen plane.
+inline constexpr float kWBufferLayerEps = 1.0e-5f;
+
+/// Linear distance u (0 near, 1 far) of a W-buffered depth value.
+constexpr float LinearDepth(float depth, bool reversed) {
+    return reversed ? 1.0f - depth : depth;
+}
+
+/// True when a W-buffered depth value sits at the exact near plane (a flat 2D layer).
+constexpr bool IsLayerW(float u) {
+    return u <= kWBufferLayerEps;
+}
+
+/// A W-buffered point's stereoscopic shift in units of the full shift: since linear depth u is
+/// proportional to eye distance z (not 1/z), pinhole stereo disparity is 1 - u_c / u (0 at
+/// convergence u_c, negative nearer clamped to -kNearLimit, approaching +1 toward far/sky).
+constexpr float ShiftOfW(float u, float u_c) {
+    if (!(u_c > 0.0f) || !(u > kWBufferLayerEps)) {
+        return 1.0f;
+    }
+    return std::clamp(1.0f - u_c / u, -kNearLimit, 1.0f);
+}
+
+/// A W-buffered pixel's shift: flat 2D layers stay at 0, otherwise ShiftOfW.
+constexpr float PixelShiftW(float u, float u_c) {
+    return IsLayerW(u) ? 0.0f : ShiftOfW(u, u_c);
+}
+
 /// The convergence depth of samples of the middle of the picture: the nearest that is neither
 /// sky (q 0) nor a layer, so the subject sits at the screen and the rest behind it; 0 if none.
 template <typename Range>

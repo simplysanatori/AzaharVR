@@ -93,6 +93,14 @@ public:
     /// AzaharVR passthrough: the depth this depth surface was last cleared to by a fill
     /// (vr_see_through.h: See-Through Sky keys where the depth is still that).
     float sky_clear_depth = 1.0f;
+    /// Next-gen 3D: count of depth-writing draws into this depth surface using PICA200 W-buffering
+    /// (linear depth) vs Z-buffering (hyperbolic depth), reset on depth clear.
+    u32 depth_draws_w = 0;
+    u32 depth_draws_z = 0;
+
+    [[nodiscard]] bool IsWBuffered() const noexcept {
+        return depth_draws_w > depth_draws_z;
+    }
 };
 
 } // namespace VideoCore
