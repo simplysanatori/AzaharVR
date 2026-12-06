@@ -8,6 +8,7 @@
 #include "video_core/renderer_vulkan/vk_post_process.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -42,6 +43,10 @@ struct BuiltinPush {
     float curvature;
     float pad0;
     float pad1;
+    float uv_left;
+    float uv_top;
+    float uv_right;
+    float uv_bottom;
 };
 
 constexpr std::string_view kBuiltinVert = R"(
@@ -68,6 +73,7 @@ layout(push_constant) uniform PC {
     vec4 size_io;   // xy: src size, zw: dst size
     vec4 size_base; // xy: native console pixel size, z: cc_mode, w: frame_count
     vec4 params;    // x: strength (0..1), y: curvature (0..1)
+    vec4 uv_rect;   // xy: (left, top), zw: (right, bottom)
 } pc;
 
 vec3 ApplyColorCorrection(vec3 srgb) {
@@ -109,7 +115,8 @@ vec3 ApplyColorCorrection(vec3 srgb) {
 
 // Preserve premultiplied alpha (e.g. See-Through Sky passthrough keying) across shaders.
 vec4 SampleColor(vec2 uv) {
-    vec4 s = texture(u_tex, uv);
+    vec2 mapped_uv = mix(pc.uv_rect.xy, pc.uv_rect.zw, uv);
+    vec4 s = texture(u_tex, mapped_uv);
     vec3 rgb = s.a > 0.001 ? clamp(s.rgb / s.a, 0.0, 1.0) : vec3(0.0);
     return vec4(ApplyColorCorrection(rgb), s.a);
 }
@@ -417,8 +424,18 @@ std::string StripQuotes(std::string_view s) {
     return std::string(s);
 }
 
+std::filesystem::path PathFromUtf8(std::string_view utf8) {
+    return std::filesystem::path(
+        std::u8string_view(reinterpret_cast<const char8_t*>(utf8.data()), utf8.size()));
+}
+
+std::string PathToUtf8(const std::filesystem::path& p) {
+    const auto u8 = p.u8string();
+    return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
+}
+
 std::string LowerExt(const std::filesystem::path& p) {
-    std::string ext = p.extension().string();
+    std::string ext = PathToUtf8(p.extension());
     for (char& ch : ext) {
         ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
     }
@@ -541,7 +558,7 @@ SlangPresetSpec ParseSlangPresetFile(const std::filesystem::path& path) {
     SlangPresetSpec spec{};
     const std::string ext = LowerExt(path);
     if (ext == ".slang") {
-        spec.passes.push_back({path.string(), true});
+        spec.passes.push_back({PathToUtf8(path), true});
         return spec;
     }
     if (ext != ".slangp") {
@@ -590,12 +607,12 @@ SlangPresetSpec ParseSlangPresetFile(const std::filesystem::path& path) {
         if (it == kv.end() || it->second.empty()) {
             continue;
         }
-        const std::filesystem::path resolved = (base_dir / it->second).lexically_normal();
+        const std::filesystem::path resolved = (base_dir / PathFromUtf8(it->second)).lexically_normal();
         bool linear = true;
         if (const auto fl = kv.find("filter_linear" + std::to_string(i)); fl != kv.end()) {
             linear = (fl->second == "true" || fl->second == "1");
         }
-        spec.passes.push_back({resolved.string(), linear});
+        spec.passes.push_back({PathToUtf8(resolved), linear});
     }
     // Parse numeric parameter overrides (any key not starting with shader/filter_/scale_/etc.)
     for (const auto& [k, v] : kv) {
@@ -734,20 +751,22 @@ std::pair<u32, u32> PostProcessOutputSize(u32 base_w, u32 base_h, u32 src_w, u32
 }
 
 struct PostProcess::CustomPass {
+    static constexpr u32 kUboSlots = 16;
+
     SlangSplitResult meta;
     std::unordered_map<std::string, float> param_map;
     bool filter_linear = true;
     vk::UniqueShaderModule vert;
     vk::UniqueShaderModule frag;
-    vk::UniqueDescriptorSetLayout set_layout;
+    std::unique_ptr<DescriptorHeap> desc_heap;
     vk::UniquePipelineLayout pipe_layout;
     vk::UniquePipeline pipeline;
-    vk::UniqueDescriptorPool desc_pool;
-    vk::DescriptorSet desc_set{};
     vk::Buffer ubo_buf{};
     VmaAllocation ubo_alloc{};
-    void* ubo_mapped = nullptr;
+    u8* ubo_mapped = nullptr;
     std::size_t ubo_size = 0;
+    std::size_t ubo_stride = 0;
+    u32 ubo_slot = 0;
 };
 
 struct PostProcess::CustomChain {
@@ -755,44 +774,49 @@ struct PostProcess::CustomChain {
     std::vector<CustomPass> passes;
     vk::Buffer quad_vb{};
     VmaAllocation quad_alloc{};
-    // Ping-pong intermediate target for multi-pass .slangp chains
+    // Cached ping-pong intermediate targets keyed by (w, h) so 3DS Top & Bottom screens do not
+    // recreate targets on every frame.
     struct Target {
         vk::Image image{};
         VmaAllocation alloc{};
         vk::ImageView view{};
         vk::Framebuffer fb{};
-        u32 w = 0, h = 0;
     };
-    std::array<Target, 2> ping{};
+    struct PingPair {
+        u32 w = 0, h = 0;
+        std::array<Target, 2> targets{};
+    };
+    std::vector<PingPair> ping_cache;
 
     void DestroyTargets() {
         if (!instance) {
             return;
         }
         const vk::Device dev = instance->GetDevice();
-        for (auto& t : ping) {
-            if (t.fb) {
-                dev.destroyFramebuffer(t.fb);
-                t.fb = nullptr;
+        for (auto& pair : ping_cache) {
+            for (auto& t : pair.targets) {
+                if (t.fb) {
+                    dev.destroyFramebuffer(t.fb);
+                    t.fb = nullptr;
+                }
+                if (t.view) {
+                    dev.destroyImageView(t.view);
+                    t.view = nullptr;
+                }
+                if (t.image) {
+                    vmaDestroyImage(instance->GetAllocator(), t.image, t.alloc);
+                    t.image = nullptr;
+                    t.alloc = {};
+                }
             }
-            if (t.view) {
-                dev.destroyImageView(t.view);
-                t.view = nullptr;
-            }
-            if (t.image) {
-                vmaDestroyImage(instance->GetAllocator(), t.image, t.alloc);
-                t.image = nullptr;
-                t.alloc = {};
-            }
-            t.w = t.h = 0;
         }
+        ping_cache.clear();
     }
 
     ~CustomChain() {
         if (!instance) {
             return;
         }
-        instance->GetDevice().waitIdle();
         DestroyTargets();
         for (auto& p : passes) {
             if (p.ubo_buf) {
@@ -850,10 +874,15 @@ PostProcess::PostProcess(const Instance& instance_, Scheduler& scheduler_,
             .srcSubpass = VK_SUBPASS_EXTERNAL,
             .dstSubpass = 0,
             .srcStageMask = vk::PipelineStageFlagBits::eFragmentShader |
+                            vk::PipelineStageFlagBits::eColorAttachmentOutput |
+                            vk::PipelineStageFlagBits::eTransfer,
+            .dstStageMask = vk::PipelineStageFlagBits::eFragmentShader |
                             vk::PipelineStageFlagBits::eColorAttachmentOutput,
-            .dstStageMask = vk::PipelineStageFlagBits::eColorAttachmentOutput,
-            .srcAccessMask = vk::AccessFlagBits::eShaderRead,
-            .dstAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+            .srcAccessMask = vk::AccessFlagBits::eShaderRead |
+                             vk::AccessFlagBits::eColorAttachmentWrite |
+                             vk::AccessFlagBits::eTransferWrite,
+            .dstAccessMask = vk::AccessFlagBits::eShaderRead |
+                             vk::AccessFlagBits::eColorAttachmentWrite,
         },
         vk::SubpassDependency{
             .srcSubpass = 0,
@@ -891,7 +920,12 @@ PostProcess::PostProcess(const Instance& instance_, Scheduler& scheduler_,
         vk::UniqueShaderModule{Compile(kBuiltinVert, vk::ShaderStageFlagBits::eVertex, device), device};
 }
 
-PostProcess::~PostProcess() = default;
+PostProcess::~PostProcess() {
+    if (custom_chain) {
+        scheduler.Finish();
+        custom_chain.reset();
+    }
+}
 
 vk::Framebuffer PostProcess::MakeFramebuffer(vk::ImageView view, u32 width, u32 height) {
     return instance.GetDevice().createFramebuffer({
@@ -977,13 +1011,16 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
     }
     loaded_custom_path = std::string(path);
     custom_failed = false;
-    custom_chain.reset();
+    if (custom_chain) {
+        scheduler.Finish();
+        custom_chain.reset();
+    }
     if (path.empty()) {
         custom_failed = true;
         return false;
     }
 
-    const std::filesystem::path fs_path{std::string(path)};
+    const std::filesystem::path fs_path = PathFromUtf8(path);
     const SlangPresetSpec preset = ParseSlangPresetFile(fs_path);
     if (preset.passes.empty()) {
         LOG_WARNING(Render_Vulkan, "PostProcess: no shader passes found in {}", path);
@@ -1016,10 +1053,11 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
         }
         chain->quad_vb = vk::Buffer{raw};
         std::memcpy(info.pMappedData, kSlangQuad.data(), sizeof(kSlangQuad));
+        vmaFlushAllocation(instance.GetAllocator(), chain->quad_alloc, 0, sizeof(kSlangQuad));
     }
 
     for (const SlangPassSpec& pass_spec : preset.passes) {
-        const std::filesystem::path sp{pass_spec.shader_path};
+        const std::filesystem::path sp = PathFromUtf8(pass_spec.shader_path);
         const std::string src = ReadTextFile(sp);
         if (src.empty()) {
             LOG_WARNING(Render_Vulkan, "PostProcess: could not read {}", pass_spec.shader_path);
@@ -1028,10 +1066,11 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
         }
         SlangSplitResult split = SplitSlangSource(src, preset.param_overrides);
         std::string err;
+        const std::string inc_dir = PathToUtf8(sp.parent_path());
         const auto vert_spv = CompileGLSLWithInclude(split.vertex_glsl, vk::ShaderStageFlagBits::eVertex,
-                                                     sp.parent_path().string(), &err);
+                                                     inc_dir, &err);
         const auto frag_spv = CompileGLSLWithInclude(split.fragment_glsl, vk::ShaderStageFlagBits::eFragment,
-                                                     sp.parent_path().string(), &err);
+                                                     inc_dir, &err);
         if (vert_spv.empty() || frag_spv.empty()) {
             LOG_WARNING(Render_Vulkan, "PostProcess: failed to compile {}", pass_spec.shader_path);
             custom_failed = true;
@@ -1062,12 +1101,10 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
             bindings.push_back({pass.meta.original_binding, vk::DescriptorType::eCombinedImageSampler,
                                 1, vk::ShaderStageFlagBits::eFragment});
         }
-        pass.set_layout = device.createDescriptorSetLayoutUnique({
-            .bindingCount = static_cast<u32>(bindings.size()),
-            .pBindings = bindings.data(),
-        });
+        pass.desc_heap = std::make_unique<DescriptorHeap>(instance, scheduler.GetMasterSemaphore(),
+                                                          bindings, 32);
 
-        const vk::DescriptorSetLayout sl = *pass.set_layout;
+        const vk::DescriptorSetLayout sl = pass.desc_heap->Layout();
         vk::PushConstantRange pc_range{
             .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
             .offset = 0,
@@ -1145,25 +1182,13 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
         }
         pass.pipeline = std::move(pres.value);
 
-        const std::array pool_sizes = {
-            vk::DescriptorPoolSize{vk::DescriptorType::eUniformBuffer, 1},
-            vk::DescriptorPoolSize{vk::DescriptorType::eCombinedImageSampler, 2},
-        };
-        pass.desc_pool = device.createDescriptorPoolUnique({
-            .maxSets = 1,
-            .poolSizeCount = static_cast<u32>(pool_sizes.size()),
-            .pPoolSizes = pool_sizes.data(),
-        });
-        pass.desc_set = device.allocateDescriptorSets({
-            .descriptorPool = *pass.desc_pool,
-            .descriptorSetCount = 1,
-            .pSetLayouts = &sl,
-        })[0];
-
         if (pass.meta.has_ubo) {
             pass.ubo_size = 512;
+            const std::size_t align =
+                std::max<std::size_t>(256, static_cast<std::size_t>(instance.UniformMinAlignment()));
+            pass.ubo_stride = ((pass.ubo_size + align - 1) / align) * align;
             const vk::BufferCreateInfo bi{
-                .size = pass.ubo_size,
+                .size = pass.ubo_stride * CustomPass::kUboSlots,
                 .usage = vk::BufferUsageFlagBits::eUniformBuffer,
             };
             const VmaAllocationCreateInfo ai{
@@ -1180,17 +1205,7 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
                 return false;
             }
             pass.ubo_buf = vk::Buffer{raw};
-            pass.ubo_mapped = info.pMappedData;
-            const vk::DescriptorBufferInfo dbi{pass.ubo_buf, 0, pass.ubo_size};
-            device.updateDescriptorSets(
-                vk::WriteDescriptorSet{
-                    .dstSet = pass.desc_set,
-                    .dstBinding = pass.meta.ubo_binding,
-                    .descriptorCount = 1,
-                    .descriptorType = vk::DescriptorType::eUniformBuffer,
-                    .pBufferInfo = &dbi,
-                },
-                {});
+            pass.ubo_mapped = static_cast<u8*>(info.pMappedData);
         }
         chain->passes.push_back(std::move(pass));
     }
@@ -1209,39 +1224,63 @@ bool PostProcess::DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 s
     const vk::Device device = instance.GetDevice();
     const std::size_t n = custom_chain->passes.size();
 
-    // Ensure ping-pong intermediate targets when multi-pass
-    if (n > 1 && (custom_chain->ping[0].w != dst_w || custom_chain->ping[0].h != dst_h)) {
-        device.waitIdle();
-        custom_chain->DestroyTargets();
-        for (auto& t : custom_chain->ping) {
-            const vk::ImageCreateInfo img_info{
-                .imageType = vk::ImageType::e2D,
-                .format = vk::Format::eR8G8B8A8Unorm,
-                .extent = {dst_w, dst_h, 1},
-                .mipLevels = 1,
-                .arrayLayers = 1,
-                .samples = vk::SampleCountFlagBits::e1,
-                .tiling = vk::ImageTiling::eOptimal,
-                .usage = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
-                .initialLayout = vk::ImageLayout::eUndefined,
-            };
-            const VmaAllocationCreateInfo ai{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
-            VkImage raw{};
-            const VkImageCreateInfo raw_ci = static_cast<VkImageCreateInfo>(img_info);
-            if (vmaCreateImage(instance.GetAllocator(), &raw_ci, &ai, &raw, &t.alloc, nullptr) !=
-                VK_SUCCESS) {
-                return false;
+    // Look up or create cached ping-pong intermediate targets for (dst_w, dst_h).
+    CustomChain::PingPair* ping_pair = nullptr;
+    if (n > 1) {
+        for (auto& entry : custom_chain->ping_cache) {
+            if (entry.w == dst_w && entry.h == dst_h) {
+                ping_pair = &entry;
+                break;
             }
-            t.image = vk::Image{raw};
-            t.view = device.createImageView({
-                .image = t.image,
-                .viewType = vk::ImageViewType::e2D,
-                .format = vk::Format::eR8G8B8A8Unorm,
-                .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
-            });
-            t.fb = MakeFramebuffer(t.view, dst_w, dst_h);
-            t.w = dst_w;
-            t.h = dst_h;
+        }
+        if (!ping_pair) {
+            if (custom_chain->ping_cache.size() >= 4) {
+                scheduler.Finish();
+                custom_chain->DestroyTargets();
+            }
+            CustomChain::PingPair created{.w = dst_w, .h = dst_h};
+            for (auto& t : created.targets) {
+                const vk::ImageCreateInfo img_info{
+                    .imageType = vk::ImageType::e2D,
+                    .format = vk::Format::eR8G8B8A8Unorm,
+                    .extent = {dst_w, dst_h, 1},
+                    .mipLevels = 1,
+                    .arrayLayers = 1,
+                    .samples = vk::SampleCountFlagBits::e1,
+                    .tiling = vk::ImageTiling::eOptimal,
+                    .usage = vk::ImageUsageFlagBits::eColorAttachment |
+                             vk::ImageUsageFlagBits::eSampled,
+                    .initialLayout = vk::ImageLayout::eUndefined,
+                };
+                const VmaAllocationCreateInfo ai{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+                VkImage raw{};
+                const VkImageCreateInfo raw_ci = static_cast<VkImageCreateInfo>(img_info);
+                if (vmaCreateImage(instance.GetAllocator(), &raw_ci, &ai, &raw, &t.alloc,
+                                   nullptr) != VK_SUCCESS) {
+                    for (auto& prev : created.targets) {
+                        if (prev.fb) {
+                            device.destroyFramebuffer(prev.fb);
+                        }
+                        if (prev.view) {
+                            device.destroyImageView(prev.view);
+                        }
+                        if (prev.image) {
+                            vmaDestroyImage(instance.GetAllocator(), prev.image, prev.alloc);
+                        }
+                    }
+                    return false;
+                }
+                t.image = vk::Image{raw};
+                t.view = device.createImageView({
+                    .image = t.image,
+                    .viewType = vk::ImageViewType::e2D,
+                    .format = vk::Format::eR8G8B8A8Unorm,
+                    .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+                });
+                t.fb = MakeFramebuffer(t.view, dst_w, dst_h);
+            }
+            custom_chain->ping_cache.push_back(created);
+            ping_pair = &custom_chain->ping_cache.back();
         }
     }
 
@@ -1256,57 +1295,68 @@ bool PostProcess::DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 s
     u32 cur_w = src_w;
     u32 cur_h = src_h;
 
+    std::vector<u8> pack_scratch;
+    pack_scratch.reserve(512);
+
     for (std::size_t i = 0; i < n; ++i) {
         auto& pass = custom_chain->passes[i];
         const bool last = (i + 1 == n);
-        const vk::Framebuffer dst_fb = last ? target : custom_chain->ping[i & 1].fb;
+        const vk::Framebuffer dst_fb = last ? target : ping_pair->targets[i & 1].fb;
         const std::array<float, 4> s_sz{static_cast<float>(cur_w), static_cast<float>(cur_h),
                                         1.0f / std::max(1.0f, static_cast<float>(cur_w)),
                                         1.0f / std::max(1.0f, static_cast<float>(cur_h))};
 
-        std::vector<u8> ubo_bytes;
+        const vk::DescriptorSet ds = pass.desc_heap->Commit();
+
         if (pass.meta.has_ubo && pass.ubo_mapped) {
             PackMemberBlock(pass.meta.ubo_members, pass.param_map, s_sz, orig_sz, out_sz,
-                            frame_count, ubo_bytes);
-            std::memset(pass.ubo_mapped, 0, pass.ubo_size);
-            std::memcpy(pass.ubo_mapped, ubo_bytes.data(), std::min(ubo_bytes.size(), pass.ubo_size));
+                            frame_count, pack_scratch);
+            const std::size_t slot_off = static_cast<std::size_t>(pass.ubo_slot) * pass.ubo_stride;
+            pass.ubo_slot = (pass.ubo_slot + 1u) % CustomPass::kUboSlots;
+            u8* dst_ptr = pass.ubo_mapped + slot_off;
+            std::memset(dst_ptr, 0, pass.ubo_size);
+            std::memcpy(dst_ptr, pack_scratch.data(), std::min(pack_scratch.size(), pass.ubo_size));
+            vmaFlushAllocation(instance.GetAllocator(), pass.ubo_alloc, slot_off, pass.ubo_size);
+            update_queue.AddBuffer(ds, static_cast<u8>(pass.meta.ubo_binding), pass.ubo_buf,
+                                   slot_off, pass.ubo_size, vk::DescriptorType::eUniformBuffer);
         }
 
-        std::vector<u8> pc_bytes;
+        std::array<u8, 128> pc_fixed{};
         if (pass.meta.has_push) {
             PackMemberBlock(pass.meta.push_members, pass.param_map, s_sz, orig_sz, out_sz,
-                            frame_count, pc_bytes);
-            if (pc_bytes.size() < 128) {
-                pc_bytes.resize(128, 0);
-            }
+                            frame_count, pack_scratch);
+            std::memcpy(pc_fixed.data(), pack_scratch.data(),
+                        std::min(pack_scratch.size(), pc_fixed.size()));
         }
 
         const vk::Sampler samp = pass.filter_linear ? *linear_sampler : *nearest_sampler;
         const vk::ImageLayout cur_layout =
             (i == 0) ? src_layout : vk::ImageLayout::eShaderReadOnlyOptimal;
-        update_queue.AddImageSampler(pass.desc_set, pass.meta.source_binding, 0, cur_src, samp,
-                                     cur_layout);
+        update_queue.AddImageSampler(ds, static_cast<u8>(pass.meta.source_binding), 0, cur_src,
+                                     samp, cur_layout);
         if (pass.meta.original_binding != pass.meta.source_binding) {
-            update_queue.AddImageSampler(pass.desc_set, pass.meta.original_binding, 0, source, samp,
-                                         src_layout);
+            update_queue.AddImageSampler(ds, static_cast<u8>(pass.meta.original_binding), 0, source,
+                                         samp, src_layout);
         }
 
         scheduler.Record([rp = *render_pass, fb = dst_fb, pipe = *pass.pipeline,
-                          pl = *pass.pipe_layout, ds = pass.desc_set, vb = custom_chain->quad_vb,
-                          has_push = pass.meta.has_push, pc = std::move(pc_bytes), dst_w,
+                          pl = *pass.pipe_layout, ds, vb = custom_chain->quad_vb,
+                          has_push = pass.meta.has_push, pc = pc_fixed, dst_w,
                           dst_h](vk::CommandBuffer cmdbuf) {
             const vk::Rect2D area{{0, 0}, {dst_w, dst_h}};
-            cmdbuf.beginRenderPass(vk::RenderPassBeginInfo{.renderPass = rp, .framebuffer = fb, .renderArea = area}, vk::SubpassContents::eInline);
+            cmdbuf.beginRenderPass(
+                vk::RenderPassBeginInfo{.renderPass = rp, .framebuffer = fb, .renderArea = area},
+                vk::SubpassContents::eInline);
             cmdbuf.setViewport(0, vk::Viewport{0.0f, 0.0f, static_cast<float>(dst_w),
                                                static_cast<float>(dst_h), 0.0f, 1.0f});
             cmdbuf.setScissor(0, area);
             cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipe);
             cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pl, 0, ds, {});
-            if (has_push && !pc.empty()) {
+            if (has_push) {
                 cmdbuf.pushConstants(pl,
                                      vk::ShaderStageFlagBits::eVertex |
                                          vk::ShaderStageFlagBits::eFragment,
-                                     0, 128u, pc.data());
+                                     0, static_cast<u32>(pc.size()), pc.data());
             }
             const vk::DeviceSize off = 0;
             cmdbuf.bindVertexBuffers(0, vb, off);
@@ -1315,7 +1365,7 @@ bool PostProcess::DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 s
         });
 
         if (!last) {
-            cur_src = custom_chain->ping[i & 1].view;
+            cur_src = ping_pair->targets[i & 1].view;
             cur_w = dst_w;
             cur_h = dst_h;
         }
@@ -1326,7 +1376,8 @@ bool PostProcess::DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 s
 bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_view custom_path,
                        vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
                        u32 base_w, u32 base_h, u32 dst_w, u32 dst_h, u32 frame_count,
-                       vk::ImageLayout src_layout, float strength, float curvature) {
+                       vk::ImageLayout src_layout, float strength, float curvature,
+                       std::array<float, 4> uv_rect) {
     if (shader == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
         return false;
     }
@@ -1367,6 +1418,10 @@ bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_
         std::clamp(curvature, 0.0f, 1.0f),
         0.0f,
         0.0f,
+        uv_rect[0],
+        uv_rect[1],
+        uv_rect[2],
+        uv_rect[3],
     };
     scheduler.Record([rp = *render_pass, fb = target, pipe, pl = *layout, set, push, dst_w,
                       dst_h](vk::CommandBuffer cmdbuf) {

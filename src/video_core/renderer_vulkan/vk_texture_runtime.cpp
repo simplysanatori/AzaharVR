@@ -48,8 +48,11 @@ struct StereoCopyAfter {
     Surface& source;
     Surface& dest;
     std::function<void(Surface&, Surface&)> again;
+    bool ok = false;
     ~StereoCopyAfter() {
-        stereo.Copied(source, dest, again);
+        if (ok) {
+            stereo.Copied(source, dest, again);
+        }
     }
 };
 } // namespace
@@ -357,17 +360,16 @@ void TextureRuntime::Finish() {
 bool TextureRuntime::Reinterpret(Surface& source, Surface& dest,
                                  const VideoCore::TextureCopy& copy) {
     true_stereo.Stale(dest); // Next-gen 3D
-    const StereoCopyAfter mirror{true_stereo, source, dest, [&](Surface& rs, Surface& rd) {
-                                     Reinterpret(rs, rd, copy);
-                                 }};
+    StereoCopyAfter mirror{true_stereo, source, dest,
+                           [&](Surface& rs, Surface& rd) { Reinterpret(rs, rd, copy); }};
     const PixelFormat src_format = source.pixel_format;
     const PixelFormat dst_format = dest.pixel_format;
     ASSERT_MSG(src_format != dst_format, "Reinterpretation with the same format is invalid");
 
     if (!source.traits.needs_conversion && !dest.traits.needs_conversion &&
         source.type == dest.type) {
-        CopyTextures(source, dest, copy);
-        return true;
+        mirror.ok = CopyTextures(source, dest, copy);
+        return mirror.ok;
     }
 
     if (src_format == PixelFormat::D24S8 && dst_format == PixelFormat::RGBA8) {
@@ -379,6 +381,7 @@ bool TextureRuntime::Reinterpret(Surface& source, Surface& dest,
                     VideoCore::PixelFormatAsString(dst_format), vk::to_string(dest.traits.native));
         return false;
     }
+    mirror.ok = true;
     return true;
 }
 
@@ -535,9 +538,8 @@ void TextureRuntime::ClearTextureWithRenderpass(Surface& surface,
 bool TextureRuntime::CopyTextures(Surface& source, Surface& dest,
                                   std::span<const VideoCore::TextureCopy> copies) {
     true_stereo.Stale(dest); // Next-gen 3D
-    const StereoCopyAfter mirror{true_stereo, source, dest, [&](Surface& rs, Surface& rd) {
-                                     CopyTextures(rs, rd, copies);
-                                 }};
+    StereoCopyAfter mirror{true_stereo, source, dest,
+                           [&](Surface& rs, Surface& rd) { CopyTextures(rs, rd, copies); }};
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Copy); // AzaharFrame gpupasses
 
     const RecordParams params = {
@@ -635,20 +637,21 @@ bool TextureRuntime::CopyTextures(Surface& source, Surface& dest,
                                vk::DependencyFlagBits::eByRegion, {}, {}, post_barriers);
     });
 
+    mirror.ok = true;
     return true;
 }
 
 bool TextureRuntime::BlitTextures(Surface& source, Surface& dest,
                                   const VideoCore::TextureBlit& blit) {
     true_stereo.Stale(dest); // Next-gen 3D
-    const StereoCopyAfter mirror{true_stereo, source, dest, [&](Surface& rs, Surface& rd) {
-                                     BlitTextures(rs, rd, blit);
-                                 }};
+    StereoCopyAfter mirror{true_stereo, source, dest,
+                           [&](Surface& rs, Surface& rd) { BlitTextures(rs, rd, blit); }};
     const bool is_depth_stencil = source.type == VideoCore::SurfaceType::DepthStencil;
     const auto& depth_traits = instance.GetTraits(source.pixel_format);
     if (is_depth_stencil && !depth_traits.blit_support) {
         renderpass_cache.Expect(VideoCore::GpuPasses::Why::Convert); // AzaharFrame gpupasses
-        return blit_helper.BlitDepthStencil(source, dest, blit);
+        mirror.ok = blit_helper.BlitDepthStencil(source, dest, blit);
+        return mirror.ok;
     }
 
     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Blit); // AzaharFrame gpupasses
@@ -750,6 +753,7 @@ bool TextureRuntime::BlitTextures(Surface& source, Surface& dest,
                                vk::DependencyFlagBits::eByRegion, {}, {}, write_barriers);
     });
 
+    mirror.ok = true;
     return true;
 }
 

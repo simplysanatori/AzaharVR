@@ -521,6 +521,9 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
     if (!pipeline->IsDone() && !pipeline->TryBuild(wait_built)) {
         return false;
     }
+    if (wait_built && !pipeline->IsDone()) {
+        pipeline->WaitDone();
+    }
     if (pipeline->IsDone() && pipeline->Failed()) {
         return false;
     }

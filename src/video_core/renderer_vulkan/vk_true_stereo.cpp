@@ -84,10 +84,6 @@ Surface* TrueStereo::Right(Surface& left) {
     Entry* entry = Find(left);
     const u32 width = left.GetScaledWidth();
     const u32 height = left.GetScaledHeight();
-    if (entry && (entry->width != width || entry->height != height)) {
-        Retire(*entry);
-        entry->right.reset();
-    }
     if (!entry) {
         if (entries.size() >= kMaxEntries) {
             entry = &*std::min_element(entries.begin(), entries.end(),
@@ -144,6 +140,7 @@ bool TrueStereo::Fresh(const Surface& left) const {
 
 Framebuffer* TrueStereo::FramebufferFor(const VideoCore::FramebufferParams& params, Surface* color,
                                         Surface* depth) {
+    Collect();
     const vk::Image c = color ? color->Image() : vk::Image{};
     const vk::Image d = depth ? depth->Image() : vk::Image{};
     auto it = std::find_if(pairs.begin(), pairs.end(),
@@ -232,6 +229,7 @@ void TrueStereo::Forget(const Surface& left) {
 }
 
 void TrueStereo::LayerDraw(Surface& color, bool with_depth) {
+    Collect();
     if (!IsTarget(color)) {
         return;
     }
@@ -296,6 +294,7 @@ void TrueStereo::LayersUsed(const Surface& color) {
 }
 
 void TrueStereo::KeepDepth(Surface& depth, const char* why) {
+    Collect();
     if (busy || depth.depth_draws_w + depth.depth_draws_z < 12u) {
         return;
     }
@@ -418,6 +417,7 @@ int TrueStereo::EyeOf(const Surface& color) const {
 }
 
 void TrueStereo::DropEyes() {
+    Collect();
     if (entries.empty()) {
         return;
     }
@@ -430,7 +430,9 @@ void TrueStereo::DropEyes() {
 }
 
 void TrueStereo::Clear() {
-    if (entries.empty() && targets.empty() && befores.empty()) {
+    Collect();
+    if (entries.empty() && targets.empty() && befores.empty() && kept_depths.empty() &&
+        sources.empty()) {
         return;
     }
     for (Entry& entry : entries) {

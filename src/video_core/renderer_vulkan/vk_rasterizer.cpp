@@ -3,6 +3,7 @@
 // Refer to the LICENSE.txt file included.
 
 #include <chrono>
+#include <cstdlib>
 #include "common/alignment.h"
 #include "common/literals.h"
 #include "common/logging/log.h"
@@ -1693,13 +1694,15 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
                 cmdbuf.draw(count, 1, 0, 0);
             });
         } else {
-            scheduler.Record([this, d = eye_draw](vk::CommandBuffer cmdbuf) {
+            scheduler.Record([this, d = eye_draw, idx_off = index_offset_now,
+                              idx_type = index_type_now](vk::CommandBuffer cmdbuf) {
                 std::array<vk::DeviceSize, 16> offsets;
                 std::transform(d.bindings.begin(), d.bindings.end(), offsets.begin(),
                                [](u32 offset) { return static_cast<vk::DeviceSize>(offset); });
                 cmdbuf.bindVertexBuffers(0, d.binding_count, vertex_buffers.data(),
                                          offsets.data());
                 if (d.is_indexed) {
+                    cmdbuf.bindIndexBuffer(stream_buffer.Handle(), idx_off, idx_type);
                     cmdbuf.drawIndexed(d.vertex_count, 1, 0, d.vertex_offset, 0);
                 } else {
                     cmdbuf.draw(d.vertex_count, 1, 0, 0);

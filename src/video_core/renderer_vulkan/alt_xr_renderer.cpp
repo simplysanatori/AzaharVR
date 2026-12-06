@@ -676,11 +676,14 @@ struct AltXrRenderer::Impl {
         const auto g = Settings::RunningGraphics();
         const auto shader_id = static_cast<PostShaderId>(g.shader.GetValue());
         const ColorCorrectionMode cc = ActiveColorCorrection(tex);
-        const std::string custom_path = g.custom_shader.GetValue();
+        const std::string custom_path =
+            shader_id == PostShaderId::Custom ? g.custom_shader.GetValue() : std::string{};
         const u32 strength_pct = g.shader_strength.GetValue();
         const u32 curv_pct = g.crt_curvature.GetValue();
         presented_shader = static_cast<u32>(shader_id);
-        presented_custom_shader = custom_path;
+        if (shader_id == PostShaderId::Custom) {
+            presented_custom_shader = custom_path;
+        }
         presented_cc = g.color_correction.GetValue();
         presented_shader_strength = strength_pct;
         presented_crt_curvature = curv_pct;
@@ -717,7 +720,7 @@ struct AltXrRenderer::Impl {
             }
             if (tex.post.framebuffer &&
                 post_process->Draw(shader_id, cc, custom_path, input_view, tex.post.framebuffer,
-                                   in_w, in_h, base_w, base_h, dst_w, dst_h, ++post_frame_count,
+                                   in_w, in_h, base_w, base_h, dst_w, dst_h, post_frame_count,
                                    vk::ImageLayout::eShaderReadOnlyOptimal,
                                    static_cast<float>(strength_pct) / 100.0f,
                                    static_cast<float>(curv_pct) / 100.0f)) {
@@ -1127,8 +1130,10 @@ bool AltXrRenderer::NeedsPresent() const {
         return true;
     }
     const auto g = Settings::RunningGraphics();
-    if (impl->presented_shader != g.shader.GetValue() ||
-        impl->presented_custom_shader != g.custom_shader.GetValue() ||
+    const u32 cur_sh = g.shader.GetValue();
+    if (impl->presented_shader != cur_sh ||
+        (cur_sh == static_cast<u32>(PostShaderId::Custom) &&
+         impl->presented_custom_shader != g.custom_shader.GetValue()) ||
         impl->presented_cc != g.color_correction.GetValue() ||
         impl->presented_shader_strength != g.shader_strength.GetValue() ||
         impl->presented_crt_curvature != g.crt_curvature.GetValue()) {
@@ -1146,6 +1151,7 @@ bool AltXrRenderer::Present(const AltScreenImage& whole, const AltScreenImage& w
         return false;
     }
     // A copy of the core's picture goes to the GPU before the core's next work there does.
+    ++impl->post_frame_count;
     impl->copy_tick = 0;
     SCOPE_EXIT({
         if (impl->copy_tick != 0 && impl->scheduler) {

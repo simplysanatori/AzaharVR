@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <string_view>
 
@@ -49,7 +50,7 @@ void main() {
 // the clear depth, reversed. shift: the eye's signed shift in source pixels, the axis (0 x, 1 y),
 // the source's range along it. conv: the middle of the source (x0, y0, x1, y1). extra: the sky's
 // tolerance, the near limit. The shift as vr_depth_shift.h Nearness and ShiftOf; a pixel shows
-// the source point that lands on it (four fixed-point steps), so a gap shows its neighbour.
+// the source point that lands on it via a front-to-back coarse-to-fine parallax search.
 constexpr std::string_view FRAG = R"(
 #version 450 core
 
@@ -123,62 +124,64 @@ vec2 ClampAlong(vec2 p, vec2 dir) {
 }
 
 void main() {
-    bool wbuf = layer.w > 0.5;
-    float mid = 0.0;
-    if (wbuf) {
-        float sum_inv = 0.0;
-        float max_inv = 0.0;
-        float n = 0.0;
-        for (int j = 0; j < 3; j++) {
-            for (int i = 0; i < 3; i++) {
-                float u = LinearDist(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
-                if (u > 1e-5) {
-                    float inv_u = 1.0 / u;
-                    sum_inv += inv_u;
-                    max_inv = max(max_inv, inv_u);
-                    n += 1.0;
-                }
-            }
-        }
-        float mid_inv = n > 0.0 ? mix(sum_inv / n, max_inv, 0.25) : 0.0;
-        mid = mid_inv > 0.0 ? clamp(1.0 / mid_inv, 0.0, 1.0) : 0.0;
-    } else {
-        float total = 0.0;
-        float nearest = 0.0;
-        float n = 0.0;
-        for (int j = 0; j < 3; j++) {
-            for (int i = 0; i < 3; i++) {
-                float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
-                if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
-                    total += q;
-                    nearest = max(nearest, q);
-                    n += 1.0;
-                }
-            }
-        }
-        // Balanced convergence (75% mean, 25% nearest) so foreground/hero pops cleanly out of the
-        // screen while midground sits at the screen plane and background recedes behind it.
-        mid = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
-    }
-    float qc = extra.w > 0.0 ? extra.w : mid;
     vec2 o = gl_FragCoord.xy;
     vec2 s = vec2(map.x + map.y * o.x, map.z + map.w * o.y);
     vec2 dir = shift.y > 0.5 ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
     // A 2D layer over the scene: at the screen, or moved by HUD Depth (layer.z, this eye)
-    vec2 h = s - dir * layer.z;
+    vec2 h = ClampAlong(s - dir * layer.z, dir);
     if (IsLayer(h)) {
         color = texture(color_tex, h / src.xy);
         return;
     }
-    // Front-to-back parallax search along the epipolar shift span [-extra.y, +1.0].
-    // Eliminates fixed-point oscillation, foreground face doubling, and silhouette smearing:
-    // across a depth discontinuity, evaluates the true unoccluded background directly rather
-    // than interpolating across empty air or stretching foreground outlines.
+    // Fast path when unshifted (e.g. True 3D right-eye copy or depth 0%): skip all depth fetches.
+    if (abs(shift.x) <= 1e-4 && extra.z <= 0.5) {
+        color = IsLayer(s) ? texture(before_tex, s / src.xy) : texture(color_tex, s / src.xy);
+        return;
+    }
+    bool wbuf = layer.w > 0.5;
+    float qc = extra.w;
+    if (qc <= 0.0) {
+        if (wbuf) {
+            float sum_inv = 0.0;
+            float max_inv = 0.0;
+            float n = 0.0;
+            for (int j = 0; j < 3; j++) {
+                for (int i = 0; i < 3; i++) {
+                    float u = LinearDist(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
+                    if (u > 1e-5) {
+                        float inv_u = 1.0 / u;
+                        sum_inv += inv_u;
+                        max_inv = max(max_inv, inv_u);
+                        n += 1.0;
+                    }
+                }
+            }
+            float mid_inv = n > 0.0 ? mix(sum_inv / n, max_inv, 0.25) : 0.0;
+            qc = mid_inv > 0.0 ? clamp(1.0 / mid_inv, 0.0, 1.0) : 0.0;
+        } else {
+            float total = 0.0;
+            float nearest = 0.0;
+            float n = 0.0;
+            for (int j = 0; j < 3; j++) {
+                for (int i = 0; i < 3; i++) {
+                    float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.5));
+                    if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
+                        total += q;
+                        nearest = max(nearest, q);
+                        n += 1.0;
+                    }
+                }
+            }
+            qc = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
+        }
+    }
+    // Front-to-back coarse-to-fine parallax search along the epipolar shift span [-extra.y, +1.0]:
+    // 12 coarse steps + 3 binary refinement steps (15 fetches vs 37, higher sub-step precision).
     vec2 p = s;
     if (abs(shift.x) > 1e-4) {
         const float t_min = -extra.y;
         const float t_max = 1.0;
-        const int kSteps = 32;
+        const int kSteps = 12;
         const float dt = (t_max - t_min) / float(kSteps);
         const float kJumpThresh = 0.08;
         float prev_t = t_min;
@@ -192,22 +195,34 @@ void main() {
             float cur_sh = SampleShift(cur_p, wbuf, qc);
             float cur_err = cur_sh - cur_t;
             if (prev_err >= 0.0 && cur_err <= 0.0) {
-                if (abs(cur_sh - prev_sh) > kJumpThresh) {
-                    // Disocclusion jump: try sampling the exact unoccluded background plane at
-                    // max(prev_sh, cur_sh); if occluded by foreground, fall back to the closest
-                    // unoccluded background neighbor without smearing the foreground edge.
-                    float bg_sh = max(prev_sh, cur_sh);
+                float lo_t = prev_t, hi_t = cur_t;
+                vec2 lo_p = prev_p, hi_p = cur_p;
+                float lo_sh = prev_sh, hi_sh = cur_sh;
+                float lo_err = prev_err, hi_err = cur_err;
+                for (int r = 0; r < 3; r++) {
+                    float mid_t = 0.5 * (lo_t + hi_t);
+                    vec2 mid_p = ClampAlong(s - dir * (shift.x * mid_t), dir);
+                    float mid_sh = SampleShift(mid_p, wbuf, qc);
+                    float mid_err = mid_sh - mid_t;
+                    if (mid_err >= 0.0) {
+                        lo_t = mid_t; lo_p = mid_p; lo_sh = mid_sh; lo_err = mid_err;
+                    } else {
+                        hi_t = mid_t; hi_p = mid_p; hi_sh = mid_sh; hi_err = mid_err;
+                    }
+                }
+                if (abs(hi_sh - lo_sh) > kJumpThresh) {
+                    float bg_sh = max(lo_sh, hi_sh);
                     vec2 bg_p = ClampAlong(s - dir * (shift.x * bg_sh), dir);
                     float bg_check = SampleShift(bg_p, wbuf, qc);
                     if (bg_check >= bg_sh - kJumpThresh) {
                         p = bg_p;
                     } else {
-                        p = prev_sh > cur_sh ? prev_p : cur_p;
+                        p = lo_sh > hi_sh ? lo_p : hi_p;
                     }
                 } else {
-                    float denom = prev_err - cur_err;
-                    float frac = denom > 1e-5 ? clamp(prev_err / denom, 0.0, 1.0) : 0.5;
-                    float hit_t = mix(prev_t, cur_t, frac);
+                    float denom = lo_err - hi_err;
+                    float frac = denom > 1e-5 ? clamp(lo_err / denom, 0.0, 1.0) : 0.5;
+                    float hit_t = mix(lo_t, hi_t, frac);
                     p = ClampAlong(s - dir * (shift.x * hit_t), dir);
                 }
                 found = true;
@@ -840,6 +855,19 @@ void DepthShift::Probe(Surface& color, Surface& depth, const Push& push) {
     // The probe's 1x1 viewport: gl_FragCoord is (0.5, 0.5), only conv and the depth matter.
     Pass(probe_pipeline, color, depth, probe, vk::Rect2D{{0, 0}, {1, 1}}, push);
     scheduler.Record([image = probe.image, buffer = probe_buffer](vk::CommandBuffer cmdbuf) {
+        const vk::ImageMemoryBarrier to_transfer{
+            .srcAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+            .dstAccessMask = vk::AccessFlagBits::eTransferRead,
+            .oldLayout = vk::ImageLayout::eGeneral,
+            .newLayout = vk::ImageLayout::eGeneral,
+            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+            .image = image,
+            .subresourceRange = kColorRange,
+        };
+        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eColorAttachmentOutput,
+                               vk::PipelineStageFlagBits::eTransfer, vk::DependencyFlagBits{}, {},
+                               {}, to_transfer);
         const vk::BufferImageCopy copy{
             .bufferOffset = 0,
             .imageSubresource{
@@ -926,7 +954,7 @@ void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth
                       before_image = before ? before->Image() : color.Image(),
                       depth_image = depth.Image(), depth_aspect = depth.Aspect(),
                       image](vk::CommandBuffer cmdbuf) {
-        const std::array before = {
+        const std::array pre_barriers = {
             vk::ImageMemoryBarrier{
                 .srcAccessMask = vk::AccessFlagBits::eDepthStencilAttachmentWrite |
                                  vk::AccessFlagBits::eTransferWrite,
@@ -979,8 +1007,10 @@ void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth
                 },
             },
             vk::ImageMemoryBarrier{
-                .srcAccessMask = vk::AccessFlagBits::eShaderRead,
-                .dstAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+                .srcAccessMask =
+                    vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eColorAttachmentWrite,
+                .dstAccessMask =
+                    vk::AccessFlagBits::eColorAttachmentRead | vk::AccessFlagBits::eColorAttachmentWrite,
                 .oldLayout = vk::ImageLayout::eGeneral,
                 .newLayout = vk::ImageLayout::eGeneral,
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -996,7 +1026,7 @@ void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth
                                    vk::PipelineStageFlagBits::eFragmentShader,
                                vk::PipelineStageFlagBits::eFragmentShader |
                                    vk::PipelineStageFlagBits::eColorAttachmentOutput,
-                               vk::DependencyFlagBits::eByRegion, {}, {}, before);
+                               vk::DependencyFlagBits::eByRegion, {}, {}, pre_barriers);
         cmdbuf.beginRenderPass({.renderPass = render_pass,
                                 .framebuffer = image.framebuffer,
                                 .renderArea = area},

@@ -3,6 +3,7 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #include <memory>
+#include <mutex>
 #include <SPIRV/GlslangToSpv.h>
 #include <filesystem>
 #include <fstream>
@@ -145,21 +146,29 @@ EShLanguage ToEshShaderStage(vk::ShaderStageFlagBits stage) {
 }
 
 bool InitializeCompiler() {
+    static std::once_flag init_flag;
     static bool glslang_initialized = false;
 
-    if (glslang_initialized) {
-        return true;
-    }
+    std::call_once(init_flag, []() {
+        if (!glslang::InitializeProcess()) {
+            LOG_CRITICAL(Render_Vulkan, "Failed to initialize glslang shader compiler");
+            return;
+        }
+        std::atexit([]() { glslang::FinalizeProcess(); });
+        glslang_initialized = true;
+    });
 
-    if (!glslang::InitializeProcess()) {
-        LOG_CRITICAL(Render_Vulkan, "Failed to initialize glslang shader compiler");
-        return false;
-    }
+    return glslang_initialized;
+}
 
-    std::atexit([]() { glslang::FinalizeProcess(); });
+std::filesystem::path Utf8ToPath(std::string_view utf8) {
+    return std::filesystem::path(
+        std::u8string_view(reinterpret_cast<const char8_t*>(utf8.data()), utf8.size()));
+}
 
-    glslang_initialized = true;
-    return true;
+std::string PathToUtf8(const std::filesystem::path& p) {
+    const auto u8 = p.u8string();
+    return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
 }
 } // Anonymous namespace
 
@@ -240,12 +249,12 @@ std::vector<u32> CompileGLSLWithInclude(std::string_view code, vk::ShaderStageFl
                                     size_t /*depth*/) override {
             std::filesystem::path base = root;
             if (includer_name && includer_name[0] != '\0') {
-                std::filesystem::path inc_p{includer_name};
+                std::filesystem::path inc_p = Utf8ToPath(includer_name);
                 if (inc_p.has_parent_path()) {
                     base = inc_p.parent_path();
                 }
             }
-            const std::filesystem::path resolved = (base / header_name).lexically_normal();
+            const std::filesystem::path resolved = (base / Utf8ToPath(header_name)).lexically_normal();
             std::ifstream f(resolved, std::ios::binary);
             if (!f) {
                 return nullptr;
@@ -253,7 +262,7 @@ std::vector<u32> CompileGLSLWithInclude(std::string_view code, vk::ShaderStageFl
             std::ostringstream ss;
             ss << f.rdbuf();
             auto* content = new std::string(ss.str());
-            return new IncludeResult(resolved.string(), content->data(), content->size(), content);
+            return new IncludeResult(PathToUtf8(resolved), content->data(), content->size(), content);
         }
 
         IncludeResult* includeSystem(const char* header_name, const char* includer_name,
@@ -285,7 +294,7 @@ std::vector<u32> CompileGLSLWithInclude(std::string_view code, vk::ShaderStageFl
                          glslang::EShTargetLanguageVersion::EShTargetSpv_1_3);
     shader->setStringsWithLengths(&src_ptr, &src_len, 1);
 
-    LocalIncluder includer{std::filesystem::path(include_dir)};
+    LocalIncluder includer{Utf8ToPath(include_dir)};
     if (!shader->parse(&DefaultTBuiltInResource, 450, profile, false, true, messages, includer)) {
         const std::string log = shader->getInfoLog();
         LOG_WARNING(Render_Vulkan, "Custom .slang parse error:\n{}", log);

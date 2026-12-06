@@ -249,20 +249,23 @@ void RendererVulkan::PrepareRendertarget() {
     // Post-processing shader pass for 3DS screens (curated 1-pass shaders or custom .slang/.slangp)
     const auto shader_id = static_cast<PostShaderId>(Settings::values.vr_shader.GetValue());
     if (shader_id != PostShaderId::Off) {
-        const std::string custom_path = Settings::values.vr_custom_shader.GetValue();
+        const std::string custom_path = shader_id == PostShaderId::Custom
+                                            ? Settings::values.vr_custom_shader.GetValue()
+                                            : std::string{};
         if (!post_process) {
             post_process = std::make_unique<PostProcess>(instance, scheduler, update_queue);
         }
         ++post_frame_count;
         const vk::Device device = instance.GetDevice();
         const u32 res_scale = std::max(1u, Settings::values.resolution_factor.GetValue());
+        const vk::ImageView orig_top_left = screen_infos[0].image_view;
         for (u32 i = 0; i < 3; ++i) {
             if (!screen_infos[i].image_view) {
                 continue;
             }
-            if (i == 1 && screen_infos[1].image_view == screen_infos[0].image_view &&
-                post_targets[0].view) {
+            if (i == 1 && screen_infos[1].image_view == orig_top_left && post_targets[0].view) {
                 screen_infos[1].image_view = post_targets[0].view;
+                screen_infos[1].texcoords = screen_infos[0].texcoords;
                 continue;
             }
             const u32 base_w = 240u;
@@ -319,11 +322,14 @@ void RendererVulkan::PrepareRendertarget() {
                     static_cast<float>(Settings::values.vr_shader_strength.GetValue()) / 100.0f;
                 const float curvature =
                     static_cast<float>(Settings::values.vr_crt_curvature.GetValue()) / 100.0f;
+                const auto& tc = screen_infos[i].texcoords;
+                const std::array<float, 4> uv_rect{tc.left, tc.top, tc.right, tc.bottom};
                 if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
                                        screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
                                        base_w, base_h, dst_w, dst_h, post_frame_count,
-                                       vk::ImageLayout::eGeneral, strength, curvature)) {
+                                       vk::ImageLayout::eGeneral, strength, curvature, uv_rect)) {
                     screen_infos[i].image_view = pt.view;
+                    screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
                     // PostProcess leaves its output in eShaderReadOnlyOptimal; transition to
                     // eGeneral so PrepareDraw / XrPresentTarget sample it cleanly.
                     scheduler.Record([img = pt.image](vk::CommandBuffer cmdbuf) {
