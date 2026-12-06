@@ -103,8 +103,12 @@ public:
     void KeepDepth(Surface& depth, const char* why);
     /// The preserved 3D depth copy for `depth` this frame, or null if none was needed.
     Surface* KeptDepthFor(const Surface& depth);
+    /// The preserved 3D depth copy matching a depth buffer address and scaled size (for games like
+    /// Dragon Quest VIII that clear/unregister the depth surface before display transfer).
+    Surface* KeptDepthForAddr(u32 addr, u32 scaled_width, u32 scaled_height);
     /// The transfer finished with `depth`: the next frame takes a fresh snapshot if needed.
     void DepthUsed(const Surface& depth);
+    void DepthUsedForAddr(u32 addr);
     /// HUD Depth: a transfer of [addr, end) (a part of a buffer the game drew) into `eye`'s picture
     /// (0 left, 1 right).
     void NoteEyeTransfer(u32 addr, u32 end, int eye);

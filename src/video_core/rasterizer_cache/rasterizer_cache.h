@@ -463,6 +463,7 @@ void RasterizerCache<T>::NoteSkyPair(SurfaceId color_id, SurfaceId depth_id) {
             }
             pair->depth_id = depth_id;
         }
+        pair->depth_addr = slot_surfaces[depth_id].addr;
         SeeThrough::NoteDraw(pair->track);
         return;
     }
@@ -473,7 +474,8 @@ void RasterizerCache<T>::NoteSkyPair(SurfaceId color_id, SurfaceId depth_id) {
                                        [](const SkyPair& p) { return !p.color_id; });
         sky_pairs.erase(gone != sky_pairs.end() ? gone : sky_pairs.begin());
     }
-    sky_pairs.push_back({color_id, depth_id, color.addr, color.end, {}});
+    sky_pairs.push_back(
+        {color_id, depth_id, color.addr, color.end, slot_surfaces[depth_id].addr, {}});
     SeeThrough::NoteDraw(sky_pairs.back().track);
 }
 
@@ -554,14 +556,36 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
         // Next-gen 3D: Depth Shift's two eyes of the top screen, from the drawn colour and depth
         if constexpr (requires(Runtime& r) { r.GetDepthShift(); }) {
             bool shifted = false;
-            if (DepthShiftOn() && pair != sky_pairs.end() && pair->depth_id &&
+            if (DepthShiftOn() && pair != sky_pairs.end() &&
                 SeeThrough::IsTopScreenSize(dst_params.width, dst_params.height) &&
                 blit.dst_level == 0) {
                 Surface& color = slot_surfaces[pair->color_id];
-                Surface& depth = slot_surfaces[pair->depth_id];
+                Surface* live_depth = pair->depth_id ? &slot_surfaces[pair->depth_id] : nullptr;
                 Surface& dst = slot_surfaces[dst_id];
-                if (depth.GetScaledWidth() == color.GetScaledWidth() &&
-                    depth.GetScaledHeight() == color.GetScaledHeight() &&
+                Surface* before = nullptr; // the scene before its 2D layers
+                Surface* effective_depth = live_depth;
+                if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+                    auto& stereo = runtime.GetTrueStereo();
+                    stereo.MarkTarget(color);
+                    before = stereo.SceneWithoutLayers(color);
+                    Surface* kept = live_depth
+                                        ? stereo.KeptDepthFor(*live_depth)
+                                        : stereo.KeptDepthForAddr(pair->depth_addr,
+                                                                  color.GetScaledWidth(),
+                                                                  color.GetScaledHeight());
+                    if (kept) {
+                        const u32 cur_verts =
+                            live_depth ? (live_depth->depth_draws_w + live_depth->depth_draws_z)
+                                       : 0u;
+                        const u32 kept_verts = kept->depth_draws_w + kept->depth_draws_z;
+                        if (!live_depth || cur_verts < 12u || kept_verts >= cur_verts) {
+                            effective_depth = kept;
+                        }
+                    }
+                }
+                if (effective_depth &&
+                    effective_depth->GetScaledWidth() == color.GetScaledWidth() &&
+                    effective_depth->GetScaledHeight() == color.GetScaledHeight() &&
                     color.LevelOf(src_params.addr) == 0) {
                     // The input in the drawn surface, turned as the blit's (as the mask's below).
                     Common::Rectangle<u32> src_rect = color.GetScaledSubRect(src_params);
@@ -571,20 +595,6 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                     if (flip) {
                         std::swap(src_rect.top, src_rect.bottom);
                     }
-                    Surface* before = nullptr; // the scene before its 2D layers
-                    Surface* effective_depth = &depth;
-                    if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
-                        auto& stereo = runtime.GetTrueStereo();
-                        stereo.MarkTarget(color);
-                        before = stereo.SceneWithoutLayers(color);
-                        if (Surface* kept = stereo.KeptDepthFor(depth)) {
-                            const u32 cur_verts = depth.depth_draws_w + depth.depth_draws_z;
-                            const u32 kept_verts = kept->depth_draws_w + kept->depth_draws_z;
-                            if (cur_verts < 12u || kept_verts >= cur_verts) {
-                                effective_depth = kept;
-                            }
-                        }
-                    }
                     runtime.GetDepthShift().Make(
                         color, *effective_depth,
                         effective_depth->pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
@@ -592,26 +602,29 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                         Settings::values.factor_3d.GetValue(), before);
                     if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
                         runtime.GetTrueStereo().LayersUsed(color);
-                        runtime.GetTrueStereo().DepthUsed(depth);
+                        if (live_depth) {
+                            runtime.GetTrueStereo().DepthUsed(*live_depth);
+                        } else {
+                            runtime.GetTrueStereo().DepthUsedForAddr(pair->depth_addr);
+                        }
                     }
                     shifted = true;
                 }
             }
             // True 3D: the drawn colour buffer is a target (its draws get a right eye); its
-            // right eye, when up to date, is the right eye's picture
+            // right eye, when up to date, is the right eye's picture. Works even if the game
+            // cleared/unregistered its depth surface before the display transfer (e.g. DQ8).
             if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
                 auto& stereo = runtime.GetTrueStereo();
-                if (TrueThreeDOn() && pair != sky_pairs.end() && pair->depth_id &&
+                if (TrueThreeDOn() && pair != sky_pairs.end() &&
                     SeeThrough::IsTopScreenSize(dst_params.width, dst_params.height) &&
                     blit.dst_level == 0) {
                     Surface& color = slot_surfaces[pair->color_id];
-                    Surface& depth = slot_surfaces[pair->depth_id];
+                    Surface* live_depth = pair->depth_id ? &slot_surfaces[pair->depth_id] : nullptr;
                     Surface& dst = slot_surfaces[dst_id];
                     stereo.MarkTarget(color);
                     Surface* right = stereo.Fresh(color) ? stereo.RightIfAny(color) : nullptr;
-                    if (right && color.LevelOf(src_params.addr) == 0 &&
-                        depth.GetScaledWidth() == color.GetScaledWidth() &&
-                        depth.GetScaledHeight() == color.GetScaledHeight()) {
+                    if (right && color.LevelOf(src_params.addr) == 0) {
                         Common::Rectangle<u32> src_rect = color.GetScaledSubRect(src_params);
                         if (src_params.is_tiled != dst.is_tiled) {
                             std::swap(src_rect.top, src_rect.bottom);
@@ -619,20 +632,47 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                         if (flip) {
                             std::swap(src_rect.top, src_rect.bottom);
                         }
-                        Surface* effective_depth = &depth;
-                        if (Surface* kept = stereo.KeptDepthFor(depth)) {
-                            const u32 cur_verts = depth.depth_draws_w + depth.depth_draws_z;
+                        Surface* effective_depth = live_depth;
+                        Surface* kept = live_depth
+                                            ? stereo.KeptDepthFor(*live_depth)
+                                            : stereo.KeptDepthForAddr(pair->depth_addr,
+                                                                      color.GetScaledWidth(),
+                                                                      color.GetScaledHeight());
+                        if (kept) {
+                            const u32 cur_verts =
+                                live_depth
+                                    ? (live_depth->depth_draws_w + live_depth->depth_draws_z)
+                                    : 0u;
                             const u32 kept_verts = kept->depth_draws_w + kept->depth_draws_z;
-                            if (cur_verts < 12u || kept_verts >= cur_verts) {
+                            if (!live_depth || cur_verts < 12u || kept_verts >= cur_verts) {
                                 effective_depth = kept;
                             }
                         }
+                        if (effective_depth &&
+                            (effective_depth->GetScaledWidth() != color.GetScaledWidth() ||
+                             effective_depth->GetScaledHeight() != color.GetScaledHeight())) {
+                            effective_depth = nullptr;
+                        }
+                        static int logged_unreg_depth = 0;
+                        if (!live_depth && logged_unreg_depth < 3) {
+                            logged_unreg_depth++;
+                            LOG_INFO(Render,
+                                     "True 3D: using right eye after depth surface went ({} "
+                                     "preserved depth)",
+                                     effective_depth ? "with" : "without");
+                        }
+                        const int depth_bits =
+                            effective_depth && effective_depth->pixel_format == PixelFormat::D16
+                                ? 16
+                                : 24;
                         runtime.GetDepthShift().MakeRight(
-                            *right, *effective_depth,
-                            effective_depth->pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
-                            dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(),
-                            blit.dst_rect);
-                        stereo.DepthUsed(depth);
+                            *right, effective_depth, depth_bits, src_rect, dst_id.index,
+                            dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect);
+                        if (live_depth) {
+                            stereo.DepthUsed(*live_depth);
+                        } else {
+                            stereo.DepthUsedForAddr(pair->depth_addr);
+                        }
                         shifted = true;
                     }
                 }
@@ -2070,6 +2110,11 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
     for (SkyPair& p : sky_pairs) {
         if (p.depth_id == surface_id) {
             KeepSky(p, "its surface goes");
+            if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+                if (DepthShiftOn() || TrueThreeDOn()) {
+                    runtime.GetTrueStereo().KeepDepth(surface, "depth surface goes");
+                }
+            }
             p.depth_id = {};
         }
         if (p.color_id == surface_id) {

@@ -3167,4 +3167,9 @@ TEST_CASE("3D Diorama: a GBA sprite stands on the background right behind it", "
     // Nothing behind it: the scene's back plane
     const std::array<bool, 4> none{false, false, false, false};
     CHECK(GbaSpritePlane(2, none, pokemon, false) == 1);
+    // Split All: separates every hardware BG onto its own plane even when priorities tie
+    CHECK(FrameCores::GbaDioramaPlane(2, 3, true, true) == 1);
+    CHECK(FrameCores::GbaDioramaPlane(2, 2, true, true) == 2);
+    CHECK(FrameCores::GbaDioramaPlane(2, 1, true, true) == 3);
+    CHECK(FrameCores::GbaDioramaPlane(0, 0, true, true) == 5);
 }

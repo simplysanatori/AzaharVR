@@ -1323,9 +1323,10 @@ bool AltXrRenderer::Present(const AltScreenImage& whole, const AltScreenImage& w
         return false;
     }
 
-    // AzaharVR passthrough: See-Through Sky: the eyes' pictures' alpha is the mask
+    // AzaharVR passthrough: See-Through Sky: the eyes' pictures' alpha is the mask (works with or
+    // without an overlay like PokeDaisy3DS, whose HUD stays opaque over the keyed picture).
     const int see_through =
-        primary.keyed && !has_overlay
+        primary.keyed
             ? VideoCore::SeeThrough::PresentCode(
                   VideoCore::SeeThrough::CurrentMode(),
                   VideoCore::SeeThrough::g_key_color.load(std::memory_order_relaxed))

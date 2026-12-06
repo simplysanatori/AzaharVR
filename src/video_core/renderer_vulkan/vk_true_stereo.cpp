@@ -359,10 +359,33 @@ Surface* TrueStereo::KeptDepthFor(const Surface& depth) {
     return it != kept_depths.end() && it->taken ? it->copy.get() : nullptr;
 }
 
+Surface* TrueStereo::KeptDepthForAddr(u32 addr, u32 scaled_width, u32 scaled_height) {
+    if (addr == 0) {
+        return nullptr;
+    }
+    const auto it = std::find_if(kept_depths.begin(), kept_depths.end(), [&](const KeptDepth& k) {
+        return k.taken && k.copy && k.key.addr == addr &&
+               k.copy->GetScaledWidth() == scaled_width &&
+               k.copy->GetScaledHeight() == scaled_height;
+    });
+    return it != kept_depths.end() ? it->copy.get() : nullptr;
+}
+
 void TrueStereo::DepthUsed(const Surface& depth) {
     const Key key = KeyOf(depth);
     for (KeptDepth& k : kept_depths) {
         if (k.key == key) {
+            k.taken = false;
+        }
+    }
+}
+
+void TrueStereo::DepthUsedForAddr(u32 addr) {
+    if (addr == 0) {
+        return;
+    }
+    for (KeptDepth& k : kept_depths) {
+        if (k.key.addr == addr) {
             k.taken = false;
         }
     }

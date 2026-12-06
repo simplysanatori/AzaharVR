@@ -239,6 +239,7 @@ private:
         SurfaceId depth_id;
         PAddr color_addr = 0;
         PAddr color_end = 0;
+        PAddr depth_addr = 0;
         VideoCore::SeeThrough::SkyTrack track;
     };
     /// Keep the pair's depth into its colour surface's kept mask, when it should be (`why`:

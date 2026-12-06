@@ -700,7 +700,7 @@ void DepthShift::PublishAxis(const Common::Rectangle<u32>& src_rect,
     DS::g_top_axis_sign.store(along < 0.0f ? -1.0f : 1.0f, std::memory_order_relaxed);
 }
 
-void DepthShift::MakeRight(Surface& color, Surface& depth, int depth_bits,
+void DepthShift::MakeRight(Surface& color, Surface* depth, int depth_bits,
                            const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
                            u32 dst_height, const Common::Rectangle<u32>& dst_rect) {
     Entry* entry = Prepare(dst_id, dst_width, dst_height);
@@ -710,11 +710,12 @@ void DepthShift::MakeRight(Surface& color, Surface& depth, int depth_bits,
     entry->right_only = true;
     float shift = 0.0f;
     bool along_y = false;
+    Surface& probe_surface = depth ? *depth : color;
     const Push push = // shift 0: the right eye's own picture, as the blit would show it
-        BasePush(color, depth, depth_bits, src_rect, dst_rect, &shift, 0, &along_y);
-    Pass(pipeline, color, depth, entry->eyes[1], AreaOf(dst_rect), push);
-    if (!scene_probed) {
-        Probe(color, depth, Wide(push));
+        BasePush(color, probe_surface, depth_bits, src_rect, dst_rect, &shift, 0, &along_y);
+    Pass(pipeline, color, probe_surface, entry->eyes[1], AreaOf(dst_rect), push);
+    if (depth && !scene_probed) {
+        Probe(color, *depth, Wide(push));
     }
     scene_probed = false;
 }

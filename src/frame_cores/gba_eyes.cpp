@@ -108,6 +108,8 @@ struct EyeRenderer {
     std::array<GBAVideoRendererSprite, 128> drawn_sprites{};
     int drawn_oam_max = 0;
     bool one_map = false; ///< the line's backgrounds 1 to 3 are one surface (IsOneMap)
+    bool gen3_overworld = false; ///< gen-3 Pokemon overworld (BG3 is ground, never passthrough sky)
+    bool split_all = false; ///< Map Layer Split: separate every hardware BG by index
     int32_t max_seam = 0;       ///< widest interior gap two shifted layers can open
 
     /// `depth`: between the eyes.
@@ -133,6 +135,9 @@ struct EyeRenderer {
 
     /// The priority a background is as far away as.
     uint32_t DepthOf(std::size_t background, uint32_t priority) const {
+        if (split_all) {
+            return static_cast<uint32_t>(std::min<std::size_t>(background, kFarthest));
+        }
         return one_map && background != 0 ? kFarthest : priority;
     }
 
@@ -150,7 +155,7 @@ struct EyeRenderer {
     /// With all the game's renderer has at this line (what a driver hid too), but the line cache
     /// and the pictures.
     /// `gen3`: the game's map can be in three backgrounds.
-    void Draw(const GBAVideoSoftwareRenderer& game, int y, bool gen3) {
+    void Draw(const GBAVideoSoftwareRenderer& game, int y, bool gen3, bool split_all_bg) {
         std::memcpy(&own, &game, offsetof(GBAVideoSoftwareRenderer, cache));
         own.cache[y] = game.cache[y];
         own.nextY = game.nextY;
@@ -160,7 +165,9 @@ struct EyeRenderer {
         own.outputBuffer = pixels.data();
         own.outputBufferStride = static_cast<int>(kWidth);
         own.scanlineDirty[y >> 5] |= 1u << (y & 31);
-        one_map = gen3 && OneMap(game);
+        gen3_overworld = gen3 && OneMap(game);
+        split_all = split_all_bg;
+        one_map = !split_all_bg && gen3_overworld;
         const uint32_t mode = own.dispcnt & 7u;
         for (std::size_t i = 0; i < std::size(own.bg); ++i) {
             own.bg[i].yCache = -1;
@@ -198,23 +205,28 @@ struct EyeRenderer {
 
     /// After the game's own line has run: seal interior parallax-opened gaps where no layer wrote,
     /// then clip each layer at the picture's edge.
-    void Finish(const GBAVideoSoftwareRenderer& game, int y) {
+    void Finish(const GBAVideoSoftwareRenderer& game, int y, bool gen3) {
         if (unshifted) {
             const auto line = static_cast<std::size_t>(y);
             std::copy_n(game.outputBuffer +
                             static_cast<std::ptrdiff_t>(y) * game.outputBufferStride,
                         kWidth, pixels.begin() + static_cast<std::ptrdiff_t>(line * kWidth));
-            int32_t farthest = -1;
-            int32_t nearest = static_cast<int32_t>(kPriorities);
-            for (std::size_t i = 0; i < std::size(game.bg); ++i) {
-                if ((kModeBackgrounds[game.dispcnt & 7u] >> i & 1u) != 0 &&
-                    game.bg[i].enabled == kShown && !game.d.disableBG[i]) {
-                    const auto priority = static_cast<int32_t>(game.bg[i].priority);
-                    farthest = std::max(farthest, priority);
-                    nearest = std::min(nearest, priority);
+            int32_t kp = -1;
+            // On a Gen-3 Pokemon overworld, BG3 holds ground/path tiles (not sky): only key the
+            // true unwritten backdrop so trees and stone paths don't turn into see-through holes.
+            if (!(gen3 && OneMap(game))) {
+                int32_t farthest = -1;
+                int32_t nearest = static_cast<int32_t>(kPriorities);
+                for (std::size_t i = 0; i < std::size(game.bg); ++i) {
+                    if ((kModeBackgrounds[game.dispcnt & 7u] >> i & 1u) != 0 &&
+                        game.bg[i].enabled == kShown && !game.d.disableBG[i]) {
+                        const auto priority = static_cast<int32_t>(game.bg[i].priority);
+                        farthest = std::max(farthest, priority);
+                        nearest = std::min(nearest, priority);
+                    }
                 }
+                kp = farthest > nearest ? farthest : -1;
             }
-            const int32_t kp = farthest > nearest ? farthest : -1;
             uint8_t* const keys = keyed.data() + line * kWidth;
             for (int32_t x = 0; x < static_cast<int32_t>(kWidth); ++x) {
                 const uint32_t v = game.row[x];
@@ -295,6 +307,10 @@ struct EyeRenderer {
     /// AzaharVR passthrough: the priority of the line's farthest backgrounds, when backgrounds at a
     /// nearer one are there too (a game with one layer of backgrounds keeps it); else -1.
     int32_t BackmostPriority(const Backgrounds& bgs) const {
+        if (gen3_overworld) {
+            // Gen-3 Pokemon overworld splits ground/trees/paths across BG1..BG3: never key BG3.
+            return -1;
+        }
         int32_t farthest = -1;
         int32_t nearest = static_cast<int32_t>(kPriorities);
         for (std::size_t i = 0; i < bgs.size(); ++i) {
@@ -462,6 +478,7 @@ struct GbaEyes::Impl {
     std::array<int32_t, kPriorities> shifts{}; ///< between the eyes
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
     Common::LayerDepth::DominantEye dominant_eye = Common::LayerDepth::DominantEye::Balanced;
+    bool split_all_bg = false;
     std::array<EyeRenderer, 2> eyes{EyeRenderer{Eye::Left}, EyeRenderer{Eye::Right}};
     uint32_t depth = 0;
     float max_shift = Common::LayerDepth::kNoLimit;
@@ -531,14 +548,15 @@ struct GbaEyes::Impl {
                 const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
                 static_assert(FLAG_INDEX == 0x30000000u);
                 const uint32_t background = (flags & FLAG_INDEX) >> 28;
-                const std::size_t bucket = GbaDioramaPlane(prio, background, one_map);
+                const std::size_t bucket = GbaDioramaPlane(prio, background, one_map, split_all);
                 diorama_pixels[bucket][idx] = px;
-                diorama_owners[bucket][idx] = static_cast<uint16_t>(prio);
+                diorama_owners[bucket][idx] =
+                    static_cast<uint16_t>(split_all ? background : prio);
             } else {
                 const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
                 diorama_pixels[4][idx] = px;
                 diorama_owners[4][idx] = static_cast<uint16_t>(8 + prio);
-                ++sprite_planes[GbaSpritePlane(prio, shown, bg_priority, one_map)];
+                ++sprite_planes[GbaSpritePlane(prio, shown, bg_priority, one_map, split_all)];
             }
         }
         if (y == static_cast<int>(kHeight) - 1) {
@@ -568,7 +586,7 @@ struct GbaEyes::Impl {
         if (draw) {
             for (EyeRenderer& eye : eyes) {
                 if (!eye.unshifted) {
-                    eye.Draw(game, y, gen3);
+                    eye.Draw(game, y, gen3, split_all_bg);
                 }
             }
         }
@@ -578,7 +596,7 @@ struct GbaEyes::Impl {
         }
         if (draw) {
             for (EyeRenderer& eye : eyes) {
-                eye.Finish(game, y);
+                eye.Finish(game, y, gen3);
             }
             std::copy_n(game.outputBuffer +
                             static_cast<std::ptrdiff_t>(y) * game.outputBufferStride,
@@ -593,15 +611,19 @@ struct GbaEyes::Impl {
             Common::LayerDepth::Get().edge_mode.load(std::memory_order_relaxed);
         const Common::LayerDepth::DominantEye now_dominant =
             Common::LayerDepth::Get().dominant_eye.load(std::memory_order_relaxed);
+        const bool now_split =
+            Common::Diorama::Get().split_all_bg.load(std::memory_order_relaxed);
         std::array<int32_t, kPriorities> now;
         for (uint32_t i = 0; i < kPriorities; ++i) {
             now[i] = Common::LayerDepth::Directed(
                 Common::LayerDepth::LayerShift(depth, i, kFarthest, kWidth, max_shift), inverted);
         }
-        if (now != shifts || now_mode != edge_mode || now_dominant != dominant_eye) {
+        if (now != shifts || now_mode != edge_mode || now_dominant != dominant_eye ||
+            now_split != split_all_bg) {
             shifts = now;
             edge_mode = now_mode;
             dominant_eye = now_dominant;
+            split_all_bg = now_split;
             for (EyeRenderer& eye : eyes) {
                 eye.SetShifts(now, now_mode, now_dominant);
             }
@@ -761,9 +783,10 @@ bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
     // solid while sprites and UI lift cleanly above the map instead of creating floating panels.
     static constexpr std::array<float, Impl::kDioramaLayers> kOneMapDepths{
         0.55f, 0.45f, 0.35f, 0.25f, 0.33f, 0.0f};
-    const bool is_one_map = impl->one_map_lines_last > kHeight / 2;
+    const bool split_all = Common::Diorama::Get().split_all_bg.load(std::memory_order_relaxed);
+    const bool is_one_map = !split_all && impl->one_map_lines_last > kHeight / 2;
     const auto& depths = is_one_map ? kOneMapDepths : kDepths;
-    const float sprite_lift = is_one_map ? 0.12f : 0.02f;
+    const float sprite_lift = is_one_map ? 0.12f : (split_all ? 0.05f : 0.02f);
     out = {};
     out.width = kWidth;
     out.height = kHeight;

@@ -48,9 +48,9 @@ public:
               u32 dst_id, u32 dst_width, u32 dst_height, const Common::Rectangle<u32>& dst_rect,
               u32 depth_pct, Surface* before = nullptr);
     /// True 3D: the right eye's picture only, from the right eye's `color` (vk_true_stereo.h),
-    /// unshifted; the left eye keeps the transferred picture. `depth` the left's (the
-    /// convergence probe reads it).
-    void MakeRight(Surface& color, Surface& depth, int depth_bits,
+    /// unshifted; the left eye keeps the transferred picture. `depth` (nullable if cleared before
+    /// transfer without a kept snapshot) is the left's depth for the convergence probe.
+    void MakeRight(Surface& color, Surface* depth, int depth_bits,
                    const Common::Rectangle<u32>& src_rect, u32 dst_id, u32 dst_width,
                    u32 dst_height, const Common::Rectangle<u32>& dst_rect);
     /// True 3D: the convergence from the depth of a scene drawn into a buffer of its own (before

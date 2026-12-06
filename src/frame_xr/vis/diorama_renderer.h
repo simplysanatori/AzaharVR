@@ -319,6 +319,11 @@ vec3 ApplyDioramaShader(vec3 rgb, vec2 uv, int shader_id, float strength) {
                   : mx < 1.5 ? vec3(0.94, 1.06, 0.94)
                              : vec3(0.94, 0.94, 1.06);
         styled = rgb * scan * mask;
+        if (shader_id == 8) { // CRT Geom: subtle glass-tube vignette per plane
+            vec2 vig_d = uv * 2.0 - 1.0;
+            float vig = clamp(1.0 - dot(vig_d, vig_d) * 0.14, 0.72, 1.0);
+            styled *= vig;
+        }
     }
     return clamp(mix(rgb, styled, clamp(strength, 0.0, 1.0)), 0.0, 1.0);
 }

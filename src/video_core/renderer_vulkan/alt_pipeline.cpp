@@ -18,21 +18,58 @@ const std::string_view kAltOverlayFrag = R"(
 layout (location = 0) in vec2 frag_tex_coord;
 layout (location = 0) out vec4 color;
 
+layout (push_constant, std140) uniform DrawInfo {
+    mat4 modelview_matrix;
+    vec4 i_resolution;
+    vec4 o_resolution;
+    int screen_id_l;
+    int screen_id_r;
+    int layer;
+    int reverse_interlaced;
+};
+
 layout (set = 0, binding = 0) uniform sampler2D screen_textures[3];
 
-#ifdef OVERLAY_SRGB_TARGET
 vec3 ToLinear(vec3 c) {
     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), greaterThan(c, vec3(0.04045)));
 }
-#endif
+
+vec3 ToSrgb(vec3 c) {
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, greaterThan(c, vec3(0.0031308)));
+}
 
 void main() {
+    const vec4 picture = texture(screen_textures[0], frag_tex_coord);
     const vec4 overlay = texture(screen_textures[1], frag_tex_coord);
-    vec3 c = texture(screen_textures[0], frag_tex_coord).rgb * (1.0 - overlay.a) + overlay.rgb;
+    const bool from_picture = reverse_interlaced >= 8;
+    const int see_through = from_picture ? reverse_interlaced - 8 : reverse_interlaced;
+    float a = 1.0;
+    vec3 c;
+    if (see_through > 0 && from_picture) {
+        const float base_a = picture.a;
+        const vec3 base_c = base_a > 0.0 ? picture.rgb / base_a : vec3(0.0);
+        if (see_through == 1) {
+            a = clamp(base_a * (1.0 - overlay.a) + overlay.a, 0.0, 1.0);
+            const vec3 premul = picture.rgb * (1.0 - overlay.a) + overlay.rgb;
+            c = a > 0.0 ? premul / a : vec3(0.0);
+        } else {
+            const int key = see_through - 2;
+            const vec3 k = key == 1 ? vec3(0.0, 0.0, 1.0)
+                         : key == 2 ? vec3(1.0, 0.0, 1.0)
+                                    : vec3(0.0, 1.0, 0.0);
+            c = mix(k, base_c, base_a) * (1.0 - overlay.a) + overlay.rgb;
+        }
+    } else {
+        c = picture.rgb * (1.0 - overlay.a) + overlay.rgb;
+    }
 #ifdef OVERLAY_SRGB_TARGET
-    c = ToLinear(c);
+    c = ToLinear(c) * a;
+#else
+    if (a < 1.0) {
+        c = ToSrgb(ToLinear(c) * a);
+    }
 #endif
-    color = vec4(c, 1.0);
+    color = vec4(c, a);
 }
 )";
 

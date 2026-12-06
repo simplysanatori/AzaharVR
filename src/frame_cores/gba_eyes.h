@@ -46,8 +46,14 @@ constexpr bool IsOneMap(const GbaMapLayer& a, const GbaMapLayer& b, const GbaMap
 
 /// 3D Diorama: the plane (1 farthest map .. 3, 5 the front) a background pixel goes on, by its
 /// priority (0..3) and background (0..3). One map (IsOneMap): backgrounds 1 to 3 share the
-/// farthest plane, as Layer Depth does, so the map isn't torn into strips.
-constexpr std::size_t GbaDioramaPlane(uint32_t priority, uint32_t background, bool one_map) {
+/// farthest plane, as Layer Depth does, so the map isn't torn into strips. `split_all`: force
+/// each hardware background onto its own plane (BG3->1, BG2->2, BG1->3, BG0->5) even when
+/// priorities tie or IsOneMap is true.
+constexpr std::size_t GbaDioramaPlane(uint32_t priority, uint32_t background, bool one_map,
+                                      bool split_all = false) {
+    if (split_all) {
+        return background == 0 ? 5 : 4 - std::min<uint32_t>(background, 3u);
+    }
     if (one_map && background != 0) {
         return 1;
     }
@@ -58,11 +64,12 @@ constexpr std::size_t GbaDioramaPlane(uint32_t priority, uint32_t background, bo
 /// behind it (the first shown one with a priority at or after its own; of one priority, the lowest
 /// number is in front), else the scene's back plane (1). `shown[i]`/`priority[i]`: background i.
 constexpr std::size_t GbaSpritePlane(uint32_t sprite_priority, const std::array<bool, 4>& shown,
-                                     const std::array<uint32_t, 4>& priority, bool one_map) {
+                                     const std::array<uint32_t, 4>& priority, bool one_map,
+                                     bool split_all = false) {
     for (uint32_t p = sprite_priority; p < 4; ++p) {
         for (uint32_t bg = 0; bg < 4; ++bg) {
             if (shown[bg] && priority[bg] == p) {
-                return GbaDioramaPlane(p, bg, one_map);
+                return GbaDioramaPlane(p, bg, one_map, split_all);
             }
         }
     }

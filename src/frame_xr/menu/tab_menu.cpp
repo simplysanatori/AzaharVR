@@ -688,7 +688,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                         curv.value = SliderText(Id::CrtCurvature, cv);
                         rows.push_back(curv);
                     }
-                    if (!Is3ds(m.core) && m.layer_depth > 0 && m.stereo_style == 1) {
+                    if (!Is3ds(m.core)) {
                         rows.push_back(row(Id::DioramaShader, RowKind::Switch, 0, m.diorama_shader));
                     }
                 }
