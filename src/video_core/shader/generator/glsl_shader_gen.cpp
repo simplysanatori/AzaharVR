@@ -55,7 +55,7 @@ R"(    float vr_immersive_mode_factor; // CitraVR: appended last to keep existin
     float vr_eye_depth_offset;
     float vr_eye_wbuffer;
     float vr_hud_shift;
-    float vr_eye_pad2;
+    float vr_camera_zoom;
 };
 
 const vec2 EPSILON_Z = vec2(0.000001f, -1.00001f);
@@ -90,6 +90,9 @@ vec4 EyeShift(vec4 pos) {
             pos.y += vr_hud_shift;
         }
         return pos;
+    }
+    if (vr_camera_zoom > 1.0001 && pos.w > 0.0) {
+        pos.xy /= vr_camera_zoom;
     }
     if (vr_eye_shift == 0.0 || pos.w <= 0.0) {
         return pos;

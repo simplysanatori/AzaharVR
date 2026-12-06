@@ -446,6 +446,8 @@ enum class Id : int {
     ColorCorrection,  ///< GB/GBA/DS LCD colour correction (draft label)
     GbPalette,        ///< GB/DMG live colour palette preset (draft label)
     GbaMapSplit,      ///< GBA Depth Layers gen-3 map BG split: Merged / Split All (draft label)
+    CameraZoom,       ///< 3DS experimental 3D world zoom-out: 100..160% (draft label)
+    CameraPullback,   ///< Immersive Full (6DoF) camera pullback: -100..+300 cm (draft label)
     /// AzaharVR: Position's Move Screens (PC schemes only): the menu goes, the grips grab the
     /// screens until B (docs/PCVR_PLAN.md 3.4)
     MoveScreensMode,
@@ -775,6 +777,8 @@ struct MenuModel {
     int convergence = 0;          ///< 3D Convergence -50..+50
     int stereo_debug_tint = 0;    ///< 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
     int synthetic_3d = 0;         ///< 3DS Synthetic 3D: 0 Off, 1 Depth Shift, 2 True 3D
+    int camera_zoom = 100;        ///< 3DS experimental 3D world zoom-out (100=Off .. 160=1.60x)
+    int camera_pullback = 0;      ///< Immersive 6DoF camera pullback (-100..+300 cm)
     int shader = 0;               ///< 0 Off, 1..6/8 curated shaders, 7 Custom (.slang)
     std::string custom_shader;    ///< filename of active custom .slang / .slangp ("" = none)
     int shader_strength = 100;    ///< 0..100 % shader intensity

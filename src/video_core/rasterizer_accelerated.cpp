@@ -202,10 +202,16 @@ void RasterizerAccelerated::SyncHudSpacing() {
     const bool as_drawn = bottom || text;
     const float factor = as_drawn ? 1.0f : vr_factor;
     const float factor_y = as_drawn ? 1.0f : vr_factor_y;
+    const float zoom =
+        (as_drawn || regs.framebuffer.IsShadowRendering())
+            ? 1.0f
+            : static_cast<float>(std::clamp(Settings::values.vr_camera_zoom.GetValue(), 100u, 160u)) /
+                  100.0f;
     if (vs_data.vr_immersive_mode_factor != factor ||
-        vs_data.vr_immersive_mode_factor_y != factor_y) {
+        vs_data.vr_immersive_mode_factor_y != factor_y || vs_data.vr_camera_zoom != zoom) {
         vs_data.vr_immersive_mode_factor = factor;
         vs_data.vr_immersive_mode_factor_y = factor_y;
+        vs_data.vr_camera_zoom = zoom;
         vs_data_dirty = true;
     }
 }

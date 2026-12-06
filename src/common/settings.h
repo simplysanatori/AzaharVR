@@ -895,6 +895,9 @@ struct Values {
     // Next-gen 3D: 3D Convergence (-50 nearer .. +50 farther), the whole picture per eye
     SwitchableSetting<s32, true> vr_convergence{0, -100, 100, "vr_convergence"};
     SwitchableSetting<u32, true> vr_stereo_debug_tint{0, 0, 3, "vr_stereo_debug_tint"};
+    // Experimental universal 3DS 3D world zoom-out (100 = Off/1.00x .. 160 = 1.60x), leaves 2D HUD
+    // untouched.
+    SwitchableSetting<u32, true> vr_camera_zoom{100, 100, 160, "vr_camera_zoom"};
     // AzaharFrame flash: Motion Clarity: each top screen picture of a game at its full rate is
     // shown on one display refresh only, with a black backing on the rest
     // (frame_xr/motion_clarity.h). AzaharFrame fixa: two independent rows, both "Motion
@@ -946,6 +949,9 @@ struct Values {
     // AzaharFrame: the vertical field of view in degrees the game camera has, for sizing the
     // immersive screen (frame_xr/immersive.h). Read when a game starts.
     SwitchableSetting<s32, true> vr_immersive_game_fov{60, 30, 110, "vr_immersive_game_fov"};
+    // Immersive Full (6DoF): camera pullback along Z in cm (-100..+300 cm = -1.00..+3.00 m).
+    // Pulls the 6DoF camera back behind the character without shrinking the screen or widening Render Margin.
+    SwitchableSetting<s32, true> vr_immersive_pullback{0, -100, 300, "vr_immersive_pullback"};
     // AzaharFrame depth: Match Game Camera. On: the Full modes size the head-locked screen with the
     // game camera's angle and shape, measured from its projection while it runs, instead of
     // Immersive Game FOV and Screen Shape. Off: nothing is measured. Read every frame

@@ -550,6 +550,7 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_hud_depth);
     ReadGlobalSetting(Settings::values.vr_convergence);
     ReadGlobalSetting(Settings::values.vr_stereo_debug_tint);
+    ReadGlobalSetting(Settings::values.vr_camera_zoom);
     // AzaharFrame fixa: vr_motion_clarity (1.2.0's development builds) is no longer read or
     // written: it stays in the file as it is, for those builds.
     ReadGlobalSetting(Settings::values.vr_motion_clarity_immersive); // AzaharFrame projdef
@@ -575,6 +576,7 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_wrist_screen_along); // AzaharVR
     ReadGlobalSetting(Settings::values.vr_screen_curve); // AzaharFrame curve; AzaharVR: per game too
     ReadGlobalSetting(Settings::values.vr_immersive_game_fov);
+    ReadGlobalSetting(Settings::values.vr_immersive_pullback);
     ReadGlobalSetting(Settings::values.vr_immersive_match_camera); // AzaharFrame depth
     // AzaharFrame fovonce: Off | Set Once | Always; a config with only the old switch keeps its
     // choice (on is Always, off is Off).
@@ -1485,6 +1487,7 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_hud_depth);
     WriteGlobalSetting(Settings::values.vr_convergence);
     WriteGlobalSetting(Settings::values.vr_stereo_debug_tint);
+    WriteGlobalSetting(Settings::values.vr_camera_zoom);
     WriteGlobalSetting(Settings::values.vr_motion_clarity_immersive); // AzaharFrame projdef
     WriteGlobalSetting(Settings::values.vr_motion_clarity_normal);    // AzaharFrame fixa
     WriteGlobalSetting(Settings::values.vr_motion_clarity_match_bottom); // AzaharFrame fixa
@@ -1506,6 +1509,7 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_wrist_screen_along); // AzaharVR
     WriteGlobalSetting(Settings::values.vr_screen_curve); // AzaharFrame curve; AzaharVR: per game too
     WriteGlobalSetting(Settings::values.vr_immersive_game_fov);
+    WriteGlobalSetting(Settings::values.vr_immersive_pullback);
     WriteGlobalSetting(Settings::values.vr_immersive_match_camera_mode); // AzaharFrame fovonce
     if (!global) {
         WriteGlobalSetting(Settings::values.vr_immersive_fov_measured); // per game only

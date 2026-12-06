@@ -108,7 +108,7 @@ struct VSUniformData {
     float vr_eye_depth_offset = 0.0f;
     float vr_eye_wbuffer = 0.0f; ///< 1: the depth is W-buffered (depth times w)
     float vr_hud_shift = 0.0f; ///< HUD Depth: a flat (w 1) vertex across, this eye (NDC)
-    float vr_eye_pad2 = 0.0f;
+    float vr_camera_zoom = 1.0f; ///< Experimental 3DS 3D Camera Zoom (>= 1.0 zooms 3D world out)
 };
 #ifdef ENABLE_FREECAM
 static_assert(sizeof(VSUniformData) == 160, // Next-gen 3D: was 128

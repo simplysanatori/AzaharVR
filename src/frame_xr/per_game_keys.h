@@ -51,7 +51,9 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_hud_depth);
     f(v.vr_convergence);
     f(v.vr_stereo_debug_tint);
+    f(v.vr_camera_zoom);
     f(v.vr_immersive_game_fov);
+    f(v.vr_immersive_pullback);
     f(v.vr_immersive_match_camera_mode); // AzaharFrame depth, fovonce
     f(v.vr_immersive_fov_measured);
     f(v.vr_immersive_wider_view_level);

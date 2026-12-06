@@ -1826,8 +1826,15 @@ void OnFrame(const FrameInfo& info) {
                     g.poses.Push({data.pose.time, ToIn(g.view.head), c, g.solved});
                 }
             }
-            const XrVector3f p =
+            XrVector3f p =
                 Rotate(Conj(g.ref.orientation), Sub(g.view.head.position, g.ref.position));
+            // Camera Pullback (Full 6DoF): shift camera backward (+Z in LOCAL space) in world-scaled
+            // metres so head rotation pivots cleanly around the pulled-back vantage point.
+            const float pullback_m =
+                static_cast<float>(std::clamp(Settings::values.vr_immersive_pullback.GetValue(),
+                                              -100, 300)) *
+                0.01f;
+            p.z += pullback_m;
             // AzaharFrame natural: leaning by the scale the 3D shows (UpdateNatural: the game's
             // own 3D over the picture's width at World Scale's distance, else 1.2.0's scale),
             // no longer 3D Depth's; mode 3's eyes 3D Depth x that.

@@ -535,6 +535,8 @@ enum class MenuSetting {
     ColorCorrection, ///< `value`: 0 Off, 1 On / DS Lite, 2 DS Phat (GB/GBA/DS, per game)
     GbPalette,      ///< `value`: 0 Auto, 1..9 curated GB/GBC palettes (GB, per game)
     GbaMapSplit,    ///< `value`: 0 Merged, 1 Split All (GBA Depth Layers, per game)
+    CameraZoom,     ///< `value`: 100..160 % experimental 3DS 3D Camera Zoom (per game)
+    CameraPullback, ///< `value`: -100..+300 cm Immersive Full (6DoF) Camera Pullback (per game)
 };
 struct MenuRequest {
     MenuCommand command = MenuCommand::Continue;

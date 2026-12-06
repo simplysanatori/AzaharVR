@@ -45,6 +45,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::GameFov:
         f(v.vr_immersive_game_fov);
         return true;
+    case Id::CameraPullback:
+        f(v.vr_immersive_pullback);
+        return true;
     case Id::MatchCamera:
         f(v.vr_immersive_match_camera_mode); // AzaharFrame fovonce
         return true;
@@ -205,6 +208,9 @@ bool WithSetting(Menu::Id id, F&& f) {
         return true;
     case Id::StereoDebugTint:
         f(Settings::RunningGraphics().stereo_debug_tint);
+        return true;
+    case Id::CameraZoom:
+        f(v.vr_camera_zoom);
         return true;
     case Id::Synthetic3d:
         f(v.vr_synthetic_3d);

@@ -280,6 +280,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::MarginY;
     case Id::GameFov:
         return MenuSetting::GameFov;
+    case Id::CameraPullback:
+        return MenuSetting::CameraPullback;
     case Id::MatchCamera:
         return MenuSetting::MatchCamera;
     case Id::ScaleX:
@@ -545,6 +547,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::StereoDebugTint;
     case Id::Synthetic3d:
         return MenuSetting::Synthetic3d;
+    case Id::CameraZoom:
+        return MenuSetting::CameraZoom;
     case Id::Shader:
         return MenuSetting::Shader;
     case Id::ShaderStrength:
@@ -1640,6 +1644,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.margin_x = static_cast<int>(Immersive::Margin::Level(Immersive::Margin::Axis::Horizontal));
     m.margin_y = static_cast<int>(Immersive::Margin::Level(Immersive::Margin::Axis::Vertical));
     m.game_fov = v.vr_immersive_game_fov.GetValue();
+    m.camera_pullback = v.vr_immersive_pullback.GetValue();
     // AzaharFrame depth, fovonce: 0 Off, 1 Set Once, 2 Always
     m.match_camera =
         static_cast<int>(std::min<u32>(v.vr_immersive_match_camera_mode.GetValue(), 2));
@@ -1749,6 +1754,7 @@ void MenuPanel::BuildModel(const Host& host) {
         m.convergence = own.convergence.GetValue();
         m.stereo_debug_tint = static_cast<int>(own.stereo_debug_tint.GetValue());
         m.synthetic_3d = static_cast<int>(v.vr_synthetic_3d.GetValue());
+        m.camera_zoom = static_cast<int>(v.vr_camera_zoom.GetValue());
         m.shader = static_cast<int>(own.shader.GetValue());
         m.shader_strength = static_cast<int>(own.shader_strength.GetValue());
         m.crt_curvature = static_cast<int>(own.crt_curvature.GetValue());
@@ -2409,6 +2415,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(v.vr_immersive_game_fov, static_cast<s32>(value), per_game);
         r.setting = MenuSetting::GameFov;
         break;
+    case Id::CameraPullback:
+        r.value = std::clamp(value, -100, 300);
+        Apply(v.vr_immersive_pullback, static_cast<s32>(r.value), per_game);
+        r.setting = MenuSetting::CameraPullback;
+        break;
     case Id::MatchCamera: // AzaharFrame depth, fovonce: live; Off, Set Once, Always
         r.value = static_cast<int>(std::min<u32>(u, 2));
         Apply(v.vr_immersive_match_camera_mode, static_cast<u32>(r.value), per_game);
@@ -2741,6 +2752,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         VideoCore::SyntheticStereo::Get().mode.store(static_cast<u32>(r.value),
                                                      std::memory_order_relaxed);
         r.setting = MenuSetting::Synthetic3d;
+        break;
+    case Id::CameraZoom:
+        r.value = std::clamp(value, 100, 160);
+        Apply(v.vr_camera_zoom, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::CameraZoom;
         break;
     case Id::Shader: {
         const auto caps = GetCoreCapabilities();

@@ -104,6 +104,14 @@ std::string SliderText(Id id, float value) {
     if (id == Id::GameFov || id == Id::ScreenGap) {
         return Format("%.0f\u00b0", value);
     }
+    if (id == Id::CameraZoom) {
+        return value <= 100.5f ? "Off" : Format("%.2fx", value / 100.0f);
+    }
+    if (id == Id::CameraPullback) {
+        return std::abs(value) < 0.5f
+                   ? "Off"
+                   : Format(value > 0.0f ? "+%.2f m" : "%.2f m", value / 100.0f);
+    }
     if (id == Id::Depth3d) {
         return Format("%.0f%%", value);
     }
@@ -783,6 +791,12 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 hdepth.value = SliderText(Id::HudDepth, hv);
                 rows.push_back(hdepth);
                 rows.push_back(ConvergenceRow(row, m.convergence));
+                Row czoom = row(Id::CameraZoom, RowKind::Slider);
+                const SliderRange zr = SliderFor(Id::CameraZoom);
+                const float zv = std::clamp(static_cast<float>(m.camera_zoom), zr.min, zr.max);
+                czoom.t = (zv - zr.min) / (zr.max - zr.min);
+                czoom.value = SliderText(Id::CameraZoom, zv);
+                rows.push_back(czoom);
                 Row sky = row(Id::SeeThroughSky, RowKind::Switch, 0, m.see_through_sky);
                 if (sky.lock == Lock::None) {
                     sky.lock = SeeThroughSkyLock(m.passthrough_ok, m.background);
@@ -859,6 +873,12 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 rows.push_back(r);
             }
         }
+        Row pullback = full(row(Id::CameraPullback, RowKind::Slider));
+        const SliderRange pr = SliderFor(Id::CameraPullback);
+        const float pv = std::clamp(static_cast<float>(m.camera_pullback), pr.min, pr.max);
+        pullback.t = (pv - pr.min) / (pr.max - pr.min);
+        pullback.value = SliderText(Id::CameraPullback, pv);
+        rows.push_back(pullback);
         Row fov = full(row(Id::GameFov, RowKind::Slider));
         const SliderRange fr = SliderFor(Id::GameFov);
         fov.t = (static_cast<float>(m.game_fov) - fr.min) / (fr.max - fr.min);
@@ -1012,6 +1032,7 @@ SettingsSection SectionOf(Id id) {
     case Id::Convergence:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
+    case Id::CameraZoom:
     case Id::Shader:
     case Id::BrowseShader:
     case Id::ShaderStrength:
@@ -1032,6 +1053,7 @@ SettingsSection SectionOf(Id id) {
     case Id::MarginX: // AzaharFrame fovaxis
     case Id::MarginY:
     case Id::GameFov:
+    case Id::CameraPullback:
     case Id::MatchCamera:
     case Id::ScaleX:
     case Id::ScaleY:
@@ -1129,6 +1151,7 @@ bool PerGameSetting(Id id) {
     case Id::MarginX: // AzaharFrame fovaxis
     case Id::MarginY:
     case Id::GameFov:
+    case Id::CameraPullback:
     case Id::MatchCamera: // AzaharFrame depth
     case Id::ScaleX:
     case Id::ScaleY:
@@ -1263,6 +1286,7 @@ bool PerGameSetting(Id id) {
     case Id::Convergence:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
+    case Id::CameraZoom:
     case Id::Shader:
     case Id::ShaderStrength:
     case Id::CrtCurvature:
@@ -2262,6 +2286,8 @@ std::string LabelFor(Id id) {
         return ::FrameXr::Immersive::Names::kRenderMarginVertical;
     case Id::GameFov:
         return "Immersive Game FOV";
+    case Id::CameraPullback: // draft
+        return "Camera Pullback";
     case Id::MatchCamera: // AzaharFrame depth, fovonce
         return "Detect Game FOV";
     case Id::ScaleX:
@@ -2492,6 +2518,8 @@ std::string LabelFor(Id id) {
         return "Stereo Debug Tint";
     case Id::Synthetic3d: // draft
         return "Synthetic 3D";
+    case Id::CameraZoom: // draft
+        return "3D Camera Zoom";
     case Id::Shader: // draft
         return "Shader";
     case Id::BrowseShader: // draft
@@ -2720,6 +2748,9 @@ std::string ExplainFor(Id id) {
         return "Highlights eye disparity, depth heat, or hardware layer buckets to help tune 3D.";
     case Id::Synthetic3d:
         return "3D for games that show one picture to both eyes."; // draft
+    case Id::CameraZoom: // draft
+        return "Zooms out the 3D world while keeping menus and 2D HUD normal. Extreme values may "
+               "clip at edges.";
     case Id::Shader: // draft
         return "Screen shader for this console: curated LCD/CRT presets or any RetroArch .slang "
                "file.";
@@ -2828,6 +2859,9 @@ std::string ExplainFor(Id id) {
         return ::FrameXr::Immersive::Names::kFillViewTip;
     case Id::GameFov:
         return "The game camera's vertical field of view.";
+    case Id::CameraPullback: // draft
+        return "Moves the 6DoF camera further back or closer without shrinking the screen or "
+               "widening Render Margin.";
     case Id::MatchCamera: // AzaharFrame fovonce
         return "Reads the game's field of view so the world lines up with your head.";
     case Id::ScaleX:
@@ -3098,6 +3132,12 @@ std::string TouchpadSupporting(int value) {
 SliderRange SliderFor(Id id) {
     if (id == Id::GameFov) {
         return {30.0f, 110.0f, 1.0f};
+    }
+    if (id == Id::CameraZoom) {
+        return {100.0f, 160.0f, 5.0f};
+    }
+    if (id == Id::CameraPullback) {
+        return {-100.0f, 300.0f, 5.0f};
     }
     if (id == Id::Depth3d || id == Id::ShaderStrength || id == Id::CrtCurvature) {
         return {0.0f, 100.0f, 5.0f};
