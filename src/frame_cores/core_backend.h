@@ -66,6 +66,7 @@ struct CheatEntry {
     std::string name;
     std::string code;
     bool enabled = false;
+    std::string category;
 };
 
 struct FrameOutput {
@@ -149,6 +150,8 @@ public:
 
     // Core-specific controls
     virtual void SetSolarLevel(int /*level*/) {}
+    /// Live Game Boy DMG palette preset (0 = Auto, 1..9 curated mGBA/GBC presets).
+    virtual void SetGbPalette(uint32_t /*preset*/) {}
     /// Allow Game Editing (GBA and Game Boy games).
     virtual void SetEditing(bool /*on*/) {}
     /// Layer Depth (0 to 3), from the next frame.

@@ -1006,7 +1006,12 @@ std::vector<CheatEntry> NdsCore::ListCheats() const {
     list.reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
         const auto& ch = impl->nds->AREngine.Cheats[i];
-        list.push_back(CheatEntry{ch.Name, FormatArCodeHex(ch.Code), ch.Enabled});
+        std::string category;
+        if (ch.Parent && (!impl->ar_file || ch.Parent != &impl->ar_file->RootCat)) {
+            category = ch.Parent->Name;
+        }
+        list.push_back(
+            CheatEntry{ch.Name, FormatArCodeHex(ch.Code), ch.Enabled, std::move(category)});
     }
     return list;
 }
@@ -1069,31 +1074,99 @@ int NdsCore::ImportCheats(const std::vector<CheatEntry>& cheats) {
         return 0;
     }
     int added = 0;
+    bool moved_to_cat = false;
+    std::size_t total = impl->PlayerCheats();
+    const auto find_or_add_cat = [&](const std::string& name) -> melonDS::ARCodeCat* {
+        if (!impl->ar_file || name.empty()) {
+            return nullptr;
+        }
+        for (auto& item : impl->ar_file->RootCat.Children) {
+            if (auto* cat = std::get_if<melonDS::ARCodeCat>(&item); cat && cat->Name == name) {
+                return cat;
+            }
+        }
+        melonDS::ARCodeCat cat{};
+        cat.Parent = &impl->ar_file->RootCat;
+        cat.Name = name;
+        cat.OnlyOneCodeEnabled = false;
+        impl->ar_file->RootCat.Children.emplace_back(std::move(cat));
+        return &std::get<melonDS::ARCodeCat>(impl->ar_file->RootCat.Children.back());
+    };
+    const auto has_code = [&](const std::string& name, const std::vector<melonDS::u32>& words) {
+        if (!impl->ar_file) {
+            const auto first = impl->nds->AREngine.Cheats.begin();
+            return std::any_of(
+                first, first + static_cast<std::ptrdiff_t>(impl->PlayerCheats()),
+                [&](const melonDS::ARCode& c) { return c.Name == name && c.Code == words; });
+        }
+        for (const auto& item : impl->ar_file->RootCat.Children) {
+            if (const auto* cat = std::get_if<melonDS::ARCodeCat>(&item)) {
+                for (const auto& child : cat->Children) {
+                    if (const auto* c = std::get_if<melonDS::ARCode>(&child);
+                        c && c->Name == name && c->Code == words) {
+                        return true;
+                    }
+                }
+            } else if (const auto* c = std::get_if<melonDS::ARCode>(&item);
+                       c && c->Name == name && c->Code == words) {
+                return true;
+            }
+        }
+        return false;
+    };
     for (const auto& in : cheats) {
         auto words = ParseArCodeHex(in.code);
-        if (words.empty() || impl->PlayerCheats() >= CheatDb::kMaxStoredCheats) {
+        if (words.empty()) {
             continue;
         }
-        const auto first = impl->nds->AREngine.Cheats.begin();
-        const bool have = std::any_of(
-            first, first + static_cast<std::ptrdiff_t>(impl->PlayerCheats()),
-            [&](const melonDS::ARCode& c) { return c.Name == in.name && c.Code == words; });
-        if (have) {
+        if (has_code(in.name, words)) {
+            // Backfill category on previously flat-imported cheats if re-downloaded
+            if (impl->ar_file && !in.category.empty()) {
+                for (auto it = impl->ar_file->RootCat.Children.begin();
+                     it != impl->ar_file->RootCat.Children.end(); ++it) {
+                    if (auto* c = std::get_if<melonDS::ARCode>(&*it);
+                        c && c->Name == in.name && c->Code == words) {
+                        if (auto* cat = find_or_add_cat(in.category)) {
+                            melonDS::ARCode moved = std::move(*c);
+                            moved.Parent = cat;
+                            cat->Children.emplace_back(std::move(moved));
+                            impl->ar_file->RootCat.Children.erase(it);
+                            moved_to_cat = true;
+                        }
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
+        if (total >= CheatDb::kMaxStoredCheats) {
             continue;
         }
         melonDS::ARCode ar{};
-        ar.Parent = nullptr;
         ar.Name = in.name;
         ar.Enabled = false; // downloaded cheats are never on by themselves
         ar.Code = std::move(words);
-        const melonDS::ARCode& stored = impl->AddPlayerCheat(std::move(ar));
         if (impl->ar_file) {
-            impl->ar_file->RootCat.Children.emplace_back(stored);
+            if (auto* cat = find_or_add_cat(in.category)) {
+                ar.Parent = cat;
+                cat->Children.emplace_back(std::move(ar));
+            } else {
+                ar.Parent = &impl->ar_file->RootCat;
+                impl->ar_file->RootCat.Children.emplace_back(std::move(ar));
+            }
+        } else {
+            ar.Parent = nullptr;
+            impl->AddPlayerCheat(std::move(ar));
         }
         ++added;
+        ++total;
     }
-    if (added > 0 && impl->ar_file) {
+    if ((added > 0 || moved_to_cat) && impl->ar_file) {
         impl->ar_file->Save();
+        // Rebuild AREngine.Cheats from ar_file so cheat indices and Parent pointers match GetCodes
+        impl->nds->AREngine.Cheats = impl->ar_file->GetCodes();
+        impl->wide_on = false;
+        impl->StartWide();
     }
     return added;
 }

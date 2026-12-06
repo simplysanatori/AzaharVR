@@ -2493,6 +2493,29 @@ GMainWindow::GMainWindow(Core::System& system_)
                                 FrameMenuRequest(r);
                                 return CustomTex::CustomTexturesEnabled();
                             });
+                            g_frame_mods->SetShaderSelectedCallback(
+                                [this](const std::string& path, bool per_game) {
+                                    auto g = Settings::RunningGraphics();
+                                    if (per_game && !g_frame_game_config_name.empty()) {
+                                        g.custom_shader.SetGlobal(false);
+                                        g.custom_shader.SetValue(path);
+                                        g.shader.SetGlobal(false);
+                                        g.shader.SetValue(7u);
+                                        std::optional<QtConfig> game_config;
+                                        {
+                                            FrameXr::PerGame::KeepMenuKeys keep;
+                                            game_config.emplace(g_frame_game_config_name,
+                                                                QtConfig::ConfigType::PerGameConfig);
+                                        }
+                                        game_config->Save();
+                                    } else {
+                                        g.custom_shader.SetGlobal(true);
+                                        g.custom_shader.SetValue(path);
+                                        g.shader.SetGlobal(true);
+                                        g.shader.SetValue(7u);
+                                        config->Save();
+                                    }
+                                });
                             // AzaharFrame modcat: the game's code, for mods that fit a game build
                             g_frame_mods->SetCodeCrcSource([this]() -> std::optional<u32> {
                                 std::vector<u8> code;
@@ -4586,6 +4609,7 @@ void GMainWindow::FramePushAltCheats() {
         item.name = c.name;
         item.enabled = c.enabled;
         item.source = FrameXr::Menu::CheatSource::User;
+        item.category = c.category;
         model.cheats.push_back(std::move(item));
     }
     FrameAltCheats::Fill(alt_core_host->GetRomInfo().title_id, model); // lane/cheats-dl
@@ -4612,6 +4636,25 @@ void GMainWindow::ApplyAltSettings() {
     }
     if (caps.has_solar_sensor) {
         alt_core_host->SetSolarLevel(static_cast<int>(v.gba_solar_level.GetValue()));
+    }
+    if (caps.kind == Common::AltCore::CoreKind::GB) {
+        alt_core_host->SetGbPalette(v.gb_palette.GetValue());
+    }
+    {
+        const u32 cc = Settings::RunningGraphics().color_correction.GetValue();
+        uint32_t diorama_cc = 0;
+        if (cc > 0) {
+            if (Common::AltCore::IsDs(caps.kind)) {
+                diorama_cc = cc == 2 ? 4u : 3u;
+            } else if (caps.kind == Common::AltCore::CoreKind::GB) {
+                diorama_cc = 2u;
+            } else {
+                diorama_cc = 1u;
+            }
+        }
+        Common::Diorama::Get().color_correction.store(diorama_cc, std::memory_order_relaxed);
+        Common::Diorama::Get().split_all_bg.store(v.gba_map_layer_split.GetValue(),
+                                                  std::memory_order_relaxed);
     }
     if (caps.can_edit_game) {
         alt_core_host->SetEditing(v.gba_allow_editing.GetValue());
@@ -6705,10 +6748,18 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case C::RemoveOriginalPack:
 #ifdef ENABLE_ALT_CORES
         if (AltGameRunning()) {
-            FrameAltMods::Command(r, *alt_core_host, [this]() -> FrameCores::AltCoreHost* {
-                return AltGameRunning() ? alt_core_host.get() : nullptr;
-            });
-            return;
+            const bool shader_zip =
+                (r.command == C::InstallFromZip &&
+                 r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders)) ||
+                ((r.command == C::ZipBrowse || r.command == C::ZipPick ||
+                  r.command == C::ZipClose) &&
+                 g_frame_mods && g_frame_mods->IsShaderZipOpen());
+            if (!shader_zip) {
+                FrameAltMods::Command(r, *alt_core_host, [this]() -> FrameCores::AltCoreHost* {
+                    return AltGameRunning() ? alt_core_host.get() : nullptr;
+                });
+                return;
+            }
         }
 #endif
         if (g_frame_mods) {
@@ -7350,6 +7401,18 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(v.vr_synthetic_3d, std::min<u32>(u, 2u));
         VideoCore::SyntheticStereo::Get().mode.store(std::min<u32>(u, 2u),
                                                      std::memory_order_relaxed);
+        break;
+    case S::Shader:
+        set(Settings::RunningGraphics().shader, std::min<u32>(u, 7u));
+        break;
+    case S::ColorCorrection:
+        set(Settings::RunningGraphics().color_correction, std::min<u32>(u, 2u));
+        break;
+    case S::GbPalette:
+        set(v.gb_palette, std::min<u32>(u, 9u));
+        break;
+    case S::GbaMapSplit:
+        set(v.gba_map_layer_split, r.value != 0);
         break;
     }
 #ifdef ENABLE_ALT_CORES

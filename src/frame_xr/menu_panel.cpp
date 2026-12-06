@@ -545,6 +545,14 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::StereoDebugTint;
     case Id::Synthetic3d:
         return MenuSetting::Synthetic3d;
+    case Id::Shader:
+        return MenuSetting::Shader;
+    case Id::ColorCorrection:
+        return MenuSetting::ColorCorrection;
+    case Id::GbPalette:
+        return MenuSetting::GbPalette;
+    case Id::GbaMapSplit:
+        return MenuSetting::GbaMapSplit;
     case Id::AutosaveKeep:
     default: // UseGlobal checks PerGameSetting first
         return MenuSetting::AutosaveKeep;
@@ -554,7 +562,13 @@ MenuSetting SettingOf(Id id) {
 /// AzaharFrame zipinstall: Install from Zip's page shows (over the segment and page it came from).
 bool ZipShown(const Menu::MenuModel& model, const Menu::MenuView& view) {
     const auto& zip = model.mods.zip;
-    if (!zip.open || view.tab != Menu::Tab::Mods) {
+    if (!zip.open) {
+        return false;
+    }
+    if (zip.target == Menu::ZipTarget::Shaders) {
+        return view.tab == Menu::Tab::Settings && view.section == Menu::SettingsSection::Graphics;
+    }
+    if (view.tab != Menu::Tab::Mods) {
         return false;
     }
     if (zip.target == Menu::ZipTarget::Cheats) { // AzaharFrame ui2
@@ -1729,6 +1743,17 @@ void MenuPanel::BuildModel(const Host& host) {
         m.convergence = own.convergence.GetValue();
         m.stereo_debug_tint = static_cast<int>(own.stereo_debug_tint.GetValue());
         m.synthetic_3d = static_cast<int>(v.vr_synthetic_3d.GetValue());
+        m.shader = static_cast<int>(own.shader.GetValue());
+        {
+            const std::string p = own.custom_shader.GetValue();
+            if (!p.empty()) {
+                const auto slash = p.find_last_of("/\\");
+                m.custom_shader = slash == std::string::npos ? p : p.substr(slash + 1);
+            }
+        }
+        m.color_correction = static_cast<int>(own.color_correction.GetValue());
+        m.gb_palette = static_cast<int>(v.gb_palette.GetValue());
+        m.gba_map_split = v.gba_map_layer_split.GetValue();
         const DsHeld held = GetDsHeld();
         m.ds_lid_closed = held.lid_closed;
         if (!Menu::TabShown(view.tab, m)) {
@@ -2708,6 +2733,64 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
                                                      std::memory_order_relaxed);
         r.setting = MenuSetting::Synthetic3d;
         break;
+    case Id::Shader: {
+        const auto caps = GetCoreCapabilities();
+        const auto choices = Menu::ShadersFor(caps);
+        const int idx = std::clamp(value, 0, static_cast<int>(choices.size()) - 1);
+        const int shader_id = choices[static_cast<std::size_t>(idx)];
+        r.value = shader_id;
+        auto& setting = Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).shader;
+        Apply(setting, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::Shader;
+        // If switching to Custom (.slang) with no file picked yet, open the VR shader browser
+        if (shader_id == 7 &&
+            Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).custom_shader.GetValue().empty()) {
+            if (host.request) {
+                host.request(r);
+            }
+            MenuRequest browse;
+            browse.command = MenuCommand::InstallFromZip;
+            browse.value = static_cast<int>(Menu::ZipTarget::Shaders);
+            browse.per_game = per_game;
+            if (host.request) {
+                host.request(browse);
+            }
+            LOG_INFO(Frontend, "xr: in-game menu: Shader = 7 (opening shader browser)");
+            return;
+        }
+        break;
+    }
+    case Id::ColorCorrection: {
+        const auto caps = GetCoreCapabilities();
+        const int max_cc = Common::AltCore::IsDs(caps.kind) ? 2 : 1;
+        r.value = std::clamp(value, 0, max_cc);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).color_correction,
+              static_cast<u32>(r.value), per_game);
+        uint32_t diorama_cc = 0;
+        if (r.value > 0) {
+            if (Common::AltCore::IsDs(caps.kind)) {
+                diorama_cc = r.value == 2 ? 4u : 3u; // DS Phat : DS Lite
+            } else if (caps.kind == Common::AltCore::CoreKind::GB) {
+                diorama_cc = 2u; // GBC
+            } else {
+                diorama_cc = 1u; // GBA
+            }
+        }
+        Common::Diorama::Get().color_correction.store(diorama_cc, std::memory_order_relaxed);
+        r.setting = MenuSetting::ColorCorrection;
+        break;
+    }
+    case Id::GbPalette:
+        r.value = std::clamp(value, 0, 9);
+        Apply(v.gb_palette, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::GbPalette;
+        break;
+    case Id::GbaMapSplit:
+        r.value = value ? 1 : 0;
+        Apply(v.gba_map_layer_split, r.value != 0, per_game);
+        Common::Diorama::Get().split_all_bg.store(r.value != 0, std::memory_order_relaxed);
+        r.setting = MenuSetting::GbaMapSplit;
+        break;
     default:
         return;
     }
@@ -2973,6 +3056,19 @@ void MenuPanel::Click(Target t, Host& host) {
         view.cheats_other_open = !view.cheats_other_open;
         cheats_other_open[model.game_title] = view.cheats_other_open;
         break;
+    case Id::CheatGroup: {
+        const auto cats = Menu::CheatCategories(model.mods.cheats);
+        if (t.index >= 0 && t.index < static_cast<int>(cats.size())) {
+            const std::string& cat = cats[static_cast<std::size_t>(t.index)];
+            if (view.cheats_toggled_groups.count(cat) > 0) {
+                view.cheats_toggled_groups.erase(cat);
+            } else {
+                view.cheats_toggled_groups.insert(cat);
+            }
+            cheats_toggled_groups[model.game_title] = view.cheats_toggled_groups;
+        }
+        break;
+    }
     case Id::Cheat:
         if (t.index >= 0) {
             // AzaharFrame compat: a cheat for another version asks before it turns on
@@ -3527,10 +3623,23 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::ScreenShape:
     case Id::ImmersiveMode:
     case Id::InternalResolution: // AzaharFrame menuux
+    case Id::Shader:
+    case Id::GbPalette:
     case Id::FastForwardAudio:   // AzaharFrame kiu2
     case Id::ControllerType:     // AzaharVR pchelp
         view.open_menu = t.id; // a menu button: its menu
         break;
+    case Id::BrowseShader: {
+        view.scroll[static_cast<std::size_t>(view.tab)] = 0.0f;
+        MenuRequest browse;
+        browse.command = MenuCommand::InstallFromZip;
+        browse.value = static_cast<int>(Menu::ZipTarget::Shaders);
+        browse.per_game = scope != 0;
+        if (host.request) {
+            host.request(browse);
+        }
+        break;
+    }
     case Id::ControlsPage:
         controls_page = t.index;
         break;
@@ -3617,6 +3726,8 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::DioramaAutoDepth:
     case Id::StereoDebugTint:
     case Id::Synthetic3d: // Next-gen 3D: Off | Depth Shift | True 3D
+    case Id::ColorCorrection:
+    case Id::GbaMapSplit:
         if (t.index >= 0) {
             // AzaharFrame kiuweap2: Aiming turned on in Kid Icarus: "Angel's Aim Is On", once
             // (a plain new key remembers it).
@@ -3884,6 +3995,9 @@ void MenuPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool h
         cheats_other_game = model.game_title;
         const auto it = cheats_other_open.find(cheats_other_game);
         view.cheats_other_open = it != cheats_other_open.end() && it->second;
+        const auto git = cheats_toggled_groups.find(cheats_other_game);
+        view.cheats_toggled_groups =
+            git != cheats_toggled_groups.end() ? git->second : std::set<std::string>{};
     }
 
     // ---- The beams ----

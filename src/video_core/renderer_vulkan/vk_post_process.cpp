@@ -1,0 +1,1267 @@
+// Copyright 2026 AzaharVR contributors
+// Licensed under GPLv3 or any later version
+// Refer to the license.txt file included.
+
+// Curated handheld/CRT shaders (ported from libretro/slang-shaders; see THIRD_PARTY_NOTICES.md)
+// plus runtime RetroArch .slang / .slangp loader via glslang.
+
+#include "video_core/renderer_vulkan/vk_post_process.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+
+#include <vk_mem_alloc.h>
+
+#include "common/logging/log.h"
+#include "video_core/renderer_vulkan/vk_descriptor_update_queue.h"
+#include "video_core/renderer_vulkan/vk_instance.h"
+#include "video_core/renderer_vulkan/vk_resource_pool.h"
+#include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/renderer_vulkan/vk_shader_util.h"
+
+namespace Vulkan {
+namespace {
+
+constexpr std::array<vk::DescriptorSetLayoutBinding, 1> kBuiltinBindings = {{
+    {0, vk::DescriptorType::eCombinedImageSampler, 1, vk::ShaderStageFlagBits::eFragment},
+}};
+
+struct BuiltinPush {
+    float src_w;
+    float src_h;
+    float dst_w;
+    float dst_h;
+    float base_w;
+    float base_h;
+    float cc_mode;
+    float frame_count;
+};
+
+constexpr std::string_view kBuiltinVert = R"(
+#version 450 core
+layout(location = 0) out vec2 v_uv;
+void main() {
+    vec2 pos = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+    v_uv = pos;
+    gl_Position = vec4(pos * 2.0 - 1.0, 0.0, 1.0);
+}
+)";
+
+// Common GLSL header shared by all built-in curated fragment shaders, including exact profi200 /
+// hunterk handheld colour-correction matrices (GBA, GBC, DS Lite, DS Phat).
+constexpr std::string_view kBuiltinFragHeader = R"(
+#version 450 core
+precision highp float;
+
+layout(set = 0, binding = 0) uniform sampler2D u_tex;
+layout(location = 0) in vec2 v_uv;
+layout(location = 0) out vec4 fragColor;
+
+layout(push_constant) uniform PC {
+    vec4 size_io;   // xy: src size, zw: dst size
+    vec4 size_base; // xy: native console pixel size, z: cc_mode, w: frame_count
+} pc;
+
+vec3 ApplyColorCorrection(vec3 srgb) {
+    int mode = int(pc.size_base.z + 0.5);
+    if (mode <= 0) {
+        return srgb;
+    }
+    vec3 lin = pow(max(srgb, vec3(0.0)), vec3(2.2));
+    mat3 m;
+    float lum = 1.0;
+    if (mode == 1) { // GBA (profi200)
+        lum = 0.91;
+        m = mat3(
+            0.905,  0.100,  0.1575,
+            0.195,  0.650,  0.1425,
+           -0.100,  0.250,  0.700);
+    } else if (mode == 2) { // GBC
+        lum = 0.94;
+        m = mat3(
+            0.788,  0.078,  0.000,
+            0.235,  0.706,  0.216,
+           -0.023,  0.216,  0.784);
+    } else if (mode == 3) { // DS Lite (profi200)
+        lum = 0.935;
+        m = mat3(
+            0.930,  0.025,  0.008,
+            0.140,  0.900, -0.030,
+           -0.070,  0.075,  1.022);
+    } else { // DS Phat (profi200)
+        lum = 0.905;
+        m = mat3(
+            0.835,  0.100,  0.105,
+            0.270,  0.6375, 0.175,
+           -0.105,  0.2625, 0.720);
+    }
+    vec3 corr = clamp(m * (lin * lum), 0.0, 1.0);
+    return pow(corr, vec3(1.0 / 2.2));
+}
+)";
+
+// 0: Colour Correction only (passthrough when cc_mode == 0)
+constexpr std::string_view kFragColorOnly = R"(
+void main() {
+    vec4 c = texture(u_tex, v_uv);
+    fragColor = vec4(ApplyColorCorrection(c.rgb), c.a);
+}
+)";
+
+// 1: Dot Matrix (ported from libretro/slang-shaders handheld/shaders/dot.slang, Public Domain)
+constexpr std::string_view kFragDotMatrix = R"(
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    vec2 pix = v_uv * base;
+    vec2 cell = fract(pix);
+    vec2 center_uv = (floor(pix) + 0.5) / base;
+    vec3 c = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+
+    // Classic crisp Game Boy dot matrix: subtle rounded square dot inside each hardware pixel
+    vec2 d = abs(cell - 0.5);
+    float edge_x = smoothstep(0.47, 0.36, d.x);
+    float edge_y = smoothstep(0.47, 0.36, d.y);
+    float dot_mask = mix(0.68, 1.0, edge_x * edge_y);
+
+    // Slight bright LCD backing tint in the pixel gap so dark areas keep authentic contrast
+    vec3 gap_col = mix(c * 0.72, vec3(0.06, 0.07, 0.05) + c * 0.65, 0.25);
+    vec3 out_rgb = mix(gap_col, c * 1.04, dot_mask);
+    fragColor = vec4(clamp(out_rgb, 0.0, 1.0), 1.0);
+}
+)";
+
+// 2: LCD (lcd3x, ported from libretro/slang-shaders handheld/shaders/lcd3x.slang, Public Domain)
+constexpr std::string_view kFragLcd3x = R"(
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    vec2 pix = v_uv * base;
+    vec2 center_uv = (floor(pix) + 0.5) / base;
+    vec3 col = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+
+    const float kBrightenScanlines = 16.0;
+    const float kBrightenLcd = 4.0;
+    const vec3 kOffsets = 3.141592654 * vec3(1.0 / 2.0, 1.0 / 2.0 - 2.0 / 3.0, 1.0 / 2.0 - 4.0 / 3.0);
+
+    vec2 angle = 2.0 * 3.141592654 * pix;
+    float yfactor = (kBrightenScanlines + sin(angle.y)) / (kBrightenScanlines + 1.0);
+    vec3 xfactors = (kBrightenLcd + sin(angle.x + kOffsets)) / (kBrightenLcd + 1.0);
+    fragColor = vec4(clamp(yfactor * xfactors * col * 1.08, 0.0, 1.0), 1.0);
+}
+)";
+
+// 3: LCD Grid (zfast_lcd, ported from libretro/slang-shaders handheld/shaders/zfast_lcd.slang, GPL-2+)
+constexpr std::string_view kFragZfastLcd = R"(
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    vec2 pix = v_uv * base;
+    vec2 cell = fract(pix);
+    vec2 center_uv = (floor(pix) + 0.5) / base;
+    vec3 col = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+
+    // Crisp low-cost LCD border darkening along each hardware pixel boundary
+    float border_x = smoothstep(0.0, 0.14, cell.x) * smoothstep(1.0, 0.86, cell.x);
+    float border_y = smoothstep(0.0, 0.14, cell.y) * smoothstep(1.0, 0.86, cell.y);
+    float grid = mix(0.76, 1.0, border_x * border_y);
+
+    // Subtle RGB subpixel triad shimmer
+    float sub = fract(cell.x * 3.0);
+    int tri = int(floor(cell.x * 3.0));
+    vec3 mask = tri == 0 ? vec3(1.06, 0.96, 0.96)
+              : tri == 1 ? vec3(0.96, 1.06, 0.96)
+                         : vec3(0.96, 0.96, 1.06);
+    float soft_sub = mix(0.96, 1.0, smoothstep(0.0, 0.25, sub) * smoothstep(1.0, 0.75, sub));
+    fragColor = vec4(clamp(col * grid * mask * soft_sub * 1.04, 0.0, 1.0), 1.0);
+}
+)";
+
+// 4: SimpleTex LCD (inspired by libretro/slang-shaders simpletex_lcd, GPL-2+)
+constexpr std::string_view kFragSimpleTexLcd = R"(
+float PaperNoise(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    vec2 pix = v_uv * base;
+    vec2 cell = fract(pix);
+    vec2 center_uv = (floor(pix) + 0.5) / base;
+    vec3 col = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+
+    // Soft matte LCD grid + subtle paper grain
+    float gx = smoothstep(0.0, 0.16, cell.x) * smoothstep(1.0, 0.84, cell.x);
+    float gy = smoothstep(0.0, 0.16, cell.y) * smoothstep(1.0, 0.84, cell.y);
+    float grid = mix(0.84, 1.0, gx * gy);
+    float grain = (PaperNoise(floor(gl_FragCoord.xy)) - 0.5) * 0.035;
+    vec3 out_rgb = col * grid + grain * (0.35 + 0.65 * dot(col, vec3(0.3, 0.59, 0.11)));
+    fragColor = vec4(clamp(out_rgb, 0.0, 1.0), 1.0);
+}
+)";
+
+// 5: CRT (crt-pi, ported from libretro/slang-shaders crt/shaders/crt-pi.slang, GPL-2)
+constexpr std::string_view kFragCrtPi = R"(
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    bool rotated = base.y > base.x; // 3DS LCD buffers are rotated 90 degrees (240x400)
+    vec2 texcoord = v_uv * base;
+    vec2 texcoord_in_pixels = floor(texcoord) + 0.5;
+    vec2 f = fract(texcoord) - 0.5;
+
+    float h_axis = rotated ? f.y : f.x;
+    float v_axis = rotated ? f.x : f.y;
+    float hx = h_axis * h_axis * h_axis * 4.0;
+    vec2 sample_uv = rotated
+        ? vec2(texcoord_in_pixels.x / base.x, (texcoord_in_pixels.y + hx * 0.35) / base.y)
+        : vec2((texcoord_in_pixels.x + hx * 0.35) / base.x, texcoord_in_pixels.y / base.y);
+    vec3 col = ApplyColorCorrection(texture(u_tex, clamp(sample_uv, 0.0, 1.0)).rgb);
+
+    vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
+    float lum = dot(lin, vec3(0.299, 0.587, 0.114));
+    float scan_weight = exp(-v_axis * v_axis * mix(11.0, 6.5, lum));
+    float scan = mix(0.38, 1.18, scan_weight);
+
+    float mx = mod(floor(rotated ? gl_FragCoord.y : gl_FragCoord.x), 3.0);
+    vec3 mask = mx < 0.5 ? vec3(1.06, 0.94, 0.94)
+              : mx < 1.5 ? vec3(0.94, 1.06, 0.94)
+                         : vec3(0.94, 0.94, 1.06);
+    vec3 out_rgb = pow(clamp(lin * scan * mask, 0.0, 1.0), vec3(1.0 / 2.2));
+    fragColor = vec4(out_rgb, 1.0);
+}
+)";
+
+// 6: Fast CRT (zfast_crt, ported from libretro/slang-shaders crt/shaders/zfast_crt.slang, GPL-2+)
+constexpr std::string_view kFragZfastCrt = R"(
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    bool rotated = base.y > base.x;
+    vec2 pix = v_uv * base;
+    vec2 p = floor(pix) + 0.5;
+    vec2 f = pix - p;
+    vec2 uv = (p + f * f * f * 2.0) / base;
+    vec3 col = ApplyColorCorrection(texture(u_tex, clamp(uv, 0.0, 1.0)).rgb);
+
+    float lum = max(max(col.r, col.g), col.b);
+    float scan_y = abs(rotated ? f.x : f.y);
+    float scan = 1.0 - mix(0.36, 0.14, lum) * smoothstep(0.15, 0.5, scan_y);
+    float mask_odd = mod(floor(rotated ? gl_FragCoord.y : gl_FragCoord.x), 2.0);
+    vec3 mask = mix(vec3(1.04, 0.96, 1.04), vec3(0.96, 1.04, 0.96), mask_odd);
+    fragColor = vec4(clamp(col * scan * mask * 1.06, 0.0, 1.0), 1.0);
+}
+)";
+
+std::string BuiltinFragSource(u32 index) {
+    std::string s{kBuiltinFragHeader};
+    switch (index) {
+    case 0:
+        s += kFragColorOnly;
+        break;
+    case 1:
+        s += kFragDotMatrix;
+        break;
+    case 2:
+        s += kFragLcd3x;
+        break;
+    case 3:
+        s += kFragZfastLcd;
+        break;
+    case 4:
+        s += kFragSimpleTexLcd;
+        break;
+    case 5:
+        s += kFragCrtPi;
+        break;
+    case 6:
+        s += kFragZfastCrt;
+        break;
+    default:
+        s += kFragColorOnly;
+        break;
+    }
+    return s;
+}
+
+std::string_view TrimView(std::string_view s) {
+    while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\r' || s.front() == '\n')) {
+        s.remove_prefix(1);
+    }
+    while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r' || s.back() == '\n')) {
+        s.remove_suffix(1);
+    }
+    return s;
+}
+
+std::string StripQuotes(std::string_view s) {
+    s = TrimView(s);
+    if (s.size() >= 2 && ((s.front() == '"' && s.back() == '"') || (s.front() == '\'' && s.back() == '\''))) {
+        s.remove_prefix(1);
+        s.remove_suffix(1);
+    }
+    return std::string(s);
+}
+
+std::string LowerExt(const std::filesystem::path& p) {
+    std::string ext = p.extension().string();
+    for (char& ch : ext) {
+        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    return ext;
+}
+
+std::string ReadTextFile(const std::filesystem::path& path) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        return {};
+    }
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+
+// RetroArch standard fullscreen quad vertex (Position = [0..1, 0..1, 0, 1], TexCoord = [0..1, 0..1]).
+struct SlangQuadVertex {
+    float pos[4];
+    float uv[2];
+};
+
+constexpr std::array<SlangQuadVertex, 6> kSlangQuad = {{
+    {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
+    {{1.0f, 0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},
+    {{1.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
+    {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
+    {{1.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
+    {{0.0f, 1.0f, 0.0f, 1.0f}, {0.0f, 1.0f}},
+}};
+
+// Column-major ortho(0, 1, 0, 1, -1, 1) matching RetroArch's Vulkan MVP matrix.
+constexpr std::array<float, 16> kOrthoMvp = {
+    2.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, 2.0f, 0.0f, 0.0f,
+    0.0f, 0.0f, 1.0f, 0.0f,
+   -1.0f,-1.0f, 0.0f, 1.0f,
+};
+
+void ParseBlockMembers(std::string_view block_body, std::vector<std::string>& out_members) {
+    std::size_t pos = 0;
+    while (pos < block_body.size()) {
+        const std::size_t semi = block_body.find(';', pos);
+        if (semi == std::string_view::npos) {
+            break;
+        }
+        std::string_view stmt = TrimView(block_body.substr(pos, semi - pos));
+        pos = semi + 1;
+        // Strip single-line comments inside the block
+        while (stmt.rfind("//", 0) == 0) {
+            const auto nl = stmt.find('\n');
+            if (nl == std::string_view::npos) {
+                stmt = {};
+                break;
+            }
+            stmt = TrimView(stmt.substr(nl + 1));
+        }
+        if (stmt.empty()) {
+            continue;
+        }
+        // Last identifier token before ';' is the member name
+        const auto sp = stmt.find_last_of(" \t\r\n");
+        if (sp != std::string_view::npos) {
+            std::string name(TrimView(stmt.substr(sp + 1)));
+            if (!name.empty()) {
+                out_members.push_back(std::move(name));
+            }
+        }
+    }
+}
+
+void PackMemberBlock(const std::vector<std::string>& members,
+                     const std::unordered_map<std::string, float>& param_map,
+                     const std::array<float, 4>& src_sz, const std::array<float, 4>& orig_sz,
+                     const std::array<float, 4>& out_sz, u32 frame_count,
+                     std::vector<u8>& buf) {
+    buf.clear();
+    const auto align_to = [&](std::size_t a) {
+        while (buf.size() % a != 0) {
+            buf.push_back(0);
+        }
+    };
+    const auto push_bytes = [&](const void* ptr, std::size_t n) {
+        const auto* b = static_cast<const u8*>(ptr);
+        buf.insert(buf.end(), b, b + n);
+    };
+    for (const std::string& m : members) {
+        if (m == "MVP") {
+            align_to(16);
+            push_bytes(kOrthoMvp.data(), sizeof(kOrthoMvp));
+        } else if (m == "SourceSize") {
+            align_to(16);
+            push_bytes(src_sz.data(), sizeof(src_sz));
+        } else if (m == "OriginalSize") {
+            align_to(16);
+            push_bytes(orig_sz.data(), sizeof(orig_sz));
+        } else if (m == "OutputSize" || m == "FinalViewportSize") {
+            align_to(16);
+            push_bytes(out_sz.data(), sizeof(out_sz));
+        } else if (m == "FrameCount") {
+            align_to(4);
+            push_bytes(&frame_count, sizeof(frame_count));
+        } else if (m == "FrameDirection") {
+            align_to(4);
+            const s32 dir = 1;
+            push_bytes(&dir, sizeof(dir));
+        } else {
+            align_to(4);
+            const auto it = param_map.find(m);
+            const float v = it != param_map.end() ? it->second : 0.0f;
+            push_bytes(&v, sizeof(v));
+        }
+    }
+    align_to(16);
+}
+
+} // namespace
+
+SlangPresetSpec ParseSlangPresetFile(const std::filesystem::path& path) {
+    SlangPresetSpec spec{};
+    const std::string ext = LowerExt(path);
+    if (ext == ".slang") {
+        spec.passes.push_back({path.string(), true});
+        return spec;
+    }
+    if (ext != ".slangp") {
+        return spec;
+    }
+    const std::string text = ReadTextFile(path);
+    if (text.empty()) {
+        return spec;
+    }
+    const std::filesystem::path base_dir = path.parent_path();
+    std::unordered_map<std::string, std::string> kv;
+    std::istringstream iss(text);
+    std::string line;
+    while (std::getline(iss, line)) {
+        // Strip '#' comments outside quotes
+        bool in_q = false;
+        for (std::size_t i = 0; i < line.size(); ++i) {
+            if (line[i] == '"') {
+                in_q = !in_q;
+            } else if (line[i] == '#' && !in_q) {
+                line.resize(i);
+                break;
+            }
+        }
+        const auto eq = line.find('=');
+        if (eq == std::string::npos) {
+            continue;
+        }
+        const std::string key(TrimView(std::string_view(line).substr(0, eq)));
+        const std::string val = StripQuotes(std::string_view(line).substr(eq + 1));
+        if (!key.empty()) {
+            kv[key] = val;
+        }
+    }
+    int num_shaders = 0;
+    if (const auto it = kv.find("shaders"); it != kv.end()) {
+        try {
+            num_shaders = std::clamp(std::stoi(it->second), 0, 8);
+        } catch (...) {
+            num_shaders = 0;
+        }
+    }
+    for (int i = 0; i < num_shaders; ++i) {
+        const std::string skey = "shader" + std::to_string(i);
+        const auto it = kv.find(skey);
+        if (it == kv.end() || it->second.empty()) {
+            continue;
+        }
+        const std::filesystem::path resolved = (base_dir / it->second).lexically_normal();
+        bool linear = true;
+        if (const auto fl = kv.find("filter_linear" + std::to_string(i)); fl != kv.end()) {
+            linear = (fl->second == "true" || fl->second == "1");
+        }
+        spec.passes.push_back({resolved.string(), linear});
+    }
+    // Parse numeric parameter overrides (any key not starting with shader/filter_/scale_/etc.)
+    for (const auto& [k, v] : kv) {
+        if (k == "shaders" || k == "textures" || k.rfind("shader", 0) == 0 ||
+            k.rfind("filter_", 0) == 0 || k.rfind("scale_", 0) == 0 || k.rfind("wrap_", 0) == 0 ||
+            k.rfind("mipmap_", 0) == 0 || k.rfind("float_", 0) == 0 || k.rfind("srgb_", 0) == 0 ||
+            k.rfind("alias", 0) == 0) {
+            continue;
+        }
+        try {
+            std::size_t idx = 0;
+            const float f = std::stof(v, &idx);
+            if (idx > 0) {
+                spec.param_overrides[k] = f;
+            }
+        } catch (...) {
+        }
+    }
+    return spec;
+}
+
+SlangSplitResult SplitSlangSource(std::string_view source,
+                                  const std::unordered_map<std::string, float>& overrides) {
+    SlangSplitResult res{};
+    enum class Stage { Common, Vertex, Fragment };
+    Stage stage = Stage::Common;
+
+    std::string common_buf;
+    std::string vert_buf;
+    std::string frag_buf;
+
+    std::size_t pos = 0;
+    while (pos <= source.size()) {
+        const std::size_t nl = source.find('\n', pos);
+        std::string_view line = source.substr(pos, nl == std::string_view::npos ? source.size() - pos : nl - pos);
+        pos = nl == std::string_view::npos ? source.size() + 1 : nl + 1;
+        std::string_view trimmed = TrimView(line);
+
+        if (trimmed.rfind("#pragma ", 0) == 0) {
+            std::string_view rest = TrimView(trimmed.substr(8));
+            if (rest.rfind("stage ", 0) == 0) {
+                std::string_view st = TrimView(rest.substr(6));
+                if (st == "vertex") {
+                    stage = Stage::Vertex;
+                } else if (st == "fragment") {
+                    stage = Stage::Fragment;
+                }
+            } else if (rest.rfind("parameter ", 0) == 0) {
+                // #pragma parameter NAME "Description" default min max [step]
+                std::string_view p = TrimView(rest.substr(10));
+                const auto sp = p.find_first_of(" \t");
+                if (sp != std::string_view::npos) {
+                    const std::string pname(p.substr(0, sp));
+                    const auto q1 = p.find('"', sp);
+                    const auto q2 = q1 != std::string_view::npos ? p.find('"', q1 + 1) : std::string_view::npos;
+                    if (q2 != std::string_view::npos) {
+                        std::string_view nums = TrimView(p.substr(q2 + 1));
+                        try {
+                            float def_val = std::stof(std::string(nums));
+                            if (const auto ov = overrides.find(pname); ov != overrides.end()) {
+                                def_val = ov->second;
+                            }
+                            res.params.emplace_back(pname, def_val);
+                        } catch (...) {
+                        }
+                    }
+                }
+            }
+            continue; // strip all #pragma lines (format, name, parameter, stage)
+        }
+
+        // Track sampler binding numbers for Source / Original
+        if (trimmed.find("sampler2D") != std::string_view::npos &&
+            trimmed.find("binding") != std::string_view::npos) {
+            const auto bp = trimmed.find("binding");
+            const auto eq = trimmed.find('=', bp);
+            if (eq != std::string_view::npos) {
+                try {
+                    const u32 b = static_cast<u32>(std::stoul(std::string(TrimView(trimmed.substr(eq + 1)))));
+                    if (trimmed.find("Source") != std::string_view::npos) {
+                        res.source_binding = b;
+                    } else if (trimmed.find("Original") != std::string_view::npos) {
+                        res.original_binding = b;
+                    }
+                } catch (...) {
+                }
+            }
+        }
+
+        auto& dst = stage == Stage::Common ? common_buf : (stage == Stage::Vertex ? vert_buf : frag_buf);
+        dst.append(line);
+        dst.push_back('\n');
+    }
+
+    // Parse push_constant and binding-0 UBO member layouts from common + stage sources
+    const std::string combined = common_buf + "\n" + vert_buf + "\n" + frag_buf;
+    if (const auto pc_at = combined.find("push_constant"); pc_at != std::string::npos) {
+        const auto lb = combined.find('{', pc_at);
+        const auto rb = lb != std::string::npos ? combined.find('}', lb) : std::string::npos;
+        if (rb != std::string::npos) {
+            res.has_push = true;
+            ParseBlockMembers(std::string_view(combined).substr(lb + 1, rb - lb - 1), res.push_members);
+        }
+    }
+    if (const auto ubo_at = combined.find("std140"); ubo_at != std::string::npos) {
+        const auto u_kw = combined.find("uniform", ubo_at);
+        const auto lb = u_kw != std::string::npos ? combined.find('{', u_kw) : std::string::npos;
+        const auto rb = lb != std::string::npos ? combined.find('}', lb) : std::string::npos;
+        if (rb != std::string::npos) {
+            res.has_ubo = true;
+            ParseBlockMembers(std::string_view(combined).substr(lb + 1, rb - lb - 1), res.ubo_members);
+        }
+    }
+
+    res.vertex_glsl = common_buf + vert_buf;
+    res.fragment_glsl = common_buf + frag_buf;
+    return res;
+}
+
+std::pair<u32, u32> PostProcessOutputSize(u32 base_w, u32 base_h, u32 src_w, u32 src_h,
+                                          PostShaderId shader) {
+    if (shader == PostShaderId::Off) {
+        return {src_w, src_h};
+    }
+    const u32 bw = base_w > 0 ? base_w : src_w;
+    const u32 bh = base_h > 0 ? base_h : src_h;
+    u32 w = std::max(src_w, bw * 4u);
+    u32 h = std::max(src_h, bh * 4u);
+    // Cap output target at 1600x1200 to keep per-eye GPU budget < 0.3 ms on mobile GPUs
+    if (w > 1600u || h > 1200u) {
+        const float s = std::min(1600.0f / static_cast<float>(w), 1200.0f / static_cast<float>(h));
+        w = std::max(1u, static_cast<u32>(std::round(static_cast<float>(w) * s)));
+        h = std::max(1u, static_cast<u32>(std::round(static_cast<float>(h) * s)));
+    }
+    return {w, h};
+}
+
+struct PostProcess::CustomPass {
+    SlangSplitResult meta;
+    std::unordered_map<std::string, float> param_map;
+    bool filter_linear = true;
+    vk::UniqueShaderModule vert;
+    vk::UniqueShaderModule frag;
+    vk::UniqueDescriptorSetLayout set_layout;
+    vk::UniquePipelineLayout pipe_layout;
+    vk::UniquePipeline pipeline;
+    vk::UniqueDescriptorPool desc_pool;
+    vk::DescriptorSet desc_set{};
+    vk::Buffer ubo_buf{};
+    VmaAllocation ubo_alloc{};
+    void* ubo_mapped = nullptr;
+    std::size_t ubo_size = 0;
+};
+
+struct PostProcess::CustomChain {
+    const Instance* instance = nullptr;
+    std::vector<CustomPass> passes;
+    vk::Buffer quad_vb{};
+    VmaAllocation quad_alloc{};
+    // Ping-pong intermediate target for multi-pass .slangp chains
+    struct Target {
+        vk::Image image{};
+        VmaAllocation alloc{};
+        vk::ImageView view{};
+        vk::Framebuffer fb{};
+        u32 w = 0, h = 0;
+    };
+    std::array<Target, 2> ping{};
+
+    void DestroyTargets() {
+        if (!instance) {
+            return;
+        }
+        const vk::Device dev = instance->GetDevice();
+        for (auto& t : ping) {
+            if (t.fb) {
+                dev.destroyFramebuffer(t.fb);
+                t.fb = nullptr;
+            }
+            if (t.view) {
+                dev.destroyImageView(t.view);
+                t.view = nullptr;
+            }
+            if (t.image) {
+                vmaDestroyImage(instance->GetAllocator(), t.image, t.alloc);
+                t.image = nullptr;
+                t.alloc = {};
+            }
+            t.w = t.h = 0;
+        }
+    }
+
+    ~CustomChain() {
+        if (!instance) {
+            return;
+        }
+        instance->GetDevice().waitIdle();
+        DestroyTargets();
+        for (auto& p : passes) {
+            if (p.ubo_buf) {
+                vmaDestroyBuffer(instance->GetAllocator(), p.ubo_buf, p.ubo_alloc);
+                p.ubo_buf = nullptr;
+            }
+        }
+        if (quad_vb) {
+            vmaDestroyBuffer(instance->GetAllocator(), quad_vb, quad_alloc);
+            quad_vb = nullptr;
+        }
+    }
+};
+
+PostProcess::PostProcess(const Instance& instance_, Scheduler& scheduler_,
+                         DescriptorUpdateQueue& update_queue_)
+    : instance{instance_}, scheduler{scheduler_}, update_queue{update_queue_} {
+    const vk::Device device = instance.GetDevice();
+    heap = std::make_unique<DescriptorHeap>(instance, scheduler.GetMasterSemaphore(),
+                                            kBuiltinBindings, 32);
+    const vk::PushConstantRange push_range{
+        .stageFlags = vk::ShaderStageFlagBits::eFragment,
+        .offset = 0,
+        .size = sizeof(BuiltinPush),
+    };
+    const vk::DescriptorSetLayout set_layout = heap->Layout();
+    layout = device.createPipelineLayoutUnique({
+        .setLayoutCount = 1,
+        .pSetLayouts = &set_layout,
+        .pushConstantRangeCount = 1,
+        .pPushConstantRanges = &push_range,
+    });
+
+    const vk::AttachmentDescription attachment{
+        .format = vk::Format::eR8G8B8A8Unorm,
+        .samples = vk::SampleCountFlagBits::e1,
+        .loadOp = vk::AttachmentLoadOp::eDontCare,
+        .storeOp = vk::AttachmentStoreOp::eStore,
+        .stencilLoadOp = vk::AttachmentLoadOp::eDontCare,
+        .stencilStoreOp = vk::AttachmentStoreOp::eDontCare,
+        .initialLayout = vk::ImageLayout::eUndefined,
+        .finalLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+    };
+    const vk::AttachmentReference color_ref{
+        .attachment = 0,
+        .layout = vk::ImageLayout::eColorAttachmentOptimal,
+    };
+    const vk::SubpassDescription subpass{
+        .pipelineBindPoint = vk::PipelineBindPoint::eGraphics,
+        .colorAttachmentCount = 1,
+        .pColorAttachments = &color_ref,
+    };
+    const std::array dependencies = {
+        vk::SubpassDependency{
+            .srcSubpass = VK_SUBPASS_EXTERNAL,
+            .dstSubpass = 0,
+            .srcStageMask = vk::PipelineStageFlagBits::eFragmentShader |
+                            vk::PipelineStageFlagBits::eColorAttachmentOutput,
+            .dstStageMask = vk::PipelineStageFlagBits::eColorAttachmentOutput,
+            .srcAccessMask = vk::AccessFlagBits::eShaderRead,
+            .dstAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+        },
+        vk::SubpassDependency{
+            .srcSubpass = 0,
+            .dstSubpass = VK_SUBPASS_EXTERNAL,
+            .srcStageMask = vk::PipelineStageFlagBits::eColorAttachmentOutput,
+            .dstStageMask = vk::PipelineStageFlagBits::eFragmentShader,
+            .srcAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+            .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+        },
+    };
+    render_pass = device.createRenderPassUnique({
+        .attachmentCount = 1,
+        .pAttachments = &attachment,
+        .subpassCount = 1,
+        .pSubpasses = &subpass,
+        .dependencyCount = static_cast<u32>(dependencies.size()),
+        .pDependencies = dependencies.data(),
+    });
+
+    const auto make_sampler = [&](vk::Filter f) {
+        return device.createSamplerUnique({
+            .magFilter = f,
+            .minFilter = f,
+            .mipmapMode = vk::SamplerMipmapMode::eNearest,
+            .addressModeU = vk::SamplerAddressMode::eClampToEdge,
+            .addressModeV = vk::SamplerAddressMode::eClampToEdge,
+            .maxAnisotropy = 1.0f,
+            .minLod = 0.0f,
+            .maxLod = 0.0f,
+        });
+    };
+    linear_sampler = make_sampler(vk::Filter::eLinear);
+    nearest_sampler = make_sampler(vk::Filter::eNearest);
+    builtin_vert =
+        vk::UniqueShaderModule{Compile(kBuiltinVert, vk::ShaderStageFlagBits::eVertex, device), device};
+}
+
+PostProcess::~PostProcess() = default;
+
+vk::Framebuffer PostProcess::MakeFramebuffer(vk::ImageView view, u32 width, u32 height) {
+    return instance.GetDevice().createFramebuffer({
+        .renderPass = *render_pass,
+        .attachmentCount = 1,
+        .pAttachments = &view,
+        .width = width,
+        .height = height,
+        .layers = 1,
+    });
+}
+
+vk::Pipeline PostProcess::BuiltinPipeline(u32 index) {
+    if (index >= kBuiltinCount || builtin_failed[index]) {
+        return nullptr;
+    }
+    if (builtin_pipelines[index]) {
+        return *builtin_pipelines[index];
+    }
+    const vk::Device device = instance.GetDevice();
+    builtin_frags[index] = vk::UniqueShaderModule{
+        Compile(BuiltinFragSource(index), vk::ShaderStageFlagBits::eFragment, device), device};
+    if (!builtin_frags[index]) {
+        builtin_failed[index] = true;
+        return nullptr;
+    }
+    const std::array stages = {
+        vk::PipelineShaderStageCreateInfo{
+            .stage = vk::ShaderStageFlagBits::eVertex, .module = *builtin_vert, .pName = "main"},
+        vk::PipelineShaderStageCreateInfo{.stage = vk::ShaderStageFlagBits::eFragment,
+                                          .module = *builtin_frags[index],
+                                          .pName = "main"},
+    };
+    const vk::PipelineVertexInputStateCreateInfo vi{};
+    const vk::PipelineInputAssemblyStateCreateInfo ia{
+        .topology = vk::PrimitiveTopology::eTriangleList};
+    const vk::PipelineViewportStateCreateInfo vp{.viewportCount = 1, .scissorCount = 1};
+    const vk::PipelineRasterizationStateCreateInfo rs{
+        .polygonMode = vk::PolygonMode::eFill,
+        .cullMode = vk::CullModeFlagBits::eNone,
+        .frontFace = vk::FrontFace::eClockwise,
+        .lineWidth = 1.0f,
+    };
+    const vk::PipelineMultisampleStateCreateInfo ms{
+        .rasterizationSamples = vk::SampleCountFlagBits::e1};
+    const vk::PipelineColorBlendAttachmentState blend{
+        .blendEnable = false,
+        .colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
+                          vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA,
+    };
+    const vk::PipelineColorBlendStateCreateInfo cb{.attachmentCount = 1, .pAttachments = &blend};
+    const std::array dyn_states = {vk::DynamicState::eViewport, vk::DynamicState::eScissor};
+    const vk::PipelineDynamicStateCreateInfo dyn{
+        .dynamicStateCount = static_cast<u32>(dyn_states.size()),
+        .pDynamicStates = dyn_states.data(),
+    };
+    auto res = device.createGraphicsPipelineUnique(
+        nullptr, {
+                     .stageCount = static_cast<u32>(stages.size()),
+                     .pStages = stages.data(),
+                     .pVertexInputState = &vi,
+                     .pInputAssemblyState = &ia,
+                     .pViewportState = &vp,
+                     .pRasterizationState = &rs,
+                     .pMultisampleState = &ms,
+                     .pColorBlendState = &cb,
+                     .pDynamicState = &dyn,
+                     .layout = *layout,
+                     .renderPass = *render_pass,
+                     .subpass = 0,
+                 });
+    if (res.result != vk::Result::eSuccess) {
+        builtin_failed[index] = true;
+        return nullptr;
+    }
+    builtin_pipelines[index] = std::move(res.value);
+    return *builtin_pipelines[index];
+}
+
+bool PostProcess::LoadCustomChain(std::string_view path) {
+    if (path == loaded_custom_path) {
+        return !custom_failed && custom_chain != nullptr;
+    }
+    loaded_custom_path = std::string(path);
+    custom_failed = false;
+    custom_chain.reset();
+    if (path.empty()) {
+        custom_failed = true;
+        return false;
+    }
+
+    const std::filesystem::path fs_path{std::string(path)};
+    const SlangPresetSpec preset = ParseSlangPresetFile(fs_path);
+    if (preset.passes.empty()) {
+        LOG_WARNING(Render_Vulkan, "PostProcess: no shader passes found in {}", path);
+        custom_failed = true;
+        return false;
+    }
+
+    auto chain = std::make_unique<CustomChain>();
+    chain->instance = &instance;
+    const vk::Device device = instance.GetDevice();
+
+    // Create shared fullscreen quad vertex buffer
+    {
+        const vk::BufferCreateInfo bi{
+            .size = sizeof(kSlangQuad),
+            .usage = vk::BufferUsageFlagBits::eVertexBuffer,
+        };
+        const VmaAllocationCreateInfo ai{
+            .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
+                     VMA_ALLOCATION_CREATE_MAPPED_BIT,
+            .usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
+        };
+        VkBuffer raw{};
+        VmaAllocationInfo info{};
+        const VkBufferCreateInfo raw_bi = static_cast<VkBufferCreateInfo>(bi);
+        if (vmaCreateBuffer(instance.GetAllocator(), &raw_bi, &ai, &raw, &chain->quad_alloc,
+                            &info) != VK_SUCCESS) {
+            custom_failed = true;
+            return false;
+        }
+        chain->quad_vb = vk::Buffer{raw};
+        std::memcpy(info.pMappedData, kSlangQuad.data(), sizeof(kSlangQuad));
+    }
+
+    for (const SlangPassSpec& pass_spec : preset.passes) {
+        const std::filesystem::path sp{pass_spec.shader_path};
+        const std::string src = ReadTextFile(sp);
+        if (src.empty()) {
+            LOG_WARNING(Render_Vulkan, "PostProcess: could not read {}", pass_spec.shader_path);
+            custom_failed = true;
+            return false;
+        }
+        SlangSplitResult split = SplitSlangSource(src, preset.param_overrides);
+        std::string err;
+        const auto vert_spv = CompileGLSLWithInclude(split.vertex_glsl, vk::ShaderStageFlagBits::eVertex,
+                                                     sp.parent_path().string(), &err);
+        const auto frag_spv = CompileGLSLWithInclude(split.fragment_glsl, vk::ShaderStageFlagBits::eFragment,
+                                                     sp.parent_path().string(), &err);
+        if (vert_spv.empty() || frag_spv.empty()) {
+            LOG_WARNING(Render_Vulkan, "PostProcess: failed to compile {}", pass_spec.shader_path);
+            custom_failed = true;
+            return false;
+        }
+
+        CustomPass pass{};
+        pass.filter_linear = pass_spec.filter_linear;
+        for (const auto& [k, v] : split.params) {
+            pass.param_map[k] = v;
+        }
+        pass.meta = std::move(split);
+        pass.vert = vk::UniqueShaderModule{CompileSPV(vert_spv, device), device};
+        pass.frag = vk::UniqueShaderModule{CompileSPV(frag_spv, device), device};
+        if (!pass.vert || !pass.frag) {
+            custom_failed = true;
+            return false;
+        }
+
+        std::vector<vk::DescriptorSetLayoutBinding> bindings;
+        if (pass.meta.has_ubo) {
+            bindings.push_back({pass.meta.ubo_binding, vk::DescriptorType::eUniformBuffer, 1,
+                                vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment});
+        }
+        bindings.push_back({pass.meta.source_binding, vk::DescriptorType::eCombinedImageSampler, 1,
+                            vk::ShaderStageFlagBits::eFragment});
+        if (pass.meta.original_binding != pass.meta.source_binding) {
+            bindings.push_back({pass.meta.original_binding, vk::DescriptorType::eCombinedImageSampler,
+                                1, vk::ShaderStageFlagBits::eFragment});
+        }
+        pass.set_layout = device.createDescriptorSetLayoutUnique({
+            .bindingCount = static_cast<u32>(bindings.size()),
+            .pBindings = bindings.data(),
+        });
+
+        const vk::DescriptorSetLayout sl = *pass.set_layout;
+        vk::PushConstantRange pc_range{
+            .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
+            .offset = 0,
+            .size = 128,
+        };
+        pass.pipe_layout = device.createPipelineLayoutUnique({
+            .setLayoutCount = 1,
+            .pSetLayouts = &sl,
+            .pushConstantRangeCount = pass.meta.has_push ? 1u : 0u,
+            .pPushConstantRanges = pass.meta.has_push ? &pc_range : nullptr,
+        });
+
+        const std::array stages = {
+            vk::PipelineShaderStageCreateInfo{
+                .stage = vk::ShaderStageFlagBits::eVertex, .module = *pass.vert, .pName = "main"},
+            vk::PipelineShaderStageCreateInfo{.stage = vk::ShaderStageFlagBits::eFragment,
+                                              .module = *pass.frag,
+                                              .pName = "main"},
+        };
+        const vk::VertexInputBindingDescription vbind{
+            .binding = 0,
+            .stride = sizeof(SlangQuadVertex),
+            .inputRate = vk::VertexInputRate::eVertex,
+        };
+        const std::array vattrs = {
+            vk::VertexInputAttributeDescription{0, 0, vk::Format::eR32G32B32A32Sfloat, 0},
+            vk::VertexInputAttributeDescription{1, 0, vk::Format::eR32G32Sfloat, 16},
+        };
+        const vk::PipelineVertexInputStateCreateInfo vi{
+            .vertexBindingDescriptionCount = 1,
+            .pVertexBindingDescriptions = &vbind,
+            .vertexAttributeDescriptionCount = static_cast<u32>(vattrs.size()),
+            .pVertexAttributeDescriptions = vattrs.data(),
+        };
+        const vk::PipelineInputAssemblyStateCreateInfo ia{
+            .topology = vk::PrimitiveTopology::eTriangleList};
+        const vk::PipelineViewportStateCreateInfo vp{.viewportCount = 1, .scissorCount = 1};
+        const vk::PipelineRasterizationStateCreateInfo rs{
+            .polygonMode = vk::PolygonMode::eFill,
+            .cullMode = vk::CullModeFlagBits::eNone,
+            .frontFace = vk::FrontFace::eCounterClockwise,
+            .lineWidth = 1.0f,
+        };
+        const vk::PipelineMultisampleStateCreateInfo ms{
+            .rasterizationSamples = vk::SampleCountFlagBits::e1};
+        const vk::PipelineColorBlendAttachmentState blend{
+            .blendEnable = false,
+            .colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
+                              vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA,
+        };
+        const vk::PipelineColorBlendStateCreateInfo cb{.attachmentCount = 1, .pAttachments = &blend};
+        const std::array dyn_states = {vk::DynamicState::eViewport, vk::DynamicState::eScissor};
+        const vk::PipelineDynamicStateCreateInfo dyn{
+            .dynamicStateCount = static_cast<u32>(dyn_states.size()),
+            .pDynamicStates = dyn_states.data(),
+        };
+        auto pres = device.createGraphicsPipelineUnique(
+            nullptr, {
+                         .stageCount = static_cast<u32>(stages.size()),
+                         .pStages = stages.data(),
+                         .pVertexInputState = &vi,
+                         .pInputAssemblyState = &ia,
+                         .pViewportState = &vp,
+                         .pRasterizationState = &rs,
+                         .pMultisampleState = &ms,
+                         .pColorBlendState = &cb,
+                         .pDynamicState = &dyn,
+                         .layout = *pass.pipe_layout,
+                         .renderPass = *render_pass,
+                         .subpass = 0,
+                     });
+        if (pres.result != vk::Result::eSuccess) {
+            custom_failed = true;
+            return false;
+        }
+        pass.pipeline = std::move(pres.value);
+
+        const std::array pool_sizes = {
+            vk::DescriptorPoolSize{vk::DescriptorType::eUniformBuffer, 1},
+            vk::DescriptorPoolSize{vk::DescriptorType::eCombinedImageSampler, 2},
+        };
+        pass.desc_pool = device.createDescriptorPoolUnique({
+            .maxSets = 1,
+            .poolSizeCount = static_cast<u32>(pool_sizes.size()),
+            .pPoolSizes = pool_sizes.data(),
+        });
+        pass.desc_set = device.allocateDescriptorSets({
+            .descriptorPool = *pass.desc_pool,
+            .descriptorSetCount = 1,
+            .pSetLayouts = &sl,
+        })[0];
+
+        if (pass.meta.has_ubo) {
+            pass.ubo_size = 512;
+            const vk::BufferCreateInfo bi{
+                .size = pass.ubo_size,
+                .usage = vk::BufferUsageFlagBits::eUniformBuffer,
+            };
+            const VmaAllocationCreateInfo ai{
+                .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
+                         VMA_ALLOCATION_CREATE_MAPPED_BIT,
+                .usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
+            };
+            VkBuffer raw{};
+            VmaAllocationInfo info{};
+            const VkBufferCreateInfo raw_bi = static_cast<VkBufferCreateInfo>(bi);
+            if (vmaCreateBuffer(instance.GetAllocator(), &raw_bi, &ai, &raw, &pass.ubo_alloc,
+                                &info) != VK_SUCCESS) {
+                custom_failed = true;
+                return false;
+            }
+            pass.ubo_buf = vk::Buffer{raw};
+            pass.ubo_mapped = info.pMappedData;
+            const vk::DescriptorBufferInfo dbi{pass.ubo_buf, 0, pass.ubo_size};
+            device.updateDescriptorSets(
+                vk::WriteDescriptorSet{
+                    .dstSet = pass.desc_set,
+                    .dstBinding = pass.meta.ubo_binding,
+                    .descriptorCount = 1,
+                    .descriptorType = vk::DescriptorType::eUniformBuffer,
+                    .pBufferInfo = &dbi,
+                },
+                {});
+        }
+        chain->passes.push_back(std::move(pass));
+    }
+
+    LOG_INFO(Render_Vulkan, "PostProcess: loaded custom shader {} ({} pass{})", path,
+             chain->passes.size(), chain->passes.size() == 1 ? "" : "es");
+    custom_chain = std::move(chain);
+    return true;
+}
+
+bool PostProcess::DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
+                             u32 dst_w, u32 dst_h, u32 frame_count, vk::ImageLayout src_layout) {
+    if (!custom_chain || custom_chain->passes.empty()) {
+        return false;
+    }
+    const vk::Device device = instance.GetDevice();
+    const std::size_t n = custom_chain->passes.size();
+
+    // Ensure ping-pong intermediate targets when multi-pass
+    if (n > 1 && (custom_chain->ping[0].w != dst_w || custom_chain->ping[0].h != dst_h)) {
+        device.waitIdle();
+        custom_chain->DestroyTargets();
+        for (auto& t : custom_chain->ping) {
+            const vk::ImageCreateInfo img_info{
+                .imageType = vk::ImageType::e2D,
+                .format = vk::Format::eR8G8B8A8Unorm,
+                .extent = {dst_w, dst_h, 1},
+                .mipLevels = 1,
+                .arrayLayers = 1,
+                .samples = vk::SampleCountFlagBits::e1,
+                .tiling = vk::ImageTiling::eOptimal,
+                .usage = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
+                .initialLayout = vk::ImageLayout::eUndefined,
+            };
+            const VmaAllocationCreateInfo ai{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+            VkImage raw{};
+            const VkImageCreateInfo raw_ci = static_cast<VkImageCreateInfo>(img_info);
+            if (vmaCreateImage(instance.GetAllocator(), &raw_ci, &ai, &raw, &t.alloc, nullptr) !=
+                VK_SUCCESS) {
+                return false;
+            }
+            t.image = vk::Image{raw};
+            t.view = device.createImageView({
+                .image = t.image,
+                .viewType = vk::ImageViewType::e2D,
+                .format = vk::Format::eR8G8B8A8Unorm,
+                .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+            });
+            t.fb = MakeFramebuffer(t.view, dst_w, dst_h);
+            t.w = dst_w;
+            t.h = dst_h;
+        }
+    }
+
+    const std::array<float, 4> orig_sz{static_cast<float>(src_w), static_cast<float>(src_h),
+                                       1.0f / std::max(1.0f, static_cast<float>(src_w)),
+                                       1.0f / std::max(1.0f, static_cast<float>(src_h))};
+    const std::array<float, 4> out_sz{static_cast<float>(dst_w), static_cast<float>(dst_h),
+                                      1.0f / std::max(1.0f, static_cast<float>(dst_w)),
+                                      1.0f / std::max(1.0f, static_cast<float>(dst_h))};
+
+    vk::ImageView cur_src = source;
+    u32 cur_w = src_w;
+    u32 cur_h = src_h;
+
+    for (std::size_t i = 0; i < n; ++i) {
+        auto& pass = custom_chain->passes[i];
+        const bool last = (i + 1 == n);
+        const vk::Framebuffer dst_fb = last ? target : custom_chain->ping[i & 1].fb;
+        const std::array<float, 4> s_sz{static_cast<float>(cur_w), static_cast<float>(cur_h),
+                                        1.0f / std::max(1.0f, static_cast<float>(cur_w)),
+                                        1.0f / std::max(1.0f, static_cast<float>(cur_h))};
+
+        std::vector<u8> ubo_bytes;
+        if (pass.meta.has_ubo && pass.ubo_mapped) {
+            PackMemberBlock(pass.meta.ubo_members, pass.param_map, s_sz, orig_sz, out_sz,
+                            frame_count, ubo_bytes);
+            std::memset(pass.ubo_mapped, 0, pass.ubo_size);
+            std::memcpy(pass.ubo_mapped, ubo_bytes.data(), std::min(ubo_bytes.size(), pass.ubo_size));
+        }
+
+        std::vector<u8> pc_bytes;
+        if (pass.meta.has_push) {
+            PackMemberBlock(pass.meta.push_members, pass.param_map, s_sz, orig_sz, out_sz,
+                            frame_count, pc_bytes);
+            if (pc_bytes.size() < 128) {
+                pc_bytes.resize(128, 0);
+            }
+        }
+
+        const vk::Sampler samp = pass.filter_linear ? *linear_sampler : *nearest_sampler;
+        const vk::ImageLayout cur_layout =
+            (i == 0) ? src_layout : vk::ImageLayout::eShaderReadOnlyOptimal;
+        update_queue.AddImageSampler(pass.desc_set, pass.meta.source_binding, 0, cur_src, samp,
+                                     cur_layout);
+        if (pass.meta.original_binding != pass.meta.source_binding) {
+            update_queue.AddImageSampler(pass.desc_set, pass.meta.original_binding, 0, source, samp,
+                                         src_layout);
+        }
+
+        scheduler.Record([rp = *render_pass, fb = dst_fb, pipe = *pass.pipeline,
+                          pl = *pass.pipe_layout, ds = pass.desc_set, vb = custom_chain->quad_vb,
+                          has_push = pass.meta.has_push, pc = std::move(pc_bytes), dst_w,
+                          dst_h](vk::CommandBuffer cmdbuf) {
+            const vk::Rect2D area{{0, 0}, {dst_w, dst_h}};
+            cmdbuf.beginRenderPass(vk::RenderPassBeginInfo{.renderPass = rp, .framebuffer = fb, .renderArea = area}, vk::SubpassContents::eInline);
+            cmdbuf.setViewport(0, vk::Viewport{0.0f, 0.0f, static_cast<float>(dst_w),
+                                               static_cast<float>(dst_h), 0.0f, 1.0f});
+            cmdbuf.setScissor(0, area);
+            cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipe);
+            cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pl, 0, ds, {});
+            if (has_push && !pc.empty()) {
+                cmdbuf.pushConstants(pl,
+                                     vk::ShaderStageFlagBits::eVertex |
+                                         vk::ShaderStageFlagBits::eFragment,
+                                     0, 128u, pc.data());
+            }
+            const vk::DeviceSize off = 0;
+            cmdbuf.bindVertexBuffers(0, vb, off);
+            cmdbuf.draw(6, 1, 0, 0);
+            cmdbuf.endRenderPass();
+        });
+
+        if (!last) {
+            cur_src = custom_chain->ping[i & 1].view;
+            cur_w = dst_w;
+            cur_h = dst_h;
+        }
+    }
+    return true;
+}
+
+bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_view custom_path,
+                       vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
+                       u32 base_w, u32 base_h, u32 dst_w, u32 dst_h, u32 frame_count,
+                       vk::ImageLayout src_layout) {
+    if (shader == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
+        return false;
+    }
+    if (shader == PostShaderId::Custom) {
+        if (LoadCustomChain(custom_path) &&
+            DrawCustom(source, target, src_w, src_h, dst_w, dst_h, frame_count, src_layout)) {
+            return true;
+        }
+        // Fall back to colour-correction-only if custom shader failed
+        if (cc == ColorCorrectionMode::Off) {
+            return false;
+        }
+        shader = PostShaderId::Off;
+    }
+
+    const u32 idx = static_cast<u32>(shader);
+    const vk::Pipeline pipe = BuiltinPipeline(idx);
+    if (!pipe) {
+        return false;
+    }
+    const vk::DescriptorSet set = heap->Commit();
+    const vk::Sampler samp =
+        (shader == PostShaderId::CrtPi || shader == PostShaderId::ZfastCrt) ? *linear_sampler
+                                                                             : *nearest_sampler;
+    update_queue.AddImageSampler(set, 0, 0, source, samp, src_layout);
+    const BuiltinPush push{
+        static_cast<float>(src_w),
+        static_cast<float>(src_h),
+        static_cast<float>(dst_w),
+        static_cast<float>(dst_h),
+        static_cast<float>(base_w > 0 ? base_w : src_w),
+        static_cast<float>(base_h > 0 ? base_h : src_h),
+        static_cast<float>(static_cast<u32>(cc)),
+        static_cast<float>(frame_count),
+    };
+    scheduler.Record([rp = *render_pass, fb = target, pipe, pl = *layout, set, push, dst_w,
+                      dst_h](vk::CommandBuffer cmdbuf) {
+        const vk::Rect2D area{{0, 0}, {dst_w, dst_h}};
+        cmdbuf.beginRenderPass(vk::RenderPassBeginInfo{.renderPass = rp, .framebuffer = fb, .renderArea = area}, vk::SubpassContents::eInline);
+        cmdbuf.setViewport(0, vk::Viewport{0.0f, 0.0f, static_cast<float>(dst_w),
+                                           static_cast<float>(dst_h), 0.0f, 1.0f});
+        cmdbuf.setScissor(0, area);
+        cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipe);
+        cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pl, 0, set, {});
+        cmdbuf.pushConstants(pl, vk::ShaderStageFlagBits::eFragment, 0, sizeof(push), &push);
+        cmdbuf.draw(3, 1, 0, 0);
+        cmdbuf.endRenderPass();
+    });
+    return true;
+}
+
+} // namespace Vulkan

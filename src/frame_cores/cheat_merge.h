@@ -18,20 +18,29 @@ namespace FrameCores::CheatDb {
 inline constexpr std::size_t kMaxStoredCheats = 4000; // a game's list, own and downloaded
 
 /// Puts the entries `incoming` into `list` after its own, off, leaving out one with the same name
-/// and code, up to kMaxStoredCheats. Returns how many were added.
-inline int MergeImported(std::vector<CheatEntry>& list, const std::vector<CheatEntry>& incoming) {
+/// and code, up to kMaxStoredCheats. Backfills missing categories on matching existing cheats.
+/// Returns how many new cheats were added; sets `*updated` if any existing entry was categorized.
+inline int MergeImported(std::vector<CheatEntry>& list, const std::vector<CheatEntry>& incoming,
+                         bool* updated = nullptr) {
     int added = 0;
     for (const auto& in : incoming) {
+        auto it = std::find_if(list.begin(), list.end(), [&](const CheatEntry& e) {
+            return e.name == in.name && e.code == in.code;
+        });
+        if (it != list.end()) {
+            if (it->category.empty() && !in.category.empty()) {
+                it->category = in.category;
+                if (updated) {
+                    *updated = true;
+                }
+            }
+            continue;
+        }
         if (list.size() >= kMaxStoredCheats) {
             break;
         }
-        const bool have = std::any_of(list.begin(), list.end(), [&](const CheatEntry& e) {
-            return e.name == in.name && e.code == in.code;
-        });
-        if (!have) {
-            list.push_back(CheatEntry{in.name, in.code, false});
-            ++added;
-        }
+        list.push_back(CheatEntry{in.name, in.code, false, in.category});
+        ++added;
     }
     return added;
 }

@@ -416,10 +416,28 @@ ChtParse ParseCht(std::string_view text, System system) {
             slot.has_code = true;
         }
     }
+    std::string current_category;
+    bool prev_was_heading = false;
+    const auto is_divider = [](std::string_view s) {
+        return !s.empty() && std::all_of(s.begin(), s.end(), [](char ch) {
+            return ch == '-' || ch == '=' || ch == '_' || ch == '*' || ch == ' ';
+        });
+    };
     for (const auto& [n, slot] : slots) {
         if (!slot.has_code || Trim(slot.code).empty()) {
+            const std::string_view heading = Trim(slot.desc);
+            if (!heading.empty() && !is_divider(heading)) {
+                if (prev_was_heading && !current_category.empty()) {
+                    const std::string joined = current_category + " · " + std::string(heading);
+                    current_category = joined.substr(0, kMaxNameLength);
+                } else {
+                    current_category = std::string(heading);
+                }
+                prev_was_heading = true;
+            }
             continue; // a heading
         }
+        prev_was_heading = false;
         std::string code = NormalizeCode(slot.code, system);
         if (code.empty()) {
             ++out.skipped;
@@ -432,6 +450,7 @@ ChtParse ParseCht(std::string_view text, System system) {
         }
         entry.code = std::move(code);
         entry.enabled = false;
+        entry.category = current_category;
         out.cheats.push_back(std::move(entry));
     }
     return out;

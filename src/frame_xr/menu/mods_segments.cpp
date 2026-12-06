@@ -2195,7 +2195,9 @@ void TabMenu::DrawZip(Kit& kit, const ZipModel& m, const MenuView& view, const R
     }
     // AzaharFrame ui2: a cheat file's page has the Cheats segment's button's name
     const std::string title =
-        LabelFor(m.target == ZipTarget::Cheats ? Id::InstallCheatFile : Id::InstallFromZip);
+        LabelFor(m.target == ZipTarget::Cheats  ? Id::InstallCheatFile
+                 : m.target == ZipTarget::Shaders ? Id::BrowseShader
+                                                  : Id::InstallFromZip);
     kit.TextMid(back.x1 + 12.0f, back.Cy(), Type::Title, Tok::kOnSurface,
                 choosing ? std::string("Choose the Game") : title);
     float top = c.y0 + kBarH + 8.0f;
@@ -2257,9 +2259,10 @@ void TabMenu::DrawZip(Kit& kit, const ZipModel& m, const MenuView& view, const R
             rows.push_back({Id::ZipUp, -1, "..", "", Sym::kFolderOpen});
         }
         if (!m.loading) {
-            const char32_t archive = m.target == ZipTarget::Mods     ? Sym::kExtension
-                                     : m.target == ZipTarget::Cheats ? Sym::kCode // AzaharFrame ui2
-                                                                     : Sym::kTexture;
+            const char32_t archive =
+                m.target == ZipTarget::Mods      ? Sym::kExtension
+                : (m.target == ZipTarget::Cheats || m.target == ZipTarget::Shaders) ? Sym::kCode
+                                                                                    : Sym::kTexture;
             for (std::size_t i = 0; i < m.entries.size(); i++) {
                 const ZipEntry& e = m.entries[i];
                 rows.push_back({Id::ZipEntry, static_cast<int>(i), e.name, e.detail,
@@ -2276,7 +2279,10 @@ void TabMenu::DrawZip(Kit& kit, const ZipModel& m, const MenuView& view, const R
         EmptyState(kit, {c.x0, top, c.x1, bottom}, 0, true, m.spin, "Loading", "");
     } else if (m.browse && rows.empty()) {
         EmptyState(kit, {c.x0, top, c.x1, bottom}, Sym::kFolderOpen, false, 0,
-                   m.target == ZipTarget::Cheats ? "No Cheat or Zip Files" : "No Zip Files", "");
+                   m.target == ZipTarget::Cheats    ? "No Cheat or Zip Files"
+                   : m.target == ZipTarget::Shaders ? "No .slang Shader Files"
+                                                    : "No Zip Files",
+                   "");
     } else {
         std::vector<float> heights(rows.size(), kRow1);
         const ListScroll s = Scroll(heights, list.H(), ScrollWanted(view));

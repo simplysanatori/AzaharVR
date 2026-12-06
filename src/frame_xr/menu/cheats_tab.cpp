@@ -123,14 +123,70 @@ std::string OtherVersionHeader(int count, int on) {
     return s + ")";
 }
 
-std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open) {
+std::string CategoryHeader(const std::string& category, int count, int on) {
+    std::string s = category + " (" + std::to_string(count);
+    if (on > 0) {
+        s += " · " + std::to_string(on) + " On";
+    }
+    return s + ")";
+}
+
+std::vector<std::string> CheatCategories(const CheatsModel& m) {
+    std::vector<std::string> cats;
+    std::set<std::string> seen;
+    for (const CheatItem& ch : m.cheats) {
+        if (!CheatForOtherVersion(ch) && !ch.category.empty() && seen.insert(ch.category).second) {
+            cats.push_back(ch.category);
+        }
+    }
+    return cats;
+}
+
+std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open,
+                                const std::set<std::string>& toggled_groups) {
     std::vector<CheatRow> rows;
     std::vector<int> other;
+    const std::vector<std::string> cats = CheatCategories(m);
+    std::vector<std::vector<int>> cat_items(cats.size());
+    std::vector<int> cat_on(cats.size(), 0);
+
     for (int i = 0; i < static_cast<int>(m.cheats.size()); i++) {
-        if (CheatForOtherVersion(m.cheats[static_cast<std::size_t>(i)])) {
+        const CheatItem& ch = m.cheats[static_cast<std::size_t>(i)];
+        if (CheatForOtherVersion(ch)) {
             other.push_back(i);
-        } else {
+        } else if (ch.category.empty()) {
             rows.push_back({CheatRow::Kind::Cheat, i});
+        } else {
+            const auto it = std::find(cats.begin(), cats.end(), ch.category);
+            if (it != cats.end()) {
+                const auto g = static_cast<std::size_t>(it - cats.begin());
+                cat_items[g].push_back(i);
+                cat_on[g] += ch.enabled ? 1 : 0;
+            }
+        }
+    }
+    // Small lists (<= 3 groups) start expanded; large multi-folder lists (like DQ IX) start
+    // collapsed so players see the clean folder list right away.
+    const bool default_open = cats.size() <= 3;
+    for (std::size_t g = 0; g < cats.size(); ++g) {
+        const bool toggled = toggled_groups.count(cats[g]) > 0;
+        const bool is_open = toggled ? !default_open : default_open;
+        CheatRow hdr;
+        hdr.kind = CheatRow::Kind::GroupHeader;
+        hdr.index = static_cast<int>(g);
+        hdr.count = static_cast<int>(cat_items[g].size());
+        hdr.on = cat_on[g];
+        hdr.open = is_open;
+        hdr.label = cats[g];
+        rows.push_back(std::move(hdr));
+        if (is_open) {
+            for (const int i : cat_items[g]) {
+                CheatRow r;
+                r.kind = CheatRow::Kind::Cheat;
+                r.index = i;
+                r.indented = true;
+                rows.push_back(r);
+            }
         }
     }
     if (other.empty()) {
@@ -146,6 +202,11 @@ std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open) {
         }
     }
     return rows;
+}
+
+std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open) {
+    static const std::set<std::string> kEmpty;
+    return CheatRows(m, other_open, kEmpty);
 }
 
 std::string CheatMismatchBody(const std::string& note) {
@@ -312,7 +373,8 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
     // ---- The list: file order, scrolled by the beam or the stick; AzaharFrame scroll: the
     // cheats for another version last, in a section that opens and closes ----
     const Rect list{area.x0, top, area.x1, area.y1 - 8.0f};
-    const std::vector<CheatRow> rows = CheatRows(m, view.cheats_other_open);
+    const std::vector<CheatRow> rows =
+        CheatRows(m, view.cheats_other_open, view.cheats_toggled_groups);
     const float content_h = kItemH * static_cast<float>(rows.size());
     // In whole rows, as the Settings tab: at the end the top row shows whole.
     const float max_scroll = std::max(0.0f, std::ceil((content_h - list.H()) / kItemH) * kItemH);
@@ -332,6 +394,22 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
                           Tok::kOnSurfaceVariant, kAllOtherVersionNote);
             continue;
         }
+        if (rows[n].kind == CheatRow::Kind::GroupHeader) {
+            if (n > 0) {
+                kit.Line(c.x0, y, c.x1, y, 1.0f, Tok::kOutlineVariant);
+            }
+            const Target t{Id::CheatGroup, rows[n].index};
+            kit.StateLayer(row, 12.0f, Tok::kOnSurface, StateOf(view, t));
+            AddHit(row, t, list);
+            kit.TextMid(
+                c.x0, cy, Type::Label, Tok::kPrimary,
+                kit.Fit(Type::Label, CategoryHeader(rows[n].label, rows[n].count, rows[n].on),
+                        c.W() - 48.0f));
+            const float vx = c.x1 - kSwitchW * 0.5f, d = rows[n].open ? -1.0f : 1.0f;
+            kit.Line(vx - 6.0f, cy - 3.0f * d, vx, cy + 3.0f * d, 2.0f, Tok::kOnSurfaceVariant);
+            kit.Line(vx, cy + 3.0f * d, vx + 6.0f, cy - 3.0f * d, 2.0f, Tok::kOnSurfaceVariant);
+            continue;
+        }
         if (rows[n].kind == CheatRow::Kind::Header) {
             // An expandable list section: a divider over it (when rows are above), its title in
             // the primary colour, and a chevron where the switches are (down: opens).
@@ -342,7 +420,8 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
                     on += ch.enabled ? 1 : 0;
                 }
             }
-            if (n > 0 && rows[n - 1].kind == CheatRow::Kind::Cheat) {
+            if (n > 0 && (rows[n - 1].kind == CheatRow::Kind::Cheat ||
+                          rows[n - 1].kind == CheatRow::Kind::GroupHeader)) {
                 kit.Line(c.x0, y, c.x1, y, 1.0f, Tok::kOutlineVariant);
             }
             const Target t{Id::CheatsOtherVersion};
@@ -375,7 +454,8 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
         }
         // AzaharFrame fixd: the developer's own (made for Azahar for Frame): the Verified chip right
         // after the name, as the Mods and Textures lists' verified entries (it was a badge)
-        NameWithChip(kit, c.x0, right, cy, cheat.name, cheat.source == CheatSource::Developer);
+        const float left_x = rows[n].indented ? c.x0 + 16.0f : c.x0;
+        NameWithChip(kit, left_x, right, cy, cheat.name, cheat.source == CheatSource::Developer);
     }
     kit.ClearClip();
     DrawScrollbar(kit, view, list, area.x1, content_h, max_scroll, scroll); // AzaharFrame scroll

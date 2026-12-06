@@ -26,6 +26,7 @@
 #include <condition_variable>
 #include <functional>
 #include <map>
+#include <set>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -190,6 +191,7 @@ private:
     /// The Cheats list's For Another Version section, open or not, per game (by title) for
     /// this session only (never saved).
     std::map<std::string, bool> cheats_other_open;
+    std::map<std::string, std::set<std::string>> cheats_toggled_groups;
     std::string cheats_other_game;
     Menu::Id rest_id = Menu::Id::None; ///< what the beam rests on, for the tooltip
     int rest_index = -1; ///< AzaharFrame modcat: the resting target's index (ModVersion)

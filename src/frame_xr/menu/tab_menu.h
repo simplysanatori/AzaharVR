@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -279,6 +280,7 @@ enum class Id : int {
     DialogExtra,    ///< AzaharFrame memwarn: a notice's third button (ModsDialog::extra), first
     Scrollbar,      ///< AzaharFrame scroll: a long list's scrollbar (MenuLayout::bar)
     CheatsOtherVersion, ///< AzaharFrame scroll: the Cheats list's "For Another Version" section
+    CheatGroup,         ///< Collapsible category/folder header in the Cheats list (index = group)
     // AzaharFrame ctgp7: the Mods tab's CTGP-7 segment (ctgp7_tab.h)
     Ctgp7Install,
     Ctgp7Launch,
@@ -435,7 +437,12 @@ enum class Id : int {
     HudDepth,         ///< 3DS & DS: slider -50..+50
     Convergence,      ///< 3D Convergence: slider -50..+50 (every system with 3D)
     StereoDebugTint,  ///< 3DS & DS: 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
-    Synthetic3d,      ///< 3DS only: switch for 1-eye (2D-only) 3DS games
+    Synthetic3d,      ///< 3DS only: 0 Off, 1 Depth Shift, 2 True 3D
+    Shader,           ///< Per-console curated shaders + Custom (.slang) (draft label)
+    BrowseShader,     ///< Opens VR .slang / .slangp folder browser (draft label)
+    ColorCorrection,  ///< GB/GBA/DS LCD colour correction (draft label)
+    GbPalette,        ///< GB/DMG live colour palette preset (draft label)
+    GbaMapSplit,      ///< GBA Depth Layers gen-3 map BG split: Merged / Split All (draft label)
     /// AzaharVR: Position's Move Screens (PC schemes only): the menu goes, the grips grab the
     /// screens until B (docs/PCVR_PLAN.md 3.4)
     MoveScreensMode,
@@ -764,6 +771,11 @@ struct MenuModel {
     int convergence = 0;          ///< 3D Convergence -50..+50
     int stereo_debug_tint = 0;    ///< 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
     int synthetic_3d = 0;         ///< 3DS Synthetic 3D: 0 Off, 1 Depth Shift, 2 True 3D
+    int shader = 0;               ///< 0 Off, 1..6 curated shaders, 7 Custom (.slang)
+    std::string custom_shader;    ///< filename of active custom .slang / .slangp ("" = none)
+    int color_correction = 0;     ///< 0 Off, 1 On / DS Lite, 2 DS Phat
+    int gb_palette = 0;           ///< 0 Auto, 1..9 curated DMG/GBC palettes
+    bool gba_map_split = false;   ///< GBA Depth Layers: false Merged, true Split All
     bool operator==(const MenuModel&) const = default;
 };
 
@@ -870,6 +882,8 @@ struct MenuView {
     /// AzaharFrame scroll: the Cheats list's "For Another Version" section is open (per game,
     /// for the session: MenuPanel)
     bool cheats_other_open = false;
+    /// Category headers toggled away from their default open/closed state (per game, session only)
+    std::set<std::string> cheats_toggled_groups;
     RemapView remap; ///< AzaharFrame remap: Edit Controls
     /// AzaharFrame compat: "This May Not Work" asked before ModInstall, PackDownload or turning a
     /// Cheat on (`index` the row, `key` its id or name, checked again on the answer).
@@ -920,6 +934,9 @@ std::vector<std::string> SecondScreenOptions(const CoreCaps& core);
 /// GB/GBA without Bicubic and ScaleForce (Settings::ShownTextureFilter).
 std::vector<int> TextureFiltersFor(const CoreCaps& core);
 std::vector<std::string> TextureFilterOptions(const CoreCaps& core);
+std::vector<int> ShadersFor(const CoreCaps& core);
+std::vector<std::string> ShaderOptions(const CoreCaps& core);
+std::vector<std::string> ColorCorrectionOptions(const CoreCaps& core);
 /// Depth On's, with Depth Follows.
 const std::vector<std::string>& DepthOnOptions(bool by_slot);
 /// AzaharVR: the rates offered (RefreshRate::Mask), lowest first.

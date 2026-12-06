@@ -1393,6 +1393,19 @@ struct Values {
     SwitchableSetting<s32, true> ds_hud_depth{0, -50, 50, "ds_hud_depth"};
     SwitchableSetting<s32, true> ds_convergence{0, -100, 100, "ds_convergence"};
     SwitchableSetting<u32, true> ds_stereo_debug_tint{0, 0, 3, "ds_stereo_debug_tint"};
+    // Shaders, GB Palettes, Colour Correction, and GBA Map Layer Split
+    SwitchableSetting<u32, true> vr_shader{0, 0, 7, "vr_shader"};
+    SwitchableSetting<std::string> vr_custom_shader{"", "vr_custom_shader"};
+    SwitchableSetting<u32, true> ds_shader{0, 0, 7, "ds_shader"};
+    SwitchableSetting<std::string> ds_custom_shader{"", "ds_custom_shader"};
+    SwitchableSetting<u32, true> gba_shader{0, 0, 7, "gba_shader"};
+    SwitchableSetting<std::string> gba_custom_shader{"", "gba_custom_shader"};
+    SwitchableSetting<u32, true> ds_color_correction{0, 0, 2, "ds_color_correction"};
+    SwitchableSetting<u32, true> gba_color_correction{0, 0, 1, "gba_color_correction"};
+    SwitchableSetting<u32, true> n3ds_color_correction_unused{0, 0, 2,
+                                                              "n3ds_color_correction_unused"};
+    SwitchableSetting<u32, true> gb_palette{0, 0, 9, "gb_palette"};
+    SwitchableSetting<bool> gba_map_layer_split{false, "gba_map_layer_split"};
     SwitchableSetting<u32, true> gba_resolution_factor{kGbaResolutionDefault, 0, 18,
                                                        "gba_resolution_factor"};
     SwitchableSetting<TextureFilter> gba_texture_filter{TextureFilter::NoFilter,
@@ -1462,6 +1475,9 @@ struct ConsoleGraphics {
     SwitchableSetting<s32, true>& hud_depth;
     SwitchableSetting<u32, true>& stereo_debug_tint;
     SwitchableSetting<s32, true>& convergence; ///< 3D Convergence
+    SwitchableSetting<u32, true>& shader;      ///< 0 Off, 1..6 curated presets, 7 Custom (.slang)
+    SwitchableSetting<std::string>& custom_shader; ///< absolute path to .slang / .slangp
+    SwitchableSetting<u32, true>& color_correction; ///< 0 Off, 1 On / DS Lite, 2 DS Phat
 };
 
 ConsoleGraphics Graphics(ConsoleGroup group);
@@ -1520,6 +1536,16 @@ void ForEachConsoleSetting(F&& f) {
     f(v.gba_dominant_eye);
     f(v.gba_diorama_volume);
     f(v.gba_diorama_auto_depth);
+    f(v.vr_shader);
+    f(v.vr_custom_shader);
+    f(v.ds_shader);
+    f(v.ds_custom_shader);
+    f(v.gba_shader);
+    f(v.gba_custom_shader);
+    f(v.ds_color_correction);
+    f(v.gba_color_correction);
+    f(v.gb_palette);
+    f(v.gba_map_layer_split);
 }
 
 bool IsConfiguringGlobal();

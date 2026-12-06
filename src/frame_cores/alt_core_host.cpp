@@ -1316,6 +1316,13 @@ void AltCoreHost::SetSolarLevel(int level) {
     }
 }
 
+void AltCoreHost::SetGbPalette(uint32_t preset) {
+    std::lock_guard lock(impl->core_mutex);
+    if (impl->core) {
+        impl->core->SetGbPalette(preset);
+    }
+}
+
 void AltCoreHost::SetEditing(bool on) {
     std::lock_guard lock(impl->core_mutex);
     if (impl->core) {

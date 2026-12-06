@@ -226,6 +226,7 @@ public:
     void ReloadMicrophone();
 
     void SetSolarLevel(int level);
+    void SetGbPalette(uint32_t preset);
     void SetEditing(bool on);
     /// Layer Depth (0 to kMaxLevel), for a game that has it (Capabilities::layer_depth).
     void SetLayerDepth(uint32_t level);

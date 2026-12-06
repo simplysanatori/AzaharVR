@@ -38,6 +38,7 @@
 #pragma once
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -54,6 +55,8 @@ struct CheatItem {
     /// "" unless the cheat names another version or revision ("for v1.0, this game is v1.1");
     /// the chip shows its version ("v1.0", "Rev0").
     std::string version_note;
+    /// "" unless the cheat belongs to a section/folder (e.g. "Party Member 1").
+    std::string category;
     bool operator==(const CheatItem&) const = default;
 };
 
@@ -78,15 +81,25 @@ bool CheatForOtherVersion(const CheatItem& cheat);
 std::string OtherVersionHeader(int count, int on);
 /// The line over the section when every cheat is for another version.
 constexpr const char* kAllOtherVersionNote = "All Cheats Are for Another Version";
+/// Distinct non-empty category names of this-version cheats, in order of first appearance.
+std::vector<std::string> CheatCategories(const CheatsModel& m);
+/// A category section's header: "Party Member 1 (12)", "Party Member 1 (12 · 2 On)".
+std::string CategoryHeader(const std::string& category, int count, int on);
 /// One row of the Cheats list, in the order drawn.
 struct CheatRow {
-    enum class Kind : uint8_t { Cheat, Note, Header } kind = Kind::Cheat;
-    int index = -1; ///< a Cheat's index in CheatsModel::cheats
+    enum class Kind : uint8_t { Cheat, Note, Header, GroupHeader } kind = Kind::Cheat;
+    int index = -1; ///< Cheat: index in CheatsModel::cheats; GroupHeader: index in CheatCategories
+    int count = 0;  ///< GroupHeader: total cheats in this category
+    int on = 0;     ///< GroupHeader: enabled cheats in this category
+    bool open = false; ///< GroupHeader: whether expanded
+    bool indented = false; ///< Cheat: belongs to an expanded category group
+    std::string label; ///< GroupHeader: category name
     bool operator==(const CheatRow&) const = default;
 };
-/// The list: the cheats for this version (or with no version) in file order; then, when any
-/// are for another version, the note (only when all are), the section's header and, while
-/// `other_open`, those cheats in file order.
+/// The list: uncategorized this-version cheats, then collapsible category groups (auto-collapsed
+/// when there are > 3 categories, toggled via `toggled_groups`), then For Another Version.
+std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open,
+                                const std::set<std::string>& toggled_groups);
 std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open);
 
 /// AzaharFrame compat: the "This May Not Work" body for turning on a cheat made for another

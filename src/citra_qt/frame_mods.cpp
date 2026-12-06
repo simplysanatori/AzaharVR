@@ -510,6 +510,7 @@ void FrameMods::Command(const FrameXr::MenuRequest& r) {
     }
     // AzaharFrame zipinstall: Install from Zip
     case C::InstallFromZip:
+        zip_per_game = r.per_game;
         if (!r.text.empty() && r.value == static_cast<int>(Menu::ZipTarget::Hand)) {
             ZipHandFound(r.text); // AzaharFrame kiu140
             return;
@@ -884,6 +885,10 @@ void FrameMods::SetTexturesEnabler(std::function<bool()> enabler) {
 
 void FrameMods::SetNotifier(std::function<void(const std::string&)> n) {
     notifier = std::move(n);
+}
+
+void FrameMods::SetShaderSelectedCallback(std::function<void(const std::string&, bool)> cb) {
+    shader_selected_cb = std::move(cb);
 }
 
 void FrameMods::Install(const std::string& id, bool replace, bool confirmed) {
@@ -2063,7 +2068,12 @@ struct Listing {
 
 /// The folder's subfolders and archives (hidden ones left out), folders first, by name;
 /// AzaharFrame ui2: with `cheat_files`, .txt files too; kiu140: with `zip_only`, zips alone.
-Listing ListFolder(const std::string& folder, bool cheat_files, bool zip_only) {
+bool IsShaderFileName(const std::string& name) {
+    return EndsWithNoCase(name, ".slang") || EndsWithNoCase(name, ".slangp");
+}
+
+Listing ListFolder(const std::string& folder, bool cheat_files, bool zip_only,
+                   bool shader_files = false) {
     namespace fs = std::filesystem;
     constexpr std::size_t kMax = 1000;
     Listing out;
@@ -2084,8 +2094,10 @@ Listing ListFolder(const std::string& folder, bool cheat_files, bool zip_only) {
         if (it->is_directory(e2)) {
             folders.push_back({name, true, {}});
         } else if (it->is_regular_file(e2) &&
-                   ((zip_only ? EndsWithNoCase(name, ".zip") : IsArchiveName(name)) ||
-                    (cheat_files && IsCheatFileName(name)))) {
+                   (shader_files
+                        ? IsShaderFileName(name)
+                        : ((zip_only ? EndsWithNoCase(name, ".zip") : IsArchiveName(name)) ||
+                           (cheat_files && IsCheatFileName(name))))) {
             const auto size = it->file_size(e2);
             files.push_back({name, false, e2 ? std::string{} : Menu::SizeText(size)});
         }
@@ -2119,7 +2131,7 @@ void FrameMods::ZipCloseJob() {
 }
 
 void FrameMods::ZipStart(int target) {
-    if (zip.working || target < 0 || target > 3) { // AzaharFrame ui2: 2 Cheats; kiu140: 3 Hand
+    if (zip.working || target < 0 || target > 4) { // 2 Cheats, 3 Hand, 4 Shaders
         return;
     }
     ZipCloseJob();
@@ -2132,6 +2144,20 @@ void FrameMods::ZipStart(int target) {
     zip_question = ZipQuestion::None;
     zip.chips = QuickFolders();
     std::string start = zip_folder;
+    if (zip.target == Menu::ZipTarget::Shaders) {
+        const std::filesystem::path shaders_dir =
+            std::filesystem::path(FileUtil::GetUserPath(FileUtil::UserPath::UserDir)) / "shaders";
+        std::error_code ec;
+        std::filesystem::create_directories(shaders_dir, ec);
+        const std::string sdir = QDir::cleanPath(QString::fromStdString(shaders_dir.string())).toStdString();
+        zip.chips.insert(zip.chips.begin(), {"Shaders", sdir});
+        const std::string cur = Settings::RunningGraphics().custom_shader.GetValue();
+        if (!cur.empty() && std::filesystem::is_directory(std::filesystem::path(cur).parent_path())) {
+            start = std::filesystem::path(cur).parent_path().string();
+        } else {
+            start = sdir;
+        }
+    }
     if (start.empty() || !std::filesystem::is_directory(start)) {
         start = zip.chips.empty() ? HomeDir() : zip.chips.front().path; // Downloads
     }
@@ -2157,12 +2183,17 @@ void FrameMods::ZipStart(int target) {
         QWidget* owner = qobject_cast<QWidget*>(guard->parent());
         const bool cheats = guard->zip.target == Menu::ZipTarget::Cheats; // AzaharFrame ui2
         const bool hand = guard->zip.target == Menu::ZipTarget::Hand;     // AzaharFrame kiu140
+        const bool shaders = guard->zip.target == Menu::ZipTarget::Shaders;
         const QString path = QFileDialog::getOpenFileName(
-            owner, cheats ? QStringLiteral("Install from File") : QStringLiteral("Install from Zip"),
+            owner,
+            shaders  ? QStringLiteral("Select Vulkan Shader")
+            : cheats ? QStringLiteral("Install from File")
+                     : QStringLiteral("Install from Zip"),
             QString::fromStdString(start),
-            cheats ? QStringLiteral("Cheat File or Zip (*.txt *.zip *.7z *.TXT *.ZIP *.7Z)")
-            : hand ? QStringLiteral("Zip (*.zip *.ZIP)")
-                   : QStringLiteral("Zip or 7z (*.zip *.7z *.ZIP *.7Z)"),
+            shaders  ? QStringLiteral("Vulkan Shader (*.slang *.slangp *.SLANG *.SLANGP)")
+            : cheats ? QStringLiteral("Cheat File or Zip (*.txt *.zip *.7z *.TXT *.ZIP *.7Z)")
+            : hand   ? QStringLiteral("Zip (*.zip *.ZIP)")
+                     : QStringLiteral("Zip or 7z (*.zip *.7z *.ZIP *.7Z)"),
             nullptr, QFileDialog::DontUseNativeDialog);
         if (!guard || guard->title_id != tid || path.isEmpty()) {
             return;
@@ -2188,7 +2219,10 @@ void FrameMods::ZipBrowse(const std::string& folder_in) {
     OffThread(
         this,
         [folder, cheats = zip.target == Menu::ZipTarget::Cheats,
-         hand = zip.target == Menu::ZipTarget::Hand] { return ListFolder(folder, cheats, hand); },
+         hand = zip.target == Menu::ZipTarget::Hand,
+         shaders = zip.target == Menu::ZipTarget::Shaders] {
+            return ListFolder(folder, cheats, hand, shaders);
+        },
         [this, folder](const Listing& listing) {
             if (zip.folder != folder) {
                 return; // another folder was asked for meanwhile
@@ -2213,6 +2247,9 @@ void FrameMods::ZipPick(const std::string& path) {
     }
     if (zip.target == Menu::ZipTarget::Hand) { // AzaharFrame kiu140
         return ZipHand(path);
+    }
+    if (zip.target == Menu::ZipTarget::Shaders) {
+        return ZipShader(path);
     }
     ZipCloseJob();
     zip.working = true;
@@ -2451,6 +2488,24 @@ void FrameMods::ZipHand(const std::string& path) {
             FrameXr::ShowToastText(Menu::kAngelsAimHandToast, FrameXr::ToastTime::Long);
             RefreshAngelsAim();
         });
+}
+
+void FrameMods::ZipShader(const std::string& path) {
+    if (shader_selected_cb) {
+        shader_selected_cb(path, zip_per_game);
+    } else {
+        auto g = Settings::RunningGraphics();
+        g.custom_shader.SetValue(path);
+        g.shader.SetValue(7u);
+    }
+    zip.working = false;
+    zip.open = false;
+    zip.file.clear();
+    zip.error.clear();
+    PublishZip();
+    const std::string fname = std::filesystem::path(path).filename().string();
+    LOG_INFO(Frontend, "xr: custom shader selected: {}", path);
+    FrameXr::ShowToastText("Shader: " + fname, FrameXr::ToastTime::Short);
 }
 
 // AzaharFrame ui2: Install from File in the Cheats segment. A .txt is read as it is; an archive is

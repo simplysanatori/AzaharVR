@@ -50,19 +50,26 @@ struct ExtrudedWallVertex {
 /// Computes how many mesh columns a diorama plane needs for smooth curvature (1 when flat).
 constexpr uint32_t DioramaColumns(float curve_radius, bool high_detail = false) {
     if (high_detail) {
-        return 32u;
+        return 48u;
     }
     return curve_radius > 0.0f ? 24u : 1u;
 }
 
-/// Computes how many mesh rows a diorama plane needs (1 for flat/slices, 24 for bas-relief).
+/// Computes how many mesh rows a diorama plane needs (1 for flat/slices, 32 for sculpted/extruded).
 constexpr uint32_t DioramaRows(Common::Diorama::VolumeMode mode) {
-    return mode == Common::Diorama::VolumeMode::BasRelief ? 24u : 1u;
+    return (mode == Common::Diorama::VolumeMode::BasRelief ||
+            mode == Common::Diorama::VolumeMode::Extruded)
+               ? 32u
+               : 1u;
 }
 
-/// Computes GPU instance count for a layer (1 for flat/HUD/backdrop, 1 + slice_count for Slices).
+/// Computes GPU instance count for a layer (1 for flat/HUD/backdrop, 1 + slice_count for Slices,
+/// 2 for Extruded back + front bulged caps).
 constexpr uint32_t DioramaInstanceCount(const Common::Diorama::OwnedLayer& layer,
                                         const Common::Diorama::Config& cfg) {
+    if (cfg.volume == Common::Diorama::VolumeMode::Extruded && !layer.is_backdrop && !layer.is_hud) {
+        return 2u;
+    }
     // Sprites only: a whole map in slices doubles every edge it has, to each eye
     if (cfg.volume != Common::Diorama::VolumeMode::Slices || !layer.is_sprite) {
         return 1u;
@@ -138,13 +145,29 @@ void main() {
     float slice_t = slice_count > 1.5 ? float(gl_InstanceIndex) / (slice_count - 1.0) : 1.0;
     float z_off = pc.layer.x - (1.0 - slice_t) * pc.layer.z;
 
-    // Optional sphere/cone roundness bulge + luminance bas-relief (Phase 3)
+    // Optional sphere/cone roundness bulge + luminance bas-relief (BasRelief = 2, Extruded = 3)
     if (pc.volume.x > 1.5 && pc.volume.x < 2.5) {
         vec4 texel = textureLod(u_layers, vec3(uv, pc.layer.y), 0.0);
         float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
         float r2 = clamp(dot(vec2(u, v), vec2(u, v)), 0.0, 1.0);
         float bulge = pc.volume.z * (1.0 - r2);
         z_off += (lum * pc.volume.y + bulge * pc.volume.y) * step(0.05, texel.a);
+    } else if (pc.volume.x > 2.5) {
+        // Extruded voxel volume: keep silhouette boundary vertices pinned flush with the extruded
+        // side walls (interior = 0 at transparent borders) while bulging interior vertices outward
+        // on the front cap (slice_t = 1) and subtly back on the rear cap (slice_t = 0).
+        vec4 texel = textureLod(u_layers, vec3(uv, pc.layer.y), 0.0);
+        if (texel.a > 0.05) {
+            vec2 step_uv = 2.0 / max(vec2(textureSize(u_layers, 0).xy), vec2(1.0));
+            float a_l = textureLod(u_layers, vec3(uv - vec2(step_uv.x, 0.0), pc.layer.y), 0.0).a;
+            float a_r = textureLod(u_layers, vec3(uv + vec2(step_uv.x, 0.0), pc.layer.y), 0.0).a;
+            float a_u = textureLod(u_layers, vec3(uv - vec2(0.0, step_uv.y), pc.layer.y), 0.0).a;
+            float a_d = textureLod(u_layers, vec3(uv + vec2(0.0, step_uv.y), pc.layer.y), 0.0).a;
+            float interior = step(0.05, min(min(a_l, a_r), min(a_u, a_d)));
+            float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+            float amp = pc.volume.y * (0.45 + 0.55 * lum) * interior;
+            z_off += mix(-0.45 * amp, amp, slice_t);
+        }
     }
 
     vec3 p;
@@ -162,6 +185,35 @@ void main() {
     v_screen = vec2(u, v);
 
     vec4 c = pc.mvp * vec4(p, 1.0);
+    gl_Position = vec4(c.x, -c.y, 0.5 * (c.z + c.w), c.w);
+}
+)";
+
+inline constexpr const char* kExtrudedWallVert = R"(
+#version 450
+layout(push_constant) uniform PC {
+    mat4 mvp;
+    vec4 shape;
+    vec4 layer;
+    vec4 volume;
+    vec4 flags;
+} pc;
+
+layout(location = 0) in vec3 in_pos;
+layout(location = 1) in vec2 in_uv;
+layout(location = 2) in vec2 in_meta; // x: array_layer, y: shade
+
+layout(location = 0) out vec2 v_uv;
+layout(location = 1) out float v_layer;
+layout(location = 2) out float v_slice_shade;
+layout(location = 3) out vec2 v_screen;
+
+void main() {
+    v_uv = in_uv;
+    v_layer = in_meta.x;
+    v_slice_shade = in_meta.y;
+    v_screen = vec2(0.0);
+    vec4 c = pc.mvp * vec4(in_pos, 1.0);
     gl_Position = vec4(c.x, -c.y, 0.5 * (c.z + c.w), c.w);
 }
 )";
@@ -205,16 +257,53 @@ vec3 LayerDebugColor(float idx) {
     return vec3(0.95, 0.95, 0.95);
 }
 
+vec3 ApplyHandheldColorCorrection(vec3 rgb, int cc_mode) {
+    // sRGB texture was already decoded to linear by VK_FORMAT_R8G8B8A8_SRGB.
+    // Exact profi200 / hunterk matrices (operating in linear light).
+    mat3 m;
+    float lum = 1.0;
+    if (cc_mode == 1) { // GBA
+        lum = 0.91;
+        m = mat3(
+            0.905,  0.100,  0.1575,
+            0.195,  0.650,  0.1425,
+           -0.100,  0.250,  0.700);
+    } else if (cc_mode == 2) { // GBC
+        lum = 0.94;
+        m = mat3(
+            0.788,  0.078,  0.000,
+            0.235,  0.706,  0.216,
+           -0.023,  0.216,  0.784);
+    } else if (cc_mode == 3) { // DS Lite
+        lum = 0.935;
+        m = mat3(
+            0.930,  0.025,  0.008,
+            0.140,  0.900, -0.030,
+           -0.070,  0.075,  1.022);
+    } else if (cc_mode == 4) { // DS Phat
+        lum = 0.905;
+        m = mat3(
+            0.835,  0.100,  0.105,
+            0.270,  0.6375, 0.175,
+           -0.105,  0.2625, 0.720);
+    } else {
+        return rgb;
+    }
+    return clamp(m * (rgb * lum), 0.0, 1.0);
+}
+
 void main() {
     vec4 c = pc.volume.w > 0.5 ? SampleSharpBilinear(v_uv, v_layer)
                                : texture(u_layers, vec3(v_uv, v_layer));
     if (c.a < 0.02) {
         discard;
     }
-    vec3 rgb = c.rgb * v_slice_shade;
+    int flags_bits = int(pc.flags.x + 0.5);
+    int dbg = flags_bits & 15;
+    int cc_mode = (flags_bits >> 4) & 7;
+    vec3 rgb = ApplyHandheldColorCorrection(c.rgb, cc_mode) * v_slice_shade;
 
     // Debug tint modes (Phase 4): 1 Cyan/Red, 2 Depth Heat, 3 Layer ID
-    int dbg = int(pc.flags.x + 0.5);
     if (dbg == 1) {
         vec3 eye_tint = pc.flags.y < 0.5 ? vec3(0.2, 1.0, 1.0) : vec3(1.0, 0.25, 0.25);
         rgb = mix(rgb, rgb * eye_tint, 0.65);

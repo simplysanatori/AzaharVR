@@ -36,6 +36,8 @@ extern "C" {
 #include <mgba/gb/interface.h>
 #include <mgba/internal/gb/cheats.h>
 #include <mgba/internal/gb/gb.h>
+#include <mgba/internal/gb/io.h>
+#include <mgba/internal/gb/video.h>
 }
 
 namespace FrameCores {
@@ -130,6 +132,43 @@ struct GbCore::Impl {
     Common::AltCore::InputState input{};
     DriverRunner driver;
     GbEyes eyes;
+    std::array<uint16_t, 12> auto_dmg_palette{};
+    bool has_auto_palette = false;
+    uint32_t active_palette = 0;
+
+    void ApplyGbPalette() {
+        if (!core || !core->board) {
+            return;
+        }
+        auto* gb = static_cast<struct GB*>(core->board);
+        // Only DMG / SGB-compat games use dmgPalette; native GBC games manage their own CGB RAM
+        if (gb->model >= GB_MODEL_CGB) {
+            return;
+        }
+        if (active_palette == 0) {
+            if (has_auto_palette) {
+                std::memcpy(gb->video.dmgPalette, auto_dmg_palette.data(),
+                            sizeof(auto_dmg_palette));
+            }
+        } else {
+            // Curated mapping into mGBA's GBColorPresetList (overrides.c):
+            // 1 DMG Green, 2 GB Pocket, 3 GB Light, 4 Grayscale,
+            // 5 GBC Brown, 6 GBC Red, 7 GBC Blue, 8 GBC Green, 9 GBC Inverted
+            static constexpr std::array<std::size_t, 9> kPresetMap{1, 2, 3, 0, 4, 5, 10, 13, 15};
+            const struct GBColorPreset* presets = nullptr;
+            const std::size_t count = GBColorPresetList(&presets);
+            const std::size_t idx =
+                active_palette <= kPresetMap.size() ? kPresetMap[active_palette - 1] : 0;
+            if (presets && idx < count) {
+                for (unsigned i = 0; i < 12; ++i) {
+                    GBVideoSetPalette(&gb->video, i, presets[idx].colors[i]);
+                }
+            }
+        }
+        GBVideoWritePalette(&gb->video, GB_REG_BGP, gb->memory.io[GB_REG_BGP]);
+        GBVideoWritePalette(&gb->video, GB_REG_OBP0, gb->memory.io[GB_REG_OBP0]);
+        GBVideoWritePalette(&gb->video, GB_REG_OBP1, gb->memory.io[GB_REG_OBP1]);
+    }
 
     void StartDriver(DriverKind kind, const DriverRunner::Known& known) {
         DriverServices services;
@@ -326,6 +365,11 @@ bool GbCore::Load(const std::string& rom_path, const CorePaths& paths,
     }
 
     core->reset(core);
+    if (auto* gb = static_cast<struct GB*>(core->board)) {
+        std::memcpy(impl->auto_dmg_palette.data(), gb->video.dmgPalette,
+                    sizeof(impl->auto_dmg_palette));
+        impl->has_auto_palette = true;
+    }
 
     unsigned cur_w = kGbWidth;
     unsigned cur_h = kGbHeight;
@@ -488,6 +532,11 @@ void GbCore::SetEditing(bool on) {
     impl->driver.SetEditing(on);
 }
 
+void GbCore::SetGbPalette(uint32_t preset) {
+    impl->active_palette = preset;
+    impl->ApplyGbPalette();
+}
+
 void GbCore::SetLayerDepth(uint32_t level) {
     if (impl->opts.layer_depth != level) {
         impl->opts.layer_depth = level;
@@ -535,10 +584,13 @@ int GbCore::ImportCheats(const std::vector<CheatEntry>& cheats) {
     if (!impl->core) {
         return 0;
     }
-    const int added = CheatDb::MergeImported(impl->custom_cheats, cheats);
-    if (added > 0) {
+    bool categorized = false;
+    const int added = CheatDb::MergeImported(impl->custom_cheats, cheats, &categorized);
+    if (added > 0 || categorized) {
         SaveCustomCheats(impl->custom_cheats_path, impl->custom_cheats);
-        impl->ApplyCheats();
+        if (added > 0) {
+            impl->ApplyCheats();
+        }
     }
     return added;
 }

@@ -209,6 +209,19 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::Synthetic3d:
         f(v.vr_synthetic_3d);
         return true;
+    case Id::Shader:
+        f(Settings::RunningGraphics().shader);
+        f(Settings::RunningGraphics().custom_shader);
+        return true;
+    case Id::ColorCorrection:
+        f(Settings::RunningGraphics().color_correction);
+        return true;
+    case Id::GbPalette:
+        f(v.gb_palette);
+        return true;
+    case Id::GbaMapSplit:
+        f(v.gba_map_layer_split);
+        return true;
     case Id::TouchpadTouch: // AzaharFrame reticle: the Controls tab's rows
         f(v.vr_touchpad_touch);
         return true;

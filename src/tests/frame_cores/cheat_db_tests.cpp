@@ -291,6 +291,42 @@ TEST_CASE("MergeImported leaves out what is there and what is over the limit",
     CHECK(MergeImported(full, lots) == static_cast<int>(kMaxStoredCheats));
 }
 
+TEST_CASE("ParseCht preserves category headings and MergeImported backfills them",
+          "[frame_cores][cheat_db]") {
+    const std::string cht = R"(
+cheats = 6
+cheat0_desc = "Party Member 1"
+cheat1_desc = "Attack 100"
+cheat1_code = "221A02BC 00000064"
+cheat2_desc = "Party Member 2"
+cheat3_desc = "Attack 100"
+cheat3_code = "221A02C0 00000064"
+cheat4_desc = "Stats"
+cheat5_desc = "HP Modifiers"
+cheat6_desc = "Max HP"
+cheat6_code = "221A02C4 000003E7"
+)";
+    const auto parsed = ParseCht(cht, System::Nds);
+    REQUIRE(parsed.cheats.size() == 3);
+    CHECK(parsed.cheats[0].name == "Attack 100");
+    CHECK(parsed.cheats[0].category == "Party Member 1");
+    CHECK(parsed.cheats[1].name == "Attack 100");
+    CHECK(parsed.cheats[1].category == "Party Member 2");
+    CHECK(parsed.cheats[2].name == "Max HP");
+    CHECK(parsed.cheats[2].category == "Stats · HP Modifiers");
+
+    // Existing flat cheat gets its category backfilled on re-download without duplicating
+    std::vector<CheatEntry> existing{{"Attack 100", "221A02BC 00000064", true}};
+    bool updated = false;
+    CHECK(MergeImported(existing, parsed.cheats, &updated) == 2);
+    CHECK(updated);
+    REQUIRE(existing.size() == 3);
+    CHECK(existing[0].enabled);
+    CHECK(existing[0].category == "Party Member 1");
+    CHECK(existing[1].category == "Party Member 2");
+    CHECK(existing[2].category == "Stats · HP Modifiers");
+}
+
 TEST_CASE("Download: by CRC, by name, and the failures", "[frame_cores][cheat_db]") {
     std::vector<std::string> asked;
     std::string index = IndexText(kLibretro, kLines);

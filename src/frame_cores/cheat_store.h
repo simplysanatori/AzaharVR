@@ -71,10 +71,14 @@ inline bool SaveCustomCheats(const std::string& path, const std::vector<CheatEnt
         if (!out) {
             return false;
         }
-        out << "# custom cheats: on(1)/off(0) TAB name TAB code\n";
+        out << "# custom cheats: on(1)/off(0) TAB name TAB code [TAB category]\n";
         for (const auto& c : list) {
             out << (c.enabled ? '1' : '0') << '\t' << EscapeCheatField(c.name) << '\t'
-                << EscapeCheatField(c.code) << '\n';
+                << EscapeCheatField(c.code);
+            if (!c.category.empty()) {
+                out << '\t' << EscapeCheatField(c.category);
+            }
+            out << '\n';
         }
         if (!out.good()) {
             return false;
@@ -104,10 +108,16 @@ inline std::vector<CheatEntry> LoadCustomCheats(const std::string& path) {
         if (tab == std::string::npos) {
             continue;
         }
+        const auto tab2 = line.find('\t', tab + 1);
         CheatEntry entry;
         entry.enabled = line[0] == '1';
         entry.name = UnescapeCheatField(line.substr(2, tab - 2));
-        entry.code = UnescapeCheatField(line.substr(tab + 1));
+        if (tab2 == std::string::npos) {
+            entry.code = UnescapeCheatField(line.substr(tab + 1));
+        } else {
+            entry.code = UnescapeCheatField(line.substr(tab + 1, tab2 - (tab + 1)));
+            entry.category = UnescapeCheatField(line.substr(tab2 + 1));
+        }
         if (!entry.code.empty()) {
             list.push_back(std::move(entry));
         }

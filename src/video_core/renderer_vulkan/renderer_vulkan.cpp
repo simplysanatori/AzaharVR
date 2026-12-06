@@ -176,6 +176,19 @@ RendererVulkan::~RendererVulkan() {
         device.destroyImageView(info.texture.image_view);
         vmaDestroyImage(instance.GetAllocator(), info.texture.image, info.texture.allocation);
     }
+    for (auto& pt : post_targets) {
+        if (pt.framebuffer) {
+            device.destroyFramebuffer(pt.framebuffer);
+        }
+        if (pt.view) {
+            device.destroyImageView(pt.view);
+        }
+        if (pt.image) {
+            vmaDestroyImage(instance.GetAllocator(), pt.image, pt.alloc);
+        }
+        pt = {};
+    }
+    post_process.reset();
 
     device.destroyPipeline(cursor_pipeline);
     device.destroyShaderModule(cursor_vertex_shader);
@@ -231,6 +244,102 @@ void RendererVulkan::PrepareRendertarget() {
             screen_infos[0].image_view = eyes[0];
         }
         screen_infos[1].image_view = eyes[1];
+    }
+
+    // Post-processing shader pass for 3DS screens (curated 1-pass shaders or custom .slang/.slangp)
+    const auto shader_id = static_cast<PostShaderId>(Settings::values.vr_shader.GetValue());
+    if (shader_id != PostShaderId::Off) {
+        const std::string custom_path = Settings::values.vr_custom_shader.GetValue();
+        if (!post_process) {
+            post_process = std::make_unique<PostProcess>(instance, scheduler, update_queue);
+        }
+        ++post_frame_count;
+        const vk::Device device = instance.GetDevice();
+        const u32 res_scale = std::max(1u, Settings::values.resolution_factor.GetValue());
+        for (u32 i = 0; i < 3; ++i) {
+            if (!screen_infos[i].image_view) {
+                continue;
+            }
+            if (i == 1 && screen_infos[1].image_view == screen_infos[0].image_view &&
+                post_targets[0].view) {
+                screen_infos[1].image_view = post_targets[0].view;
+                continue;
+            }
+            const u32 base_w = 240u;
+            const u32 base_h = i < 2 ? 400u : 320u;
+            const u32 src_w = base_w * res_scale;
+            const u32 src_h = base_h * res_scale;
+            const auto [dst_w, dst_h] =
+                PostProcessOutputSize(base_w, base_h, src_w, src_h, shader_id);
+            auto& pt = post_targets[i];
+            if (!pt.image || pt.width != dst_w || pt.height != dst_h) {
+                if (pt.image) {
+                    scheduler.Finish();
+                    if (pt.framebuffer) {
+                        device.destroyFramebuffer(pt.framebuffer);
+                    }
+                    if (pt.view) {
+                        device.destroyImageView(pt.view);
+                    }
+                    vmaDestroyImage(instance.GetAllocator(), pt.image, pt.alloc);
+                    pt = {};
+                }
+                const vk::ImageCreateInfo ci{
+                    .imageType = vk::ImageType::e2D,
+                    .format = vk::Format::eR8G8B8A8Unorm,
+                    .extent = {dst_w, dst_h, 1},
+                    .mipLevels = 1,
+                    .arrayLayers = 1,
+                    .samples = vk::SampleCountFlagBits::e1,
+                    .tiling = vk::ImageTiling::eOptimal,
+                    .usage = vk::ImageUsageFlagBits::eColorAttachment |
+                             vk::ImageUsageFlagBits::eSampled,
+                    .initialLayout = vk::ImageLayout::eUndefined,
+                };
+                const VmaAllocationCreateInfo ai{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+                VkImage raw{};
+                const VkImageCreateInfo raw_ci = static_cast<VkImageCreateInfo>(ci);
+                if (vmaCreateImage(instance.GetAllocator(), &raw_ci, &ai, &raw, &pt.alloc,
+                                   nullptr) == VK_SUCCESS) {
+                    pt.image = vk::Image{raw};
+                    pt.view = device.createImageView({
+                        .image = pt.image,
+                        .viewType = vk::ImageViewType::e2D,
+                        .format = vk::Format::eR8G8B8A8Unorm,
+                        .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+                    });
+                    pt.framebuffer = post_process->MakeFramebuffer(pt.view, dst_w, dst_h);
+                    pt.width = dst_w;
+                    pt.height = dst_h;
+                }
+            }
+            if (pt.framebuffer) {
+                renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present);
+                if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
+                                       screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
+                                       base_w, base_h, dst_w, dst_h, post_frame_count,
+                                       vk::ImageLayout::eGeneral)) {
+                    screen_infos[i].image_view = pt.view;
+                    // PostProcess leaves its output in eShaderReadOnlyOptimal; transition to
+                    // eGeneral so PrepareDraw / XrPresentTarget sample it cleanly.
+                    scheduler.Record([img = pt.image](vk::CommandBuffer cmdbuf) {
+                        const vk::ImageMemoryBarrier b{
+                            .srcAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+                            .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+                            .oldLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+                            .newLayout = vk::ImageLayout::eGeneral,
+                            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                            .image = img,
+                            .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+                        };
+                        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eColorAttachmentOutput,
+                                               vk::PipelineStageFlagBits::eFragmentShader, {}, {},
+                                               {}, b);
+                    });
+                }
+            }
+        }
     }
 }
 

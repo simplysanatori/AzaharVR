@@ -512,10 +512,13 @@ int GbaCore::ImportCheats(const std::vector<CheatEntry>& cheats) {
     if (!impl->loaded) {
         return 0;
     }
-    const int added = CheatDb::MergeImported(impl->custom_cheats, cheats);
-    if (added > 0) {
+    bool categorized = false;
+    const int added = CheatDb::MergeImported(impl->custom_cheats, cheats, &categorized);
+    if (added > 0 || categorized) {
         SaveCustomCheats(impl->custom_cheats_path, impl->custom_cheats);
-        impl->ApplyAllCheats();
+        if (added > 0) {
+            impl->ApplyAllCheats();
+        }
     }
     return added;
 }

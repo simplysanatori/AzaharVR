@@ -113,6 +113,16 @@ std::string VersionNote(std::string_view comments) {
     return {};
 }
 
+std::string CategoryOf(std::string_view comments) {
+    constexpr std::string_view prefix = "category: ";
+    for (const auto line : Lines(comments)) {
+        if (line.substr(0, prefix.size()) == prefix) {
+            return std::string(Trim(line.substr(prefix.size())));
+        }
+    }
+    return {};
+}
+
 std::optional<TreeFiles> ParseTree(std::string_view json, u64 title_id, std::string* error) {
     const auto fail = [&](const char* why) -> std::optional<TreeFiles> {
         if (error) {
@@ -615,7 +625,7 @@ std::vector<CheatInfo> ListCheats(CheatEngine& engine, u64 title_id) {
     for (const auto& cheat : engine.GetCheats()) {
         const std::string comments = cheat->GetComments();
         out.push_back({cheat->GetName(), SourceOf(comments), cheat->IsEnabled(),
-                       VersionNote(comments)});
+                       VersionNote(comments), CategoryOf(comments)});
     }
     return out;
 }

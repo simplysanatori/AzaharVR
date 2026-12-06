@@ -45,6 +45,9 @@ enum class Need {
     DepthPerScreen,
     HudDepth3D, ///< 3DS or DS (systems with 3D geometry + HUD depth / debug tint)
     AnyDepth,   ///< 3DS, or a core with Layer Depth (3D Convergence)
+    GbOnly,     ///< Game Boy / Game Boy Color only (GB Palette)
+    GbaOnly,    ///< Game Boy Advance only (Map Layer Split)
+    ColorCorr,  ///< GB, GBA, or DS (LCD Colour Correction)
 };
 
 struct Rule {
@@ -88,6 +91,11 @@ constexpr Rule kRules[] = {
     {Id::HudDepth, Need::HudDepth3D},
     {Id::Convergence, Need::AnyDepth},
     {Id::StereoDebugTint, Need::HudDepth3D},
+    {Id::Shader, Need::Any},
+    {Id::BrowseShader, Need::Any},
+    {Id::ColorCorrection, Need::ColorCorr},
+    {Id::GbPalette, Need::GbOnly},
+    {Id::GbaMapSplit, Need::GbaOnly},
     {Id::SeeThroughSky, Need::Any}, // AzaharVR passthrough: Graphics (3DS; else under Layer Depth)
     {Id::DsTouchEnabled, Need::DsTouch},
     {Id::DsPrimaryScreen, Need::DsScreens}, // AzaharVR ds-follow3d
@@ -205,6 +213,12 @@ bool Has(Need need, const CoreCaps& core) {
         return core.layer_depth && core.depth_per_screen; // 3DS handled via !ForOthersOnly above
     case Need::AnyDepth:
         return core.layer_depth; // 3DS handled via !ForOthersOnly above
+    case Need::GbOnly:
+        return core.kind == Common::AltCore::CoreKind::GB;
+    case Need::GbaOnly:
+        return core.kind == Common::AltCore::CoreKind::GBA;
+    case Need::ColorCorr:
+        return !Is3ds(core);
     }
     return false;
 }

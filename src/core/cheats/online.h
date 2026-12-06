@@ -175,6 +175,7 @@ struct CheatInfo {
     Source source = Source::User;
     bool enabled = false;
     std::string version_note; // "" unless the cheat names another version or revision
+    std::string category;     // "" unless the cheat belongs to a section/folder
 };
 
 /// The cheats of the title in file order (loads the file when the engine has not). The index is the

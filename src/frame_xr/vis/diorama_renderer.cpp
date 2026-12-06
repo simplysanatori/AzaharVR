@@ -131,6 +131,28 @@ struct DioramaRenderer::Impl {
     vk::DescriptorSet desc_set{};
     vk::PipelineLayout pipeline_layout{};
     vk::Pipeline pipeline{};
+    vk::Pipeline wall_pipeline{}; ///< solid extruded silhouette side-wall pipeline
+
+    /// Reusable host-visible vertex buffer for VolumeMode::Extruded side walls.
+    static constexpr std::size_t kMaxWallQuads = 24576;
+    static constexpr std::size_t kMaxWallVerts = kMaxWallQuads * 6;
+    vk::Buffer wall_vb{};
+    vk::DeviceMemory wall_vb_mem{};
+    void* wall_vb_mapped = nullptr;
+    struct WallCacheKey {
+        uint64_t serial = 0;
+        float width = 0.0f;
+        float height = 0.0f;
+        float curve = 0.0f;
+        float dist = 0.0f;
+        float span = 0.0f;
+        float thickness = 0.0f;
+        bool invert = false;
+        bool see_through = false;
+        bool operator==(const WallCacheKey&) const = default;
+    };
+    WallCacheKey wall_key{};
+    std::array<std::pair<uint32_t, uint32_t>, Common::Diorama::kMaxLayers> wall_ranges{};
 
     vk::Image array_image{};
     vk::DeviceMemory array_memory{};
@@ -462,11 +484,16 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
 
         const vk::ShaderModule vert =
             Vulkan::Compile(Shaders::kDioramaVert, vk::ShaderStageFlagBits::eVertex, device);
+        const vk::ShaderModule wall_vert =
+            Vulkan::Compile(Shaders::kExtrudedWallVert, vk::ShaderStageFlagBits::eVertex, device);
         const vk::ShaderModule frag =
             Vulkan::Compile(Shaders::kDioramaFrag, vk::ShaderStageFlagBits::eFragment, device);
-        if (!vert || !frag) {
+        if (!vert || !wall_vert || !frag) {
             if (vert) {
                 device.destroyShaderModule(vert);
+            }
+            if (wall_vert) {
+                device.destroyShaderModule(wall_vert);
             }
             if (frag) {
                 device.destroyShaderModule(frag);
@@ -537,13 +564,87 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
                 .renderPass = render_pass,
                 .subpass = 0,
             });
+        const std::array<vk::PipelineShaderStageCreateInfo, 2> wall_stages{{
+            {.stage = vk::ShaderStageFlagBits::eVertex, .module = wall_vert, .pName = "main"},
+            {.stage = vk::ShaderStageFlagBits::eFragment, .module = frag, .pName = "main"},
+        }};
+        const vk::VertexInputBindingDescription wall_binding{
+            .binding = 0,
+            .stride = sizeof(ExtrudedWallVertex),
+            .inputRate = vk::VertexInputRate::eVertex,
+        };
+        const std::array<vk::VertexInputAttributeDescription, 3> wall_attrs{{
+            {.location = 0,
+             .binding = 0,
+             .format = vk::Format::eR32G32B32Sfloat,
+             .offset = offsetof(ExtrudedWallVertex, x)},
+            {.location = 1,
+             .binding = 0,
+             .format = vk::Format::eR32G32Sfloat,
+             .offset = offsetof(ExtrudedWallVertex, u)},
+            {.location = 2,
+             .binding = 0,
+             .format = vk::Format::eR32G32Sfloat,
+             .offset = offsetof(ExtrudedWallVertex, layer)},
+        }};
+        const vk::PipelineVertexInputStateCreateInfo wall_vi{
+            .vertexBindingDescriptionCount = 1,
+            .pVertexBindingDescriptions = &wall_binding,
+            .vertexAttributeDescriptionCount = static_cast<uint32_t>(wall_attrs.size()),
+            .pVertexAttributeDescriptions = wall_attrs.data(),
+        };
+        auto wall_res = device.createGraphicsPipeline(
+            nullptr,
+            {
+                .stageCount = static_cast<uint32_t>(wall_stages.size()),
+                .pStages = wall_stages.data(),
+                .pVertexInputState = &wall_vi,
+                .pInputAssemblyState = &ia,
+                .pViewportState = &vp,
+                .pRasterizationState = &rs,
+                .pMultisampleState = &ms,
+                .pDepthStencilState = &ds,
+                .pColorBlendState = &cb,
+                .pDynamicState = &dyn,
+                .layout = impl->pipeline_layout,
+                .renderPass = render_pass,
+                .subpass = 0,
+            });
         device.destroyShaderModule(vert);
+        device.destroyShaderModule(wall_vert);
         device.destroyShaderModule(frag);
-        if (res.result != vk::Result::eSuccess) {
+        if (res.result != vk::Result::eSuccess || wall_res.result != vk::Result::eSuccess) {
+            if (res.result == vk::Result::eSuccess) {
+                device.destroyPipeline(res.value);
+            }
+            if (wall_res.result == vk::Result::eSuccess) {
+                device.destroyPipeline(wall_res.value);
+            }
             Destroy();
             return false;
         }
         impl->pipeline = res.value;
+        impl->wall_pipeline = wall_res.value;
+
+        const vk::DeviceSize wall_bytes =
+            static_cast<vk::DeviceSize>(Impl::kMaxWallVerts) * sizeof(ExtrudedWallVertex);
+        impl->wall_vb = device.createBuffer({
+            .size = wall_bytes,
+            .usage = vk::BufferUsageFlagBits::eVertexBuffer,
+            .sharingMode = vk::SharingMode::eExclusive,
+        });
+        const auto wreq = device.getBufferMemoryRequirements(impl->wall_vb);
+        const uint32_t wmem_type = FindMemoryType(
+            phys, wreq.memoryTypeBits,
+            vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+        if (wmem_type == UINT32_MAX) {
+            Destroy();
+            return false;
+        }
+        impl->wall_vb_mem =
+            device.allocateMemory({.allocationSize = wreq.size, .memoryTypeIndex = wmem_type});
+        device.bindBufferMemory(impl->wall_vb, impl->wall_vb_mem, 0);
+        impl->wall_vb_mapped = device.mapMemory(impl->wall_vb_mem, 0, wall_bytes);
         impl->ready = true;
         return true;
     } catch (const std::exception& e) {
@@ -560,6 +661,22 @@ void DioramaRenderer::Destroy() {
     impl->DestroyTexture();
     impl->DestroyHud();
     auto& d = impl->device;
+    if (impl->wall_vb_mapped && impl->wall_vb_mem) {
+        d.unmapMemory(impl->wall_vb_mem);
+        impl->wall_vb_mapped = nullptr;
+    }
+    if (impl->wall_vb) {
+        d.destroyBuffer(impl->wall_vb);
+        impl->wall_vb = nullptr;
+    }
+    if (impl->wall_vb_mem) {
+        d.freeMemory(impl->wall_vb_mem);
+        impl->wall_vb_mem = nullptr;
+    }
+    if (impl->wall_pipeline) {
+        d.destroyPipeline(impl->wall_pipeline);
+        impl->wall_pipeline = nullptr;
+    }
     if (impl->pipeline) {
         d.destroyPipeline(impl->pipeline);
         impl->pipeline = nullptr;
@@ -779,6 +896,45 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
     const uint32_t layer_count =
         std::min<uint32_t>(stack.count, static_cast<uint32_t>(Common::Diorama::kMaxLayers));
 
+    const bool is_extruded_mode = cfg.volume == Common::Diorama::VolumeMode::Extruded;
+    const float extrude_thickness =
+        std::clamp(std::max(cfg.slice_thickness_m, span_m * 0.08f), 0.012f, 0.045f);
+    if (is_extruded_mode && impl->wall_vb_mapped) {
+        const Impl::WallCacheKey key{stack.serial,    screen_width_m, screen_height_m,
+                                     curve_radius,    screen_distance_m, span_m,
+                                     extrude_thickness, cfg.invert_depth, cfg.see_through_sky};
+        if (!(impl->wall_key == key)) {
+            impl->wall_key = key;
+            impl->wall_ranges.fill({0u, 0u});
+            auto* dst = static_cast<ExtrudedWallVertex*>(impl->wall_vb_mapped);
+            std::size_t cursor = 0;
+            for (uint32_t i = 0; i < layer_count; ++i) {
+                const auto& l = stack.layers[i];
+                if (DioramaSkipLayer(l, cfg) || l.is_backdrop || l.is_hud) {
+                    continue;
+                }
+                const std::size_t remaining_quads = (Impl::kMaxWallVerts - cursor) / 6;
+                if (remaining_quads == 0) {
+                    break;
+                }
+                const float z_off = Common::Diorama::LayerZOffsetMeters(l, cfg, span_m);
+                const float window = DioramaWindowScale(z_off, screen_distance_m);
+                const float layer_w = screen_width_m * (curve_radius > 0.0f ? 1.0f : window);
+                const float layer_h = screen_height_m * window;
+                const auto verts = BuildExtrudedWallVertices(
+                    l, stack.width, stack.height, layer_w, layer_h, curve_radius, z_off,
+                    extrude_thickness, i, remaining_quads);
+                if (!verts.empty()) {
+                    std::memcpy(dst + cursor, verts.data(),
+                                verts.size() * sizeof(ExtrudedWallVertex));
+                    impl->wall_ranges[i] = {static_cast<uint32_t>(cursor),
+                                            static_cast<uint32_t>(verts.size())};
+                    cursor += verts.size();
+                }
+            }
+        }
+    }
+
     cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, impl->pipeline);
     cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, impl->pipeline_layout, 0,
                            impl->desc_set, {});
@@ -791,8 +947,10 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         const float z_off = Common::Diorama::LayerZOffsetMeters(l, cfg, span_m);
         const bool is_relief =
             cfg.volume == Common::Diorama::VolumeMode::BasRelief && !l.is_backdrop && !l.is_hud;
-        const uint32_t cols = DioramaColumns(curve_radius, is_relief);
-        const uint32_t rows = is_relief ? DioramaRows(cfg.volume) : 1u;
+        const bool is_extruded = is_extruded_mode && !l.is_backdrop && !l.is_hud;
+        const bool high_detail = is_relief || is_extruded;
+        const uint32_t cols = DioramaColumns(curve_radius, high_detail);
+        const uint32_t rows = high_detail ? DioramaRows(cfg.volume) : 1u;
         const uint32_t instances = DioramaInstanceCount(l, cfg);
 
         // A window box: each layer scaled by its distance so, seen from the middle, every layer
@@ -804,17 +962,43 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         pc.shape = {screen_width_m * 0.5f * (curve_radius > 0.0f ? 1.0f : window),
                     screen_height_m * 0.5f * window, curve_radius,
                     static_cast<float>(cols | (rows << 16))};
-        pc.layer = {z_off, static_cast<float>(i),
-                    instances > 1 ? cfg.slice_thickness_m : 0.0f,
-                    static_cast<float>(instances)};
-        pc.volume = {is_relief ? 2.0f : static_cast<float>(cfg.volume),
-                     is_relief ? cfg.relief_strength_m : 0.0f, cfg.roundness,
-                     0.0f};
+        const float slice_dz =
+            is_extruded
+                ? extrude_thickness
+                : (instances > 1
+                       ? std::clamp(std::max(cfg.slice_thickness_m, span_m * 0.08f), 0.015f, 0.055f)
+                       : 0.0f);
+        pc.layer = {z_off, static_cast<float>(i), slice_dz, static_cast<float>(instances)};
+        const float vol_mode = is_extruded ? 3.0f : (is_relief ? 2.0f : static_cast<float>(cfg.volume));
+        const float relief_scaled =
+            std::clamp(std::max(cfg.relief_strength_m, span_m * 0.12f), 0.022f, 0.075f);
+        const float vol_relief =
+            is_extruded ? std::max(cfg.relief_strength_m, extrude_thickness * 0.60f)
+                        : (is_relief ? relief_scaled : 0.0f);
+        pc.volume = {vol_mode, vol_relief, cfg.roundness, 0.0f};
         const bool is_hovered =
             cfg.hovered_owner != Common::Diorama::kOwnerNone && !l.owners.empty() &&
             std::find(l.owners.begin(), l.owners.end(), cfg.hovered_owner) != l.owners.end();
-        pc.flags = {static_cast<float>(cfg.debug_tint), static_cast<float>(eye_index),
+        const uint32_t flags_packed =
+            (static_cast<uint32_t>(cfg.debug_tint) & 15u) | ((cfg.color_correction & 7u) << 4);
+        pc.flags = {static_cast<float>(flags_packed), static_cast<float>(eye_index),
                     l.depth_norm, is_hovered ? 0.45f : 0.0f};
+
+        // Draw extruded voxel silhouette side walls first so front/back caps close cleanly over them
+        if (is_extruded && impl->wall_pipeline && impl->wall_ranges[i].second > 0) {
+            const vk::DeviceSize vb_off = 0;
+            cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, impl->wall_pipeline);
+            cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, impl->pipeline_layout, 0,
+                                   impl->desc_set, {});
+            cmd.bindVertexBuffers(0, impl->wall_vb, vb_off);
+            cmd.pushConstants(impl->pipeline_layout,
+                              vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment,
+                              0, sizeof(pc), &pc);
+            cmd.draw(impl->wall_ranges[i].second, 1, impl->wall_ranges[i].first, 0);
+            cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, impl->pipeline);
+            cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, impl->pipeline_layout, 0,
+                                   impl->desc_set, {});
+        }
 
         cmd.pushConstants(impl->pipeline_layout,
                           vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0,

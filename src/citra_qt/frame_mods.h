@@ -78,6 +78,11 @@ public:
     void SetTexturesEnabler(std::function<bool()> enabler);
     /// AzaharFrame catalog3: where short messages go (a toast in VR, the status bar in Flat).
     void SetNotifier(std::function<void(const std::string&)> notifier);
+    /// Custom Vulkan .slang / .slangp shader selected from the VR shader browser.
+    void SetShaderSelectedCallback(std::function<void(const std::string&, bool)> cb);
+    bool IsShaderZipOpen() const {
+        return zip.open && zip.target == FrameXr::Menu::ZipTarget::Shaders;
+    }
     /// AzaharFrame compat: the running game's region and version (GUI thread; the CRC is added
     /// from the source above), for the entries made for another version of it.
     void SetGameInfoSource(std::function<Mods::Compat::Game()> source);
@@ -113,6 +118,8 @@ private:
     std::function<std::optional<u32>()> code_crc_source; // AzaharFrame modcat
     std::function<bool()> textures_enabler;              // AzaharFrame catalog3
     std::function<void(const std::string&)> notifier;    // AzaharFrame catalog3
+    std::function<void(const std::string&, bool)> shader_selected_cb;
+    bool zip_per_game = false;
     std::map<std::string, u64> mod_sizes; ///< AzaharFrame catalog3: bytes a mod still has to download (0 unknown or here already)
     std::optional<u32> game_crc;
     bool game_crc_read = false;
@@ -230,6 +237,7 @@ private:
     void ZipFail(const std::string& error);
     void ZipHandFound(const std::string& path); ///< AzaharFrame kiu140: the zip RefreshAngelsAim found
     void ZipHand(const std::string& path);   ///< AzaharFrame kiu140: a hand model's zip
+    void ZipShader(const std::string& path); ///< Custom Vulkan .slang / .slangp shader picker
     void ZipCheats(const std::string& path); ///< AzaharFrame ui2: a cheat file, or a zip of one
     void ZipCloseJob();
     void PublishZip();

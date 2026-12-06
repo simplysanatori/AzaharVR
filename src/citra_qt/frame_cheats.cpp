@@ -86,7 +86,7 @@ void FrameCheats::Publish() {
     Menu::CheatsModel m;
     if (title_id != 0) {
         for (const auto& c : Online::ListCheats(system.CheatEngine(), title_id)) {
-            m.cheats.push_back({c.name, ToMenu(c.source), c.enabled, c.version_note});
+            m.cheats.push_back({c.name, ToMenu(c.source), c.enabled, c.version_note, c.category});
         }
     }
     m.download = download;

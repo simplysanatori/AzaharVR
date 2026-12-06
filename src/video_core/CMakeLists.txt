@@ -227,6 +227,8 @@ if (ENABLE_VULKAN)
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_swapchain.h>
         renderer_vulkan/vk_texture_runtime.cpp
         renderer_vulkan/vk_texture_runtime.h
+        renderer_vulkan/vk_post_process.cpp
+        renderer_vulkan/vk_post_process.h
         # AzaharFrame: XR output (no OpenXR here; frame_xr implements the sink)
         $<$<BOOL:${ENABLE_ALT_CORES}>:renderer_vulkan/alt_picture_filter.cpp>
         $<$<BOOL:${ENABLE_ALT_CORES}>:renderer_vulkan/alt_picture_filter.h>

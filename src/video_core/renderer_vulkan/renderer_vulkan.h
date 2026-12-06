@@ -12,6 +12,7 @@
 #include "citra_libretro/libretro_vk.h"
 #else
 #include "video_core/renderer_vulkan/vk_instance.h"
+#include "video_core/renderer_vulkan/vk_post_process.h"
 #include "video_core/renderer_vulkan/vk_present_window.h"
 #include "video_core/renderer_vulkan/vk_xr_target.h" // AzaharFrame
 #endif
@@ -167,6 +168,17 @@ private:
     u32 current_pipeline = 0;
 
     std::array<ScreenInfo, 3> screen_infos{};
+    struct PostTarget {
+        vk::Image image{};
+        VmaAllocation alloc{};
+        vk::ImageView view{};
+        vk::Framebuffer framebuffer{};
+        u32 width = 0;
+        u32 height = 0;
+    };
+    std::unique_ptr<PostProcess> post_process;
+    std::array<PostTarget, 3> post_targets{};
+    u32 post_frame_count = 0;
     PresentUniformData draw_info{};
     std::vector<vk::DescriptorSet> xr_sprite_sets; ///< AzaharFrame kiupowers: by texture
     vk::ClearColorValue clear_color{};

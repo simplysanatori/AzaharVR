@@ -148,7 +148,7 @@ TEST_CASE("Per-Game: every per-game row's key is kept across the read of the gam
             if (group == Settings::ConsoleGroup::N3DS &&
                 (id == Id::LayerDepth || id == Id::InvertDepth || id == Id::DepthEdges ||
                  id == Id::StereoStyle || id == Id::DominantEye || id == Id::DioramaVolume ||
-                 id == Id::DioramaAutoDepth)) {
+                 id == Id::DioramaAutoDepth || id == Id::ColorCorrection)) {
                 continue; // a 3DS game has no such row
             }
             if (group != Settings::ConsoleGroup::DS &&

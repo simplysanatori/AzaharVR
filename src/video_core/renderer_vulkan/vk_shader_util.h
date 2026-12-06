@@ -5,6 +5,7 @@
 #pragma once
 
 #include <span>
+#include <string_view>
 
 #include "video_core/renderer_vulkan/vk_common.h"
 
@@ -17,6 +18,14 @@ namespace Vulkan {
  */
 std::vector<u32> CompileGLSL(std::string_view code, vk::ShaderStageFlagBits stage,
                              std::string_view premable = "");
+
+/**
+ * @brief Compiles GLSL 450 with local `#include "..."` resolution rooted at `include_dir`
+ * (used for RetroArch `.slang` shaders). Optionally returns compiler log on error.
+ */
+std::vector<u32> CompileGLSLWithInclude(std::string_view code, vk::ShaderStageFlagBits stage,
+                                        std::string_view include_dir,
+                                        std::string* error_out = nullptr);
 
 /**
  * @brief Creates a vulkan shader module from SPIR-V bytecode.

@@ -495,7 +495,9 @@ struct GbaEyes::Impl {
         const std::size_t row_off = static_cast<std::size_t>(y) * kWidth;
         const mColor* src =
             game.outputBuffer + static_cast<std::ptrdiff_t>(y) * game.outputBufferStride;
-        const bool one_map = gen3 && EyeRenderer::OneMap(game);
+        const bool split_all =
+            Common::Diorama::Get().split_all_bg.load(std::memory_order_relaxed);
+        const bool one_map = !split_all && gen3 && EyeRenderer::OneMap(game);
         if (y == 0) {
             sprite_planes.fill(0);
             one_map_lines = 0;

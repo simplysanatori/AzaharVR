@@ -4,6 +4,9 @@
 
 #include <memory>
 #include <SPIRV/GlslangToSpv.h>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <glslang/Include/ResourceLimits.h>
 #include <glslang/Public/ShaderLang.h>
 #include "common/assert.h"
@@ -217,6 +220,101 @@ std::vector<u32> CompileGLSL(std::string_view code, vk::ShaderStageFlagBits stag
         LOG_INFO(Render_Vulkan, "SPIR-V conversion messages: {}", spv_messages);
     }
 
+    return out_code;
+}
+
+std::vector<u32> CompileGLSLWithInclude(std::string_view code, vk::ShaderStageFlagBits stage,
+                                        std::string_view include_dir, std::string* error_out) {
+    if (!InitializeCompiler()) {
+        if (error_out) {
+            *error_out = "glslang compiler init failed";
+        }
+        return {};
+    }
+
+    class LocalIncluder final : public glslang::TShader::Includer {
+    public:
+        explicit LocalIncluder(std::filesystem::path root_) : root{std::move(root_)} {}
+
+        IncludeResult* includeLocal(const char* header_name, const char* includer_name,
+                                    size_t /*depth*/) override {
+            std::filesystem::path base = root;
+            if (includer_name && includer_name[0] != '\0') {
+                std::filesystem::path inc_p{includer_name};
+                if (inc_p.has_parent_path()) {
+                    base = inc_p.parent_path();
+                }
+            }
+            const std::filesystem::path resolved = (base / header_name).lexically_normal();
+            std::ifstream f(resolved, std::ios::binary);
+            if (!f) {
+                return nullptr;
+            }
+            std::ostringstream ss;
+            ss << f.rdbuf();
+            auto* content = new std::string(ss.str());
+            return new IncludeResult(resolved.string(), content->data(), content->size(), content);
+        }
+
+        IncludeResult* includeSystem(const char* header_name, const char* includer_name,
+                                     size_t depth) override {
+            return includeLocal(header_name, includer_name, depth);
+        }
+
+        void releaseInclude(IncludeResult* result) override {
+            if (result) {
+                delete static_cast<std::string*>(result->userData);
+                delete result;
+            }
+        }
+
+    private:
+        std::filesystem::path root;
+    };
+
+    const EProfile profile = ECoreProfile;
+    const EShMessages messages =
+        static_cast<EShMessages>(EShMsgDefault | EShMsgSpvRules | EShMsgVulkanRules);
+    const EShLanguage lang = ToEshShaderStage(stage);
+
+    const char* src_ptr = code.data();
+    const int src_len = static_cast<int>(code.size());
+
+    auto shader = std::make_unique<glslang::TShader>(lang);
+    shader->setEnvTarget(glslang::EShTargetSpv,
+                         glslang::EShTargetLanguageVersion::EShTargetSpv_1_3);
+    shader->setStringsWithLengths(&src_ptr, &src_len, 1);
+
+    LocalIncluder includer{std::filesystem::path(include_dir)};
+    if (!shader->parse(&DefaultTBuiltInResource, 450, profile, false, true, messages, includer)) {
+        const std::string log = shader->getInfoLog();
+        LOG_WARNING(Render_Vulkan, "Custom .slang parse error:\n{}", log);
+        if (error_out) {
+            *error_out = log;
+        }
+        return {};
+    }
+
+    auto program = std::make_unique<glslang::TProgram>();
+    program->addShader(shader.get());
+    if (!program->link(messages)) {
+        const std::string log = program->getInfoLog();
+        LOG_WARNING(Render_Vulkan, "Custom .slang link error:\n{}", log);
+        if (error_out) {
+            *error_out = log;
+        }
+        return {};
+    }
+
+    glslang::TIntermediate* intermediate = program->getIntermediate(lang);
+    std::vector<u32> out_code;
+    spv::SpvBuildLogger logger;
+    glslang::SpvOptions options;
+    options.disableOptimizer = Settings::values.disable_spirv_optimizer.GetValue();
+    options.validate = false;
+    options.optimizeSize = true;
+    out_code.reserve(8_KiB);
+    glslang::GlslangToSpv(*intermediate, out_code, &logger, &options);
     return out_code;
 }
 

@@ -527,7 +527,11 @@ enum class MenuSetting {
     HudDepth,       ///< `value`: -50..+50 (3DS & DS, per game)
     Convergence,    ///< `value`: 3D Convergence -50..+50 (per console, per game)
     StereoDebugTint, ///< `value`: 0 Off, 1 Cyan/Red, 2 Depth Heat, 3 Layer ID (3DS & DS, per game)
-    Synthetic3d,    ///< `value`: 0 Off, 1 On (3DS 1-eye games, per game)
+    Synthetic3d,    ///< `value`: 0 Off, 1 Depth Shift, 2 True 3D (3DS 1-eye games, per game)
+    Shader,         ///< `value`: 0 Off, 1..6 curated shaders, 7 Custom (.slang) (per console, per game)
+    ColorCorrection, ///< `value`: 0 Off, 1 On / DS Lite, 2 DS Phat (GB/GBA/DS, per game)
+    GbPalette,      ///< `value`: 0 Auto, 1..9 curated GB/GBC palettes (GB, per game)
+    GbaMapSplit,    ///< `value`: 0 Merged, 1 Split All (GBA Depth Layers, per game)
 };
 struct MenuRequest {
     MenuCommand command = MenuCommand::Continue;

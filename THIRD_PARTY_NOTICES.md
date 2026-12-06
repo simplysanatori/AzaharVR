@@ -278,6 +278,16 @@ its licence as `licenses/astcenc-LICENSE.txt`); stb_image is the copy inside it.
 | [astcenc](https://github.com/ARM-software/astc-encoder) 5.7.1, by Arm | ASTC compression | Apache-2.0 | `LICENSE.txt` in its source; the release carries it as `licenses/astcenc-LICENSE.txt` |
 | [stb_image](https://github.com/nothings/stb) 2.30, by Sean Barrett (the copy in astcenc's `Source/ThirdParty/`) | PNG decoding | public domain or MIT, at your choice | the end of `stb_image.h` |
 
+## Handheld and CRT shaders
+
+The built-in post-processing shaders (`src/video_core/renderer_vulkan/vk_post_process.cpp`) are ported from [libretro/slang-shaders](https://github.com/libretro/slang-shaders):
+
+- `lcd3x.slang` and `dot.slang` (public domain).
+- `zfast_lcd.slang` and `zfast_crt.slang` by Greg Hogan / SoltanGris42 (GNU GPL-2.0-or-later).
+- `crt-pi.slang` by davej (GNU GPL-2.0).
+- `simpletex_lcd` by T.W. / libretro contributors (GNU GPL-2.0-or-later).
+- Handheld LCD colour-correction matrices (GBA, GBC, DS Lite, DS Phat) are based on profi200 / hunterk / Pokefan531 measurements (public domain / MIT).
+
 ## Not included
 
 - Game data, game keys, firmware or BIOS dumps. Azahar for Frame contains none.

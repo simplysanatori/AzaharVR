@@ -28,6 +28,7 @@
 #include "video_core/renderer_vulkan/vk_common.h"
 #include "video_core/renderer_vulkan/vk_descriptor_update_queue.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
+#include "video_core/renderer_vulkan/vk_post_process.h"
 #include "video_core/renderer_vulkan/vk_resource_pool.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
@@ -86,8 +87,11 @@ struct ScreenTexture {
     u32 height = 0;
     Image2D picture{};
     Image2D scaled{}; ///< the picture `scale` times as big, if that is drawn
+    Image2D post{};   ///< after curated shader / .slang / colour correction
+    u32 post_w = 0;
+    u32 post_h = 0;
     u32 scale = 1;
-    vk::ImageView view{}; ///< what is shown: either's
+    vk::ImageView view{}; ///< what is shown: picture, scaled, or post
 };
 
 /// A picture's scale, for one screen.
@@ -109,6 +113,11 @@ struct AltXrRenderer::Impl {
     std::unique_ptr<DescriptorUpdateQueue> update_queue;
     std::unique_ptr<DescriptorHeap> present_heap;
     std::unique_ptr<AltPictureFilter> picture_filter; ///< made with the first filtered picture
+    std::unique_ptr<PostProcess> post_process;        ///< curated shaders, .slang, colour correction
+    u32 post_frame_count = 0;
+    u32 presented_shader = 0;
+    std::string presented_custom_shader;
+    u32 presented_cc = 0;
     vk::UniquePipelineLayout present_pipeline_layout;
     vk::ShaderModule present_vertex_shader{};
     std::array<vk::Sampler, 2> samplers{};
@@ -239,6 +248,7 @@ struct AltXrRenderer::Impl {
         }
         DestroyImage(tex.picture);
         DestroyImage(tex.scaled);
+        DestroyImage(tex.post);
         tex = {};
     }
 
@@ -636,7 +646,80 @@ struct AltXrRenderer::Impl {
         if (tex.scaled.image && !DrawFiltered(tex)) {
             DrawScaled(tex);
         }
+        ApplyPostProcess(tex);
         return true;
+    }
+
+    ColorCorrectionMode ActiveColorCorrection(const ScreenTexture& tex) const {
+        const u32 cc = Settings::RunningGraphics().color_correction.GetValue();
+        if (cc == 0) {
+            return ColorCorrectionMode::Off;
+        }
+        const auto console = Settings::ActiveConsole();
+        if (console == Settings::ConsoleGroup::DS) {
+            return cc == 2 ? ColorCorrectionMode::DsPhat : ColorCorrectionMode::DsLite;
+        }
+        if (console == Settings::ConsoleGroup::GBA) {
+            // GB/GBC is 160x144; GBA is 240x160
+            return (tex.width == 160 && tex.height == 144) ? ColorCorrectionMode::Gbc
+                                                           : ColorCorrectionMode::Gba;
+        }
+        return ColorCorrectionMode::Off;
+    }
+
+    void ApplyPostProcess(ScreenTexture& tex) {
+        if (&tex == &overlay_tex || &tex == &dummy_tex) {
+            return;
+        }
+        const auto shader_id =
+            static_cast<PostShaderId>(Settings::RunningGraphics().shader.GetValue());
+        const ColorCorrectionMode cc = ActiveColorCorrection(tex);
+        const std::string custom_path = Settings::RunningGraphics().custom_shader.GetValue();
+        presented_shader = static_cast<u32>(shader_id);
+        presented_custom_shader = custom_path;
+        presented_cc = Settings::RunningGraphics().color_correction.GetValue();
+
+        const vk::ImageView input_view = tex.scaled.image ? tex.scaled.view : tex.picture.view;
+        if (shader_id == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
+            tex.view = input_view;
+            return;
+        }
+        try {
+            if (!post_process) {
+                post_process = std::make_unique<PostProcess>(*instance, *scheduler, *update_queue);
+            }
+            const u32 in_w = tex.scaled.image ? tex.width * tex.scale : tex.width;
+            const u32 in_h = tex.scaled.image ? tex.height * tex.scale : tex.height;
+            u32 base_w = tex.width;
+            u32 base_h = tex.height;
+            if (Settings::ActiveConsole() == Settings::ConsoleGroup::DS && base_w > 256) {
+                base_w = 256;
+                base_h = 192;
+            }
+            const auto [dst_w, dst_h] =
+                PostProcessOutputSize(base_w, base_h, in_w, in_h, shader_id);
+            if (!tex.post.image || tex.post_w != dst_w || tex.post_h != dst_h) {
+                if (tex.post.image && scheduler) {
+                    scheduler->Finish();
+                }
+                DestroyImage(tex.post);
+                if (CreateImage(tex.post, dst_w, dst_h, true)) {
+                    tex.post.framebuffer = post_process->MakeFramebuffer(tex.post.view, dst_w, dst_h);
+                    tex.post_w = dst_w;
+                    tex.post_h = dst_h;
+                }
+            }
+            if (tex.post.framebuffer &&
+                post_process->Draw(shader_id, cc, custom_path, input_view, tex.post.framebuffer,
+                                   in_w, in_h, base_w, base_h, dst_w, dst_h, ++post_frame_count,
+                                   vk::ImageLayout::eShaderReadOnlyOptimal)) {
+                tex.view = tex.post.view;
+                return;
+            }
+        } catch (const std::exception& e) {
+            LOG_ERROR(Render_Vulkan, "alt_xr: post-process shader failed: {}", e.what());
+        }
+        tex.view = input_view;
     }
 
     /// A screen's newest picture, from the GPU or the CPU.
@@ -706,6 +789,7 @@ struct AltXrRenderer::Impl {
             cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
                                    vk::PipelineStageFlagBits::eFragmentShader, {}, {}, {}, to_read);
         });
+        ApplyPostProcess(tex);
         return true;
     }
 
@@ -858,6 +942,7 @@ struct AltXrRenderer::Impl {
         DestroyTexture(overlay_tex);
         DestroyTexture(dummy_tex);
         picture_filter.reset();
+        post_process.reset();
         if (instance) {
             const vk::Device device = instance->GetDevice();
             for (auto& sampler : samplers) {
@@ -1031,6 +1116,12 @@ bool AltXrRenderer::NeedsPresent() const {
          impl->presented_filter !=
              Settings::ShownTextureFilter(Settings::ActiveConsole(),
                                           Settings::RunningGraphics().texture_filter.GetValue()))) {
+        return true;
+    }
+    const auto g = Settings::RunningGraphics();
+    if (impl->presented_shader != g.shader.GetValue() ||
+        impl->presented_custom_shader != g.custom_shader.GetValue() ||
+        impl->presented_cc != g.color_correction.GetValue()) {
         return true;
     }
     return vr != impl->presented_vr ||

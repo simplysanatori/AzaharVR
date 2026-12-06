@@ -3,6 +3,8 @@
 // Refer to the license.txt file included.
 
 #include <array>
+#include <filesystem>
+#include <fstream>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -10,6 +12,9 @@
 #include "common/stereo_projection.h"
 #include "video_core/vr_hud_spacing.h"
 #include "video_core/vr_synthetic_stereo.h"
+#ifdef ENABLE_VULKAN
+#include "video_core/renderer_vulkan/vk_post_process.h"
+#endif
 
 using Catch::Approx;
 using namespace VideoCore::SyntheticStereo;
@@ -199,3 +204,94 @@ TEST_CASE("Synthetic 3D: W-buffering linear depth produces true stereo pop and f
     CHECK(DS::ShiftOfW(0.20f, 0.02f) == Catch::Approx(0.9f));   // hills deep in background
     CHECK(DS::ShiftOfW(0.05f, 0.0f) == 1.0f);                   // no convergence yet -> far
 }
+
+#ifdef ENABLE_VULKAN
+TEST_CASE("PostProcess: SplitSlangSource parses stages, parameters, and bindings",
+          "[video_core][post_process]") {
+    const std::string src = R"(#version 450
+#pragma parameter BRIGHT "Brightness" 1.25 0.0 2.0 0.05
+#pragma parameter GRID "Grid Strength" 0.40 0.0 1.0 0.1
+layout(push_constant) uniform Push {
+    vec4 SourceSize;
+    vec4 OutputSize;
+    uint FrameCount;
+    float BRIGHT;
+} params;
+layout(std140, set = 0, binding = 0) uniform UBO {
+    mat4 MVP;
+    float GRID;
+} global;
+#pragma stage vertex
+layout(location = 0) in vec4 Position;
+layout(location = 1) in vec2 TexCoord;
+layout(location = 0) out vec2 vTexCoord;
+void main() { gl_Position = global.MVP * Position; vTexCoord = TexCoord; }
+#pragma stage fragment
+layout(location = 0) in vec2 vTexCoord;
+layout(location = 0) out vec4 FragColor;
+layout(set = 0, binding = 2) uniform sampler2D Source;
+layout(set = 0, binding = 3) uniform sampler2D Original;
+void main() { FragColor = texture(Source, vTexCoord) * params.BRIGHT; }
+)";
+    const auto res = Vulkan::SplitSlangSource(src, {{"BRIGHT", 1.75f}});
+    CHECK(res.has_push);
+    CHECK(res.has_ubo);
+    CHECK(res.ubo_binding == 0u);
+    CHECK(res.source_binding == 2u);
+    CHECK(res.original_binding == 3u);
+    REQUIRE(res.params.size() == 2u);
+    CHECK(res.params[0].first == "BRIGHT");
+    CHECK(res.params[0].second == Catch::Approx(1.75f));
+    CHECK(res.params[1].first == "GRID");
+    CHECK(res.params[1].second == Catch::Approx(0.40f));
+    CHECK(res.push_members == std::vector<std::string>{"SourceSize", "OutputSize", "FrameCount", "BRIGHT"});
+    CHECK(res.ubo_members == std::vector<std::string>{"MVP", "GRID"});
+    CHECK(res.vertex_glsl.find("gl_Position") != std::string::npos);
+    CHECK(res.vertex_glsl.find("FragColor") == std::string::npos);
+    CHECK(res.fragment_glsl.find("FragColor") != std::string::npos);
+    CHECK(res.fragment_glsl.find("gl_Position") == std::string::npos);
+}
+
+TEST_CASE("PostProcess: ParseSlangPresetFile resolves relative passes and parameter overrides",
+          "[video_core][post_process]") {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "azahar_slang_test";
+    fs::create_directories(dir / "shaders");
+    const fs::path preset_path = dir / "retro.slangp";
+    {
+        std::ofstream out(preset_path);
+        out << "shaders = 2\n"
+            << "shader0 = shaders/pass0.slang\n"
+            << "filter_linear0 = false\n"
+            << "shader1 = \"shaders/pass1.slang\"\n"
+            << "filter_linear1 = \"true\"\n"
+            << "parameters = \"BRIGHT;GRID\"\n"
+            << "BRIGHT = \"1.5\"\n"
+            << "GRID = 0.25\n";
+    }
+    const auto spec = Vulkan::ParseSlangPresetFile(preset_path);
+    REQUIRE(spec.passes.size() == 2u);
+    CHECK(spec.passes[0].shader_path == (dir / "shaders/pass0.slang").lexically_normal().string());
+    CHECK_FALSE(spec.passes[0].filter_linear);
+    CHECK(spec.passes[1].shader_path == (dir / "shaders/pass1.slang").lexically_normal().string());
+    CHECK(spec.passes[1].filter_linear);
+    CHECK(spec.param_overrides.at("BRIGHT") == Catch::Approx(1.5f));
+    CHECK(spec.param_overrides.at("GRID") == Catch::Approx(0.25f));
+    fs::remove_all(dir);
+}
+
+TEST_CASE("PostProcess: PostProcessOutputSize scales grid/CRT shaders cleanly",
+          "[video_core][post_process]") {
+    // Colour correction only (Off): preserves current source resolution
+    CHECK(Vulkan::PostProcessOutputSize(240, 160, 480, 320, Vulkan::PostShaderId::Off) ==
+          std::pair<u32, u32>{480u, 320u});
+    // Handheld LCD shader on 1x GBA (240x160): upscales to 4x native (960x640) for crisp subpixels
+    CHECK(Vulkan::PostProcessOutputSize(240, 160, 240, 160, Vulkan::PostShaderId::Lcd3x) ==
+          std::pair<u32, u32>{960u, 640u});
+    // High-res 3DS buffer stays within 1600x1200 cap
+    const auto [w, h] = Vulkan::PostProcessOutputSize(400, 240, 1600, 960, Vulkan::PostShaderId::CrtPi);
+    CHECK(w <= 1600u);
+    CHECK(h <= 1200u);
+    CHECK(w >= 400u);
+}
+#endif

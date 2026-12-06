@@ -662,6 +662,21 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 rows.push_back(row(Id::RefreshRate, RowKind::Segmented, m.refresh_rate));
             }
             rows.push_back(row(Id::TextureFilter, RowKind::Segmented, m.texture_filter));
+            {
+                const auto sv = ShadersFor(m.core);
+                const auto it = std::find(sv.begin(), sv.end(), m.shader);
+                const int sel = it != sv.end() ? static_cast<int>(it - sv.begin()) : 0;
+                rows.push_back(row(Id::Shader, RowKind::MenuButton, sel));
+                if (m.shader == 7) {
+                    Row browse = row(Id::BrowseShader, RowKind::Link);
+                    browse.value = m.custom_shader.empty() ? "Browse..." : m.custom_shader;
+                    rows.push_back(browse);
+                }
+            }
+            rows.push_back(row(Id::GbPalette, RowKind::MenuButton, std::clamp(m.gb_palette, 0, 9)));
+            rows.push_back(row(Id::ColorCorrection, RowKind::Segmented,
+                               std::clamp(m.color_correction, 0,
+                                          Common::AltCore::IsDs(m.core.kind) ? 2 : 1)));
             rows.push_back(row(Id::AsyncShaders, RowKind::Switch, 0, m.async_shaders));
             rows.push_back(row(Id::AccurateImageCopies, RowKind::Segmented, // accxfer, xfergpu
                                m.accurate_image_copies));
@@ -710,6 +725,8 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                                        std::clamp(m.diorama_volume, 0, 3)));
                     rows.push_back(row(Id::DioramaAutoDepth, RowKind::Segmented,
                                        std::clamp(m.diorama_auto_depth, 0, 2)));
+                    rows.push_back(row(Id::GbaMapSplit, RowKind::Segmented,
+                                       m.gba_map_split ? 1 : 0));
                 }
                 rows.push_back(row(Id::InvertDepth, RowKind::Switch, 0, m.invert_depth));
                 if (!diorama_on) {
@@ -969,6 +986,11 @@ SettingsSection SectionOf(Id id) {
     case Id::Convergence:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
+    case Id::Shader:
+    case Id::BrowseShader:
+    case Id::ColorCorrection:
+    case Id::GbPalette:
+    case Id::GbaMapSplit:
     case Id::AccurateImageCopies: // AzaharFrame accxfer
     case Id::AsyncShaders:
     case Id::MotionClarityNormal: // AzaharFrame fixa
@@ -1212,6 +1234,10 @@ bool PerGameSetting(Id id) {
     case Id::Convergence:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
+    case Id::Shader:
+    case Id::ColorCorrection:
+    case Id::GbPalette:
+    case Id::GbaMapSplit:
         return true;
     default:
         return false;
@@ -1738,6 +1764,26 @@ const std::vector<std::string>& OptionsFor(Id id) {
                                                          "Layer ID"};
         return kDebugTint;
     }
+    case Id::Shader: { // draft labels (indexed by Vulkan::PostShaderId 0..7)
+        static const std::vector<std::string> kShaders{
+            "Off",           "Dot Matrix", "LCD (lcd3x)", "LCD Grid (zfast)",
+            "SimpleTex LCD", "CRT (crt-pi)", "Fast CRT (zfast)", "Custom (.slang)"};
+        return kShaders;
+    }
+    case Id::ColorCorrection: { // draft labels (DS has 3 choices; GB/GBA subset via ColorCorrectionOptions)
+        static const std::vector<std::string> kCc{"Off", "DS Lite", "DS Phat"};
+        return kCc;
+    }
+    case Id::GbPalette: { // draft labels (mGBA GBColorPresetList curated subset)
+        static const std::vector<std::string> kGbPal{
+            "Auto",      "DMG Green", "GB Pocket", "GB Light",  "Grayscale",
+            "GBC Brown", "GBC Red",   "GBC Blue",  "GBC Green", "GBC Inverted"};
+        return kGbPal;
+    }
+    case Id::GbaMapSplit: { // draft labels
+        static const std::vector<std::string> kGbaMapSplit{"Merged", "Split All"};
+        return kGbaMapSplit;
+    }
     case Id::SecondScreen: {
         static const std::vector<std::string> kSecondScreen{"PokeDaisy", "GBA DS", "Off"};
         return kSecondScreen;
@@ -1819,6 +1865,35 @@ std::vector<std::string> TextureFilterOptions(const CoreCaps& core) {
         out.push_back(names[static_cast<std::size_t>(at - kTextureFilters.begin())]);
     }
     return out;
+}
+
+std::vector<int> ShadersFor(const CoreCaps& core) {
+    if (core.kind == Common::AltCore::CoreKind::GB) {
+        return {0, 1, 2, 3, 4, 7}; // Off, Dot Matrix, LCD3x, LCD Grid, SimpleTex, Custom
+    }
+    if (core.kind == Common::AltCore::CoreKind::GBA) {
+        return {0, 2, 3, 4, 1, 7}; // Off, LCD3x, LCD Grid, SimpleTex, Dot Matrix, Custom
+    }
+    if (Common::AltCore::IsDs(core.kind)) {
+        return {0, 2, 3, 4, 7}; // Off, LCD3x, LCD Grid, SimpleTex, Custom
+    }
+    return {0, 2, 3, 5, 6, 7}; // 3DS: Off, LCD3x, LCD Grid, CRT (crt-pi), Fast CRT, Custom
+}
+
+std::vector<std::string> ShaderOptions(const CoreCaps& core) {
+    const auto& all = OptionsFor(Id::Shader);
+    std::vector<std::string> out;
+    for (const int id : ShadersFor(core)) {
+        out.push_back(all[static_cast<std::size_t>(id)]);
+    }
+    return out;
+}
+
+std::vector<std::string> ColorCorrectionOptions(const CoreCaps& core) {
+    if (Common::AltCore::IsDs(core.kind)) {
+        return OptionsFor(Id::ColorCorrection); // Off, DS Lite, DS Phat
+    }
+    return {"Off", "On"};
 }
 
 std::vector<std::string> SecondScreenOptions(const CoreCaps& core) {
@@ -2290,6 +2365,8 @@ std::string LabelFor(Id id) {
         return "Add Cheat";
     case Id::CheatsOtherVersion: // AzaharFrame scroll
         return "For Another Version";
+    case Id::CheatGroup:
+        return "Cheat Category";
     case Id::InstallCheatFile:
         return "Install from File";
     case Id::Ctgp7Install: // AzaharFrame ctgp7
@@ -2382,6 +2459,16 @@ std::string LabelFor(Id id) {
         return "Stereo Debug Tint";
     case Id::Synthetic3d: // draft
         return "Synthetic 3D";
+    case Id::Shader: // draft
+        return "Shader";
+    case Id::BrowseShader: // draft
+        return "Custom Shader";
+    case Id::ColorCorrection: // draft
+        return "Colour Correction";
+    case Id::GbPalette: // draft
+        return "GB Palette";
+    case Id::GbaMapSplit: // draft
+        return "Map Layer Split";
     case Id::DsTouchEnabled:
         return "Touch Screen Input";
     case Id::DsMicBlow:
@@ -2594,6 +2681,18 @@ std::string ExplainFor(Id id) {
         return "Highlights eye disparity, depth heat, or hardware layer buckets to help tune 3D.";
     case Id::Synthetic3d:
         return "3D for games that show one picture to both eyes."; // draft
+    case Id::Shader: // draft
+        return "Screen shader for this console: curated LCD/CRT presets or any RetroArch .slang "
+               "file.";
+    case Id::BrowseShader: // draft
+        return "Choose a Vulkan .slang or .slangp shader file from your Shaders folder.";
+    case Id::ColorCorrection: // draft
+        return "Matches the warmer, lower-saturation colours of original handheld LCD panels.";
+    case Id::GbPalette: // draft
+        return "Colour palette for classic monochrome Game Boy games.";
+    case Id::GbaMapSplit: // draft
+        return "Merged keeps gen-3 overworld tiles on one solid base; Split All separates every "
+               "hardware BG layer.";
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
     case Id::PcFaceButtons: // AzaharVR (owner-approved 2026-12-01)
@@ -4478,6 +4577,11 @@ void TabMenu::DrawScopeMenu(Kit& kit, const MenuModel& model, const MenuView& vi
 }
 
 void TabMenu::DrawRows(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& pane) {
+    if (view.tab == Tab::Settings && view.section == SettingsSection::Graphics &&
+        model.mods.zip.open && model.mods.zip.target == ZipTarget::Shaders) {
+        DrawZip(kit, model.mods.zip, view, pane, pane.y1 - 8.0f);
+        return;
+    }
     const Rect c{pane.x0 + kPad, pane.y0 + kPad, pane.x1 - kPad, pane.y1 - kPad};
     float top = c.y0;
     if (TabHasScope(view.tab)) { // AzaharFrame reticle: Settings and Position
@@ -4677,17 +4781,19 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
             break;
         case RowKind::Segmented: {
             const std::vector<std::string> own_opts =
-                r.id == Id::RefreshRate    ? RefreshRateOptions(model.refresh_rates)
-                : r.id == Id::SecondScreen ? SecondScreenOptions(model.core)
-                : r.id == Id::TextureFilter ? TextureFilterOptions(model.core)
+                r.id == Id::RefreshRate       ? RefreshRateOptions(model.refresh_rates)
+                : r.id == Id::SecondScreen    ? SecondScreenOptions(model.core)
+                : r.id == Id::TextureFilter   ? TextureFilterOptions(model.core)
+                : r.id == Id::ColorCorrection ? ColorCorrectionOptions(model.core)
                 : r.id == Id::Background // AzaharVR passthrough
                     ? BackgroundOptions(model.passthrough_ok)
                     : std::vector<std::string>();
             const auto& opts = r.id == Id::SecondScreen || r.id == Id::Background ||
-                                       r.id == Id::RefreshRate || r.id == Id::TextureFilter
+                                       r.id == Id::RefreshRate || r.id == Id::TextureFilter ||
+                                       r.id == Id::ColorCorrection
                                    ? own_opts
-                               : r.id == Id::DepthOn    ? DepthOnOptions(model.depth_by_slot)
-                                                        : OptionsFor(r.id);
+                               : r.id == Id::DepthOn ? DepthOnOptions(model.depth_by_slot)
+                                                     : OptionsFor(r.id);
             const float w = kit.SegmentedWidth(opts, ctl.x1 - own_x0);
             const Rect seg{ctl.x1 - w, ctl.y0, ctl.x1, ctl.y1};
             const int hover = view.hover.id == r.id ? view.hover.index : -1;
@@ -4747,8 +4853,10 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
         case RowKind::MenuButton: {
             const std::vector<std::string> own_opts =
                 r.id == Id::InternalResolution ? ResolutionOptions(model.core)
+                : r.id == Id::Shader           ? ShaderOptions(model.core)
                                                : std::vector<std::string>();
-            const auto& opts = r.id == Id::InternalResolution ? own_opts : OptionsFor(r.id);
+            const auto& opts =
+                (r.id == Id::InternalResolution || r.id == Id::Shader) ? own_opts : OptionsFor(r.id);
             const Rect mb{std::max(ctl.x0, ctl.x1 - 420.0f), ctl.y0, ctl.x1, ctl.y1};
             const std::size_t sel =
                 std::min(static_cast<std::size_t>(std::max(r.selected, 0)), opts.size() - 1);
@@ -4785,10 +4893,16 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
             break;
         }
         case RowKind::Link:
+            if (!r.value.empty()) {
+                kit.TextMid(c.x1 - 36.0f, cy, Type::Value, Tok::kOnSurfaceVariant,
+                            kit.Fit(Type::Value, r.value, std::max(80.0f, ctl.W() - 36.0f)), 2,
+                            enabled ? 1.0f : kDisabledContent);
+            }
             // AzaharFrame kiuaim: the Angel's Aim page is in the menu, as its rows' chevrons say
             kit.Icon(c.x1 - 12.0f, cy, 24.0f,
-                     r.id == Id::AngelsAimLink ? Sym::kChevronRight : Sym::kOpenInNew, false,
-                     Tok::kOnSurfaceVariant);
+                     (r.id == Id::AngelsAimLink || r.id == Id::BrowseShader) ? Sym::kChevronRight
+                                                                             : Sym::kOpenInNew,
+                     false, Tok::kOnSurfaceVariant);
             break;
         case RowKind::Button:
         case RowKind::Header:
@@ -4805,9 +4919,13 @@ void TabMenu::DrawOpenMenu(Kit& kit, const MenuModel& model, const MenuView& vie
                            const Rect& pane, const Rect& open_anchor, int open_selected) {
     if (view.open_menu != Id::None && open_anchor.W() > 0.0f) {
         const bool resolution = view.open_menu == Id::InternalResolution;
+        const bool shader_menu = view.open_menu == Id::Shader;
         const std::vector<std::string> own_opts =
-            resolution ? ResolutionOptions(model.core) : std::vector<std::string>();
-        const std::vector<std::string>& opts = resolution ? own_opts : OptionsFor(view.open_menu);
+            resolution ? ResolutionOptions(model.core)
+            : shader_menu ? ShaderOptions(model.core)
+                          : std::vector<std::string>();
+        const std::vector<std::string>& opts =
+            (resolution || shader_menu) ? own_opts : OptionsFor(view.open_menu);
         const float item = Kit::MenuItemHeight();
         const float h = item * static_cast<float>(opts.size()) + 16.0f;
         float y0 = open_anchor.y1 + 4.0f;
