@@ -1535,7 +1535,8 @@ int RecommendedModeIndex(const MenuModel& model) {
 }
 
 // AzaharFrame useglobal; reticle: any tab with the scope control
-std::vector<Id> GameValueRows(const MenuModel& model, Tab tab, SettingsSection section) {
+std::vector<Id> GameValueRows(const MenuModel& model, Tab tab, SettingsSection section,
+                              ModsSegment mods_segment) {
     std::vector<Id> ids;
     const auto add = [&](Id id) {
         if (PerGameSetting(id) && model.game_value[static_cast<std::size_t>(id)] &&
@@ -1547,9 +1548,16 @@ std::vector<Id> GameValueRows(const MenuModel& model, Tab tab, SettingsSection s
         for (const Id id : ControlsScopeRows()) {
             add(id);
         }
-    } else if (tab == Tab::Mods) { // AzaharFrame kiu132: the Angel's Aim page's
-        for (const Id id : AimScopeRows(model)) {
-            add(id);
+    } else if (tab == Tab::Mods) {
+        if (mods_segment == ModsSegment::PokeDaisy) {
+            for (const Id id : {Id::Pd3dsCamera, Id::Pd3dsZoom, Id::Pd3dsCompanion,
+                                Id::Pd3dsCompanionLocation, Id::PokeHudUpscaling}) {
+                add(id);
+            }
+        } else { // AzaharFrame kiu132: the Angel's Aim page's
+            for (const Id id : AimScopeRows(model)) {
+                add(id);
+            }
         }
     } else if (tab == Tab::Settings || tab == Tab::Position) {
         for (const Row& r : RowsFor(tab, model, section)) {
@@ -3242,8 +3250,8 @@ SliderRange SliderFor(Id id) {
     if (id == Id::PrimaryScreenSize) { // 50 to 1000 %
         return {50.0f, 1000.0f, 10.0f};
     }
-    if (id == Id::SecondaryScreenSize) { // 25 to 1000 %
-        return {25.0f, 1000.0f, 10.0f};
+    if (id == Id::SecondaryScreenSize) { // 25 to 1000 % (5% steps so 100% and 1000% are exact)
+        return {25.0f, 1000.0f, 5.0f};
     }
     if (id == Id::KiuBottomSize || id == Id::WristScreenSize) { // AzaharFrame kiu131: 50 to 200 %
         return {50.0f, 200.0f, 10.0f};
@@ -4655,7 +4663,7 @@ float TabMenu::DrawScope(Kit& kit, const MenuModel& model, const MenuView& view,
                            model.locked[static_cast<std::size_t>(Id::Scope)], -1, seg.Cx()});
     }
     // ⋮: Use Global Values for All, while this tab (the Settings tab: this section) has any.
-    const std::vector<Id> rows = GameValueRows(model, view.tab, view.section);
+    const std::vector<Id> rows = GameValueRows(model, view.tab, view.section, view.mods_segment);
     const bool can_clear = per_game_ok && !rows.empty();
     const Target more_t{Id::ScopeMore};
     const State ms = view.open_menu == Id::ScopeMore ? State::Pressed

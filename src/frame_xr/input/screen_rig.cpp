@@ -91,6 +91,10 @@ float ClampScale(float scale) {
     return std::isfinite(scale) ? std::clamp(scale, kMinScale, kMaxScale) : 1.0f;
 }
 
+float ClampSecondScale(float scale) {
+    return std::isfinite(scale) ? std::clamp(scale, kMinSecondScale, kMaxScale) : 1.0f;
+}
+
 float ScaleWithStick(float scale, float stick_x, float dt, float threshold) {
     if (!(std::abs(stick_x) > threshold)) {
         return ClampScale(scale);
@@ -420,14 +424,14 @@ bool Detach(Slots& s, uint32_t mode, const Posef& linked_second, float linked_sc
     }
     s.second_free = true;
     s.second = linked_second;
-    s.second_scale = ClampScale(linked_scale);
+    s.second_scale = ClampSecondScale(linked_scale);
     return true;
 }
 
 Slots ForMode(Slots s, uint32_t mode) {
     mode = ClampDetach(mode);
     s.main_scale = ClampScale(s.main_scale);
-    s.second_scale = ClampScale(s.second_scale);
+    s.second_scale = ClampSecondScale(s.second_scale);
     if (mode != kDetachBoth && !(s.main.position.z <= kNearestTopZ)) {
         s.main = Slots{}.main;
     }
@@ -501,7 +505,7 @@ void PlacementFile::Parse(const std::string& text) {
             continue;
         }
         p.orientation = Normalized(p.orientation);
-        slot.scale = ClampScale(slot.scale);
+        slot.scale = (kind == "second") ? ClampSecondScale(slot.scale) : ClampScale(slot.scale);
         Entry& e = entries_[std::strtoull(id.c_str(), nullptr, 16)];
         (kind == "main" ? e.main : e.second) = slot;
     }
@@ -551,7 +555,7 @@ void PlacementFile::Set(uint64_t title_id, const Slots& slots) {
     Entry e;
     e.main = Slot{slots.main, ClampScale(slots.main_scale)};
     if (slots.second_free) {
-        e.second = Slot{slots.second, ClampScale(slots.second_scale)};
+        e.second = Slot{slots.second, ClampSecondScale(slots.second_scale)};
     }
     entries_[title_id] = e;
 }

@@ -3595,6 +3595,8 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
             diorama_cfg.layer_depth_bias[i] =
                 std::clamp(diorama_cfg.layer_depth_bias[i] + auto_bias[i], -0.5f, 0.5f);
         }
+    } else {
+        g.diorama_router.Reset();
     }
     const float diorama_ipd = [&] {
         const float dx = views.eye[1].position.x - views.eye[0].position.x;

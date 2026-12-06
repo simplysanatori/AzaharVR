@@ -100,6 +100,7 @@ private:
     Kit kit_;
     Canvas canvas_;
     std::vector<HitBox> hits_;
+    int last_max_scroll_ = 0;
 };
 
 } // namespace FrameXr::Menu

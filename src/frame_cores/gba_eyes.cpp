@@ -489,7 +489,6 @@ struct GbaEyes::Impl {
 
     static constexpr std::size_t kDioramaLayers = 6;
     std::array<std::array<uint32_t, kWidth * kHeight>, kDioramaLayers> diorama_pixels{};
-    std::array<std::array<uint16_t, kWidth * kHeight>, kDioramaLayers> diorama_owners{};
     /// The sprites' pixels on each plane they stand on (GbaSpritePlane): this frame's, the last
     /// whole frame's. The sprite layer goes at the depth of the one most of them stand on.
     std::array<uint32_t, kDioramaLayers> sprite_planes{};
@@ -498,7 +497,7 @@ struct GbaEyes::Impl {
     uint32_t one_map_lines_last = 0;
 
     bool Wanted() const {
-        return renderer && depth > 0 && max_shift > 0.0f;
+        return renderer && depth > 0 && max_shift > 0.0f && !extract_layers;
     }
 
     bool Active() const {
@@ -533,7 +532,6 @@ struct GbaEyes::Impl {
             const std::size_t idx = row_off + x;
             for (std::size_t l = 0; l < kDioramaLayers; ++l) {
                 diorama_pixels[l][idx] = 0;
-                diorama_owners[l][idx] = Common::Diorama::kOwnerNone;
             }
             const uint32_t flags = game.row[x];
             const uint32_t rgb = static_cast<uint32_t>(src[x]) & 0x00FFFFFFu;
@@ -543,19 +541,15 @@ struct GbaEyes::Impl {
 
             if ((flags & FLAG_UNWRITTEN) == FLAG_UNWRITTEN) {
                 diorama_pixels[0][idx] = rgb | kOpaque;
-                diorama_owners[0][idx] = 15;
             } else if ((flags & FLAG_IS_BACKGROUND) != 0) {
                 const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
                 static_assert(FLAG_INDEX == 0x30000000u);
                 const uint32_t background = (flags & FLAG_INDEX) >> 28;
                 const std::size_t bucket = GbaDioramaPlane(prio, background, one_map, split_all);
                 diorama_pixels[bucket][idx] = px;
-                diorama_owners[bucket][idx] =
-                    static_cast<uint16_t>(split_all ? background : prio);
             } else {
                 const uint32_t prio = (flags & FLAG_PRIORITY) >> OFFSET_PRIORITY;
                 diorama_pixels[4][idx] = px;
-                diorama_owners[4][idx] = static_cast<uint16_t>(8 + prio);
                 ++sprite_planes[GbaSpritePlane(prio, shown, bg_priority, one_map, split_all)];
             }
         }
@@ -794,7 +788,6 @@ bool GbaEyes::ExportDiorama(Common::Diorama::StackView& out) const {
     for (std::size_t i = 0; i < Impl::kDioramaLayers; ++i) {
         auto& layer = out.layers[i];
         layer.pixels = impl->diorama_pixels[i].data();
-        layer.owners = impl->diorama_owners[i].data();
         layer.width = kWidth;
         layer.height = kHeight;
         layer.stride_pixels = kWidth;

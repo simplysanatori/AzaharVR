@@ -93,7 +93,6 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     mmpx.h
     dynamic_depth_router.cpp
     dynamic_depth_router.h
-    settings_transaction.h
     stereo_projection.cpp
     stereo_projection.h
     ds_three_d_screen.h # AzaharVR ds-follow3d

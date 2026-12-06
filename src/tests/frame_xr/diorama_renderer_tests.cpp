@@ -13,7 +13,6 @@
 
 #include "common/diorama_layers.h"
 #include "common/dynamic_depth_router.h"
-#include "frame_xr/vis/diorama_picker.h"
 #include "frame_xr/vis/diorama_renderer.h"
 #include "frame_xr/vis/proj_path.h"
 #include "frame_xr/vis/proj_screen.h"
@@ -94,13 +93,12 @@ TEST_CASE("Diorama: Mailbox publishes, swizzles BGRA, and snapshots cleanly",
     CHECK_FALSE(box.HasFrame());
 
     std::vector<uint32_t> px_bgra(16, 0xFF112233u); // B=0x33, G=0x22, R=0x11, A=0xFF
-    std::vector<uint16_t> owners(16, 7u);
     StackView sv{};
     sv.width = 4;
     sv.height = 4;
     sv.count = 2;
-    sv.layers[0] = {px_bgra.data(), owners.data(), 4, 4, 4, true, 1.0f, 0, true, false, false};
-    sv.layers[1] = {px_bgra.data(), nullptr, 4, 4, 4, false, 0.0f, 1, false, true, false};
+    sv.layers[0] = {px_bgra.data(), 4, 4, 4, true, 1.0f, 0, true, false, false};
+    sv.layers[1] = {px_bgra.data(), 4, 4, 4, false, 0.0f, 1, false, true, false};
 
     box.Publish(sv);
     REQUIRE(box.HasFrame());
@@ -112,9 +110,6 @@ TEST_CASE("Diorama: Mailbox publishes, swizzles BGRA, and snapshots cleanly",
     CHECK(snap.count == 2u);
     CHECK(snap.layers[0].pixels[0] == 0xFF332211u); // swizzled BGRA -> RGBA
     CHECK(snap.layers[1].pixels[0] == 0xFF112233u); // untouched RGBA
-    REQUIRE(snap.layers[0].owners.size() == 16u);
-    CHECK(snap.layers[0].owners[0] == 7u);
-    CHECK(snap.layers[1].owners.empty());
 
     box.Clear();
     CHECK_FALSE(box.HasFrame());
@@ -230,78 +225,6 @@ TEST_CASE("Phase 3: DynamicDepthRouter classifies HUD, DeepScene, Y-Sort sprites
     DynamicDepthRouter router_top;
     const auto b_high = router_top.Update(stack, AutoDepthMode::TopDownYSort);
     CHECK(b_high[1] == b_high[0]);
-
-    // Ambilight edge sampling picks up the border color (0xFF336699 -> R=0x99, G=0x66, B=0x33)
-    const auto amb = SampleAmbilightEdge(stack);
-    CHECK(amb[0] == Approx(0x99 / 255.0f).margin(0.05f));
-    CHECK(amb[1] == Approx(0x66 / 255.0f).margin(0.05f));
-    CHECK(amb[2] == Approx(0x33 / 255.0f).margin(0.05f));
-}
-
-TEST_CASE("Phase 3: VR Laser Layer Picker hits topmost layer, nudges depth, and saves profile",
-          "[frame_xr][diorama]") {
-    OwnedStack stack{};
-    stack.width = 10;
-    stack.height = 10;
-    stack.count = 2;
-
-    stack.layers[0].pixels.assign(100, 0xFF112233u);
-    stack.layers[0].owners.assign(100, 15u);
-    stack.layers[0].layer_id = 0;
-    stack.layers[0].is_backdrop = true;
-
-    stack.layers[1].pixels.assign(100, 0u);
-    stack.layers[1].owners.assign(100, kOwnerNone);
-    stack.layers[1].pixels[55] = 0xFFFF00FFu; // (x=5, y=5)
-    stack.layers[1].owners[55] = 9u;
-    stack.layers[1].layer_id = 4;
-
-    // Pointing at (0.55, 0.55) hits foreground sprite layer (owner 9)
-    const auto hit_fg = PickDioramaLayer(stack, 0.55f, 0.55f, false);
-    REQUIRE(hit_fg.hit);
-    CHECK(hit_fg.layer_id == 4u);
-    CHECK(hit_fg.owner_id == 9u);
-
-    // Pointing at corner hits backdrop (owner 15), unless See-Through Sky skips backdrop
-    const auto hit_bg = PickDioramaLayer(stack, 0.1f, 0.1f, false);
-    REQUIRE(hit_bg.hit);
-    CHECK(hit_bg.layer_id == 0u);
-    CHECK_FALSE(PickDioramaLayer(stack, 0.1f, 0.1f, true).hit);
-
-    DioramaPicker picker;
-    std::array<float, kMaxLayers> biases{};
-    picker.Hover(stack, 0.55f, 0.55f, false);
-    picker.SetLocked(true);
-    CHECK(picker.IsLocked());
-    // Inside deadzone -> unchanged
-    CHECK(picker.NudgeDepth(0.10f, 1.0f, biases) == 0.0f);
-    // Push forward -> positive bias, clamped at kMaxBias
-    CHECK(picker.NudgeDepth(1.0f, 0.5f, biases) > 0.1f);
-    CHECK(picker.NudgeDepth(1.0f, 5.0f, biases) == Approx(DioramaPicker::kMaxBias));
-    DioramaPicker::ResetBiases(biases);
-    CHECK(biases[4] == 0.0f);
-
-    // Profile disk persistence roundtrip
-    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto path = std::filesystem::temp_directory_path() /
-                      ("azvr_diorama_profile_" + std::to_string(stamp) + ".ini");
-    DioramaProfile saved{};
-    saved.style = StereoStyle::Diorama3D;
-    saved.volume = VolumeMode::BasRelief;
-    saved.auto_depth = AutoDepthMode::TopDownYSort;
-    saved.invert_depth = true;
-    saved.layer_bias[4] = -0.25f;
-    REQUIRE(DioramaPicker::SaveProfile(path, saved));
-
-    DioramaProfile loaded{};
-    REQUIRE(DioramaPicker::LoadProfile(path, loaded));
-    CHECK(loaded.style == saved.style);
-    CHECK(loaded.volume == saved.volume);
-    CHECK(loaded.auto_depth == saved.auto_depth);
-    CHECK(loaded.invert_depth == saved.invert_depth);
-    CHECK(loaded.layer_bias[4] == Approx(-0.25f));
-    std::error_code ec;
-    std::filesystem::remove(path, ec);
 }
 
 TEST_CASE("Diorama window box: every layer fills the screen's frame from the middle",

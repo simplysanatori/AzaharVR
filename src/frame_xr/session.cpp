@@ -29,6 +29,7 @@
 #include "frame_xr/frame_ends.h"
 #include "common/file_util.h"
 #include "frame_xr/passthrough_guard.h" // AzaharVR ptguard
+#include "frame_xr/pokedaisy_3ds.h"
 #include "frame_xr/session.h"
 #include "frame_xr/xr_loader.h"
 #include "video_core/renderer_vulkan/vk_common.h" // projb: the queue idle before a swapchain goes
@@ -743,6 +744,7 @@ void Runtime::DestroySession() {
     hud.Destroy(); // AzaharFrame vrqol
     power_layers.Destroy(); // AzaharFrame kiupowers
     pokedaisy_layer.Destroy();
+    PokeDaisy3ds::Shutdown();
     if (ui) {
         ui->DestroyXr();
     }

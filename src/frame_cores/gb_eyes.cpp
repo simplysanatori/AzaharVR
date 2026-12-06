@@ -81,9 +81,8 @@ struct GbEyes::Impl {
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
     Common::LayerDepth::DominantEye dominant_eye = Common::LayerDepth::DominantEye::Balanced;
 
-    // 6 full-frame 160x144 RGBA8888 layer buffers + per-pixel owner IDs (for 3D Diorama)
+    // 6 full-frame 160x144 RGBA8888 layer buffers (for 3D Diorama)
     std::array<std::array<uint32_t, kWidth * kHeight>, kGbLayerCount> layers{};
-    std::array<std::array<uint16_t, kWidth * kHeight>, kGbLayerCount> owners{};
 
     // Composited Left & Right eye framebuffers + See-Through Sky masks
     std::array<std::array<uint32_t, kWidth * kHeight>, 2> eye_pixels{};
@@ -91,12 +90,14 @@ struct GbEyes::Impl {
     std::array<bool, kHeight> line_drawn{};
     std::array<bool, kHeight> line_full_win{};
     /// True when the previous frame used a full-screen Window (`WY == 0, WX <= 0` for >= 96 lines)
-    /// as the main background (e.g., Gen 1 Pokémon dialogue boxes and battles). Shifting `offsetWx`
-    /// keeps overworld sprites in 3D during dialogue and avoids snapping flat.
+    /// together with active sprites (e.g., Gen 1 Pokémon dialogue boxes and battles). Shifting
+    /// `offsetWx` keeps overworld sprites in 3D during dialogue and avoids snapping flat, while
+    /// leaving sprite-free full-screen Windows flat and edge-free.
+    bool line_has_sprites = false;
     bool shift_fullscreen_win = false;
 
     bool WantStereo() const {
-        return renderer && depth > 0 && max_shift > 0.0f;
+        return renderer && depth > 0 && max_shift > 0.0f && !extract_layers;
     }
 
     bool WantActive() const {
@@ -144,10 +145,8 @@ struct GbEyes::Impl {
         for (int x = x0; x < x1; ++x) {
             const std::size_t idx = row_off + static_cast<std::size_t>(x);
             layers[0][idx] = default_backdrop;
-            owners[0][idx] = 0;
             for (std::size_t li = 1; li < kGbLayerCount; ++li) {
                 layers[li][idx] = 0;
-                owners[li][idx] = kOwnerNone;
             }
         }
 
@@ -209,22 +208,16 @@ struct GbEyes::Impl {
                 const int sgb_p = SgbAttrPalette(r, x, y);
                 const uint32_t rgba = WithAlpha(r.palette[sgb_p | r.lookup[pal_idx & 0xFF]]);
                 const std::size_t dst = row_off + static_cast<std::size_t>(x);
-                const uint16_t owner = static_cast<uint16_t>(
-                    (is_window ? 16 : 0) + ((palette_base >> 2) & 7));
 
                 if (is_window) {
                     layers[static_cast<std::size_t>(GbLayerId::Window)][dst] = rgba;
-                    owners[static_cast<std::size_t>(GbLayerId::Window)][dst] = owner;
                 } else {
                     if (color_id == 0) {
                         layers[static_cast<std::size_t>(GbLayerId::Backdrop)][dst] = rgba;
-                        owners[static_cast<std::size_t>(GbLayerId::Backdrop)][dst] = owner;
                     } else if (bg_high_prio) {
                         layers[static_cast<std::size_t>(GbLayerId::BgHigh)][dst] = rgba;
-                        owners[static_cast<std::size_t>(GbLayerId::BgHigh)][dst] = owner;
                     } else {
                         layers[static_cast<std::size_t>(GbLayerId::BgLow)][dst] = rgba;
-                        owners[static_cast<std::size_t>(GbLayerId::BgLow)][dst] = owner;
                     }
                 }
             }
@@ -280,7 +273,6 @@ struct GbEyes::Impl {
                     behind_bg ? GbLayerId::SpritesBehind : GbLayerId::SpritesFront;
                 const bool x_flip = (attr & 0x20) != 0;
                 const bool highlight = r.d.highlightOBJ[spr.index & 0x3F];
-                const uint16_t owner = static_cast<uint16_t>(8 + (pal_slot & 7));
 
                 const int sx0 = std::max(x0, ox);
                 const int sx1 = std::min(x1, ox + 8);
@@ -296,7 +288,6 @@ struct GbEyes::Impl {
                     const uint32_t rgba = WithAlpha(r.palette[sgb_p | r.lookup[pal_idx & 0xFF]]);
                     const std::size_t dst = row_off + static_cast<std::size_t>(x);
                     layers[static_cast<std::size_t>(bucket)][dst] = rgba;
-                    owners[static_cast<std::size_t>(bucket)][dst] = owner;
                 }
             }
         }
@@ -340,8 +331,10 @@ struct GbEyes::Impl {
         const bool win_as_bg = shift_fullscreen_win && GBRegisterLCDCIsWindow(r.lcdc) &&
                                r.hasWindow && (r.wy + r.currentWy) <= 8 &&
                                (r.wx + r.currentWx - 7) <= 0 && !r.d.disableWIN;
+        const bool saved_sgb_borders = r.sgbBorders;
         r.outputBuffer = eye_pixels[e].data();
         r.outputBufferStride = kWidth;
+        r.sgbBorders = false;
         r.offsetScx = saved_offset_scx + bg_shift;
         if (win_as_bg) {
             r.offsetWx = saved_offset_wx + bg_shift;
@@ -364,13 +357,14 @@ struct GbEyes::Impl {
         const int to = bg_shift >= 0 ? std::min(columns, end_x) : end_x;
         const bool has_bg = GBRegisterLCDCIsBgEnable(r.lcdc) || r.model >= GB_MODEL_CGB;
         if (columns > 0 && from < to && has_bg && r.d.sgbRenderMode == 0) {
+            const bool saved_disable_bg = r.d.disableBG;
             const bool saved_disable_win = r.d.disableWIN;
             r.d.disableBG = true;
             if (win_as_bg) {
                 r.d.disableWIN = true;
             }
             SoftwareDrawRange()(&r.d, from, to, y);
-            r.d.disableBG = false;
+            r.d.disableBG = saved_disable_bg;
             r.d.disableWIN = saved_disable_win;
 
             const bool stretch = edge_mode == Common::LayerDepth::EdgeMode::Stretch;
@@ -396,6 +390,7 @@ struct GbEyes::Impl {
                     static_cast<std::size_t>(x1 - x0) * sizeof(uint32_t));
         r.outputBuffer = saved_buf;
         r.outputBufferStride = saved_stride;
+        r.sgbBorders = saved_sgb_borders;
         r.offsetScx = saved_offset_scx;
         r.offsetWx = saved_offset_wx;
         r.lastX = saved_last_x;
@@ -416,6 +411,9 @@ struct GbEyes::Impl {
             if (has_bg && GBRegisterLCDCIsWindow(r.lcdc) && r.hasWindow &&
                 (r.wy + r.currentWy) <= 8 && (r.wx + r.currentWx - 7) <= 0 && !r.d.disableWIN) {
                 line_full_win[static_cast<std::size_t>(y)] = true;
+            }
+            if (GBRegisterLCDCIsObjEnable(r.lcdc) && !r.d.disableOBJ && r.objMax > 0) {
+                line_has_sprites = true;
             }
         }
         if (extract_layers) {
@@ -484,6 +482,7 @@ void GbEyes::Detach() {
     impl->on = false;
     impl->drawing = false;
     impl->has_layers = false;
+    impl->line_has_sprites = false;
     impl->shift_fullscreen_win = false;
     impl->line_full_win.fill(false);
 }
@@ -516,10 +515,11 @@ void GbEyes::BeginFrame() {
         impl->has_layers = false;
         return;
     }
+    impl->line_drawn.fill(false);
     if (impl->on) {
         impl->UpdateShifts();
-        impl->line_drawn.fill(false);
         impl->line_full_win.fill(false);
+        impl->line_has_sprites = false;
         impl->eye_keyed[0].fill(0);
         impl->eye_keyed[1].fill(0);
     }
@@ -531,14 +531,27 @@ void GbEyes::EndFrame() {
     }
     impl->drawing = false;
     impl->has_layers = impl->extract_layers;
+    const auto& sw = *reinterpret_cast<const GBVideoSoftwareRenderer*>(impl->renderer);
+    if (impl->extract_layers) {
+        const uint32_t blank_bg = WithAlpha(sw.palette[0]);
+        for (uint32_t y = 0; y < kHeight; ++y) {
+            if (impl->line_drawn[y]) {
+                continue;
+            }
+            const std::size_t row_off = static_cast<std::size_t>(y) * kWidth;
+            std::fill_n(impl->layers[0].data() + row_off, kWidth, blank_bg);
+            for (std::size_t li = 1; li < kGbLayerCount; ++li) {
+                std::fill_n(impl->layers[li].data() + row_off, kWidth, 0u);
+            }
+        }
+    }
     if (!impl->on) {
         return;
     }
     const std::size_t full_win_count = static_cast<std::size_t>(
         std::count(impl->line_full_win.begin(), impl->line_full_win.end(), true));
-    impl->shift_fullscreen_win = full_win_count >= 96;
+    impl->shift_fullscreen_win = impl->line_has_sprites && full_win_count >= 96;
     // Copy any lines where drawRange was not invoked (e.g. LCD-off / cleared frames)
-    const auto& sw = *reinterpret_cast<const GBVideoSoftwareRenderer*>(impl->renderer);
     if (sw.outputBuffer && sw.outputBufferStride >= kWidth) {
         for (uint32_t y = 0; y < kHeight; ++y) {
             if (impl->line_drawn[y]) {
@@ -590,13 +603,6 @@ const uint32_t* GbEyes::LayerPixels(GbLayerId id) const {
     return impl->layers[static_cast<std::size_t>(id)].data();
 }
 
-const uint16_t* GbEyes::LayerOwners(GbLayerId id) const {
-    if (!impl->has_layers) {
-        return nullptr;
-    }
-    return impl->owners[static_cast<std::size_t>(id)].data();
-}
-
 bool GbEyes::HasLayers() const {
     return impl->has_layers;
 }
@@ -614,7 +620,6 @@ bool GbEyes::ExportDiorama(Common::Diorama::StackView& out) const {
         const auto id = static_cast<GbLayerId>(i);
         auto& layer = out.layers[i];
         layer.pixels = impl->layers[i].data();
-        layer.owners = impl->owners[i].data();
         layer.width = kWidth;
         layer.height = kHeight;
         layer.stride_pixels = kWidth;

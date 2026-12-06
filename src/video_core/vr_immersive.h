@@ -33,7 +33,6 @@
 #include "common/settings.h"
 #include "video_core/rasterizer_interface.h"
 #include "video_core/vr_hud_spacing.h"    // AzaharFrame hudmove
-#include "video_core/vr_synthetic_stereo.h"
 #include "video_core/vr_view_matrix.h" // AzaharFrame depth
 #include "video_core/xr_content_pose.h" // AzaharFrame doubling
 
@@ -600,7 +599,6 @@ public:
             ++swaps_;
             // AzaharFrame stereo: the game's eyes in this frame (its world draws' far points).
             const StereoFrame::Result st = stereo_.End();
-            SyntheticStereo::Get().detected_eyes.store(st.eyes, std::memory_order_relaxed);
             const float slider = Settings::frame_vr_slider_shown.load(std::memory_order_relaxed);
             far_per_slider_.Swap(st.eyes, st.far_ndc / 2.0f, slider);
             g_stereo_far_per_slider.store(far_per_slider_.Value(), std::memory_order_relaxed);

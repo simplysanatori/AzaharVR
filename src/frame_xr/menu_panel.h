@@ -70,8 +70,8 @@ public:
         bool curve_ok = true;       ///< the runtime takes cylinder layers (Screen Curve)
         bool passthrough_ok = true; ///< the runtime offers passthrough (Background)
         bool second_free = false;   ///< the Secondary Screen has a place of its own (Screen Gap)
-        int primary_size_pct = 100; ///< live Primary Screen scale in percent (50..300)
-        int secondary_size_pct = 100; ///< live detached Secondary Screen scale in percent (50..200)
+        int primary_size_pct = 100; ///< live Primary Screen scale in percent (50..1000)
+        int secondary_size_pct = 100; ///< live detached Secondary Screen scale in percent (25..1000)
         std::function<void(int)> set_primary_size;
         std::function<void(int)> set_secondary_size;
     };

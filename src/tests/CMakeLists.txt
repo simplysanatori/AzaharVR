@@ -135,9 +135,6 @@ add_executable(tests
     frame_xr/screen_handover.cpp # AzaharFrame flash3
     frame_xr/layer_slots.cpp # AzaharFrame flash
     frame_xr/proj_path.cpp # AzaharFrame projdef
-    frame_xr/diorama_renderer_tests.cpp
-    ../frame_xr/vis/diorama_renderer.cpp
-    ../frame_xr/vis/diorama_picker.cpp
     frame_xr/pose_guard.cpp # AzaharFrame ctrlglitch
     frame_xr/model_canvas.cpp # AzaharFrame ctrlglitch
     common/bit_field.cpp
@@ -227,7 +224,6 @@ add_executable(tests
     video_core/custom_texture_astc_decode.cpp
     video_core/foveation_low_rings.cpp # AzaharVR: ASTC decoded for GPUs without it
     video_core/vr_content_repeat.cpp # AzaharFrame bfikit
-    video_core/vr_synthetic_stereo_tests.cpp
     video_core/gpu_merge.cpp # AzaharFrame gpumerge
     video_core/surface_sync.cpp # AzaharFrame eyeshaders
     video_core/gpu_pass_stats.cpp # AzaharFrame gpupasses
@@ -281,8 +277,14 @@ endif()
 target_link_libraries(tests PRIVATE json-headers) # AzaharFrame jsoncrash: pack_config.h; emfallback: the recipe parser header
 target_link_libraries(tests PRIVATE tsl::robin_map) # AzaharFrame savemem: rasterizer_cache_clear.cpp
 target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} catch2 nihstro-headers Threads::Threads)
-if (WIN32 AND TARGET vulkan-headers)
-    # AzaharVR: frame_xr/vis.cpp includes vk_shader_util.h; Linux finds vulkan.hpp in the system
+if (ENABLE_VULKAN)
+    target_sources(tests PRIVATE
+        frame_xr/diorama_renderer_tests.cpp
+        ../frame_xr/vis/diorama_renderer.cpp
+    )
+endif()
+if (TARGET vulkan-headers)
+    # AzaharVR: frame_xr/vis.cpp and diorama_renderer.cpp include vk_shader_util.h
     target_link_libraries(tests PRIVATE vulkan-headers)
 endif()
 

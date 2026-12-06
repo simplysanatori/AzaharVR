@@ -1862,15 +1862,19 @@ void OnFrame(const FrameInfo& info) {
                 (measured_k > 0.0f && eye_samples >= L::EyePerFarInUse::kSaveAfter)
                     ? L::NaturalLeaning(g.solved, measured_k)
                     : leaning;
-            if (live_leaning > 0.0f &&
-                (!(g.pullback_ref_leaning > 0.0f) ||
-                 live_leaning >= 0.6f * g.pullback_ref_leaning)) {
-                g.pullback_ref_leaning =
-                    g.pullback_ref_leaning > 0.0f
-                        ? g.pullback_ref_leaning +
-                              (live_leaning - g.pullback_ref_leaning) *
-                                  (1.0f - std::exp(-pb_dt / 0.5f))
-                        : live_leaning;
+            if (live_leaning > 0.0f) {
+                if (!(g.pullback_ref_leaning > 0.0f)) {
+                    g.pullback_ref_leaning = live_leaning;
+                } else if (live_leaning >= 0.6f * g.pullback_ref_leaning) {
+                    // Normal gameplay tracking (fast 0.5 s convergence).
+                    g.pullback_ref_leaning +=
+                        (live_leaning - g.pullback_ref_leaning) * (1.0f - std::exp(-pb_dt / 0.5f));
+                } else {
+                    // Slow downward decay (6 s) prevents a transient cutscene/zoom spike from
+                    // permanently latching first_person_zoom = true after returning to 3rd-person.
+                    g.pullback_ref_leaning +=
+                        (live_leaning - g.pullback_ref_leaning) * (1.0f - std::exp(-pb_dt / 6.0f));
+                }
             }
             const bool first_person_zoom =
                 g.pullback_ref_leaning > 0.0f && live_leaning < 0.35f * g.pullback_ref_leaning;

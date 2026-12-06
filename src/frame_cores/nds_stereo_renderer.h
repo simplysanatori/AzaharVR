@@ -112,9 +112,8 @@ private:
     bool complete = false;       ///< the frame that ends has all the eyes' lines
     bool extract_layers = false;
     bool has_diorama = false;
-    static constexpr std::size_t kDioramaLayers = 5;
+    static constexpr std::size_t kDioramaLayers = 6;
     std::array<std::vector<melonDS::u32>, kDioramaLayers> diorama_pixels{};
-    std::array<std::vector<uint16_t>, kDioramaLayers> diorama_owners{};
 };
 
 } // namespace FrameCores

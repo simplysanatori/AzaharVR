@@ -30,6 +30,12 @@ void OnGameBoot(uint64_t title_id, std::shared_ptr<FileSys::RomFSReader> romfs =
 /// Called when the running 3DS game stops.
 void OnGameStop();
 
+/// Called during XR teardown to join any background RomFS loader thread cleanly.
+void Shutdown();
+
+/// Clears cached renderer pointer when a PokeDaisyLayer tears down.
+void ClearRenderer(const Menu::PokeDaisyCompanion* renderer);
+
 /// True when the currently booted 3DS title is one of the 8 supported Pokémon titles.
 bool SupportedGameRunning();
 

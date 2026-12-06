@@ -14,10 +14,9 @@ constexpr uint32_t Mix(uint32_t a, uint32_t b) {
     return ((a & 0xFEFEFEFEu) >> 1) + ((b & 0xFEFEFEFEu) >> 1) + (a & b & 0x01010101u);
 }
 
-/// The shader's luma, brightness times (1 - alpha), in whole numbers (only ever compared).
+/// Perceptual luma weighted by opacity (transparent pixels = 0, opaque pixels > 0).
 constexpr uint32_t Luma(uint32_t c) {
-    return (54 * (c & 0xFF) + 183 * ((c >> 8) & 0xFF) + 19 * ((c >> 16) & 0xFF)) *
-           (255 - (c >> 24));
+    return (54 * (c & 0xFF) + 183 * ((c >> 8) & 0xFF) + 19 * ((c >> 16) & 0xFF)) * (c >> 24);
 }
 
 constexpr int kPad = 3; ///< the farthest neighbour a rule reads

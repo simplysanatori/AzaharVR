@@ -61,7 +61,6 @@ enum class DebugTint : uint32_t {
 /// Non-owning view of one extracted hardware RGBA8888 layer (ordered back-to-front in a stack).
 struct LayerView {
     const uint32_t* pixels = nullptr; ///< RGBA8888 (or BGRA8888 if `bgra` is true)
-    const uint16_t* owners = nullptr; ///< Optional per-pixel owner ID (0xFFFF = none)
     uint32_t width = 0;
     uint32_t height = 0;
     uint32_t stride_pixels = 0;
@@ -96,7 +95,6 @@ struct StackView {
 /// Owned snapshot of a frame's layers (RGBA8888 tightly packed) for thread-safe XR upload.
 struct OwnedLayer {
     std::vector<uint32_t> pixels; ///< Always RGBA8888 (BGRA swizzled on publish)
-    std::vector<uint16_t> owners; ///< Optional per-pixel owner IDs
     float depth_norm = 0.0f;
     uint8_t layer_id = 0;
     bool is_backdrop = false;
@@ -128,16 +126,12 @@ struct Config {
     uint32_t depth_level = 0; ///< 0 = off, 1..6 = increasing physical depth span
     bool invert_depth = false;
     bool see_through_sky = false;
-    bool sharp_bilinear = true;
     uint32_t color_correction = 0; ///< 0 Off, 1 GBA, 2 GBC, 3 DS Lite, 4 DS Phat
     uint32_t shader_id = 0;        ///< 0 Off, 1..6/8 when Shader in Depth Layers is on
     float shader_strength = 1.0f;  ///< 0..1 shader intensity
     uint32_t slice_count = 4;        ///< Extra depth slices in Slices mode (1..8)
     float slice_thickness_m = 0.014f; ///< Total thickness per volume layer in meters
     float relief_strength_m = 0.012f; ///< Luminance bas-relief bulge in meters
-    float roundness = 0.25f;          ///< 0..1 sphere/cone bulge on non-HUD layers
-    float ambilight_strength = 0.0f;  ///< 0 = off, >0 = subtle edge-colour halo
-    uint16_t hovered_owner = kOwnerNone; ///< Highlighted owner ID during VR Laser Picker
     std::array<float, kMaxLayers> layer_depth_bias{}; ///< Per-layer bias in [-0.5, +0.5]
 };
 
@@ -296,13 +290,13 @@ public:
         }
     }
 
-    /// Emulation thread: copies RGBA8888 pixels (swizzling BGRA if needed) and publishes atomically.
+    /// Emulation thread: prepares pixels & hidden-edge fill lock-free into `back`, then swaps
+    /// into `front` under the mutex so the XR thread is never stalled on CPU work.
     void Publish(const StackView& stack) {
         if (!stack.Valid()) {
             Clear();
             return;
         }
-        std::lock_guard lock(mutex);
         OwnedStack& dst = back;
         dst.width = stack.width;
         dst.height = stack.height;
@@ -346,15 +340,13 @@ public:
             } else {
                 std::fill(out.pixels.begin(), out.pixels.end(), 0u);
             }
-            if (src.owners) {
-                out.owners.assign(src.owners, src.owners + total_px);
-            } else {
-                out.owners.clear();
-            }
         }
         FillHidden(dst);
-        std::swap(front, back);
-        live.store(true, std::memory_order_release);
+        {
+            std::lock_guard lock(mutex);
+            std::swap(front, back);
+            live.store(true, std::memory_order_release);
+        }
     }
 
     void Clear() {
@@ -404,8 +396,6 @@ struct Shared {
     std::atomic<uint32_t> color_correction{0}; ///< 0 Off, 1 GBA, 2 GBC, 3 DS Lite, 4 DS Phat
     std::atomic<uint32_t> shader_id{0};        ///< Active shader inside Depth Layers (0 = Off)
     std::atomic<float> shader_strength{1.0f};  ///< 0..1 shader intensity
-    std::atomic<uint16_t> hovered_owner{kOwnerNone};
-    std::atomic<bool> picker_active{false};
     std::array<std::atomic<float>, kMaxLayers> layer_depth_bias{};
     Mailbox mailbox{};
 
@@ -426,7 +416,6 @@ struct Shared {
         c.color_correction = color_correction.load(std::memory_order_relaxed);
         c.shader_id = shader_id.load(std::memory_order_relaxed);
         c.shader_strength = shader_strength.load(std::memory_order_relaxed);
-        c.hovered_owner = hovered_owner.load(std::memory_order_relaxed);
         for (std::size_t i = 0; i < kMaxLayers; ++i) {
             c.layer_depth_bias[i] = layer_depth_bias[i].load(std::memory_order_relaxed);
         }

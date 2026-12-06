@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 
 #include "frame_xr/menu/md3_fonts.h"
 #include "frame_xr/menu/mods_segments.h" // AzaharFrame ui2: ZipTarget
@@ -147,6 +148,11 @@ std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open,
     std::vector<CheatRow> rows;
     std::vector<int> other;
     const std::vector<std::string> cats = CheatCategories(m);
+    std::unordered_map<std::string_view, std::size_t> cat_index;
+    cat_index.reserve(cats.size());
+    for (std::size_t g = 0; g < cats.size(); ++g) {
+        cat_index.emplace(cats[g], g);
+    }
     std::vector<std::vector<int>> cat_items(cats.size());
     std::vector<int> cat_on(cats.size(), 0);
 
@@ -157,9 +163,9 @@ std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open,
         } else if (ch.category.empty()) {
             rows.push_back({CheatRow::Kind::Cheat, i});
         } else {
-            const auto it = std::find(cats.begin(), cats.end(), ch.category);
-            if (it != cats.end()) {
-                const auto g = static_cast<std::size_t>(it - cats.begin());
+            const auto it = cat_index.find(ch.category);
+            if (it != cat_index.end()) {
+                const std::size_t g = it->second;
                 cat_items[g].push_back(i);
                 cat_on[g] += ch.enabled ? 1 : 0;
             }

@@ -31,7 +31,7 @@ struct DioramaPushConstants {
     std::array<float, 16> mvp{};    ///< proj * view * screen_pose (OpenGL clip space -> Vulkan)
     std::array<float, 4> shape{};   ///< x: half_w (m), y: half_h (m), z: curve_radius, w: cols
     std::array<float, 4> layer{};   ///< x: z_offset (m), y: array_layer, z: slice_dz, w: slices
-    std::array<float, 4> volume{};  ///< x: volume_mode, y: relief_m, z: roundness, w: sharp_bilin
+    std::array<float, 4> volume{};  ///< x: volume_mode, y: relief_m, z: tex_scale, w: shader_strength
     std::array<float, 4> flags{};   ///< x: debug_tint, y: eye_index, z: depth_norm, w: highlight
 };
 static_assert(sizeof(DioramaPushConstants) == 128);
@@ -107,7 +107,7 @@ layout(push_constant) uniform PC {
     mat4 mvp;
     vec4 shape;   // x: half_w, y: half_h, z: curve_radius, w: cols (packed cols + rows*65536)
     vec4 layer;   // x: z_offset, y: array_layer, z: slice_dz, w: slice_count
-    vec4 volume;  // x: volume_mode, y: relief_m, z: roundness, w: sharp_bilinear
+    vec4 volume;  // x: volume_mode, y: relief_m, z: tex_scale (1 or 2), w: unused
     vec4 flags;   // x: debug_tint, y: eye_index, z: depth_norm, w: highlight
 } pc;
 
@@ -225,15 +225,6 @@ layout(location = 2) in float v_slice_shade;
 layout(location = 3) in vec2 v_screen;
 layout(location = 0) out vec4 fragColor;
 
-vec4 SampleSharpBilinear(vec2 uv, float layer_idx) {
-    vec2 tex_size = vec2(textureSize(u_layers, 0).xy);
-    vec2 texel = uv * tex_size;
-    vec2 region = max(fwidth(texel), vec2(1e-4));
-    vec2 frac = fract(texel) - 0.5;
-    vec2 snapped = floor(texel) + 0.5 + clamp(frac / region, -0.5, 0.5);
-    return texture(u_layers, vec3(snapped / tex_size, layer_idx));
-}
-
 vec3 LayerDebugColor(float idx) {
     int i = int(idx + 0.5) & 7;
     if (i == 0) return vec3(0.25, 0.45, 0.95);
@@ -285,7 +276,8 @@ vec3 ApplyDioramaShader(vec3 rgb, vec2 uv, int shader_id, float strength) {
     if (shader_id <= 0 || strength <= 0.001) {
         return rgb;
     }
-    vec2 base = max(vec2(textureSize(u_layers, 0).xy), vec2(1.0));
+    float tex_scale = max(pc.volume.z, 1.0);
+    vec2 base = max(vec2(textureSize(u_layers, 0).xy) / tex_scale, vec2(1.0));
     vec2 pix = uv * base;
     vec2 cell = fract(pix);
     vec3 styled = rgb;

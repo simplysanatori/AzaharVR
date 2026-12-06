@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <span>
@@ -633,14 +634,15 @@ public:
         }
 
         const std::array<uint32_t, 3> fields{cam.pitch_off, cam.yaw_off, cam.distance_off};
-        const uint32_t max_off = std::max({fields[0], fields[1], fields[2]});
         const uint32_t min_off = std::min({fields[0], fields[1], fields[2]});
+        const uint32_t max_off = std::max({fields[0], fields[1], fields[2]});
         const std::size_t block_len = static_cast<std::size_t>(max_off) + 4u;
-        std::vector<uint8_t> block(block_len);
-        if (!reader.ReadBytes(setup_addr_, block.data(), block.size())) {
+        std::array<uint8_t, 64> block_buf{};
+        if (block_len > block_buf.size() || !reader.ReadBytes(setup_addr_, block_buf.data(), block_len)) {
             setup_addr_ = 0;
             return false;
         }
+        const std::span<uint8_t> block{block_buf.data(), block_len};
 
         const float angle_to_deg =
             cam.radians ? static_cast<float>(180.0 / std::numbers::pi) : 1.0f;

@@ -16,7 +16,6 @@
 #include "common/frame_product.h"
 #include "common/diorama_layers.h"
 #include "common/layer_depth.h"
-#include "video_core/vr_synthetic_stereo.h"
 #include "common/logging/log.h"
 #include "common/param_package.h"
 #include "common/settings.h"
@@ -2758,7 +2757,6 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = VideoCore::HudSpacing::ClampHudDepth(value);
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).hud_depth,
               static_cast<s32>(r.value), per_game);
-        VideoCore::SyntheticStereo::Get().hud_depth.store(r.value, std::memory_order_relaxed);
         r.setting = MenuSetting::HudDepth;
         break;
     case Id::Convergence:
@@ -2774,15 +2772,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
               static_cast<u32>(r.value), per_game);
         Common::Diorama::Get().debug_tint.store(static_cast<Common::Diorama::DebugTint>(r.value),
                                                 std::memory_order_relaxed);
-        VideoCore::SyntheticStereo::Get().debug_tint.store(
-            static_cast<Common::Diorama::DebugTint>(r.value), std::memory_order_relaxed);
         r.setting = MenuSetting::StereoDebugTint;
         break;
     case Id::Synthetic3d:
         r.value = std::clamp(value, 0, 2);
         Apply(v.vr_synthetic_3d, static_cast<u32>(r.value), per_game);
-        VideoCore::SyntheticStereo::Get().mode.store(static_cast<u32>(r.value),
-                                                     std::memory_order_relaxed);
         r.setting = MenuSetting::Synthetic3d;
         break;
     case Id::CameraZoom:
@@ -2918,6 +2912,34 @@ void MenuPanel::UseGlobal(Id id, Host& host) {
         ShowToastText("Second Screen: Restart Game to Apply", ToastTime::Long);
     } else if (id == Id::Kiu60Fps) { // AzaharFrame kiuhs3a
         Kiu::Hooks::NoteSixtyFps();
+    } else if (id == Id::SecondaryScreenSize && host.second_free && host.set_secondary_size) {
+        host.set_secondary_size(
+            static_cast<int>(std::clamp(v.vr_secondary_screen_scale.GetValue(), 25u, 1000u)));
+    } else if (id == Id::StereoStyle || id == Id::DioramaVolume || id == Id::DioramaAutoDepth ||
+               id == Id::StereoDebugTint || id == Id::LayerDepth || id == Id::InvertDepth ||
+               id == Id::DepthEdges || id == Id::DominantEye) {
+        Common::LayerDepth::Get().inverted.store(own.invert_depth.GetValue(),
+                                                 std::memory_order_relaxed);
+        Common::LayerDepth::Get().edge_mode.store(
+            static_cast<Common::LayerDepth::EdgeMode>(own.depth_edges.GetValue()),
+            std::memory_order_relaxed);
+        Common::LayerDepth::Get().dominant_eye.store(
+            static_cast<Common::LayerDepth::DominantEye>(own.dominant_eye.GetValue()),
+            std::memory_order_relaxed);
+        Common::Diorama::Get().style.store(
+            static_cast<Common::Diorama::StereoStyle>(own.stereo_style.GetValue()),
+            std::memory_order_relaxed);
+        Common::Diorama::Get().volume.store(
+            static_cast<Common::Diorama::VolumeMode>(own.diorama_volume.GetValue()),
+            std::memory_order_relaxed);
+        Common::Diorama::Get().auto_depth.store(
+            static_cast<Common::Diorama::AutoDepthMode>(own.diorama_auto_depth.GetValue()),
+            std::memory_order_relaxed);
+        Common::Diorama::Get().debug_tint.store(
+            static_cast<Common::Diorama::DebugTint>(own.stereo_debug_tint.GetValue()),
+            std::memory_order_relaxed);
+        Common::Diorama::Get().depth_level.store(own.layer_depth.GetValue(),
+                                                 std::memory_order_relaxed);
     }
     LOG_INFO(Frontend, "xr: in-game menu: {}: Use Global Value", Menu::LabelFor(id));
     MenuRequest r;
@@ -2955,7 +2977,8 @@ void MenuPanel::Click(Target t, Host& host) {
             if (menu == Id::ScopeMore && t.index == 0) {
                 // AzaharFrame useglobal; reticle: every row of this tab (the Settings tab: this
                 // section) the game has its own value for
-                for (const Id id : Menu::GameValueRows(model, view.tab, view.section)) {
+                for (const Id id :
+                     Menu::GameValueRows(model, view.tab, view.section, view.mods_segment)) {
                     UseGlobal(id, host);
                 }
             } else if (menu == Id::AutosaveCard) { // AzaharFrame autosave: the card's list
@@ -4207,16 +4230,18 @@ void MenuPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool h
                     }
                 } else if (view.dragging == Id::PrimaryScreenSize) {
                     const Menu::SliderRange sr = Menu::SliderFor(Id::PrimaryScreenSize);
-                    const int at = static_cast<int>(
-                        sr.min + std::round(t * (sr.max - sr.min) / sr.step) * sr.step);
+                    const int at = static_cast<int>(std::clamp(
+                        sr.min + std::round(t * (sr.max - sr.min) / sr.step) * sr.step, sr.min,
+                        sr.max));
                     if (at != model.primary_screen_size) {
                         SetSetting(Id::PrimaryScreenSize, at, host);
                         model.primary_screen_size = at;
                     }
                 } else if (view.dragging == Id::SecondaryScreenSize) {
                     const Menu::SliderRange sr = Menu::SliderFor(Id::SecondaryScreenSize);
-                    const int at = static_cast<int>(
-                        sr.min + std::round(t * (sr.max - sr.min) / sr.step) * sr.step);
+                    const int at = static_cast<int>(std::clamp(
+                        sr.min + std::round(t * (sr.max - sr.min) / sr.step) * sr.step, sr.min,
+                        sr.max));
                     if (at != model.secondary_screen_size) {
                         SetSetting(Id::SecondaryScreenSize, at, host);
                         model.secondary_screen_size = at;

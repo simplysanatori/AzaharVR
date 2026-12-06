@@ -4,15 +4,17 @@
 
 #include "frame_xr/vis/diorama_renderer.h"
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
-#include <future>
+#include <cmath>
+#include <condition_variable>
+#include <cstring>
+#include <mutex>
+#include <thread>
 #include "common/logging/log.h"
 #include "common/mmpx.h"
 #include "common/settings.h"
-#include <algorithm>
-#include <cstring>
-
-#include "common/logging/log.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 
 namespace FrameXr::Vis {
@@ -53,30 +55,46 @@ std::vector<ExtrudedWallVertex> BuildExtrudedWallVertices(
     const float inv_w = 1.0f / static_cast<float>(width);
     const float inv_h = 1.0f / static_cast<float>(height);
     const float flayer = static_cast<float>(array_layer);
-    std::size_t quads = 0;
+    const float half_w = screen_width_m * 0.5f;
+    const float half_h = screen_height_m * 0.5f;
+    const bool curved = curve_radius > 0.0f;
+    const float r_front = curved ? std::max(0.05f, curve_radius - z_front) : 0.0f;
+    const float r_back = curved ? std::max(0.05f, curve_radius - z_back) : 0.0f;
 
-    const auto emit_wall = [&](float sx0, float sy0, float sx1, float sy1, float sample_u,
+    // Precompute per-column X/Z for front and back planes (<= width+1 trig calls vs ~98k/frame).
+    struct ColXZ {
+        float fx, fz, bx, bz;
+    };
+    std::vector<ColXZ> cols(static_cast<std::size_t>(width) + 1);
+    for (uint32_t x = 0; x <= width; ++x) {
+        const float u = static_cast<float>(x) * inv_w * 2.0f - 1.0f;
+        if (!curved) {
+            const float px = u * half_w;
+            cols[x] = {px, z_front, px, z_back};
+        } else {
+            const float phi = u * half_w / curve_radius;
+            const float s = std::sin(phi);
+            const float c = std::cos(phi);
+            cols[x] = {r_front * s, curve_radius - r_front * c, r_back * s,
+                       curve_radius - r_back * c};
+        }
+    }
+
+    std::size_t quads = 0;
+    const auto emit_wall = [&](uint32_t x0, uint32_t y0, uint32_t x1, uint32_t y1, float sample_u,
                                float sample_v, float shade) {
         if (quads >= max_quads) {
             return;
         }
-        const float u0 = sx0 * 2.0f - 1.0f;
-        const float v0 = (1.0f - sy0) * 2.0f - 1.0f;
-        const float u1 = sx1 * 2.0f - 1.0f;
-        const float v1 = (1.0f - sy1) * 2.0f - 1.0f;
-        const auto f0 = Common::Diorama::CurvedDioramaPoint(u0, v0, screen_width_m,
-                                                            screen_height_m, curve_radius, z_front);
-        const auto f1 = Common::Diorama::CurvedDioramaPoint(u1, v1, screen_width_m,
-                                                            screen_height_m, curve_radius, z_front);
-        const auto b0 = Common::Diorama::CurvedDioramaPoint(u0, v0, screen_width_m,
-                                                            screen_height_m, curve_radius, z_back);
-        const auto b1 = Common::Diorama::CurvedDioramaPoint(u1, v1, screen_width_m,
-                                                            screen_height_m, curve_radius, z_back);
+        const float py0 = ((1.0f - static_cast<float>(y0) * inv_h) * 2.0f - 1.0f) * half_h;
+        const float py1 = ((1.0f - static_cast<float>(y1) * inv_h) * 2.0f - 1.0f) * half_h;
+        const ColXZ& c0 = cols[x0];
+        const ColXZ& c1 = cols[x1];
 
-        const ExtrudedWallVertex vf0{f0[0], f0[1], f0[2], sample_u, sample_v, flayer, shade};
-        const ExtrudedWallVertex vf1{f1[0], f1[1], f1[2], sample_u, sample_v, flayer, shade};
-        const ExtrudedWallVertex vb0{b0[0], b0[1], b0[2], sample_u, sample_v, flayer, shade * 0.72f};
-        const ExtrudedWallVertex vb1{b1[0], b1[1], b1[2], sample_u, sample_v, flayer, shade * 0.72f};
+        const ExtrudedWallVertex vf0{c0.fx, py0, c0.fz, sample_u, sample_v, flayer, shade};
+        const ExtrudedWallVertex vf1{c1.fx, py1, c1.fz, sample_u, sample_v, flayer, shade};
+        const ExtrudedWallVertex vb0{c0.bx, py0, c0.bz, sample_u, sample_v, flayer, shade * 0.72f};
+        const ExtrudedWallVertex vb1{c1.bx, py1, c1.bz, sample_u, sample_v, flayer, shade * 0.72f};
         verts.push_back(vf0);
         verts.push_back(vb0);
         verts.push_back(vb1);
@@ -87,30 +105,26 @@ std::vector<ExtrudedWallVertex> BuildExtrudedWallVertices(
     };
 
     for (uint32_t y = 0; y < height && quads < max_quads; ++y) {
-        const float sy0 = static_cast<float>(y) * inv_h;
-        const float sy1 = static_cast<float>(y + 1) * inv_h;
         const float sample_v = (static_cast<float>(y) + 0.5f) * inv_h;
         for (uint32_t x = 0; x < width && quads < max_quads; ++x) {
             if (!is_opaque(static_cast<int>(x), static_cast<int>(y))) {
                 continue;
             }
-            const float sx0 = static_cast<float>(x) * inv_w;
-            const float sx1 = static_cast<float>(x + 1) * inv_w;
             const float sample_u = (static_cast<float>(x) + 0.5f) * inv_w;
             const int ix = static_cast<int>(x);
             const int iy = static_cast<int>(y);
 
             if (!is_opaque(ix - 1, iy)) {
-                emit_wall(sx0, sy0, sx0, sy1, sample_u, sample_v, 0.82f);
+                emit_wall(x, y, x, y + 1, sample_u, sample_v, 0.82f);
             }
             if (!is_opaque(ix + 1, iy)) {
-                emit_wall(sx1, sy1, sx1, sy0, sample_u, sample_v, 0.88f);
+                emit_wall(x + 1, y + 1, x + 1, y, sample_u, sample_v, 0.88f);
             }
             if (!is_opaque(ix, iy - 1)) {
-                emit_wall(sx1, sy0, sx0, sy0, sample_u, sample_v, 0.94f);
+                emit_wall(x + 1, y, x, y, sample_u, sample_v, 0.94f);
             }
             if (!is_opaque(ix, iy + 1)) {
-                emit_wall(sx0, sy1, sx1, sy1, sample_u, sample_v, 0.76f);
+                emit_wall(x, y + 1, x + 1, y + 1, sample_u, sample_v, 0.76f);
             }
         }
     }
@@ -149,10 +163,124 @@ struct DioramaRenderer::Impl {
         float thickness = 0.0f;
         bool invert = false;
         bool see_through = false;
+        std::array<float, Common::Diorama::kMaxLayers> layer_depth_bias{};
         bool operator==(const WallCacheKey&) const = default;
     };
     WallCacheKey wall_key{};
     std::array<std::pair<uint32_t, uint32_t>, Common::Diorama::kMaxLayers> wall_ranges{};
+    float uploaded_tex_scale = 1.0f;
+
+    /// Persistent worker pool for parallel MMPX 2x layer upscaling (avoids per-frame pthread_create).
+    struct MmpxPool {
+        struct Task {
+            const uint32_t* src = nullptr;
+            uint8_t* dst = nullptr;
+            uint32_t w = 0;
+            uint32_t h = 0;
+            std::size_t bytes = 0;
+        };
+        static constexpr std::size_t kWorkers = 3;
+        std::array<std::thread, kWorkers> workers;
+        std::array<std::vector<uint32_t>, Common::Diorama::kMaxLayers> scratch;
+        std::array<Task, Common::Diorama::kMaxLayers> tasks{};
+        std::atomic<uint32_t> next_task{0};
+        uint32_t task_count = 0;
+        uint32_t remaining = 0;
+        uint64_t generation = 0;
+        bool stop = false;
+        bool started = false;
+        std::mutex mtx;
+        std::condition_variable cv_work;
+        std::condition_variable cv_done;
+
+        ~MmpxPool() {
+            Shutdown();
+        }
+        void EnsureStarted() {
+            if (started) {
+                return;
+            }
+            started = true;
+            for (std::size_t t = 0; t < kWorkers; ++t) {
+                workers[t] = std::thread([this] { WorkerLoop(); });
+            }
+        }
+        void Shutdown() {
+            if (!started) {
+                return;
+            }
+            {
+                std::lock_guard lock(mtx);
+                stop = true;
+            }
+            cv_work.notify_all();
+            for (auto& w : workers) {
+                if (w.joinable()) {
+                    w.join();
+                }
+            }
+            started = false;
+            stop = false;
+        }
+        void Run(uint32_t count) {
+            if (count == 0) {
+                return;
+            }
+            if (count == 1) {
+                RunTask(0);
+                return;
+            }
+            EnsureStarted();
+            {
+                std::lock_guard lock(mtx);
+                task_count = count;
+                next_task.store(0, std::memory_order_relaxed);
+                remaining = count;
+                ++generation;
+            }
+            cv_work.notify_all();
+            // Help run tasks on the calling thread too while workers run in parallel.
+            DrainTasks();
+            std::unique_lock lock(mtx);
+            cv_done.wait(lock, [this] { return remaining == 0; });
+        }
+
+    private:
+        void RunTask(uint32_t idx) {
+            const Task& t = tasks[idx];
+            auto& buf = scratch[idx];
+            Common::Mmpx2x(t.src, t.w, t.h, buf);
+            std::memcpy(t.dst, buf.data(), t.bytes);
+        }
+        void DrainTasks() {
+            while (true) {
+                const uint32_t idx = next_task.fetch_add(1, std::memory_order_relaxed);
+                if (idx >= task_count) {
+                    return;
+                }
+                RunTask(idx);
+                std::lock_guard lock(mtx);
+                if (--remaining == 0) {
+                    cv_done.notify_one();
+                }
+            }
+        }
+        void WorkerLoop() {
+            uint64_t seen = 0;
+            while (true) {
+                {
+                    std::unique_lock lock(mtx);
+                    cv_work.wait(lock, [this, seen] { return stop || generation != seen; });
+                    if (stop) {
+                        return;
+                    }
+                    seen = generation;
+                }
+                DrainTasks();
+            }
+        }
+    };
+    MmpxPool mmpx_pool;
 
     vk::Image array_image{};
     vk::DeviceMemory array_memory{};
@@ -689,6 +817,7 @@ void DioramaRenderer::Destroy() {
         d.destroyDescriptorPool(impl->desc_pool);
         impl->desc_pool = nullptr;
         impl->desc_set = nullptr;
+        impl->hud_set = nullptr;
     }
     if (impl->set_layout) {
         d.destroyDescriptorSetLayout(impl->set_layout);
@@ -702,6 +831,7 @@ void DioramaRenderer::Destroy() {
         d.destroySampler(impl->sampler);
         impl->sampler = nullptr;
     }
+    impl->mmpx_pool.Shutdown();
     impl->device = nullptr;
     impl->ready = false;
 }
@@ -735,30 +865,24 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
     const std::size_t layer_bytes = static_cast<std::size_t>(tex_w) * tex_h * sizeof(uint32_t);
     auto* dst = static_cast<uint8_t*>(impl->staging_mapped);
     const auto t0 = std::chrono::steady_clock::now();
-    std::array<std::future<void>, Common::Diorama::kMaxLayers> jobs;
+    uint32_t mmpx_tasks = 0;
     for (uint32_t i = 0; i < layer_count; ++i) {
         const auto& src = stack.layers[i].pixels;
         uint8_t* out = dst + static_cast<std::size_t>(i) * layer_bytes;
         const bool whole = src.size() * sizeof(uint32_t) >= src_bytes;
         const bool empty = whole && std::all_of(src.begin(), src.begin() + src_bytes / 4,
                                                 [](uint32_t c) { return (c >> 24) == 0; });
-        if (whole && upscale && !empty) { // the layers side by side, on their own threads
-            jobs[i] = std::async(std::launch::async, [&src, &stack, out, layer_bytes] {
-                thread_local std::vector<uint32_t> scaled;
-                Common::Mmpx2x(src.data(), stack.width, stack.height, scaled);
-                std::memcpy(out, scaled.data(), layer_bytes);
-            });
+        if (whole && upscale && !empty) {
+            impl->mmpx_pool.tasks[mmpx_tasks++] = {src.data(), out, stack.width, stack.height,
+                                                   layer_bytes};
         } else if (whole && !upscale) {
-            std::memcpy(dst + static_cast<std::size_t>(i) * layer_bytes, src.data(), layer_bytes);
+            std::memcpy(out, src.data(), layer_bytes);
         } else {
             std::memset(out, 0, layer_bytes);
         }
     }
-    for (auto& job : jobs) {
-        if (job.valid()) {
-            job.get();
-        }
-    }
+    impl->mmpx_pool.Run(mmpx_tasks);
+    impl->uploaded_tex_scale = static_cast<float>(scale);
     if (upscale) {
         static uint32_t logged = 0;
         if (logged++ % 600 == 0) { // every ten seconds or so
@@ -774,6 +898,8 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
         .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
         .oldLayout = vk::ImageLayout::eUndefined,
         .newLayout = vk::ImageLayout::eTransferDstOptimal,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = impl->array_image,
         .subresourceRange =
             {
@@ -784,7 +910,8 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
                 .layerCount = layer_count,
             },
     };
-    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eFragmentShader,
+    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eVertexShader |
+                            vk::PipelineStageFlagBits::eFragmentShader,
                         vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, to_dst);
 
     const vk::BufferImageCopy region{
@@ -809,6 +936,8 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
         .dstAccessMask = vk::AccessFlagBits::eShaderRead,
         .oldLayout = vk::ImageLayout::eTransferDstOptimal,
         .newLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
         .image = impl->array_image,
         .subresourceRange =
             {
@@ -849,13 +978,16 @@ void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::Ow
                                           .levelCount = 1,
                                           .baseArrayLayer = 0,
                                           .layerCount = 1};
-    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eFragmentShader,
+    cmd.pipelineBarrier(vk::PipelineStageFlagBits::eVertexShader |
+                            vk::PipelineStageFlagBits::eFragmentShader,
                         vk::PipelineStageFlagBits::eTransfer, {}, {}, {},
                         vk::ImageMemoryBarrier{
                             .srcAccessMask = vk::AccessFlagBits::eShaderRead,
                             .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
                             .oldLayout = vk::ImageLayout::eUndefined,
                             .newLayout = vk::ImageLayout::eTransferDstOptimal,
+                            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                             .image = impl->hud_image,
                             .subresourceRange = range,
                         });
@@ -876,6 +1008,8 @@ void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::Ow
                             .dstAccessMask = vk::AccessFlagBits::eShaderRead,
                             .oldLayout = vk::ImageLayout::eTransferDstOptimal,
                             .newLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+                            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                             .image = impl->hud_image,
                             .subresourceRange = range,
                         });
@@ -900,9 +1034,10 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
     const float extrude_thickness =
         std::clamp(std::max(cfg.slice_thickness_m, span_m * 0.08f), 0.012f, 0.045f);
     if (is_extruded_mode && impl->wall_vb_mapped) {
-        const Impl::WallCacheKey key{stack.serial,    screen_width_m, screen_height_m,
+        const Impl::WallCacheKey key{stack.serial,    screen_width_m,    screen_height_m,
                                      curve_radius,    screen_distance_m, span_m,
-                                     extrude_thickness, cfg.invert_depth, cfg.see_through_sky};
+                                     extrude_thickness, cfg.invert_depth, cfg.see_through_sky,
+                                     cfg.layer_depth_bias};
         if (!(impl->wall_key == key)) {
             impl->wall_key = key;
             impl->wall_ranges.fill({0u, 0u});
@@ -972,16 +1107,13 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         const float vol_mode = is_extruded ? 3.0f : (is_relief ? 2.0f : static_cast<float>(cfg.volume));
         const float relief_scaled = std::clamp(span_m * 0.025f, 0.004f, 0.012f);
         const float vol_relief = is_relief ? relief_scaled : 0.0f;
-        pc.volume = {vol_mode, vol_relief, 0.0f, cfg.shader_strength};
-        const bool is_hovered =
-            cfg.hovered_owner != Common::Diorama::kOwnerNone && !l.owners.empty() &&
-            std::find(l.owners.begin(), l.owners.end(), cfg.hovered_owner) != l.owners.end();
+        pc.volume = {vol_mode, vol_relief, impl->uploaded_tex_scale, cfg.shader_strength};
         const uint32_t sh_bits = (!l.is_hud && cfg.shader_id <= 8u) ? cfg.shader_id : 0u;
         const uint32_t flags_packed =
             (static_cast<uint32_t>(cfg.debug_tint) & 15u) | ((cfg.color_correction & 7u) << 4) |
             ((sh_bits & 15u) << 7);
         pc.flags = {static_cast<float>(flags_packed), static_cast<float>(eye_index),
-                    l.depth_norm, is_hovered ? 0.45f : 0.0f};
+                    l.depth_norm, 0.0f};
 
         // Draw extruded voxel silhouette side walls first so front/back caps close cleanly over them
         if (is_extruded && impl->wall_pipeline && impl->wall_ranges[i].second > 0) {
@@ -1013,7 +1145,7 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         pc.shape = {screen_width_m * 0.5f, screen_height_m * 0.5f, curve_radius,
                     static_cast<float>(cols | (1u << 16))};
         pc.layer = {0.0f, 0.0f, 0.0f, 1.0f};
-        pc.volume = {0.0f, 0.0f, 0.0f, cfg.sharp_bilinear ? 1.0f : 0.0f};
+        pc.volume = {0.0f, 0.0f, impl->uploaded_tex_scale, 0.0f};
         pc.flags = {static_cast<float>(cfg.debug_tint), static_cast<float>(eye_index), 0.0f, 0.0f};
         cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, impl->pipeline_layout, 0,
                                impl->hud_set, {});

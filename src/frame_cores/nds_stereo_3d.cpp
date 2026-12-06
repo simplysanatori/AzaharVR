@@ -294,7 +294,27 @@ NdsDepth::SceneView NdsEye3D::Measure() {
         // true world perspective projection.
         if (sc >= 2 && !polygon->IsShadowMask && !polygon->IsShadow && w_near > 0 &&
             static_cast<int64_t>(w_far) * 100 >= static_cast<int64_t>(w_near) * 115) {
-            proj_tracker.AddSamples({poly_samples.data(), sc}, 1u);
+            if (sc <= 4) {
+                // Fast closed-form 2-point fit for standard 3-4 vertex DS polygons instead of
+                // running a 32-iteration RANSAC loop per polygon.
+                const double inv_near = 1.0 / static_cast<double>(w_near);
+                const double inv_far = 1.0 / static_cast<double>(w_far);
+                const double z_near =
+                    static_cast<double>(polygon->FinalZ[nearest]) / NdsDepth::DepthLine::kWhole;
+                const double z_far =
+                    static_cast<double>(polygon->FinalZ[farthest]) / NdsDepth::DepthLine::kWhole;
+                const double d_inv = inv_near - inv_far;
+                if (std::abs(d_inv) > 1e-12 && std::abs(z_far - z_near) > 1e-5) {
+                    const double b = (z_near - z_far) / d_inv;
+                    const double a = z_near - b * inv_near;
+                    proj_tracker.AddLine({true, a, b, static_cast<double>(w_near),
+                                          static_cast<double>(w_far),
+                                          static_cast<uint32_t>(sc)},
+                                         1u);
+                }
+            } else {
+                proj_tracker.AddSamples({poly_samples.data(), sc}, 1u);
+            }
         }
     }
     proj_tracker.EndFrame();

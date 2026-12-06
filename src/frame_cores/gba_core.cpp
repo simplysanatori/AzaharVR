@@ -358,7 +358,7 @@ void GbaCore::RunFrame(FrameOutput& out) {
         if (impl->eyes.ExportDiorama(stack)) {
             // PokeDaisy's HUD, drawn over the picture at its own size: in front, at the screen
             if (out.overlay.pixels) {
-                stack.hud = {out.overlay.pixels, nullptr, out.overlay.width, out.overlay.height,
+                stack.hud = {out.overlay.pixels, out.overlay.width, out.overlay.height,
                              out.overlay.stride_pixels, out.overlay.bgra};
                 stack.hud.is_hud = true;
             }

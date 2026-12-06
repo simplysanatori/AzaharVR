@@ -93,7 +93,7 @@ constexpr Rule kRules[] = {
     {Id::DioramaAutoDepth, Need::LayerDepth},
     {Id::HudDepth, Need::HudDepth3D},
     {Id::Convergence, Need::AnyDepth},
-    {Id::StereoDebugTint, Need::HudDepth3D},
+    {Id::StereoDebugTint, Need::LayerDepth},
     {Id::Shader, Need::Any},
     {Id::BrowseShader, Need::Any},
     {Id::ShaderStrength, Need::Any},

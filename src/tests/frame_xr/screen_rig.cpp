@@ -956,7 +956,7 @@ TEST_CASE("FrameXr screen rig: detach, relink and reset of the slots", "[frame_x
         s.second_free = true;
         const Slots c = ForMode(s, kDetachBoth);
         REQUIRE(c.main_scale == Approx(kMaxScale));
-        REQUIRE(c.second_scale == Approx(kMinScale));
+        REQUIRE(c.second_scale == Approx(kMinSecondScale));
     }
 }
 

@@ -1456,6 +1456,19 @@ void VrUi::ResetPlacement(Runtime& rt) {
     // AzaharFrame move: both slots linked at 1.0x, Detach Screens as it is; forgotten for this game.
     SetScreenPlacement(DefaultScreenPlacement());
     free_rebase = true;
+    linked_secondary_dirty = false;
+    linked_secondary_scale = 1.0f;
+    if (Settings::values.vr_secondary_screen_scale.GetValue() != 100u) {
+        MenuRequest req;
+        req.command = MenuCommand::SetSetting;
+        req.setting = MenuSetting::SecondaryScreenSize;
+        req.value = 100;
+        req.per_game = true;
+        std::scoped_lock lock{hooks_mutex};
+        if (hooks.menu_request) {
+            hooks.menu_request(req);
+        }
+    }
     ErasePlacement();
     static_cast<void>(rt);
 }
@@ -1467,11 +1480,12 @@ void VrUi::WatchPlacement(bool game_on) {
     }
     const uint32_t detach = DetachMode();
     const uint32_t layout = Settings::RunningGraphics().screen_layout.GetValue();
+    const bool free_pos = Settings::values.vr_free_screen_position.GetValue();
     ScreenPlacement place = GetScreenPlacement();
     const auto for_mode_keeping_free = [&](Rig::Slots s) {
         const Input::Posef saved_main = s.main;
         s = Rig::ForMode(s, detach);
-        if (Settings::values.vr_free_screen_position.GetValue()) {
+        if (free_pos) {
             s.main = saved_main;
         }
         return s;
@@ -1481,6 +1495,7 @@ void VrUi::WatchPlacement(bool game_on) {
         placement_title = GameTitleId();
         seen_detach = detach;
         seen_layout = layout;
+        seen_free_pos = free_pos;
         free_held = false;
         if (placement_title == 0) {
             PutSlots(place, for_mode_keeping_free(SlotsOf(place))); // no title id: nothing saved
@@ -1504,13 +1519,18 @@ void VrUi::WatchPlacement(bool game_on) {
                  slots);
         return;
     }
-    if (detach == seen_detach && layout == seen_layout) {
+    if (detach == seen_detach && layout == seen_layout && free_pos == seen_free_pos) {
         return;
     }
     Rig::Slots slots = SlotsOf(place);
     if (detach != seen_detach) {
         LOG_INFO(Frontend, "xr: {}", Rig::DetachToast(detach));
-        slots = Rig::ForMode(slots, detach); // Off: the second slot back to its linked place
+        slots = for_mode_keeping_free(slots); // Off: second slot back, keep free Primary if enabled
+        free_held = false;
+    }
+    if (!free_pos && seen_free_pos) {
+        // Free Screen Position turned OFF: re-home Primary if left past the normal track limit.
+        slots = Rig::ForMode(slots, detach);
         free_held = false;
     }
     if (layout != seen_layout) {
@@ -1518,6 +1538,7 @@ void VrUi::WatchPlacement(bool game_on) {
     }
     seen_detach = detach;
     seen_layout = layout;
+    seen_free_pos = free_pos;
     PutSlots(place, slots);
     SetScreenPlacement(place);
     bridge.mapper().ReanchorDrag();
@@ -2312,6 +2333,9 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         }
         stats_screens.push_back({top, shown.top_size[0].width, shown.top_size[0].height, true});
     }
+    if (const Input::PanelQuad side = rt.pokedaisy_layer.SidePanelQuad(); side.visible) {
+        stats_screens.push_back(side);
+    }
     // While the immersive screen is on view the grips move it, not the mapper. The bottom
     // screen in focus pauses immersive mode (SetBottomFocused below), so the grips move the
     // normal screens then.
@@ -2752,6 +2776,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             reticle.Reset();
         }
     }
+    rt.pokedaisy_layer.HandleSidePanelInput(game_in, have_input);
     Immersive::OnGameInput(game_in); // immersive.cpp
     // AzaharFrame fovonce: Set Once wrote the game's Immersive Game FOV: its file gets it.
     if (const std::optional<int> fov = Immersive::TakeMeasuredFov()) {
@@ -3165,11 +3190,16 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         // Detached: from the first grab the second slot stays where it is drawn now and no
         // longer follows the main one.
         Rig::Slots slots = SlotsOf(place);
+        const float sec_mult =
+            static_cast<float>(std::clamp(Settings::values.vr_secondary_screen_scale.GetValue(),
+                                          25u, 1000u)) *
+            0.01f;
         const float linked_scale =
             place.join_share > 0.0f
                 ? place.bottom_size.height / NormalBottomSize().height
                 : Rig::LinkedScale(GetCoreCapabilities().screens.equal_screens,
-                                   Settings::RunningGraphics().screen_layout.GetValue());
+                                   Settings::RunningGraphics().screen_layout.GetValue()) *
+                      sec_mult;
         if (Rig::Detach(slots, detach, ToInput(place.bottom_pose), linked_scale)) {
             PutSlots(place, slots);
             SetScreenPlacement(place);
@@ -3195,6 +3225,9 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         const u32 pct =
             std::clamp<u32>(static_cast<u32>(std::lround(linked_secondary_scale * 100.0f)), 25u,
                             1000u);
+        // Set per-game locally during drag so Global is never corrupted; persisted cleanly on
+        // release via hooks.menu_request on the Qt thread.
+        Settings::values.vr_secondary_screen_scale.SetGlobal(false);
         Settings::values.vr_secondary_screen_scale.SetValue(pct);
         linked_secondary_dirty = true;
     };
@@ -3336,7 +3369,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
                 bridge.mapper().ReanchorDrag();
                 ShowToastText(Rig::MovedToast(nudge.right, 0));
             }
-            if (nudge.up_presses != 0 && drag_main) {
+            if (nudge.up_presses != 0 && (drag_main || !GetScreenPlacement().second_free)) {
                 StepScreenCurve(nudge.up_presses > 0 ? 1 : -1);
             }
         } else if (holding_normal && bridge.mapper().DragActive()) {
@@ -3375,12 +3408,15 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             SavePlacement("moved"); // AzaharFrame move: per game
             if (linked_secondary_dirty) {
                 linked_secondary_dirty = false;
+                MenuRequest req;
+                req.command = MenuCommand::SetSetting;
+                req.setting = MenuSetting::SecondaryScreenSize;
+                req.value = static_cast<int>(std::clamp<u32>(
+                    static_cast<u32>(std::lround(linked_secondary_scale * 100.0f)), 25u, 1000u));
+                req.per_game = true;
                 std::scoped_lock lock{hooks_mutex};
-                const auto& changed = Settings::values.vr_secondary_screen_scale.UsingGlobal()
-                                          ? hooks.vr_setting_changed
-                                          : hooks.game_setting_changed;
-                if (changed) {
-                    changed();
+                if (hooks.menu_request) {
+                    hooks.menu_request(req);
                 }
             }
         }

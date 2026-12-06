@@ -578,8 +578,8 @@ struct MenuModel {
     int screen_layout = 0; ///< 0 Stacked, 1 Side by Side (AzaharFrame layout), 2 Wrist (AzaharVR)
     int screen_gap = 4;    ///< degrees (vr_screen_gap)
     bool second_free = false; ///< the Secondary Screen has a place of its own (Detach Screens)
-    int primary_screen_size = 100;   ///< 50 to 300 % (top_scale)
-    int secondary_screen_size = 100; ///< 50 to 200 % (linked vr_secondary_screen_scale or second_scale)
+    int primary_screen_size = 100;   ///< 50 to 1000 % (top_scale)
+    int secondary_screen_size = 100; ///< 25 to 1000 % (linked vr_secondary_screen_scale or second_scale)
     bool free_screen_position = false; ///< move screen anywhere in 3D space (vr_free_screen_position)
     int move_screens = 0;  ///< 0 Off, 1 Secondary, 2 Both (AzaharFrame menu)
     bool pc_scheme = false; ///< AzaharVR: a PC controller scheme: the Move Screens button shows
@@ -874,7 +874,8 @@ int RecommendedModeIndex(const MenuModel& model);
 /// The per-game rows of a tab (the Settings tab: of `section`) the running game has its own
 /// value for, in order: what the Per-Game tooltip counts and Use Global Values for All clears.
 std::vector<Id> GameValueRows(const MenuModel& model, Tab tab,
-                              SettingsSection section = SettingsSection::General);
+                              SettingsSection section = SettingsSection::General,
+                              ModsSegment mods_segment = ModsSegment::Mods);
 /// The Per-Game tooltip: "No Per-Game Values Set", "1 Per-Game Value Set", "3 Per-Game Values Set".
 std::string GameValueCount(std::size_t n);
 

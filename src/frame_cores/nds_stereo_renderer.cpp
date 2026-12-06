@@ -568,6 +568,11 @@ void StereoSoft::BeginFrame() {
     // An engine is drawn again if its screen has the eyes' pictures. Not engine B where the game
     // has 3D on both screens: its screen keeps those of the frame before (EndFrame).
     draws = shown_depth.Note(depth, GPU, a_on_top, false);
+    if (extract_layers) {
+        // 3D Diorama draws the top screen directly from extracted layers: skip redundant flat-stereo
+        // eye passes for the top screen's engine.
+        draws[a_on_top ? 0 : 1] = false;
+    }
     draws[1] = draws[1] && !screens[a_on_top ? 1 : 0].kept;
     drawing = draws[0] || draws[1];
 }
@@ -613,8 +618,54 @@ void StereoSoft::DrawScanline(u32 line) {
     if (GPU.ScreenSwap != a_on_top) {
         drawing = false; // the engines' sprites were drawn for the other screens
     }
+    const auto extract_top_diorama = [&]() {
+        if (!extract_layers || line >= static_cast<u32>(kLines)) {
+            return;
+        }
+        constexpr std::size_t kPixels = kWidth * kLines;
+        if (diorama_pixels[0].size() != kPixels) {
+            for (std::size_t l = 0; l < kDioramaLayers; ++l) {
+                diorama_pixels[l].assign(kPixels, 0u);
+            }
+        }
+        // Extract whichever 2D engine actually drives the top screen (screen 0) on this scanline.
+        const bool top_is_a = GPU.ScreenSwap;
+        const auto& gpu2d = top_is_a ? GPU.GPU2D_A : GPU.GPU2D_B;
+        const auto& rend2d =
+            static_cast<const melonDS::SoftRenderer2D&>(top_is_a ? *Rend2D_A : *Rend2D_B);
+        const u32* const game_line = rend2d.*Open(LineTag{});
+        const u32* const out_row = BackRow(*this, 0, line);
+        const std::size_t row_off = static_cast<std::size_t>(line) * kWidth;
+        for (u32 x = 0; x < kWidth; ++x) {
+            const std::size_t idx = row_off + x;
+            for (std::size_t l = 0; l < kDioramaLayers; ++l) {
+                diorama_pixels[l][idx] = 0u;
+            }
+            const u32 flags = game_line[x] >> 24;
+            const u32 px = out_row[x] | 0xFF000000u;
+            if ((flags & 0x20u) != 0 && (flags & 0xDFu) == 0) {
+                diorama_pixels[0][idx] = px; // Backdrop
+            } else if ((flags & 0x10u) != 0) {
+                diorama_pixels[4][idx] = px; // Dedicated sprite layer
+            } else if (top_is_a && (flags & 0xC0u) != 0) {
+                const int prio = gpu2d.BGCnt[0] & 3;
+                const std::size_t bucket = prio == 0 ? 5u : static_cast<std::size_t>(4 - prio);
+                diorama_pixels[bucket][idx] = px;
+            } else if ((flags & 0x0Fu) != 0) {
+                const int bg = std::countr_zero(flags & 0x0Fu);
+                const int prio = gpu2d.BGCnt[bg] & 3;
+                const std::size_t bucket = prio == 0 ? 5u : static_cast<std::size_t>(4 - prio);
+                diorama_pixels[bucket][idx] = px;
+            } else {
+                diorama_pixels[0][idx] = px;
+            }
+        }
+        has_diorama = true;
+    };
+
     if (!drawing) {
         SoftRenderer::DrawScanline(line);
+        extract_top_diorama();
         return;
     }
 
@@ -629,52 +680,7 @@ void StereoSoft::DrawScanline(u32 line) {
     const bool flat = draws[0] && NdsDepth::IsFlatLine(GPU.GPU2D_A.DispCnt, bg0_on, has_3d);
     const u32* const game_line_a = static_cast<melonDS::SoftRenderer2D&>(*Rend2D_A).*Open(LineTag{});
     const u32* const game_line_b = static_cast<melonDS::SoftRenderer2D&>(*Rend2D_B).*Open(LineTag{});
-    if (extract_layers && line < static_cast<u32>(kLines)) {
-        constexpr std::size_t kPixels = kWidth * kLines;
-        if (diorama_pixels[0].size() != kPixels) {
-            for (std::size_t l = 0; l < kDioramaLayers; ++l) {
-                diorama_pixels[l].assign(kPixels, 0u);
-                diorama_owners[l].assign(kPixels, Common::Diorama::kOwnerNone);
-            }
-        }
-        const int screen_a = a_on_top ? 0 : 1;
-        const u32* const out_row = BackRow(*this, screen_a, line);
-        const u32* const spr_a = static_cast<melonDS::SoftRenderer2D&>(*Rend2D_A).*Open(SpritesTag{});
-        const std::size_t row_off = static_cast<std::size_t>(line) * kWidth;
-        for (u32 x = 0; x < kWidth; ++x) {
-            const std::size_t idx = row_off + x;
-            for (std::size_t l = 0; l < kDioramaLayers; ++l) {
-                diorama_pixels[l][idx] = 0u;
-                diorama_owners[l][idx] = Common::Diorama::kOwnerNone;
-            }
-            const u32 flags = game_line_a[x] >> 24;
-            const u32 px = out_row[x] | 0xFF000000u;
-            if ((flags & 0x20u) != 0 && (flags & 0xDFu) == 0) {
-                diorama_pixels[0][idx] = px;
-                diorama_owners[0][idx] = 15;
-            } else if ((flags & 0xC0u) != 0) {
-                const int prio = GPU.GPU2D_A.BGCnt[0] & 3;
-                const std::size_t bucket = static_cast<std::size_t>(4 - prio);
-                diorama_pixels[bucket][idx] = px;
-                diorama_owners[bucket][idx] = 12;
-            } else if ((flags & 0x10u) != 0) {
-                const int prio = static_cast<int>((spr_a[x] >> 16) & 3u);
-                const std::size_t bucket = static_cast<std::size_t>(4 - prio);
-                diorama_pixels[bucket][idx] = px;
-                diorama_owners[bucket][idx] = static_cast<uint16_t>(8 + prio);
-            } else if ((flags & 0x0Fu) != 0) {
-                const int bg = std::countr_zero(flags & 0x0Fu);
-                const int prio = GPU.GPU2D_A.BGCnt[bg] & 3;
-                const std::size_t bucket = static_cast<std::size_t>(4 - prio);
-                diorama_pixels[bucket][idx] = px;
-                diorama_owners[bucket][idx] = static_cast<uint16_t>(bg);
-            } else {
-                diorama_pixels[0][idx] = px;
-                diorama_owners[0][idx] = 15;
-            }
-        }
-        has_diorama = true;
-    }
+    extract_top_diorama();
     for (const auto& eye : eyes) {
         const SavedEngine saved_a{GPU.GPU2D_A};
         const SavedEngine saved_b{GPU.GPU2D_B};
@@ -743,7 +749,8 @@ bool StereoSoft::ExportDiorama(Common::Diorama::StackView& out) const {
         out = {};
         return false;
     }
-    static constexpr std::array<float, kDioramaLayers> kDepths{1.0f, 0.75f, 0.50f, 0.25f, 0.0f};
+    static constexpr std::array<float, kDioramaLayers> kDepths{
+        1.0f, 0.80f, 0.60f, 0.40f, 0.25f, 0.0f};
     out = {};
     out.width = kWidth;
     out.height = kLines;
@@ -751,7 +758,6 @@ bool StereoSoft::ExportDiorama(Common::Diorama::StackView& out) const {
     for (std::size_t i = 0; i < kDioramaLayers; ++i) {
         auto& layer = out.layers[i];
         layer.pixels = diorama_pixels[i].data();
-        layer.owners = diorama_owners[i].data();
         layer.width = kWidth;
         layer.height = kLines;
         layer.stride_pixels = kWidth;
@@ -759,8 +765,8 @@ bool StereoSoft::ExportDiorama(Common::Diorama::StackView& out) const {
         layer.depth_norm = kDepths[i];
         layer.layer_id = static_cast<uint8_t>(i);
         layer.is_backdrop = i == 0;
-        layer.is_hud = i == 4;
-        layer.is_sprite = i == 3;
+        layer.is_sprite = i == 4;
+        layer.is_hud = i == 5;
     }
     return true;
 }

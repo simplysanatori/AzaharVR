@@ -39,6 +39,8 @@ LayerRole ClassifyLayer(const OwnedLayer& layer, const LayerMetrics& m, float em
 }
 
 float TargetBiasForRole(LayerRole role, const LayerMetrics& m, AutoDepthMode mode) {
+    (void)m;
+    (void)mode;
     switch (role) {
     case LayerRole::HudOverlay:
         return -0.22f; // Pull closer to screen plane (depth_norm -> 0)
@@ -103,52 +105,6 @@ LayerMetrics MeasureLayer(const OwnedLayer& layer, uint32_t width, uint32_t heig
     m.centroid_y = static_cast<float>(sum_y / (static_cast<double>(opaque_samples) * height));
     m.bottom_y = static_cast<float>(max_y + 1) / static_cast<float>(height);
     return m;
-}
-
-std::array<float, 3> SampleAmbilightEdge(const OwnedStack& stack) {
-    std::array<float, 3> out{0.0f, 0.0f, 0.0f};
-    if (!stack.Valid()) {
-        return out;
-    }
-    const uint32_t w = stack.width;
-    const uint32_t h = stack.height;
-    double r = 0.0;
-    double g = 0.0;
-    double b = 0.0;
-    uint64_t count = 0;
-
-    auto accum_pixel = [&](uint32_t x, uint32_t y) {
-        // Composite topmost opaque layer along the border
-        const std::size_t idx = static_cast<std::size_t>(y) * w + x;
-        for (int li = static_cast<int>(stack.count) - 1; li >= 0; --li) {
-            const auto& px_vec = stack.layers[static_cast<std::size_t>(li)].pixels;
-            if (idx < px_vec.size() && (px_vec[idx] >> 24) >= kAlphaThresh) {
-                const uint32_t c = px_vec[idx];
-                r += static_cast<double>(c & 0xFFu);
-                g += static_cast<double>((c >> 8) & 0xFFu);
-                b += static_cast<double>((c >> 16) & 0xFFu);
-                ++count;
-                return;
-            }
-        }
-    };
-
-    const uint32_t step = std::max<uint32_t>(1u, w / 32u);
-    for (uint32_t x = 0; x < w; x += step) {
-        accum_pixel(x, 0);
-        accum_pixel(x, h - 1);
-    }
-    for (uint32_t y = 0; y < h; y += step) {
-        accum_pixel(0, y);
-        accum_pixel(w - 1, y);
-    }
-    if (count > 0) {
-        const double inv = 1.0 / (255.0 * static_cast<double>(count));
-        out[0] = static_cast<float>(r * inv);
-        out[1] = static_cast<float>(g * inv);
-        out[2] = static_cast<float>(b * inv);
-    }
-    return out;
 }
 
 void DynamicDepthRouter::Reset() {

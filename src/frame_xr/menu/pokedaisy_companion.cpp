@@ -142,6 +142,7 @@ void PokeDaisyCompanion::Draw(uint64_t title_id, const PD::CartDatabase& db,
                               const PD::CompanionSample& sample, const PD::BattleSnapshot& battle,
                               const CompanionViewState& state) {
     hits_.clear();
+    last_max_scroll_ = 0;
     kit_.Begin(canvas_);
 
     const uint32_t accent = GameAccentRgb(title_id);
@@ -236,7 +237,7 @@ void PokeDaisyCompanion::DrawParty(const PD::CartDatabase& db, const PD::Compani
         if (mon.species < db.personal.size()) {
             const auto& tp = db.personal[mon.species];
             DrawTypePill(card.x0 + 12.0f, card.y0 + 44.0f, tp.type1);
-            if (tp.type2 != tp.type1 && tp.type2 < PD::kTypeCount) {
+            if (tp.type1 < PD::kTypeCount && tp.type2 != tp.type1 && tp.type2 < PD::kTypeCount) {
                 const float w1 =
                     kit_.TextWidthSized(11.0f, true, std::string(PD::kTypeNames[tp.type1])) + 18.0f;
                 DrawTypePill(card.x0 + 12.0f + w1, card.y0 + 44.0f, tp.type2);
@@ -420,6 +421,7 @@ void PokeDaisyCompanion::DrawBag(const PD::CartDatabase& db, const PD::Companion
 
     constexpr int kRowsPerPage = 10;
     const int max_scroll = std::max(0, static_cast<int>(filtered.size()) - kRowsPerPage);
+    last_max_scroll_ = max_scroll;
     const int start = std::clamp(state.list_scroll, 0, max_scroll);
     float y = area.y0 + 42.0f;
     for (int i = 0; i < kRowsPerPage && start + i < static_cast<int>(filtered.size()); ++i) {
@@ -474,6 +476,7 @@ void PokeDaisyCompanion::DrawWild(const PD::CartDatabase& db, const PD::Companio
 
     constexpr int kRows = 11;
     const int max_scroll = std::max(0, static_cast<int>(lines.size()) - kRows);
+    last_max_scroll_ = max_scroll;
     const int start = std::clamp(state.list_scroll, 0, max_scroll);
     float y = area.y0 + 4.0f;
     for (int i = 0; i < kRows && start + i < static_cast<int>(lines.size()); ++i) {
@@ -529,7 +532,7 @@ void PokeDaisyCompanion::DrawBattle(const PD::CartDatabase& db, const PD::Battle
         foe_t2 = db.personal[foe.species].type2;
         have_foe_types = true;
         DrawTypePill(fcard.x0 + 14.0f, fcard.y0 + 48.0f, foe_t1);
-        if (foe_t2 != foe_t1 && foe_t2 < PD::kTypeCount) {
+        if (foe_t1 < PD::kTypeCount && foe_t2 != foe_t1 && foe_t2 < PD::kTypeCount) {
             const float w1 =
                 kit_.TextWidthSized(11.0f, true, std::string(PD::kTypeNames[foe_t1])) + 18.0f;
             DrawTypePill(fcard.x0 + 14.0f + w1, fcard.y0 + 48.0f, foe_t2);
@@ -613,7 +616,7 @@ bool PokeDaisyCompanion::OnTap(float u, float v, CompanionViewState& state) cons
             state.list_scroll = std::max(0, state.list_scroll - h.arg);
             return true;
         case HitKind::ScrollDown:
-            state.list_scroll += h.arg;
+            state.list_scroll = std::min(last_max_scroll_, state.list_scroll + h.arg);
             return true;
         case HitKind::YieldToGame:
             state.user_yield_requested = true;

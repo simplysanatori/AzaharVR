@@ -11,9 +11,11 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 #include "frame_xr/frame_xr.h"
+#include "frame_xr/input/geometry.h"
 #include "frame_xr/menu/pokedaisy_companion.h"
 #include "frame_xr/vis/async_overlay.h"
 #include "frame_xr/xr_includes.h"
@@ -24,6 +26,10 @@ class Runtime;
 
 class PokeDaisyLayer {
 public:
+    ~PokeDaisyLayer() {
+        Destroy();
+    }
+
     /// XR thread, before the session ends.
     void Destroy();
 
@@ -46,12 +52,22 @@ public:
     /// XR thread, once per frame.
     Out Update(Runtime& rt, const In& in);
 
+    /// Active Side Panel quad in LOCAL space (visible == false when inactive or on Secondary).
+    Input::PanelQuad SidePanelQuad() const {
+        return last_side_panel_;
+    }
+
+    /// Ray-hit + trigger rising-edge click handling for the Side Panel; swallows trigger on hits.
+    void HandleSidePanelInput(Input::InputFrame& in, bool have_input);
+
 private:
     Vis::AsyncOverlay chain_;
     Menu::PokeDaisyCompanion companion_;
     bool create_failed_ = false;
     uint64_t rendered_gen_ = UINT64_MAX;
     bool last_secondary_mode_ = true;
+    Input::PanelQuad last_side_panel_{};
+    std::array<bool, 2> side_trigger_down_{false, false};
 };
 
 } // namespace FrameXr

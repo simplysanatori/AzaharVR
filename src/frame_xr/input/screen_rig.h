@@ -27,6 +27,8 @@ namespace FrameXr::Input::ScreenRig {
 
 /// The top screen's scale, times its normal size (1 m high).
 inline constexpr float kMinScale = 0.5f;
+/// The secondary screen's minimum scale (25% of its normal size).
+inline constexpr float kMinSecondScale = 0.25f;
 /// Up to 10x normal screen size (1000%) so users can scale screens as large as desired (e.g. pushed far back).
 inline constexpr float kMaxScale = 10.0f;
 /// Full stick sideways: the scale changes by e^(rate x seconds) (as the immersive screen's size).
@@ -51,6 +53,7 @@ inline constexpr float kNudgeStepDeg = 0.5f;
 inline constexpr float kMaxNudgeAngleDeg = 60.0f;
 
 float ClampScale(float scale);
+float ClampSecondScale(float scale);
 /// The scale after `dt` seconds of the stick at `stick_x` (-1..1; within `threshold` nothing).
 float ScaleWithStick(float scale, float stick_x, float dt, float threshold);
 

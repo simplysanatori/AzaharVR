@@ -56,8 +56,6 @@ add_library(frame_cores STATIC EXCLUDE_FROM_ALL
     rom_info.h
     second_screen.cpp
     second_screen.h
-    shadow_eye.cpp
-    shadow_eye.h
     widescreen.cpp
     widescreen.h
     widescreen_index.cpp

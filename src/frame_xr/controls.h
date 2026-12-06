@@ -257,6 +257,7 @@ private:
     uint64_t placement_title = 0;
     uint32_t seen_detach = 0;
     uint32_t seen_layout = 0;
+    bool seen_free_pos = false;
     Input::ScreenRig::PlacementFile placement_file;
     bool placement_file_read = false;
     bool actions_ok = false;

@@ -40,9 +40,6 @@ struct LayerMetrics {
 /// Subsamples stride 2 on large frames for <0.1 ms CPU cost.
 LayerMetrics MeasureLayer(const OwnedLayer& layer, uint32_t width, uint32_t height);
 
-/// Samples the average border RGB color [0..1] of the frame for optional Ambilight peripheral glow.
-std::array<float, 3> SampleAmbilightEdge(const OwnedStack& stack);
-
 /// Stateful per-session dynamic depth router with EMA smoothing and hysteresis anti-flicker.
 class DynamicDepthRouter {
 public:

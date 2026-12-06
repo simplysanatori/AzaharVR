@@ -173,13 +173,6 @@ public:
     virtual void SetDepthOnSecondary(bool /*on*/) {}
     /// DS 3D scene depth strength (0 to 100 %), from the next frame.
     virtual void SetDs3dDepth(uint32_t /*pct*/) {}
-    /// PCSX2-inspired convergence preset cycling: advances to the next preset and returns it
-    /// (0 = Auto).
-    virtual float CycleDepthConvergence() {
-        return 0.0f;
-    }
-    /// Sets comma-separated convergence presets (e.g. "0, 2, 4, 8, 16").
-    virtual void SetDepthConvergencePresets(std::string_view /*csv*/) {}
     /// The Secondary Screen's next page (GBA games), from the next frame.
     virtual void TurnPage() {}
     /// An option of the driver's (GBA and Game Boy games), between frames.

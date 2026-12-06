@@ -8,7 +8,6 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include "common/settings_transaction.h"
 #include "common/stereo_projection.h"
 #include "frame_cores/nds_depth.h"
 #include "video_core/vr_hud_spacing.h"
@@ -103,31 +102,6 @@ TEST_CASE("StereoProjection: Tracker clusters multiple projections and aligns se
     CHECK(tracker.Reference().valid);
     tracker.Reset();
     CHECK_FALSE(tracker.Reference().valid);
-}
-
-TEST_CASE("Phase 4: SettingsTransaction previews live and cleanly rolls back or commits",
-          "[common][stereo_projection]") {
-    int depth = 50;
-    float conv = 4.0f;
-    {
-        Common::SettingsTransaction tx;
-        tx.Preview(depth, 80);
-        tx.Preview(depth, 95); // repeated edits preserve original 50
-        tx.Preview(conv, 12.0f);
-        CHECK(depth == 95);
-        CHECK(conv == 12.0f);
-        CHECK(tx.TrackedCount() == 2u);
-        // Scope exits without Commit() -> automatic Rollback()
-    }
-    CHECK(depth == 50);
-    CHECK(conv == 4.0f);
-
-    {
-        Common::SettingsTransaction tx;
-        tx.Preview(depth, 75);
-        tx.Commit();
-    }
-    CHECK(depth == 75);
 }
 
 TEST_CASE("Phase 4: Independent HUD Depth and 2nd-layer parallax for 3DS and DS",

@@ -48,13 +48,43 @@ XrPosef SidePanelPose(const XrPosef& top_pose, const XrExtent2Df& top_size,
 } // namespace
 
 void PokeDaisyLayer::Destroy() {
+    PokeDaisy3ds::ClearRenderer(&companion_);
     chain_.Destroy();
     create_failed_ = false;
     rendered_gen_ = UINT64_MAX;
+    last_side_panel_ = {};
+    side_trigger_down_ = {false, false};
+}
+
+void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input) {
+    if (!have_input || !last_side_panel_.visible || !PokeDaisy3ds::ShouldShowSidePanel()) {
+        side_trigger_down_ = {false, false};
+        return;
+    }
+    for (std::size_t h = 0; h < side_trigger_down_.size(); ++h) {
+        auto& hand = in.hand[h];
+        const bool pressed = hand.active && hand.trigger >= 0.5f;
+        const bool rising = pressed && !side_trigger_down_[h];
+        side_trigger_down_[h] = pressed;
+        if (!hand.active) {
+            continue;
+        }
+        const Input::QuadHit hit = Input::IntersectQuad(Input::RayFromPose(hand.aim), last_side_panel_);
+        if (!hit.in_bounds) {
+            continue;
+        }
+        if (rising) {
+            PokeDaisy3ds::OnCompanionTap(hit.u, hit.v);
+        }
+        if (pressed) {
+            hand.trigger = 0.0f;
+        }
+    }
 }
 
 PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
     Out out;
+    last_side_panel_ = {};
     if (!in.playing || !PokeDaisy3ds::CompanionEnabled()) {
         if (chain_.Valid()) {
             Destroy();
@@ -117,6 +147,7 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         const float h = std::clamp(in.top_size.height * 0.65f, 0.28f, 1.10f);
         q.size = {h * (4.0f / 3.0f), h};
         q.pose = SidePanelPose(in.top_pose, in.top_size, q.size);
+        last_side_panel_ = {ToInput(q.pose), q.size.width, q.size.height, true, 0.0f};
         out.show_side_panel = true;
         out.quad = q;
     }

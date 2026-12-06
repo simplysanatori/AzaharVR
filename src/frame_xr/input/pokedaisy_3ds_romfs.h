@@ -21,7 +21,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -262,15 +261,19 @@ inline std::vector<std::vector<uint8_t>> ParseGarcFiles(std::span<const uint8_t>
     }
     const uint32_t header_size = ReadLe32(blob, 4);
     const uint32_t data_off = ReadLe32(blob, 0x10);
-    if (header_size + 8u > blob.size() || data_off > blob.size()) {
+    if (header_size > blob.size() || blob.size() - header_size < 8u || data_off > blob.size()) {
         return out;
     }
     std::size_t o = header_size;
     if (std::memcmp(blob.data() + o, "OTAF", 4) != 0) {
         return out;
     }
-    o += ReadLe32(blob, o + 4);
-    if (o + 12u > blob.size() || std::memcmp(blob.data() + o, "BTAF", 4) != 0) {
+    const uint32_t otaf_size = ReadLe32(blob, o + 4);
+    if (otaf_size > blob.size() - o) {
+        return out;
+    }
+    o += otaf_size;
+    if (blob.size() - o < 12u || std::memcmp(blob.data() + o, "BTAF", 4) != 0) {
         return out;
     }
     const uint32_t count = ReadLe32(blob, o + 8);
@@ -371,14 +374,14 @@ inline std::vector<std::string> DecodeTextLines(std::span<const uint8_t> f) {
         key = static_cast<uint16_t>(key + 0x2983u);
 
         std::string s;
-        for (uint16_t j = 0; j < len;) {
+        for (std::size_t j = 0; j < len;) {
             const uint16_t c = chars[j];
             if (c == 0) {
                 break;
             }
             if (c == 0x10) {
-                const uint16_t arg_words = (j + 1 < len) ? chars[j + 1] : 0;
-                j = static_cast<uint16_t>(j + 2u + arg_words);
+                const std::size_t arg_words = (j + 1 < len) ? chars[j + 1] : 0u;
+                j += 2u + arg_words;
                 continue;
             }
             if (c == 0xE07F) {
@@ -483,14 +486,17 @@ public:
             return std::nullopt;
         }
         constexpr uint32_t kNone = 0xFFFFFFFFu;
+        constexpr uint32_t kMaxChain = 65536u;
         uint32_t dir = 0;
         for (std::size_t i = 0; i < parts.size(); ++i) {
-            if (dir + 0x18u > dirs_.size()) {
+            if (dir > dirs_.size() || dirs_.size() - dir < 0x18u) {
                 return std::nullopt;
             }
             if (i + 1 == parts.size()) {
                 uint32_t file = ReadLe32(dirs_, dir + 0x0Cu);
-                while (file != kNone && file + 0x20u <= files_.size()) {
+                uint32_t steps = 0;
+                while (file != kNone && steps++ < kMaxChain && file <= files_.size() &&
+                       files_.size() - file >= 0x20u) {
                     if (EntryNameMatches(files_, file + 0x1Cu, parts[i])) {
                         const uint64_t off = ReadLe32(files_, file + 0x08u) |
                                              (static_cast<uint64_t>(ReadLe32(files_, file + 0x0Cu)) << 32);
@@ -503,11 +509,14 @@ public:
                 return std::nullopt;
             }
             uint32_t child = ReadLe32(dirs_, dir + 0x08u);
-            while (child != kNone && child + 0x18u <= dirs_.size() &&
+            uint32_t steps = 0;
+            while (child != kNone && steps++ < kMaxChain && child <= dirs_.size() &&
+                   dirs_.size() - child >= 0x18u &&
                    !EntryNameMatches(dirs_, child + 0x14u, parts[i])) {
                 child = ReadLe32(dirs_, child + 0x04u);
             }
-            if (child == kNone) {
+            if (child == kNone || steps >= kMaxChain || child > dirs_.size() ||
+                dirs_.size() - child < 0x18u) {
                 return std::nullopt;
             }
             dir = child;
@@ -526,76 +535,6 @@ public:
             return {};
         }
         return buf;
-    }
-
-    /// Reads one GARC entry's first sub-file without loading the whole archive (for large files).
-    std::vector<uint8_t> ReadGarcEntry(std::string_view path, uint32_t index) const {
-        const auto found = Find(path);
-        if (!found || found->second < 0x1C) {
-            return {};
-        }
-        const uint64_t at = found->first;
-        const uint64_t size = found->second;
-        std::array<uint8_t, 0x1C> head{};
-        if (read_(at, head.size(), head.data()) != head.size() ||
-            std::memcmp(head.data(), "CRAG", 4) != 0) {
-            return {};
-        }
-        const uint32_t data_off = ReadLe32(head, 0x10);
-        if (data_off == 0 || data_off > size || data_off > (4u << 20)) {
-            return {};
-        }
-        std::vector<uint8_t> tables(data_off);
-        if (read_(at, data_off, tables.data()) != data_off) {
-            return {};
-        }
-        std::size_t o = ReadLe32(tables, 4);
-        if (o + 8u > tables.size() || std::memcmp(tables.data() + o, "OTAF", 4) != 0) {
-            return {};
-        }
-        o += ReadLe32(tables, o + 4u);
-        if (o + 12u > tables.size() || std::memcmp(tables.data() + o, "BTAF", 4) != 0) {
-            return {};
-        }
-        const uint32_t count = ReadLe32(tables, o + 8u);
-        if (index >= count) {
-            return {};
-        }
-        std::size_t p = o + 12u;
-        for (uint32_t i = 0; i < count; ++i) {
-            if (p + 4u > tables.size()) {
-                return {};
-            }
-            const uint32_t bits = ReadLe32(tables, p);
-            p += 4u;
-            bool first = true;
-            for (int bit = 0; bit < 32; ++bit) {
-                if (((bits >> bit) & 1u) == 0) {
-                    continue;
-                }
-                if (p + 12u > tables.size()) {
-                    return {};
-                }
-                if (i == index && first) {
-                    const uint32_t start = ReadLe32(tables, p);
-                    const uint32_t end = ReadLe32(tables, p + 4u);
-                    if (end < start || static_cast<uint64_t>(data_off) + end > size) {
-                        return {};
-                    }
-                    std::vector<uint8_t> out(end - start);
-                    if (read_(at + data_off + start, out.size(), out.data()) != out.size()) {
-                        return {};
-                    }
-                    return out;
-                }
-                first = false;
-                p += 12u;
-            }
-            if (i == index) {
-                return {};
-            }
-        }
-        return {};
     }
 
 private:
@@ -926,93 +865,6 @@ inline CartDatabase LoadCartDatabase(const RomFsView& fs, const RomFsLayout& lay
 
     db.loaded = !db.species_names.empty();
     return db;
-}
-
-// ---- Party Icon Decoders (Gen 6 CLIM & Gen 7 BFLIM -> 40x30 RGBA8888) ----
-
-inline constexpr int kIconW = 40;
-inline constexpr int kIconH = 30;
-
-inline uint8_t Expand5To8(uint32_t v) {
-    return static_cast<uint8_t>(((v & 31u) * 255u) / 31u);
-}
-
-inline uint32_t Rgba5551ToRgba8888(uint16_t v) {
-    if ((v & 1u) == 0) {
-        return 0u;
-    }
-    const uint32_t r = Expand5To8(v >> 11);
-    const uint32_t g = Expand5To8(v >> 6);
-    const uint32_t b = Expand5To8(v >> 1);
-    return 0xFF000000u | (b << 16) | (g << 8) | r; // little-endian R,G,B,A
-}
-
-/// Decodes a Gen 6 (XY / ORAS) party icon into 40x30 RGBA8888 (R in low byte).
-inline std::vector<uint32_t> DecodeIconGen6(std::span<const uint8_t> raw) {
-    const auto d = MaybeUnlz(raw);
-    if (d.size() < 4) {
-        return {};
-    }
-    const uint16_t n = ReadLe16(d, 2);
-    if (n == 0 || n > 256 || d.size() < 4u + 2u * n) {
-        return {};
-    }
-    std::vector<uint32_t> pal(n);
-    for (uint16_t i = 0; i < n; ++i) {
-        pal[i] = Rgba5551ToRgba8888(ReadLe16(d, 4u + 2u * i));
-    }
-    const bool wide = n > 16;
-    const std::size_t base = 4u + 2u * n;
-    std::vector<uint32_t> out(static_cast<std::size_t>(kIconW * kIconH), 0u);
-    for (int t = 0; t < 32; ++t) {
-        const int tx = (t % 8) * 8;
-        const int ty = (t / 8) * 8;
-        for (int i = 0; i < 64; ++i) {
-            const std::size_t k = wide ? (base + static_cast<std::size_t>(t) * 64u + i)
-                                       : (base + static_cast<std::size_t>(t) * 32u + (i / 2));
-            const uint8_t byte = (k < d.size()) ? d[k] : 0;
-            const uint8_t idx = wide ? byte : ((i & 1) ? (byte & 0x0Fu) : (byte >> 4));
-            const int x = tx + ((i & 1) | ((i >> 1) & 2) | ((i >> 2) & 4));
-            const int y = ty + (((i >> 1) & 1) | ((i >> 2) & 2) | ((i >> 3) & 4));
-            if (x < kIconW && y < kIconH && idx < n) {
-                out[static_cast<std::size_t>(y * kIconW + x)] = pal[idx];
-            }
-        }
-    }
-    return out;
-}
-
-/// Decodes a Gen 7 (Sun / Moon) turned BFLIM party icon into 40x30 RGBA8888 (R in low byte).
-inline std::vector<uint32_t> DecodeIconGen7(std::span<const uint8_t> raw) {
-    const auto d = MaybeUnlz(raw);
-    if (d.size() < 0x1028) {
-        return {};
-    }
-    const std::size_t foot = d.size() - 0x28u;
-    if (std::memcmp(d.data() + foot, "FLIM", 4) != 0) {
-        return {};
-    }
-    auto stored = [&](int y, int x) -> uint32_t {
-        const int t = (y / 8) * 4 + (x / 8);
-        const int ix = x % 8;
-        const int iy = y % 8;
-        int idx = 0;
-        for (int bit = 0; bit < 3; ++bit) {
-            idx |= (((ix >> bit) & 1) << (2 * bit)) | (((iy >> bit) & 1) << (2 * bit + 1));
-        }
-        const std::size_t off = static_cast<std::size_t>(t * 64 + idx) * 2u;
-        if (off + 2u > foot) {
-            return 0u;
-        }
-        return Rgba5551ToRgba8888(ReadLe16(d, off));
-    };
-    std::vector<uint32_t> out(static_cast<std::size_t>(kIconW * kIconH), 0u);
-    for (int y = 0; y < kIconH; ++y) {
-        for (int x = 0; x < kIconW; ++x) {
-            out[static_cast<std::size_t>(y * kIconW + x)] = stored(x + 12, 30 - y);
-        }
-    }
-    return out;
 }
 
 } // namespace FrameXr::Input::PokeDaisy3ds

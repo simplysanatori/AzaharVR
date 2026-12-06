@@ -58,8 +58,16 @@ TEST_CASE("PokeDaisy 3DS: type chart", "[pokedaisy3ds]") {
     CHECK(PD::TypeMultiplierPct(0xFF, kGrass, kGrass) == 100); // unknown move type
 }
 
-TEST_CASE("PokeDaisy 3DS: icon colours", "[pokedaisy3ds]") {
-    CHECK(PD::Rgba5551ToRgba8888(0xFFFF) == 0xFFFFFFFFu);
-    CHECK(PD::Rgba5551ToRgba8888(0xFFFE) == 0u); // no alpha bit: clear
-    CHECK(PD::Rgba5551ToRgba8888(0xF801) == 0xFF0000FFu); // red, R in the low byte
+TEST_CASE("PokeDaisy 3DS: malformed GARC header does not overflow", "[pokedaisy3ds]") {
+    std::vector<uint8_t> garc(0x20, 0);
+    garc[0] = 'C';
+    garc[1] = 'R';
+    garc[2] = 'A';
+    garc[3] = 'G';
+    // header_size = 0xFFFFFFFC (would wrap with + 8 in 32-bit math)
+    garc[4] = 0xFC;
+    garc[5] = 0xFF;
+    garc[6] = 0xFF;
+    garc[7] = 0xFF;
+    CHECK(PD::ParseGarcFiles(garc).empty());
 }

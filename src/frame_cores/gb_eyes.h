@@ -116,8 +116,6 @@ public:
 
     /// Extracted 160x144 RGBA8888 layer pixels (alpha=255 opaque, 0 transparent) for 3D Diorama.
     const uint32_t* LayerPixels(GbLayerId id) const;
-    /// Extracted 160x144 per-pixel owner IDs (0..7 BG pal, 8..15 OBJ pal, 16..23 Window, 0xFFFF none).
-    const uint16_t* LayerOwners(GbLayerId id) const;
     bool HasLayers() const;
     /// Populates a 6-layer back-to-front Diorama StackView (returns false if layers not extracted).
     bool ExportDiorama(Common::Diorama::StackView& out) const;
