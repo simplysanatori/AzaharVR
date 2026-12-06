@@ -129,6 +129,8 @@
 #include "citra_qt/update_prompt.h" // AzaharVR updatecheck
 #ifdef AZAHARVR_QUEST
 #include "citra_qt/quest_update.h"
+#else
+#include "citra_qt/desktop_update.h"
 #endif
 #include "citra_qt/update_version.h" // AzaharVR updatecheck
 #endif
@@ -10377,8 +10379,35 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
     }
     return;
 #endif
+    const bool can_self_update = DesktopUpdate::CanAutoUpdate();
+    QPushButton* github_button = nullptr;
+    if (can_self_update) {
+        update_prompt.button(QMessageBox::Yes)->setText(tr("Update"));
+        github_button = update_prompt.addButton(tr("Open GitHub"), QMessageBox::ActionRole);
+    }
     update_prompt.exec();
-    if (update_prompt.button(QMessageBox::Yes) == update_prompt.clickedButton()) {
+    if (can_self_update && update_prompt.button(QMessageBox::Yes) == update_prompt.clickedButton()) {
+        const DesktopUpdate::Result result =
+            DesktopUpdate::Run(this, version_string.toStdString());
+        if (result == DesktopUpdate::Result::Installing) {
+            QCoreApplication::quit();
+            return;
+        }
+        if (result == DesktopUpdate::Result::NotDownloaded) {
+#ifdef ENABLE_FRAME_XR
+            FrameXr::ShowToastText("Update Not Downloaded", FrameXr::ToastTime::Long);
+#endif
+        } else if (result == DesktopUpdate::Result::NotInstalled) {
+#ifdef ENABLE_FRAME_XR
+            FrameXr::ShowToastText("Update Not Installed", FrameXr::ToastTime::Long);
+#endif
+        }
+        return;
+    }
+    const bool open_github =
+        can_self_update ? (github_button && update_prompt.clickedButton() == github_button)
+                        : (update_prompt.button(QMessageBox::Yes) == update_prompt.clickedButton());
+    if (open_github) {
         // Only this project's release page (it was built from a tag that parsed); opened as the
         // Mods tab's links are, in Steam's browser on the Frame (frame_open_link.h).
         const std::string page = UpdateChecker::ReleasePageUrl(version_string.toStdString());

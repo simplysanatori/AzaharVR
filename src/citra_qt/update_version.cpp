@@ -157,9 +157,174 @@ std::string ApkName(std::string_view tag, std::string_view flavor) {
 
 std::string ApkUrl(std::string_view tag, std::string_view flavor) {
     const std::string name = ApkName(tag, flavor);
-    return name.empty() ? name
-                        : "https://github.com/simplysanatori/AzaharVR/releases/download/" +
-                              std::string(tag) + "/" + name;
+    return name.empty() ? name : AssetUrl(tag, name);
+}
+
+namespace {
+std::string_view BareVersion(std::string_view tag) {
+    if (!ParseTag(tag)) {
+        return {};
+    }
+    if (tag.front() == 'v') {
+        tag.remove_prefix(1);
+    }
+    return tag;
+}
+
+bool SafeAssetFilename(std::string_view name) {
+    if (name.empty() || name.size() > 160 || name == "." || name == ".." ||
+        name.find("..") != std::string_view::npos) {
+        return false;
+    }
+    for (const char c : name) {
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+        if (!ok) {
+            return false;
+        }
+    }
+    return true;
+}
+} // namespace
+
+std::string FrameArchiveName(std::string_view tag) {
+    const auto v = BareVersion(tag);
+    return v.empty() ? std::string{} : "azaharframe-" + std::string(v) + "-linux-arm64.tar.gz";
+}
+
+std::string WindowsArchiveName(std::string_view tag) {
+    const auto v = BareVersion(tag);
+    return v.empty() ? std::string{} : "azahar-vr-" + std::string(v) + "-windows-x86_64.zip";
+}
+
+std::string LinuxArchiveName(std::string_view tag) {
+    const auto v = BareVersion(tag);
+    return v.empty() ? std::string{} : "azahar-vr-" + std::string(v) + "-linux-x86_64.tar.gz";
+}
+
+std::string PlatformAssetName(std::string_view tag) {
+#if defined(_WIN32)
+    return WindowsArchiveName(tag);
+#elif defined(__linux__) && defined(__aarch64__) && !defined(__ANDROID__)
+    return FrameArchiveName(tag);
+#elif defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__)
+    return LinuxArchiveName(tag);
+#else
+    (void)tag;
+    return {};
+#endif
+}
+
+std::string AssetUrl(std::string_view tag, std::string_view filename) {
+    if (!ParseTag(tag) || !SafeAssetFilename(filename)) {
+        return {};
+    }
+    return "https://github.com/simplysanatori/AzaharVR/releases/download/" + std::string(tag) +
+           "/" + std::string(filename);
+}
+
+std::optional<HttpsUrlParts> SplitHttpsUrl(std::string_view url) {
+    constexpr std::string_view kScheme = "https://";
+    if (!url.starts_with(kScheme)) {
+        return std::nullopt;
+    }
+    for (const unsigned char ch : url) {
+        if (ch <= 0x20 || ch >= 0x7F) {
+            return std::nullopt;
+        }
+    }
+    const std::string_view rest = url.substr(kScheme.size());
+    const std::size_t slash = rest.find('/');
+    const std::string_view authority = slash == std::string_view::npos ? rest : rest.substr(0, slash);
+    if (authority.empty() || authority.find('@') != std::string_view::npos ||
+        authority.find(':') != std::string_view::npos) {
+        return std::nullopt;
+    }
+    const std::string_view path = slash == std::string_view::npos ? std::string_view{"/"}
+                                                                  : rest.substr(slash);
+    return HttpsUrlParts{std::string(kScheme) + std::string(authority), std::string(path)};
+}
+
+bool IsTrustedDownloadHost(std::string_view host_with_scheme) {
+    constexpr std::string_view kScheme = "https://";
+    if (!host_with_scheme.starts_with(kScheme)) {
+        return false;
+    }
+    const std::string_view host = host_with_scheme.substr(kScheme.size());
+    if (host.empty() || host.front() == '.' || host.back() == '.') {
+        return false;
+    }
+    for (const char c : host) {
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9') || c == '.' || c == '-';
+        if (!ok) {
+            return false;
+        }
+    }
+    std::string lower(host);
+    for (char& c : lower) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    if (lower == "github.com") {
+        return true;
+    }
+    constexpr std::string_view kSuffix = ".githubusercontent.com";
+    return lower.size() > kSuffix.size() &&
+           std::string_view(lower).ends_with(kSuffix);
+}
+
+std::optional<std::string> ParseSha256Sums(std::string_view body, std::string_view filename) {
+    if (!SafeAssetFilename(filename)) {
+        return std::nullopt;
+    }
+    std::size_t pos = 0;
+    while (pos < body.size()) {
+        const std::size_t nl = body.find('\n', pos);
+        std::string_view line =
+            nl == std::string_view::npos ? body.substr(pos) : body.substr(pos, nl - pos);
+        pos = nl == std::string_view::npos ? body.size() : nl + 1;
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) {
+            line.remove_suffix(1);
+        }
+        if (line.size() < 66) {
+            continue;
+        }
+        std::string hex;
+        hex.reserve(64);
+        bool hex_ok = true;
+        for (std::size_t i = 0; i < 64; ++i) {
+            const char c = line[i];
+            if (c >= '0' && c <= '9') {
+                hex.push_back(c);
+            } else if (c >= 'a' && c <= 'f') {
+                hex.push_back(c);
+            } else if (c >= 'A' && c <= 'F') {
+                hex.push_back(static_cast<char>(c - 'A' + 'a'));
+            } else {
+                hex_ok = false;
+                break;
+            }
+        }
+        if (!hex_ok || (line[64] != ' ' && line[64] != '\t')) {
+            continue;
+        }
+        std::string_view name = line.substr(65);
+        while (!name.empty() && (name.front() == ' ' || name.front() == '\t')) {
+            name.remove_prefix(1);
+        }
+        if (!name.empty() && name.front() == '*') {
+            name.remove_prefix(1);
+        }
+        if (name.starts_with("./")) {
+            name.remove_prefix(2);
+        }
+        if (name == filename) {
+            return hex;
+        }
+    }
+    return std::nullopt;
 }
 
 bool ReleaseHasFile(std::string_view body, std::string_view name) {

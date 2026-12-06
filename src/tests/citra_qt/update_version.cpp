@@ -198,3 +198,51 @@ TEST_CASE("Update check: only this project's release page may be opened", "[upda
     CHECK_FALSE(IsReleasePageUrl("steam://openurl/https://example.com"));
     CHECK_FALSE(IsReleasePageUrl("file:///etc/passwd"));
 }
+
+TEST_CASE("Update check: Frame, Windows, and Linux archive names, URLs, hosts, and SHA256SUMS",
+          "[update]") {
+    CHECK(FrameArchiveName("v1.5.2") == "azaharframe-1.5.2-linux-arm64.tar.gz");
+    CHECK(WindowsArchiveName("v1.5.2") == "azahar-vr-1.5.2-windows-x86_64.zip");
+    CHECK(LinuxArchiveName("1.5.2") == "azahar-vr-1.5.2-linux-x86_64.tar.gz");
+    CHECK(AssetUrl("v1.5.2", FrameArchiveName("v1.5.2")) ==
+          "https://github.com/simplysanatori/AzaharVR/releases/download/v1.5.2/"
+          "azaharframe-1.5.2-linux-arm64.tar.gz");
+    CHECK(AssetUrl("v1.5.2", WindowsArchiveName("v1.5.2")) ==
+          "https://github.com/simplysanatori/AzaharVR/releases/download/v1.5.2/"
+          "azahar-vr-1.5.2-windows-x86_64.zip");
+    CHECK(AssetUrl("v1.5.2", "SHA256SUMS") ==
+          "https://github.com/simplysanatori/AzaharVR/releases/download/v1.5.2/SHA256SUMS");
+    for (const char* bad_file : {"", "../evil.zip", "a/b.zip", "a?b", "a b.zip", "a\\b.zip"}) {
+        CHECK(AssetUrl("v1.5.2", bad_file).empty());
+    }
+
+    const auto parts = SplitHttpsUrl("https://objects.githubusercontent.com/github-production/file?x=1");
+    REQUIRE(parts);
+    CHECK(parts->host == "https://objects.githubusercontent.com");
+    CHECK(parts->path == "/github-production/file?x=1");
+    CHECK_FALSE(SplitHttpsUrl("http://github.com/a").has_value());
+    CHECK_FALSE(SplitHttpsUrl("https://evil@github.com/a").has_value());
+    CHECK_FALSE(SplitHttpsUrl("https://github.com:444/a").has_value());
+    CHECK_FALSE(SplitHttpsUrl("https://github.com/a b").has_value());
+
+    CHECK(IsTrustedDownloadHost("https://github.com"));
+    CHECK(IsTrustedDownloadHost("https://objects.githubusercontent.com"));
+    CHECK(IsTrustedDownloadHost("https://release-assets.githubusercontent.com"));
+    CHECK_FALSE(IsTrustedDownloadHost("http://github.com"));
+    CHECK_FALSE(IsTrustedDownloadHost("https://github.com.evil.example"));
+    CHECK_FALSE(IsTrustedDownloadHost("https://evil.com"));
+    CHECK_FALSE(IsTrustedDownloadHost("https://githubusercontent.com"));
+
+    const std::string sums =
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  "
+        "azaharframe-1.5.2-linux-arm64.tar.gz\r\n"
+        "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789 *./"
+        "azahar-vr-1.5.2-windows-x86_64.zip\n"
+        "notahash  azahar-vr-1.5.2-linux-x86_64.tar.gz\n";
+    CHECK(ParseSha256Sums(sums, "azaharframe-1.5.2-linux-arm64.tar.gz") ==
+          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+    CHECK(ParseSha256Sums(sums, "azahar-vr-1.5.2-windows-x86_64.zip") ==
+          "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789");
+    CHECK_FALSE(ParseSha256Sums(sums, "azahar-vr-1.5.2-linux-x86_64.tar.gz").has_value());
+    CHECK_FALSE(ParseSha256Sums(sums, "missing.zip").has_value());
+}

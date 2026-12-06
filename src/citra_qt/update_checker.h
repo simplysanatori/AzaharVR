@@ -19,4 +19,6 @@ std::optional<std::string> GetLatestRelease();
 std::optional<std::string> GetLatestRelease(Mods::Transfer::Stopper& stopper);
 /// Stops the check GetLatestRelease() runs (the window is closing).
 void RequestStop();
+/// Path to the platform's TLS CA certificate bundle, or nullptr if none was found.
+const char* CaBundlePath();
 } // namespace UpdateChecker

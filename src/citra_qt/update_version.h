@@ -57,6 +57,34 @@ std::string ApkName(std::string_view tag, std::string_view flavor);
 /// Its address in this project's repository; "" for a tag that does not parse.
 std::string ApkUrl(std::string_view tag, std::string_view flavor);
 
+/// Release archive filenames for Steam Frame (Linux ARM64) and PCVR (Windows / Linux x86_64);
+/// "" for a tag that does not parse.
+std::string FrameArchiveName(std::string_view tag);
+std::string WindowsArchiveName(std::string_view tag);
+std::string LinuxArchiveName(std::string_view tag);
+
+/// The release archive filename for this compiled platform ("" on platforms without desktop
+/// auto-update, e.g. Android).
+std::string PlatformAssetName(std::string_view tag);
+
+/// Direct GitHub release download URL for `filename` under `tag`; "" if `tag` does not parse or
+/// `filename` contains unsafe characters.
+std::string AssetUrl(std::string_view tag, std::string_view filename);
+
+/// Splits an https:// URL into {host_with_scheme, path}; nullopt for non-HTTPS or malformed URLs.
+struct HttpsUrlParts {
+    std::string host; ///< e.g. "https://github.com"
+    std::string path; ///< e.g. "/simplysanatori/AzaharVR/..."
+};
+std::optional<HttpsUrlParts> SplitHttpsUrl(std::string_view url);
+
+/// True only for GitHub and GitHub release CDN hosts (github.com, *.githubusercontent.com).
+bool IsTrustedDownloadHost(std::string_view host_with_scheme);
+
+/// Extracts the 64-character lowercase SHA-256 hex digest for `filename` from a SHA256SUMS file;
+/// nullopt if not found or malformed.
+std::optional<std::string> ParseSha256Sums(std::string_view body, std::string_view filename);
+
 /// A GitHub release reply has a file of this name.
 bool ReleaseHasFile(std::string_view body, std::string_view name);
 

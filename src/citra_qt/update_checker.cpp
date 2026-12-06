@@ -55,6 +55,10 @@ Mods::Transfer::Stopper& GlobalStopper() {
 }
 } // namespace
 
+const char* UpdateChecker::CaBundlePath() {
+    return CaBundle();
+}
+
 void UpdateChecker::RequestStop() {
     GlobalStopper().Stop();
 }
@@ -118,6 +122,14 @@ std::optional<std::string> UpdateChecker::GetLatestRelease(Mods::Transfer::Stopp
         if (tag && !ReleaseHasFile(body, ApkName(*tag, kApkFlavor))) {
             LOG_INFO(Frontend, "Update check: {} has no APK for this headset", *tag);
             return std::nullopt;
+        }
+#else
+        if (tag) {
+            const std::string asset = PlatformAssetName(*tag);
+            if (!asset.empty() && !ReleaseHasFile(body, asset)) {
+                LOG_INFO(Frontend, "Update check: {} has no package {} yet", *tag, asset);
+                return std::nullopt;
+            }
         }
 #endif
         return tag;
