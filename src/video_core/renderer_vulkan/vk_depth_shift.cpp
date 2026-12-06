@@ -113,6 +113,15 @@ float ShiftOfW(float u, float uc) {
     return uc > 0.0 ? clamp(1.0 - uc / u, -extra.y, 1.0) : 1.0;
 }
 
+float SampleShift(vec2 p, bool wbuf, float qc) {
+    return wbuf ? ShiftOfW(LinearDist(p), qc) : ShiftOf(Near(p), qc);
+}
+
+vec2 ClampAlong(vec2 p, vec2 dir) {
+    float a = clamp(dot(p, dir), shift.z, shift.w);
+    return p + dir * (a - dot(p, dir));
+}
+
 void main() {
     bool wbuf = layer.w > 0.5;
     float mid = 0.0;
@@ -161,12 +170,56 @@ void main() {
         color = texture(color_tex, h / src.xy);
         return;
     }
+    // Front-to-back parallax search along the epipolar shift span [-extra.y, +1.0].
+    // Eliminates fixed-point oscillation and foreground face/silhouette doubling in disoccluded
+    // gaps: across a depth discontinuity, the farther (background) side fills the gap.
     vec2 p = s;
-    for (int k = 0; k < 4; k++) {
-        float sh = wbuf ? ShiftOfW(LinearDist(p), qc) : ShiftOf(Near(p), qc);
-        p = s - dir * (shift.x * sh);
-        float a = clamp(dot(p, dir), shift.z, shift.w);
-        p += dir * (a - dot(p, dir));
+    if (abs(shift.x) > 1e-4) {
+        const float t_min = -extra.y;
+        const float t_max = 1.0;
+        const int kSteps = 16;
+        const float dt = (t_max - t_min) / float(kSteps);
+        float prev_t = t_min;
+        vec2 prev_p = ClampAlong(s - dir * (shift.x * prev_t), dir);
+        float prev_sh = SampleShift(prev_p, wbuf, qc);
+        float prev_err = prev_sh - prev_t;
+        bool found = false;
+        for (int i = 1; i <= kSteps; i++) {
+            float cur_t = t_min + dt * float(i);
+            vec2 cur_p = ClampAlong(s - dir * (shift.x * cur_t), dir);
+            float cur_sh = SampleShift(cur_p, wbuf, qc);
+            float cur_err = cur_sh - cur_t;
+            if (prev_err >= 0.0 && cur_err <= 0.0) {
+                if (abs(cur_sh - prev_sh) > dt * 2.5) {
+                    // Disocclusion jump: sample the farther (larger shift) background side
+                    // instead of duplicating the foreground character.
+                    p = prev_sh > cur_sh ? prev_p : cur_p;
+                } else {
+                    float denom = prev_err - cur_err;
+                    float frac = denom > 1e-5 ? clamp(prev_err / denom, 0.0, 1.0) : 0.5;
+                    float hit_t = mix(prev_t, cur_t, frac);
+                    p = ClampAlong(s - dir * (shift.x * hit_t), dir);
+                }
+                found = true;
+                break;
+            }
+            prev_t = cur_t;
+            prev_p = cur_p;
+            prev_sh = cur_sh;
+            prev_err = cur_err;
+        }
+        if (!found) {
+            float max_sh = -2.0;
+            for (int i = 0; i <= 4; i++) {
+                float t = mix(t_min, t_max, float(i) * 0.25);
+                vec2 q = ClampAlong(s - dir * (shift.x * t), dir);
+                float sh = SampleShift(q, wbuf, qc);
+                if (sh > max_sh) {
+                    max_sh = sh;
+                    p = q;
+                }
+            }
+        }
     }
     // Under a layer: the scene as it was before the layers
     color = IsLayer(p) ? texture(before_tex, p / src.xy) : texture(color_tex, p / src.xy);

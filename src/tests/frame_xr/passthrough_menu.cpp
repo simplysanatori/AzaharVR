@@ -40,8 +40,8 @@ TEST_CASE("Passthrough: the rows, their words and locks", "[passthrough]") {
     CHECK(ExplainLock(Lock::BackgroundBlack) ==
           "Choose Passthrough or Chroma Key for the Background.");
     CHECK(PerGameSetting(Id::SeeThroughSky));
-    CHECK_FALSE(PerGameSetting(Id::KeyColor));
-    CHECK_FALSE(PerGameSetting(Id::Background));
+    CHECK(PerGameSetting(Id::KeyColor));
+    CHECK(PerGameSetting(Id::Background));
     CHECK(SectionOf(Id::SeeThroughSky) == SettingsSection::Graphics);
     CHECK(SectionOf(Id::KeyColor) == SettingsSection::General);
 

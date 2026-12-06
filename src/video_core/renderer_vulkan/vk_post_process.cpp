@@ -106,13 +106,20 @@ vec3 ApplyColorCorrection(vec3 srgb) {
     vec3 corr = clamp(m * (lin * lum), 0.0, 1.0);
     return pow(corr, vec3(1.0 / 2.2));
 }
+
+// Preserve premultiplied alpha (e.g. See-Through Sky passthrough keying) across shaders.
+vec4 SampleColor(vec2 uv) {
+    vec4 s = texture(u_tex, uv);
+    vec3 rgb = s.a > 0.001 ? clamp(s.rgb / s.a, 0.0, 1.0) : vec3(0.0);
+    return vec4(ApplyColorCorrection(rgb), s.a);
+}
 )";
 
 // 0: Colour Correction only (passthrough when cc_mode == 0)
 constexpr std::string_view kFragColorOnly = R"(
 void main() {
-    vec4 c = texture(u_tex, v_uv);
-    fragColor = vec4(ApplyColorCorrection(c.rgb), c.a);
+    vec4 s = SampleColor(v_uv);
+    fragColor = vec4(s.rgb * s.a, s.a);
 }
 )";
 
@@ -123,7 +130,8 @@ void main() {
     vec2 pix = v_uv * base;
     vec2 cell = fract(pix);
     vec2 center_uv = (floor(pix) + 0.5) / base;
-    vec3 c = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+    vec4 s = SampleColor(center_uv);
+    vec3 c = s.rgb;
 
     // Classic crisp Game Boy dot matrix: subtle rounded square dot inside each hardware pixel
     vec2 d = abs(cell - 0.5);
@@ -134,7 +142,8 @@ void main() {
     // Slight bright LCD backing tint in the pixel gap so dark areas keep authentic contrast
     vec3 gap_col = mix(c * 0.72, vec3(0.06, 0.07, 0.05) + c * 0.65, 0.25);
     vec3 styled = clamp(mix(gap_col, c * 1.04, dot_mask), 0.0, 1.0);
-    fragColor = vec4(mix(c, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+    vec3 out_rgb = mix(c, styled, clamp(pc.params.x, 0.0, 1.0));
+    fragColor = vec4(out_rgb * s.a, s.a);
 }
 )";
 
@@ -144,7 +153,8 @@ void main() {
     vec2 base = max(pc.size_base.xy, vec2(1.0));
     vec2 pix = v_uv * base;
     vec2 center_uv = (floor(pix) + 0.5) / base;
-    vec3 col = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+    vec4 s = SampleColor(center_uv);
+    vec3 col = s.rgb;
 
     const float kBrightenScanlines = 16.0;
     const float kBrightenLcd = 4.0;
@@ -154,7 +164,8 @@ void main() {
     float yfactor = (kBrightenScanlines + sin(angle.y)) / (kBrightenScanlines + 1.0);
     vec3 xfactors = (kBrightenLcd + sin(angle.x + kOffsets)) / (kBrightenLcd + 1.0);
     vec3 styled = clamp(yfactor * xfactors * col * 1.08, 0.0, 1.0);
-    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+    vec3 out_rgb = mix(col, styled, clamp(pc.params.x, 0.0, 1.0));
+    fragColor = vec4(out_rgb * s.a, s.a);
 }
 )";
 
@@ -165,7 +176,8 @@ void main() {
     vec2 pix = v_uv * base;
     vec2 cell = fract(pix);
     vec2 center_uv = (floor(pix) + 0.5) / base;
-    vec3 col = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+    vec4 s = SampleColor(center_uv);
+    vec3 col = s.rgb;
 
     // Crisp low-cost LCD border darkening along each hardware pixel boundary
     float border_x = smoothstep(0.0, 0.14, cell.x) * smoothstep(1.0, 0.86, cell.x);
@@ -180,7 +192,8 @@ void main() {
                          : vec3(0.96, 0.96, 1.06);
     float soft_sub = mix(0.96, 1.0, smoothstep(0.0, 0.25, sub) * smoothstep(1.0, 0.75, sub));
     vec3 styled = clamp(col * grid * mask * soft_sub * 1.04, 0.0, 1.0);
-    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+    vec3 out_rgb = mix(col, styled, clamp(pc.params.x, 0.0, 1.0));
+    fragColor = vec4(out_rgb * s.a, s.a);
 }
 )";
 
@@ -197,7 +210,8 @@ void main() {
     vec2 pix = v_uv * base;
     vec2 cell = fract(pix);
     vec2 center_uv = (floor(pix) + 0.5) / base;
-    vec3 col = ApplyColorCorrection(texture(u_tex, center_uv).rgb);
+    vec4 s = SampleColor(center_uv);
+    vec3 col = s.rgb;
 
     // Soft matte LCD grid + subtle paper grain
     float gx = smoothstep(0.0, 0.16, cell.x) * smoothstep(1.0, 0.84, cell.x);
@@ -205,7 +219,8 @@ void main() {
     float grid = mix(0.84, 1.0, gx * gy);
     float grain = (PaperNoise(floor(gl_FragCoord.xy)) - 0.5) * 0.035;
     vec3 styled = clamp(col * grid + grain * (0.35 + 0.65 * dot(col, vec3(0.3, 0.59, 0.11))), 0.0, 1.0);
-    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+    vec3 out_rgb = mix(col, styled, clamp(pc.params.x, 0.0, 1.0));
+    fragColor = vec4(out_rgb * s.a, s.a);
 }
 )";
 
@@ -221,7 +236,7 @@ void main() {
         c *= 1.0 + vec2(c.y * c.y, c.x * c.x) * k_curv;
         uv_in = c * 0.5 + 0.5;
         if (any(lessThan(uv_in, vec2(0.0))) || any(greaterThan(uv_in, vec2(1.0)))) {
-            fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            fragColor = vec4(0.0, 0.0, 0.0, 0.0);
             return;
         }
     }
@@ -235,7 +250,8 @@ void main() {
     vec2 sample_uv = rotated
         ? vec2(texcoord_in_pixels.x / base.x, (texcoord_in_pixels.y + hx * 0.35) / base.y)
         : vec2((texcoord_in_pixels.x + hx * 0.35) / base.x, texcoord_in_pixels.y / base.y);
-    vec3 col = ApplyColorCorrection(texture(u_tex, clamp(sample_uv, 0.0, 1.0)).rgb);
+    vec4 s = SampleColor(clamp(sample_uv, 0.0, 1.0));
+    vec3 col = s.rgb;
 
     vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
     float lum = dot(lin, vec3(0.299, 0.587, 0.114));
@@ -246,8 +262,9 @@ void main() {
     vec3 mask = mx < 0.5 ? vec3(1.06, 0.94, 0.94)
               : mx < 1.5 ? vec3(0.94, 1.06, 0.94)
                          : vec3(0.94, 0.94, 1.06);
-    vec3 out_rgb = pow(clamp(lin * scan * mask, 0.0, 1.0), vec3(1.0 / 2.2));
-    fragColor = vec4(mix(col, out_rgb, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+    vec3 crt_rgb = pow(clamp(lin * scan * mask, 0.0, 1.0), vec3(1.0 / 2.2));
+    vec3 out_rgb = mix(col, crt_rgb, clamp(pc.params.x, 0.0, 1.0));
+    fragColor = vec4(out_rgb * s.a, s.a);
 }
 )";
 
@@ -263,7 +280,7 @@ void main() {
         c *= 1.0 + vec2(c.y * c.y, c.x * c.x) * k_curv;
         uv_in = c * 0.5 + 0.5;
         if (any(lessThan(uv_in, vec2(0.0))) || any(greaterThan(uv_in, vec2(1.0)))) {
-            fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            fragColor = vec4(0.0, 0.0, 0.0, 0.0);
             return;
         }
     }
@@ -271,7 +288,8 @@ void main() {
     vec2 p = floor(pix) + 0.5;
     vec2 f = pix - p;
     vec2 uv = (p + f * f * f * 2.0) / base;
-    vec3 col = ApplyColorCorrection(texture(u_tex, clamp(uv, 0.0, 1.0)).rgb);
+    vec4 s = SampleColor(clamp(uv, 0.0, 1.0));
+    vec3 col = s.rgb;
 
     float lum = max(max(col.r, col.g), col.b);
     float scan_y = abs(rotated ? f.x : f.y);
@@ -279,7 +297,8 @@ void main() {
     float mask_odd = mod(floor(rotated ? gl_FragCoord.y : gl_FragCoord.x), 2.0);
     vec3 mask = mix(vec3(1.04, 0.96, 1.04), vec3(0.96, 1.04, 0.96), mask_odd);
     vec3 styled = clamp(col * scan * mask * 1.06, 0.0, 1.0);
-    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+    vec3 out_rgb = mix(col, styled, clamp(pc.params.x, 0.0, 1.0));
+    fragColor = vec4(out_rgb * s.a, s.a);
 }
 )";
 
@@ -306,7 +325,7 @@ void main() {
     float corner_dist = length(q) - radius;
     float edge_mask = 1.0 - smoothstep(-0.012, 0.004, corner_dist);
     if (edge_mask <= 0.001 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
-        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        fragColor = vec4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -321,7 +340,8 @@ void main() {
     vec2 sample_uv = rotated
         ? vec2(p.x / base.x, (p.y + hx * 0.40) / base.y)
         : vec2((p.x + hx * 0.40) / base.x, p.y / base.y);
-    vec3 raw = ApplyColorCorrection(texture(u_tex, clamp(sample_uv, 0.0, 1.0)).rgb);
+    vec4 s = SampleColor(clamp(sample_uv, 0.0, 1.0));
+    vec3 raw = s.rgb;
 
     // Linear-light beam scanlines (brighter lines bloom wider, darker lines stay crisp)
     vec3 lin = pow(max(raw, vec3(0.0)), vec3(2.2));
@@ -338,8 +358,9 @@ void main() {
     // Gentle glass corner vignette
     float vig = 1.0 - dot(warped * warped, vec2(0.11 + curv_amt * 0.08));
     vec3 crt = pow(clamp(lin * scan * mask * clamp(vig, 0.65, 1.05), 0.0, 1.0), vec3(1.0 / 2.2));
-    vec3 out_rgb = mix(raw, crt, strength) * edge_mask;
-    fragColor = vec4(out_rgb, 1.0);
+    vec3 out_rgb = mix(raw, crt, strength);
+    float out_a = s.a * edge_mask;
+    fragColor = vec4(out_rgb * out_a, out_a);
 }
 )";
 

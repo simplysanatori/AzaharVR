@@ -1115,6 +1115,12 @@ struct Values {
     // AzaharFrame menu: Detach Screens, global: 0 Off (both screens move as one), 1 Secondary (the
     // Secondary Screen moves freely), 2 Both (each screen moves on its own). Normal VR screens only.
     SwitchableSetting<u32, true> vr_move_screens{0, 0, 2, "vr_move_screens"};
+    // Free Screen Position (Position tab): Off locks grabbing to the vertical centre track;
+    // On lets the Primary Screen (and its linked Secondary Screen) be placed anywhere in 3D space.
+    SwitchableSetting<bool> vr_free_screen_position{false, "vr_free_screen_position"};
+    // Secondary Screen Size multiplier (50..200%, default 100%) when linked in Stacked / Side by Side.
+    SwitchableSetting<u32, true> vr_secondary_screen_scale{100, 50, 200,
+                                                           "vr_secondary_screen_scale"};
     // AzaharFrame menu: Touchpad (AzaharFrame reticle: per game too): 1 Tap for Input (a finger on the pad touches), 2 Click
     // for Input (pressing the pad touches, held it drags); 0 Off (config file only). The
     // controller touchpad maps onto the bottom screen. AzaharFrame menuux: Tap by default.

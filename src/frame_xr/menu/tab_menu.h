@@ -71,6 +71,9 @@ enum class Id : int {
     SwapScreens,
     HideBottomScreen,
     ScreenLayout, ///< AzaharFrame layout
+    PrimaryScreenSize,
+    SecondaryScreenSize,
+    FreeScreenPosition,
     MoveScreens,  ///< AzaharFrame menu
     ScreenShape,
     ScreenCurve,
@@ -575,6 +578,9 @@ struct MenuModel {
     int screen_layout = 0; ///< 0 Stacked, 1 Side by Side (AzaharFrame layout), 2 Wrist (AzaharVR)
     int screen_gap = 4;    ///< degrees (vr_screen_gap)
     bool second_free = false; ///< the Secondary Screen has a place of its own (Detach Screens)
+    int primary_screen_size = 100;   ///< 50 to 300 % (top_scale)
+    int secondary_screen_size = 100; ///< 50 to 200 % (linked vr_secondary_screen_scale or second_scale)
+    bool free_screen_position = false; ///< move screen anywhere in 3D space (vr_free_screen_position)
     int move_screens = 0;  ///< 0 Off, 1 Secondary, 2 Both (AzaharFrame menu)
     bool pc_scheme = false; ///< AzaharVR: a PC controller scheme: the Move Screens button shows
     int screen_curve = 0;  ///< index of Off, 15, 30, 45, 60, 75, 90 degrees

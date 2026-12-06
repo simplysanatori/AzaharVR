@@ -268,6 +268,14 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::ScreenGap;
     case Id::ScreenLayout:
         return MenuSetting::ScreenLayout;
+    case Id::FreeScreenPosition:
+        return MenuSetting::FreeScreenPosition;
+    case Id::SecondaryScreenSize:
+        return MenuSetting::SecondaryScreenSize;
+    case Id::Background:
+        return MenuSetting::Background;
+    case Id::KeyColor:
+        return MenuSetting::KeyColor;
     case Id::PcFaceButtons: // AzaharVR
         return MenuSetting::PcFaceButtons;
     case Id::ScreenCurve:
@@ -1226,6 +1234,12 @@ void MenuPanel::BuildModel(const Host& host) {
     m.screen_layout = static_cast<int>(std::min<u32>(position.screen_layout.GetValue(), 2));
     m.screen_gap = static_cast<int>(std::min<u32>(position.screen_gap.GetValue(), 20));
     m.second_free = host.second_free;
+    m.primary_screen_size = std::clamp(host.primary_size_pct, 50, 300);
+    m.secondary_screen_size =
+        host.second_free
+            ? std::clamp(host.secondary_size_pct, 50, 200)
+            : static_cast<int>(std::clamp<u32>(v.vr_secondary_screen_scale.GetValue(), 50, 200));
+    m.free_screen_position = v.vr_free_screen_position.GetValue();
     m.pc_scheme = scheme != Input::ControllerScheme::Frame; // AzaharVR: Move Screens
     m.move_screens = static_cast<int>(std::min<u32>(v.vr_move_screens.GetValue(), 2)); // menu
     m.touchpad_touch = v.vr_touchpad_touch.GetValue() == 2 ? 1 : 0; // AzaharFrame menuux
@@ -1850,6 +1864,24 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).screen_gap, std::min<u32>(u, 20), per_game);
         r.setting = MenuSetting::ScreenGap;
         break;
+    case Id::PrimaryScreenSize:
+        if (host.set_primary_size) {
+            host.set_primary_size(std::clamp(value, 50, 300));
+        }
+        return;
+    case Id::SecondaryScreenSize:
+        r.value = std::clamp(value, 50, 200);
+        if (host.second_free && host.set_secondary_size) {
+            host.set_secondary_size(r.value);
+            return;
+        }
+        Apply(v.vr_secondary_screen_scale, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::SecondaryScreenSize;
+        break;
+    case Id::FreeScreenPosition:
+        Apply(v.vr_free_screen_position, value != 0, per_game);
+        r.setting = MenuSetting::FreeScreenPosition;
+        break;
     case Id::MoveScreens: // AzaharFrame menu, global
         Apply(v.vr_move_screens, std::min<u32>(u, 2), false);
         r.setting = MenuSetting::MoveScreens;
@@ -1991,12 +2023,12 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         break;
     case Id::Background: // AzaharVR passthrough: an index of BackgroundOptions
         r.value = Menu::BackgroundValue(model.passthrough_ok, value);
-        Apply(v.vr_background, static_cast<u32>(r.value), false);
+        Apply(v.vr_background, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::Background;
         break;
     case Id::KeyColor: // AzaharVR passthrough
         r.value = static_cast<int>(std::min<u32>(u, 2));
-        Apply(v.vr_chroma_key_color, static_cast<u32>(r.value), false);
+        Apply(v.vr_chroma_key_color, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::KeyColor;
         break;
     case Id::FaceButtons:

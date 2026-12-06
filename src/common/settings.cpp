@@ -351,6 +351,8 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_wrist_screen_angle.SetGlobal(true); // AzaharVR
     values.vr_wrist_screen_along.SetGlobal(true); // AzaharVR
     values.vr_move_screens.SetGlobal(true);       // AzaharFrame menu
+    values.vr_free_screen_position.SetGlobal(true);
+    values.vr_secondary_screen_scale.SetGlobal(true);
     values.vr_touchpad_touch.SetGlobal(true);     // AzaharFrame menu
     values.vr_bottom_screen_reticle.SetGlobal(true); // AzaharFrame reticle: per game now
     values.vr_reticle_at_edge.SetGlobal(true);

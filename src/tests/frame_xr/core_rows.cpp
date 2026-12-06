@@ -42,6 +42,7 @@ const std::set<Id> kCommon{
     Id::MoreSettings,     Id::SwitchToFlat,       Id::HelpHeader,    Id::ReportProblem,
     Id::AboutApp,         Id::ExperimentalHeader, Id::GamesHeader,
     Id::DownloadGameCovers, Id::DownloadThumbnails, Id::MoveScreensMode,
+    Id::PrimaryScreenSize, Id::FreeScreenPosition,
     Id::ControllerType}; // AzaharVR pchelp
 
 std::set<Id> With(std::set<Id> ids, const std::set<Id>& more) {
@@ -50,7 +51,7 @@ std::set<Id> With(std::set<Id> ids, const std::set<Id>& more) {
 }
 
 const std::set<Id> kTwoScreens{Id::HideBottomScreen, Id::ScreenLayout, Id::MoveScreens,
-                               Id::SwapScreens, Id::ScreenGap,
+                               Id::SwapScreens, Id::ScreenGap, Id::SecondaryScreenSize,
                                // AzaharVR: Screen Layout: Wrist
                                Id::WristScreenSize, Id::WristScreenOpacity,
                                Id::WristScreenAngle, Id::WristScreenAlong};
@@ -232,19 +233,23 @@ TEST_CASE("The Mods tab: a DS game's, with a mod and without", "[frame_xr][tabme
 
 TEST_CASE("The Position tab's rows", "[frame_xr][tabmenu]") {
     CHECK(RowIds(Tab::Position, Game(CoreCaps::ForN3DS())) ==
-          std::vector<Id>{Id::ScreenLayout, Id::ScreenGap, Id::HideBottomScreen, Id::MoveScreens,
-                          Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
+          std::vector<Id>{Id::ScreenLayout, Id::ScreenGap, Id::PrimaryScreenSize,
+                          Id::SecondaryScreenSize, Id::HideBottomScreen, Id::FreeScreenPosition,
+                          Id::MoveScreens, Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
     CHECK(RowIds(Tab::Position, Game(CoreCaps::ForNDS())) ==
           std::vector<Id>{Id::ScreenLayout, Id::DsScreenRotation, Id::ScreenGap,
-                          Id::HideBottomScreen, Id::MoveScreens, Id::ScreenCurve});
-    CHECK(RowIds(Tab::Position, Game(CoreCaps::ForGB())) == std::vector<Id>{Id::ScreenCurve});
+                          Id::PrimaryScreenSize, Id::SecondaryScreenSize, Id::HideBottomScreen,
+                          Id::FreeScreenPosition, Id::MoveScreens, Id::ScreenCurve});
+    CHECK(RowIds(Tab::Position, Game(CoreCaps::ForGB())) ==
+          std::vector<Id>{Id::PrimaryScreenSize, Id::FreeScreenPosition, Id::ScreenCurve});
     // AzaharVR: Screen Layout: Wrist has the wrist's rows in Screen Gap's place.
     MenuModel wrist = Game(CoreCaps::ForN3DS());
     wrist.screen_layout = 2;
     CHECK(RowIds(Tab::Position, wrist) ==
           std::vector<Id>{Id::ScreenLayout, Id::WristScreenSize, Id::WristScreenOpacity,
-                          Id::WristScreenAngle, Id::WristScreenAlong, Id::HideBottomScreen,
-                          Id::MoveScreens, Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
+                          Id::WristScreenAngle, Id::WristScreenAlong, Id::PrimaryScreenSize,
+                          Id::HideBottomScreen, Id::FreeScreenPosition, Id::MoveScreens,
+                          Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
 }
 
 // AzaharVR: Move Screens is a PC controller's, never the Frame's.

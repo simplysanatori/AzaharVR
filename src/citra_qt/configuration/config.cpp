@@ -787,6 +787,10 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_pokedaisy_hud_upscaling);
     ReadGlobalSetting(Settings::values.vr_pd3ds_companion);
     ReadGlobalSetting(Settings::values.vr_pd3ds_companion_location);
+    ReadGlobalSetting(Settings::values.vr_background);
+    ReadGlobalSetting(Settings::values.vr_chroma_key_color); // AzaharVR passthrough
+    ReadGlobalSetting(Settings::values.vr_free_screen_position);
+    ReadGlobalSetting(Settings::values.vr_secondary_screen_scale);
     if (!global) {
         // AzaharFrame kiu: what the Controls preset already decided (a game's file only).
         ReadGlobalSetting(Settings::values.vr_controls_preset_done);
@@ -802,10 +806,8 @@ void QtConfig::ReadVrValues() {
         ReadGlobalSetting(Settings::values.vr_face_buttons);
         ReadGlobalSetting(Settings::values.vr_pc_face_buttons); // AzaharVR: per game too
         ReadGlobalSetting(Settings::values.vr_controller_type); // AzaharVR pchelp
-        ReadGlobalSetting(Settings::values.vr_background);
         ReadGlobalSetting(Settings::values.vr_menu_pauses_game); // AzaharVR
         ReadGlobalSetting(Settings::values.vr_use_all_cpu_cores); // AzaharVR cpuwide
-        ReadGlobalSetting(Settings::values.vr_chroma_key_color); // AzaharVR passthrough
         ReadGlobalSetting(Settings::values.vr_show_stats);       // AzaharFrame vrvis
         ReadGlobalSetting(Settings::values.vr_stats_position);   // AzaharFrame statspos
         ReadGlobalSetting(Settings::values.vr_wrist_side);       // AzaharFrame kiu131
@@ -1632,6 +1634,10 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_pokedaisy_hud_upscaling);
     WriteGlobalSetting(Settings::values.vr_pd3ds_companion);
     WriteGlobalSetting(Settings::values.vr_pd3ds_companion_location);
+    WriteGlobalSetting(Settings::values.vr_background);
+    WriteGlobalSetting(Settings::values.vr_chroma_key_color); // AzaharVR passthrough
+    WriteGlobalSetting(Settings::values.vr_free_screen_position);
+    WriteGlobalSetting(Settings::values.vr_secondary_screen_scale);
     if (!global) {
 #ifdef ENABLE_FRAME_XR
         FrameXr::MirrorGyroAim(); // AzaharFrame kiugyro: kept by builds that drop vr_gyro_aim
@@ -1645,10 +1651,8 @@ void QtConfig::SaveVrValues() {
         WriteGlobalSetting(Settings::values.vr_face_buttons);
         WriteGlobalSetting(Settings::values.vr_pc_face_buttons); // AzaharVR: per game too
         WriteGlobalSetting(Settings::values.vr_controller_type); // AzaharVR pchelp
-        WriteGlobalSetting(Settings::values.vr_background);
         WriteGlobalSetting(Settings::values.vr_menu_pauses_game); // AzaharVR
         WriteGlobalSetting(Settings::values.vr_use_all_cpu_cores); // AzaharVR cpuwide
-        WriteGlobalSetting(Settings::values.vr_chroma_key_color); // AzaharVR passthrough
         WriteGlobalSetting(Settings::values.vr_show_stats);       // AzaharFrame vrvis
         WriteGlobalSetting(Settings::values.vr_stats_position);   // AzaharFrame statspos
         WriteGlobalSetting(Settings::values.vr_wrist_side);       // AzaharFrame kiu131

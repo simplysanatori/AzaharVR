@@ -33,6 +33,8 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_top_aspect);
     f(v.vr_screen_gap);
     f(v.vr_screen_layout);
+    f(v.vr_free_screen_position);
+    f(v.vr_secondary_screen_scale);
     f(v.vr_pc_face_buttons); // AzaharVR
     f(v.vr_wrist_screen_size); // AzaharVR
     f(v.vr_wrist_screen_opacity); // AzaharVR
@@ -46,6 +48,8 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_immersive_eye_per_far);
     f(v.vr_immersive_depth);
     f(v.vr_immersive_follow_screen);
+    f(v.vr_background);      // AzaharVR passthrough: per game too
+    f(v.vr_chroma_key_color);
     f(v.vr_see_through_sky); // AzaharVR passthrough
     f(v.vr_synthetic_3d);
     f(v.vr_hud_depth);

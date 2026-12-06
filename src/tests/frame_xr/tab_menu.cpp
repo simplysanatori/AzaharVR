@@ -3231,12 +3231,13 @@ TEST_CASE("Tab menu: the Per-Game count and Use Global Values for All, per tab",
     CHECK(GameValueCount(2) == "2 Per-Game Values Set");
     // Global-only rows are never per game
     // (AzaharFrame kiu: Motion Controls is per game now.)
-    for (Id id : {Id::Background, Id::WindowScale, Id::FaceButtons,
+    for (Id id : {Id::WindowScale, Id::FaceButtons,
                   Id::FastForwardSpeed, Id::DynamicResolution, Id::MoveScreens,
                   Id::CursorSpeed}) {
         CHECK(!PerGameSetting(id));
     }
-    for (Id id : {Id::Depth3d, Id::InternalResolution, Id::TextureFilter, Id::AsyncShaders,
+    for (Id id : {Id::Background, Id::KeyColor, Id::FreeScreenPosition, Id::SecondaryScreenSize,
+                  Id::Depth3d, Id::InternalResolution, Id::TextureFilter, Id::AsyncShaders,
                   Id::AccurateImageCopies, Id::ImmersiveMode, Id::MarginX, Id::MarginY, Id::GameFov,
                   Id::MatchCamera, Id::ScaleX, Id::ScaleY, Id::WorldScale, Id::FollowScreen,
                   Id::MotionClarity, // AzaharFrame flash

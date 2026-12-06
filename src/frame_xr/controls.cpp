@@ -1231,9 +1231,33 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
     MenuPanel::Host host;
     host.curve_ok = cylinder_ok;
     host.passthrough_ok = PassthroughSupported();
+    const ScreenPlacement current_place = GetScreenPlacement();
     host.second_free =
-        GetScreenPlacement().second_free &&
+        current_place.second_free &&
         Rig::ClampDetach(Settings::values.vr_move_screens.GetValue()) != Rig::kDetachOff;
+    host.primary_size_pct =
+        std::clamp(static_cast<int>(std::lround(current_place.top_scale * 100.0f)), 50, 300);
+    host.secondary_size_pct =
+        std::clamp(static_cast<int>(std::lround(current_place.second_scale * 100.0f)), 50, 200);
+    host.set_primary_size = [this](int pct) {
+        ScreenPlacement p = GetScreenPlacement();
+        p.top_scale = Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 300)) * 0.01f);
+        p.top_size = NormalTopSize(p.top_scale);
+        if (!p.second_free) {
+            p.bottom_pose = BottomFromTop(p.top_pose, p.top_scale);
+        }
+        SetScreenPlacement(p);
+        SavePlacement("resized");
+    };
+    host.set_secondary_size = [this](int pct) {
+        ScreenPlacement p = GetScreenPlacement();
+        if (p.second_free) {
+            p.second_scale =
+                Rig::ClampScale(static_cast<float>(std::clamp(pct, 50, 200)) * 0.01f);
+            SetScreenPlacement(p);
+            SavePlacement("resized");
+        }
+    };
     host.request = [this](const MenuRequest& r) {
         std::scoped_lock lock{hooks_mutex};
         if (hooks.menu_request) {
@@ -1444,6 +1468,14 @@ void VrUi::WatchPlacement(bool game_on) {
     const uint32_t detach = DetachMode();
     const uint32_t layout = Settings::RunningGraphics().screen_layout.GetValue();
     ScreenPlacement place = GetScreenPlacement();
+    const auto for_mode_keeping_free = [&](Rig::Slots s) {
+        const Input::Posef saved_main = s.main;
+        s = Rig::ForMode(s, detach);
+        if (Settings::values.vr_free_screen_position.GetValue()) {
+            s.main = saved_main;
+        }
+        return s;
+    };
     if (!placement_live) {
         placement_live = true;
         placement_title = GameTitleId();
@@ -1451,7 +1483,7 @@ void VrUi::WatchPlacement(bool game_on) {
         seen_layout = layout;
         free_held = false;
         if (placement_title == 0) {
-            PutSlots(place, Rig::ForMode(SlotsOf(place), detach)); // no title id: nothing saved
+            PutSlots(place, for_mode_keeping_free(SlotsOf(place))); // no title id: nothing saved
             SetScreenPlacement(place);
             return;
         }
@@ -1465,7 +1497,7 @@ void VrUi::WatchPlacement(bool game_on) {
             }
         }
         const auto saved = placement_file.Get(placement_title);
-        const Rig::Slots slots = Rig::ForMode(saved.value_or(Rig::Slots{}), detach);
+        const Rig::Slots slots = for_mode_keeping_free(saved.value_or(Rig::Slots{}));
         PutSlots(place, slots);
         SetScreenPlacement(place);
         LogSlots(saved ? "saved for this game" : "at the defaults (none saved for this game)",
@@ -2150,10 +2182,11 @@ void VrUi::PlaceWristScreen(const FrameInfo& info, const Input::InputFrame& in) 
         wrist_hand_seen = info.display_time;
     }
     constexpr int64_t kNoHandNs = 2'000'000'000;
+    const bool is_wrist_setting =
+        Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist;
     const bool layout_wrist =
-        !Kiu::FirstPerson::AngelsAim() && !screen_view.bottom_focus() &&
-        (Settings::RunningGraphics().screen_layout.GetValue() == Rig::kLayoutWrist ||
-         Immersive::Engaged()) &&
+        !Kiu::FirstPerson::AngelsAim() &&
+        (is_wrist_setting || (!screen_view.bottom_focus() && Immersive::Engaged())) &&
         wrist_hand_seen != 0 && info.display_time - wrist_hand_seen < kNoHandNs;
     Immersive::SetWristLayout(layout_wrist);
     const bool wanted =
@@ -2258,14 +2291,17 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     panels.bottom = quads.bottom;
     panels.bottom_toggle_enabled = managed;
     // AzaharFrame kiuwrist: the wrist screen is touched, never grabbed (it goes with the hand).
-    panels.bottom_fixed = shown.bottom_on_wrist;
+    // AzaharVR ds-follow3d: when swapped, the top screen occupies the Secondary (wrist) slot.
+    panels.bottom_fixed = shown.bottom_on_wrist && !screen_view.bottom_focus();
+    panels.top_fixed = shown.bottom_on_wrist && screen_view.bottom_focus();
     panels.no_drag = shown.screens_fixed; // AzaharFrame kiu1s
     // AzaharFrame statspos: the beam stops at the stats in front of the screens; the stats are
     // never placed behind the screens as drawn, the immersive one too.
     panels.occluder = visuals.StatsOccluder();
     stats_screens = {quads.top, quads.bottom};
     if (shown.bottom_on_wrist) {
-        stats_screens.back().visible = false; // AzaharFrame kiuwrist: it goes with the hand
+        (screen_view.bottom_focus() ? stats_screens.front() : stats_screens.back()).visible =
+            false; // AzaharFrame kiuwrist: it goes with the hand
     }
     if (shown.show_top && !shown.top_pointable) {
         Input::Posef top = ToInput(shown.top_pose[0]);
@@ -3119,9 +3155,11 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         CycleScreenLayout(); // AzaharFrame layout: left stick click held 1 s
     }
     // AzaharFrame move: the slot the grip holds this frame, and whether it moves freely.
+    const bool free_pos = Settings::values.vr_free_screen_position.GetValue();
     const bool drag_main = cmd.drag_panel != Input::Panel::None &&
                            screen_view.InMainSlot(cmd.drag_panel == Input::Panel::Top);
-    const bool drag_free = cmd.top_drag_active && Rig::SlotFree(detach, drag_main);
+    const bool drag_free =
+        cmd.top_drag_active && (free_pos || Rig::SlotFree(detach, drag_main));
     if (!cmd.top_drag_active) {
         free_held = false;
     }
@@ -3172,6 +3210,9 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             scale = Rig::ScaleWithStick(scale, cmd.top_scale_stick, cmd.top_scale_dt, 0.0f);
         }
         place.top_size = NormalTopSize(place.top_scale);
+        if (drag_main && !place.second_free) {
+            place.bottom_pose = BottomFromTop(place.top_pose, place.top_scale);
+        }
         SetScreenPlacement(place);
     } else if (cmd.top_drag_active || cmd.top_depth_delta_z != 0.0f ||
                cmd.top_scale_stick != 0.0f) {

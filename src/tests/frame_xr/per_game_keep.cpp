@@ -523,7 +523,7 @@ TEST_CASE("Per-Game: a moved row keeps its key", "[frame_xr][tabmenu]") {
         CHECK(FrameXr::PerGame::KeysOf(id) == keys);
     }
     // Global ones: no key of a game's file
-    for (const Id id : {Id::FaceButtons, Id::MoveScreens, Id::Background}) {
+    for (const Id id : {Id::FaceButtons, Id::MoveScreens}) {
         CHECK(FrameXr::PerGame::KeysOf(id).empty());
         CHECK_FALSE(FrameXr::Menu::PerGameSetting(id));
     }

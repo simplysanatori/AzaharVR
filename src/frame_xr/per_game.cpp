@@ -33,6 +33,12 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::ScreenLayout:
         f(Settings::RunningGraphics().screen_layout);
         return true;
+    case Id::FreeScreenPosition:
+        f(v.vr_free_screen_position);
+        return true;
+    case Id::SecondaryScreenSize:
+        f(v.vr_secondary_screen_scale);
+        return true;
     case Id::PcFaceButtons: // AzaharVR
         f(Settings::values.vr_pc_face_buttons);
         return true;
@@ -71,6 +77,12 @@ bool WithSetting(Menu::Id id, F&& f) {
         return true;
     case Id::FollowScreen: // AzaharFrame natural
         f(v.vr_immersive_follow_screen);
+        return true;
+    case Id::Background: // AzaharVR passthrough: per game too
+        f(v.vr_background);
+        return true;
+    case Id::KeyColor:
+        f(v.vr_chroma_key_color);
         return true;
     case Id::SeeThroughSky: // AzaharVR passthrough
         f(v.vr_see_through_sky);

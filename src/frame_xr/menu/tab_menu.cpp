@@ -140,7 +140,8 @@ std::string SliderText(Id id, float value) {
         id == Id::WeaponOpacity || id == Id::ProjectileOpacity ||
         id == Id::MuzzleFlashSize || id == Id::HudSpacingX || id == Id::HudSpacingY ||
         id == Id::FoveationInnerRadius || id == Id::FoveationMiddleRadius ||
-        id == Id::KiuBottomSize || id == Id::WristScreenSize || id == Id::KiuBottomOpacity || id == Id::WristScreenOpacity || id == Id::KiuReticleSize ||
+        id == Id::KiuBottomSize || id == Id::WristScreenSize || id == Id::PrimaryScreenSize ||
+        id == Id::SecondaryScreenSize || id == Id::KiuBottomOpacity || id == Id::WristScreenOpacity || id == Id::KiuReticleSize ||
         id == Id::KiuMarkerSize || // AzaharVR
         id == Id::KiuTalkPortraitsOpacity || // AzaharFrame kiuaim
         id == Id::KiuPowerMenuOpacity || // AzaharFrame kiuaim
@@ -546,7 +547,25 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             gap.value = SliderText(Id::ScreenGap, at);
             rows.push_back(gap);
         }
+        {
+            Row ps = row(Id::PrimaryScreenSize, RowKind::Slider);
+            const SliderRange pr = SliderFor(Id::PrimaryScreenSize);
+            const float pv = std::clamp(static_cast<float>(m.primary_screen_size), pr.min, pr.max);
+            ps.t = (pv - pr.min) / (pr.max - pr.min);
+            ps.value = SliderText(Id::PrimaryScreenSize, pv);
+            rows.push_back(ps);
+        }
+        if (m.screen_layout != 2) {
+            Row ss = row(Id::SecondaryScreenSize, RowKind::Slider);
+            const SliderRange sr = SliderFor(Id::SecondaryScreenSize);
+            const float sv =
+                std::clamp(static_cast<float>(m.secondary_screen_size), sr.min, sr.max);
+            ss.t = (sv - sr.min) / (sr.max - sr.min);
+            ss.value = SliderText(Id::SecondaryScreenSize, sv);
+            rows.push_back(ss);
+        }
         rows.push_back(row(Id::HideBottomScreen, RowKind::Switch, 0, m.hide_bottom_screen));
+        rows.push_back(row(Id::FreeScreenPosition, RowKind::Switch, 0, m.free_screen_position));
         rows.push_back(row(Id::MoveScreens, RowKind::Segmented, m.move_screens)); // AzaharFrame menu
         rows.push_back(row(Id::ScreenShape, RowKind::MenuButton, m.screen_shape));
         Row curve = row(Id::ScreenCurve, RowKind::Slider);
@@ -1142,9 +1161,13 @@ SettingsSection SectionOf(Id id) {
 
 bool PerGameSetting(Id id) {
     switch (id) {
+    case Id::Background: // AzaharVR passthrough: per game too
+    case Id::KeyColor:
     case Id::SeeThroughSky: // AzaharVR passthrough
     case Id::HideBottomScreen:
     case Id::ScreenLayout:
+    case Id::FreeScreenPosition:
+    case Id::SecondaryScreenSize:
     case Id::ScreenCurve: // AzaharVR: per game too
     case Id::ScreenShape:
     case Id::ImmersiveMode:
@@ -2045,6 +2068,12 @@ std::string LabelFor(Id id) {
         return "Screen Layout";
     case Id::ScreenGap:
         return "Screen Gap";
+    case Id::PrimaryScreenSize: // draft label
+        return "Primary Screen Size";
+    case Id::SecondaryScreenSize: // draft label
+        return "Secondary Screen Size";
+    case Id::FreeScreenPosition: // draft label
+        return "Free Screen Position";
     case Id::MoveScreens:
         return "Detach Screens";
     case Id::TouchpadTouch: // AzaharFrame menuux
@@ -2703,6 +2732,12 @@ std::string ExplainFor(Id id) {
                "wrist.";
     case Id::ScreenGap:
         return "Moves the Secondary Screen further from the Primary Screen.";
+    case Id::PrimaryScreenSize: // draft tooltip
+        return "How large the Primary Screen is.";
+    case Id::SecondaryScreenSize: // draft tooltip
+        return "How large the Secondary Screen is.";
+    case Id::FreeScreenPosition: // draft tooltip
+        return "Move the screen anywhere in space instead of locking it to the centre track.";
     case Id::ImmersiveOffset:
         return "Moves the immersive screen to fit your lenses, in every game.";
     case Id::ShowStats:
@@ -3203,6 +3238,12 @@ SliderRange SliderFor(Id id) {
     }
     if (id == Id::MuzzleFlashSize) { // AzaharFrame kiuweap2: 50 to 300 %
         return {50.0f, 300.0f, 10.0f};
+    }
+    if (id == Id::PrimaryScreenSize) { // 50 to 300 %
+        return {50.0f, 300.0f, 5.0f};
+    }
+    if (id == Id::SecondaryScreenSize) { // 50 to 200 %
+        return {50.0f, 200.0f, 5.0f};
     }
     if (id == Id::KiuBottomSize || id == Id::WristScreenSize) { // AzaharFrame kiu131: 50 to 200 %
         return {50.0f, 200.0f, 10.0f};

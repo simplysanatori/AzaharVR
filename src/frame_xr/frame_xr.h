@@ -393,6 +393,8 @@ enum class MenuSetting {
     WorldScaleSaved,
     Depth3d, ///< AzaharFrame depth3d: `value` 0 to 100 (Settings::values.factor_3d)
     MoveScreens,   ///< AzaharFrame menu: `value` 0 Off, 1 Secondary, 2 Both (Detach Screens)
+    FreeScreenPosition,  ///< `value` 0 or 1 (vr_free_screen_position)
+    SecondaryScreenSize, ///< `value` 50 to 200 % (vr_secondary_screen_scale)
     TouchpadTouch, ///< AzaharFrame menu: `value` 1 Tap for Input, 2 Click for Input (0 Off)
     BottomScreenReticle, ///< AzaharFrame mouse: `value` 0 Off, 1 Left, 2 Right, 3 Headset
     ReticleAtEdge,       ///< AzaharFrame mouse: `value` 0 Follow, 1 Snap to Middle

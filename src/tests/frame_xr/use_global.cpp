@@ -73,7 +73,7 @@ TEST_CASE("Use Global Value: the marker only while the game has its own value",
     CHECK(!PerGame::UsesGlobal(Id::InternalResolution));
     // Global-only rows are never marked
     // (AzaharFrame kiu: Motion Controls is per game now.)
-    for (Id id : {Id::Background, Id::WindowScale, Id::FaceButtons, Id::ShowControllers,
+    for (Id id : {Id::WindowScale, Id::FaceButtons, Id::ShowControllers,
                   Id::FastForwardSpeed, Id::DynamicResolution, Id::MenuPausesGame}) {
         CHECK(!Marked(id));
         CHECK(PerGame::UsesGlobal(id));

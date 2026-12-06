@@ -309,8 +309,12 @@ ScreenPlacement WithSecondSlot(ScreenPlacement place) {
     const float gap = static_cast<float>(Settings::RunningGraphics().screen_gap.GetValue());
     place.join_share = Input::ScreenRig::JoinShare(gap);
     const Common::AltCore::ScreenMetrics screens = GetCoreCapabilities().screens;
-    place.bottom_size =
-        NormalBottomSize(Input::ScreenRig::LinkedScale(screens.equal_screens, layout));
+    const float secondary_mult =
+        static_cast<float>(std::clamp(Settings::values.vr_secondary_screen_scale.GetValue(), 50u,
+                                      200u)) *
+        0.01f;
+    place.bottom_size = NormalBottomSize(
+        Input::ScreenRig::LinkedScale(screens.equal_screens, layout) * secondary_mult);
     // As they stand: a DS game's screens may be turned on their sides (Screen Rotation).
     XrExtent2Df main = place.top_size;
     XrExtent2Df second = place.bottom_size;
@@ -1410,8 +1414,10 @@ void Runtime::FrameLoop() {
             place = WithSecondSlot(place); // AzaharFrame layout: as GetScreenPlacement
             // Immersive mode (immersive.cpp) may move the top screen and hide the bottom one.
             const Immersive::ScreenLayers shown = Immersive::Screens(local_space, view_space, place);
-            // AzaharFrame kiu131: Bottom Screen Opacity, for the bottom screen's next pictures.
-            shader_alpha_bottom.store(shown.show_bottom ? shown.bottom_alpha : 1.0f);
+            // AzaharFrame kiu131: Bottom Screen Opacity, for the bottom screen's next pictures
+            // (opaque when swapped into the Primary slot).
+            shader_alpha_bottom.store(
+                (shown.show_bottom && !(ui && ui->BottomFocused())) ? shown.bottom_alpha : 1.0f);
             const auto ask_eye_pixels = [&] {
                 if (eye_px_w == 0) {
                     uint32_t n = 0;
@@ -1786,7 +1792,7 @@ void Runtime::FrameLoop() {
                     }
                 }
                 // AzaharFrame kiu131: Bottom Screen Opacity: blended by the picture's alpha.
-                if (!top && (shown.bottom_alpha < 1.0f || talk.width != 0)) {
+                if (!top && !draw.swapped && (shown.bottom_alpha < 1.0f || talk.width != 0)) {
                     q.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
                 }
                 // AzaharVR passthrough: See-Through Sky: the top screen's picture has the mask

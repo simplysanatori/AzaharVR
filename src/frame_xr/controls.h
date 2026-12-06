@@ -136,6 +136,9 @@ public:
         float bottom_curve = 0.0f;
     };
     ScreenDraw ScreenDrawFor(const Immersive::ScreenLayers& shown) const;
+    bool BottomFocused() const {
+        return screen_view.bottom_focus();
+    }
     /// AzaharFrame flash, XR thread after Frame: the game is played on view: running, no VR menu
     /// (or the pause it holds), no game keyboard. Motion Clarity flashes only then (menus and a
     /// paused game stay steady).

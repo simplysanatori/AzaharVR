@@ -548,7 +548,8 @@ MapperOutput Mapper::Update(const InputFrame& frame, const PanelGeometry& panels
             const PanelHit target = NearestInBounds(ray, panels);
             // AzaharFrame kiuwrist: not the wrist screen (it goes with the hand).
             if (target.panel != Panel::None && !panels.no_drag &&
-                !(target.panel == Panel::Bottom && panels.bottom_fixed)) {
+                !(target.panel == Panel::Bottom && panels.bottom_fixed) &&
+                !(target.panel == Panel::Top && panels.top_fixed)) {
                 state.dragging = true;
                 drag_active_ = true;
                 drag_panel_ = target.panel;

@@ -290,7 +290,7 @@ float AngleDeg(const XrQuaternionf& a, const XrQuaternionf& b) {
 /// inverse of a rotation is its transpose) with the inverse head position, rotated into the
 /// head frame and scaled, in elements 12..14.
 void FillInverseView(const XrQuaternionf& q, const XrVector3f& position, float scaler,
-                     std::array<float, 16>& inv) {
+                     std::array<float, 16>& inv, float pullback_units = 0.0f) {
     const float x2 = q.x + q.x, y2 = q.y + q.y, z2 = q.z + q.z;
     const float xx2 = q.x * x2, xy2 = q.x * y2, xz2 = q.x * z2;
     const float yy2 = q.y * y2, yz2 = q.y * z2, zz2 = q.z * z2;
@@ -306,9 +306,11 @@ void FillInverseView(const XrQuaternionf& q, const XrVector3f& position, float s
         }
     }
     const XrVector3f p = Rotate(Conj(q), position);
-    inv[12] = -p.x * scaler;
-    inv[13] = -p.y * scaler;
-    inv[14] = -p.z * scaler;
+    const XrVector3f pb = pullback_units != 0.0f ? Rotate(Conj(q), {0.0f, 0.0f, pullback_units})
+                                                 : XrVector3f{0.0f, 0.0f, 0.0f};
+    inv[12] = -p.x * scaler - pb.x;
+    inv[13] = -p.y * scaler - pb.y;
+    inv[14] = -p.z * scaler - pb.z;
 }
 
 Input::Posef ToIn(const XrPosef& p) {
@@ -458,6 +460,9 @@ struct State {
     L::RatioRamp full_distance{1.3862944f}; // ln 4
     float full_distance_target = -1.0f; ///< where full_distance is going (m)
     float leaning = -1.0f; ///< game units per metre, this frame
+    float pullback_ref_leaning = -1.0f; ///< normal 3rd-person leaning baseline for Camera Pullback
+    float pullback_units = 0.0f;        ///< eased Camera Pullback offset in game units
+    int64_t pullback_last_ms = 0;       ///< steady clock ms for pullback smoothing
     /// World Scale's migration from 1.2.0 this game run: 0 not looked at yet, 1 done (or not
     /// needed), 2 mode 3 waiting for the game's eyes (the saved distance and 1.2.0's scale hold).
     int world_migration = 0;
@@ -1328,6 +1333,9 @@ void OnFrame(const FrameInfo& info) {
             g.view_worst_deg = 1e9f;
             g.eye_k.Reset();
             g.full_distance.Reset();
+            g.pullback_ref_leaning = -1.0f;
+            g.pullback_units = 0.0f;
+            g.pullback_last_ms = 0;
             g.full_distance_target = -1.0f;
             g.leaning = -1.0f;
             g.world_migration = 0;
@@ -1826,22 +1834,60 @@ void OnFrame(const FrameInfo& info) {
                     g.poses.Push({data.pose.time, ToIn(g.view.head), c, g.solved});
                 }
             }
-            XrVector3f p =
+            const XrVector3f p =
                 Rotate(Conj(g.ref.orientation), Sub(g.view.head.position, g.ref.position));
-            // Camera Pullback (Full 6DoF): shift camera backward (+Z in LOCAL space) in world-scaled
-            // metres so head rotation pivots cleanly around the pulled-back vantage point.
-            const float pullback_m =
-                static_cast<float>(std::clamp(Settings::values.vr_immersive_pullback.GetValue(),
-                                              -100, 300)) *
-                0.01f;
-            p.z += pullback_m;
             // AzaharFrame natural: leaning by the scale the 3D shows (UpdateNatural: the game's
             // own 3D over the picture's width at World Scale's distance, else 1.2.0's scale),
             // no longer 3D Depth's; mode 3's eyes 3D Depth x that.
             const float leaning = std::max(g.leaning, 0.0f);
+            // Camera Pullback (Full 6DoF): use the live un-slewed game scale and drop rapidly to 0
+            // during first-person aiming/zoom (e.g. OoT/MM slingshot/bow, where eye separation
+            // shrinks sharply) so the camera never creeps slowly through the player model.
+            const float pullback_m =
+                static_cast<float>(std::clamp(Settings::values.vr_immersive_pullback.GetValue(),
+                                              -100, 300)) *
+                0.01f;
+            const int64_t pb_now = VideoCore::Immersive::SteadyMs();
+            const float pb_dt = g.pullback_last_ms != 0
+                                    ? std::clamp(static_cast<float>(pb_now - g.pullback_last_ms) *
+                                                     0.001f,
+                                                 0.0f, 0.1f)
+                                    : 0.0f;
+            g.pullback_last_ms = pb_now;
+            const float measured_k =
+                VideoCore::Immersive::g_stereo_eye_per_far.load(std::memory_order_relaxed);
+            const int eye_samples =
+                VideoCore::Immersive::g_stereo_eye_samples.load(std::memory_order_relaxed);
+            const float live_leaning =
+                (measured_k > 0.0f && eye_samples >= L::EyePerFarInUse::kSaveAfter)
+                    ? L::NaturalLeaning(g.solved, measured_k)
+                    : leaning;
+            if (live_leaning > 0.0f &&
+                (!(g.pullback_ref_leaning > 0.0f) ||
+                 live_leaning >= 0.6f * g.pullback_ref_leaning)) {
+                g.pullback_ref_leaning =
+                    g.pullback_ref_leaning > 0.0f
+                        ? g.pullback_ref_leaning +
+                              (live_leaning - g.pullback_ref_leaning) *
+                                  (1.0f - std::exp(-pb_dt / 0.5f))
+                        : live_leaning;
+            }
+            const bool first_person_zoom =
+                g.pullback_ref_leaning > 0.0f && live_leaning < 0.35f * g.pullback_ref_leaning;
+            const float target_pb =
+                first_person_zoom ? 0.0f : pullback_m * live_leaning * g.tuning.position_scale;
+            const float pb_tau =
+                std::abs(target_pb) < std::abs(g.pullback_units) ? 0.06f : 0.14f;
+            if (pb_dt <= 0.0f || std::abs(target_pb - g.pullback_units) < 1e-4f) {
+                g.pullback_units = target_pb;
+            } else {
+                g.pullback_units +=
+                    (target_pb - g.pullback_units) * (1.0f - std::exp(-pb_dt / pb_tau));
+            }
             // AzaharFrame integ9: POSITION_SCALE moves the head position's share only; the
             // game's two eyes (game_pos_scaler, 3D Depth) stay as they are.
-            FillInverseView(q, p, leaning * g.tuning.position_scale, data.inv_view);
+            FillInverseView(q, p, leaning * g.tuning.position_scale, data.inv_view,
+                            g.pullback_units);
             data.game_pos_scaler = -(mode == 3 ? g.mode3.eye_scaler : leaning);
         }
     }
