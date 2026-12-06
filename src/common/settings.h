@@ -1394,12 +1394,21 @@ struct Values {
     SwitchableSetting<s32, true> ds_convergence{0, -100, 100, "ds_convergence"};
     SwitchableSetting<u32, true> ds_stereo_debug_tint{0, 0, 3, "ds_stereo_debug_tint"};
     // Shaders, GB Palettes, Colour Correction, and GBA Map Layer Split
-    SwitchableSetting<u32, true> vr_shader{0, 0, 7, "vr_shader"};
+    SwitchableSetting<u32, true> vr_shader{0, 0, 8, "vr_shader"};
     SwitchableSetting<std::string> vr_custom_shader{"", "vr_custom_shader"};
-    SwitchableSetting<u32, true> ds_shader{0, 0, 7, "ds_shader"};
+    SwitchableSetting<u32, true> vr_shader_strength{100, 0, 100, "vr_shader_strength"};
+    SwitchableSetting<u32, true> vr_crt_curvature{50, 0, 100, "vr_crt_curvature"};
+    SwitchableSetting<bool> n3ds_diorama_shader_unused{false, "n3ds_diorama_shader_unused"};
+    SwitchableSetting<u32, true> ds_shader{0, 0, 8, "ds_shader"};
     SwitchableSetting<std::string> ds_custom_shader{"", "ds_custom_shader"};
-    SwitchableSetting<u32, true> gba_shader{0, 0, 7, "gba_shader"};
+    SwitchableSetting<u32, true> ds_shader_strength{100, 0, 100, "ds_shader_strength"};
+    SwitchableSetting<u32, true> ds_crt_curvature{50, 0, 100, "ds_crt_curvature"};
+    SwitchableSetting<bool> ds_diorama_shader{false, "ds_diorama_shader"};
+    SwitchableSetting<u32, true> gba_shader{0, 0, 8, "gba_shader"};
     SwitchableSetting<std::string> gba_custom_shader{"", "gba_custom_shader"};
+    SwitchableSetting<u32, true> gba_shader_strength{100, 0, 100, "gba_shader_strength"};
+    SwitchableSetting<u32, true> gba_crt_curvature{50, 0, 100, "gba_crt_curvature"};
+    SwitchableSetting<bool> gba_diorama_shader{false, "gba_diorama_shader"};
     SwitchableSetting<u32, true> ds_color_correction{0, 0, 2, "ds_color_correction"};
     SwitchableSetting<u32, true> gba_color_correction{0, 0, 1, "gba_color_correction"};
     SwitchableSetting<u32, true> n3ds_color_correction_unused{0, 0, 2,
@@ -1475,8 +1484,11 @@ struct ConsoleGraphics {
     SwitchableSetting<s32, true>& hud_depth;
     SwitchableSetting<u32, true>& stereo_debug_tint;
     SwitchableSetting<s32, true>& convergence; ///< 3D Convergence
-    SwitchableSetting<u32, true>& shader;      ///< 0 Off, 1..6 curated presets, 7 Custom (.slang)
+    SwitchableSetting<u32, true>& shader;      ///< 0 Off, 1..6/8 curated presets, 7 Custom (.slang)
     SwitchableSetting<std::string>& custom_shader; ///< absolute path to .slang / .slangp
+    SwitchableSetting<u32, true>& shader_strength; ///< 0..100% shader intensity
+    SwitchableSetting<u32, true>& crt_curvature;   ///< 0..100% CRT barrel curvature
+    SwitchableSetting<bool>& diorama_shader;       ///< Apply shader inside Depth Layers
     SwitchableSetting<u32, true>& color_correction; ///< 0 Off, 1 On / DS Lite, 2 DS Phat
 };
 
@@ -1538,10 +1550,18 @@ void ForEachConsoleSetting(F&& f) {
     f(v.gba_diorama_auto_depth);
     f(v.vr_shader);
     f(v.vr_custom_shader);
+    f(v.vr_shader_strength);
+    f(v.vr_crt_curvature);
     f(v.ds_shader);
     f(v.ds_custom_shader);
+    f(v.ds_shader_strength);
+    f(v.ds_crt_curvature);
+    f(v.ds_diorama_shader);
     f(v.gba_shader);
     f(v.gba_custom_shader);
+    f(v.gba_shader_strength);
+    f(v.gba_crt_curvature);
+    f(v.gba_diorama_shader);
     f(v.ds_color_correction);
     f(v.gba_color_correction);
     f(v.gb_palette);

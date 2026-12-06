@@ -397,6 +397,24 @@ struct PolygonPlace {
     constexpr bool operator==(const PolygonPlace&) const = default;
 };
 
+/// Maps a 24-bit FinalZ depth in an orthographic 3D scene (all world polygons have w == kOneW,
+/// e.g. indoor rooms and gatehouses in Gen 4 Pokemon) into a virtual perspective w in
+/// [kOneW .. 4 * kOneW] so stereo disparity varies smoothly with room depth.
+constexpr int32_t kOrthoMinZSpan = 0x4000;
+constexpr int32_t kOrthoUiZMax = 0x100;
+
+constexpr int32_t OrthoVirtualW(int32_t z, int32_t z_near, int32_t z_far) {
+    if (z <= kOrthoUiZMax) {
+        return kNearestW;
+    }
+    const int64_t span = static_cast<int64_t>(z_far) - static_cast<int64_t>(z_near);
+    if (span < kOrthoMinZSpan) {
+        return kNearestW;
+    }
+    const int64_t clamped = std::clamp<int64_t>(z, z_near, z_far);
+    return static_cast<int32_t>(kOneW + ((clamped - z_near) * (3 * kOneW)) / span);
+}
+
 /// A polygon with one w for all its vertices faces the camera: in the world (a billboard, a wall),
 /// or it is no part of the world's perspective (a text box or a HUD drawn over it, a backdrop). In
 /// a w-buffer its w is its depth, so that is right either way. In a z-buffer the world's line

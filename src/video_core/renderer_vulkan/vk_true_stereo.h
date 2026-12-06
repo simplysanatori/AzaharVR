@@ -98,6 +98,13 @@ public:
     Surface* SceneWithoutLayers(const Surface& color);
     /// The transfer used it: the next frame takes its own.
     void LayersUsed(const Surface& color);
+    /// Preserves a 3D depth buffer before a mid-frame clear or 2D fullscreen depth-overwrite
+    /// (e.g. Dragon Quest VIII's overworld HUD/post-process pass) wipes the 3D scene's depth.
+    void KeepDepth(Surface& depth, const char* why);
+    /// The preserved 3D depth copy for `depth` this frame, or null if none was needed.
+    Surface* KeptDepthFor(const Surface& depth);
+    /// The transfer finished with `depth`: the next frame takes a fresh snapshot if needed.
+    void DepthUsed(const Surface& depth);
     /// HUD Depth: a transfer of [addr, end) (a part of a buffer the game drew) into `eye`'s picture
     /// (0 left, 1 right).
     void NoteEyeTransfer(u32 addr, u32 end, int eye);
@@ -147,7 +154,14 @@ private:
     std::vector<Key> targets;
     std::vector<Key> sources; ///< the targets that are sources (MarkSource)
     Scene scene;
+    struct KeptDepth {
+        Key key;
+        std::unique_ptr<Surface> copy;
+        bool taken = false;
+    };
     std::vector<Before> befores;
+    std::vector<KeptDepth> kept_depths;
+    int logged_keep_depth = 0;
     struct EyeRange {
         u32 addr = 0, end = 0;
         int eye = -1;

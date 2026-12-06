@@ -131,14 +131,17 @@ private:
     u64 probe_tick = 0;                ///< the probe's copy is done after this tick
     bool probe_pending = false;
     bool probe_wbuffer = false; ///< whether the in-flight probe sampled a W-buffered depth target
-    bool ease_wbuffer = false;  ///< depth mode of `ease` / `convergence`
     bool scene_probed = false; ///< ProbeScene this frame: MakeRight leaves the probe
-    float convergence = 0.0f;
-    VideoCore::DepthShift::ConvergenceEase ease;
+    float convergence_z = 0.0f;
+    float convergence_w = 0.0f;
+    bool last_wbuffer = false;
+    VideoCore::DepthShift::ConvergenceEase ease_z;
+    VideoCore::DepthShift::ConvergenceEase ease_w;
     std::vector<std::pair<Image, u64>> retired; ///< and the tick after which it is free
     u64 uses = 0;
     int logged_make = 0; ///< first few Make() calls logged per game boot
-    bool logged_conv = false; ///< first non-zero convergence logged per game boot
+    bool logged_conv_z = false; ///< first non-zero Z-buffer convergence logged per game boot
+    bool logged_conv_w = false; ///< first non-zero W-buffer convergence logged per game boot
 };
 
 } // namespace Vulkan

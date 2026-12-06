@@ -180,7 +180,7 @@ std::string SliderText(Id id, float value) {
     if (id == Id::LayerDepth && value < 0.5f) {
         return "Off";
     }
-    if (id == Id::Ds3dDepth) {
+    if (id == Id::Ds3dDepth || id == Id::ShaderStrength || id == Id::CrtCurvature) {
         return Format("%.0f%%", value);
     }
     if (id == Id::KiuMarkerSize && value < 17.5f) { // AzaharVR: Markers' Off
@@ -671,9 +671,35 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                     Row browse = row(Id::BrowseShader, RowKind::Link);
                     browse.value = m.custom_shader.empty() ? "Browse..." : m.custom_shader;
                     rows.push_back(browse);
+                } else if (m.shader > 0) {
+                    Row strength = row(Id::ShaderStrength, RowKind::Slider);
+                    const SliderRange sr = SliderFor(Id::ShaderStrength);
+                    const float sv_val =
+                        std::clamp(static_cast<float>(m.shader_strength), sr.min, sr.max);
+                    strength.t = (sv_val - sr.min) / (sr.max - sr.min);
+                    strength.value = SliderText(Id::ShaderStrength, sv_val);
+                    rows.push_back(strength);
+                    if (m.shader == 8 || m.shader == 5 || m.shader == 6) {
+                        Row curv = row(Id::CrtCurvature, RowKind::Slider);
+                        const SliderRange cr = SliderFor(Id::CrtCurvature);
+                        const float cv =
+                            std::clamp(static_cast<float>(m.crt_curvature), cr.min, cr.max);
+                        curv.t = (cv - cr.min) / (cr.max - cr.min);
+                        curv.value = SliderText(Id::CrtCurvature, cv);
+                        rows.push_back(curv);
+                    }
+                    if (!Is3ds(m.core) && m.layer_depth > 0 && m.stereo_style == 1) {
+                        rows.push_back(row(Id::DioramaShader, RowKind::Switch, 0, m.diorama_shader));
+                    }
                 }
             }
-            rows.push_back(row(Id::GbPalette, RowKind::MenuButton, std::clamp(m.gb_palette, 0, 9)));
+            {
+                Row gb_pal = row(Id::GbPalette, RowKind::MenuButton, std::clamp(m.gb_palette, 0, 9));
+                if (gb_pal.lock == Lock::None && m.core.is_gbc_color) {
+                    gb_pal.lock = Lock::GbcEnhanced;
+                }
+                rows.push_back(gb_pal);
+            }
             rows.push_back(row(Id::ColorCorrection, RowKind::Segmented,
                                std::clamp(m.color_correction, 0,
                                           Common::AltCore::IsDs(m.core.kind) ? 2 : 1)));
@@ -988,6 +1014,9 @@ SettingsSection SectionOf(Id id) {
     case Id::Synthetic3d:
     case Id::Shader:
     case Id::BrowseShader:
+    case Id::ShaderStrength:
+    case Id::CrtCurvature:
+    case Id::DioramaShader:
     case Id::ColorCorrection:
     case Id::GbPalette:
     case Id::GbaMapSplit:
@@ -1235,6 +1264,9 @@ bool PerGameSetting(Id id) {
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
     case Id::Shader:
+    case Id::ShaderStrength:
+    case Id::CrtCurvature:
+    case Id::DioramaShader:
     case Id::ColorCorrection:
     case Id::GbPalette:
     case Id::GbaMapSplit:
@@ -1764,10 +1796,11 @@ const std::vector<std::string>& OptionsFor(Id id) {
                                                          "Layer ID"};
         return kDebugTint;
     }
-    case Id::Shader: { // draft labels (indexed by Vulkan::PostShaderId 0..7)
+    case Id::Shader: { // draft labels (indexed by Vulkan::PostShaderId 0..8)
         static const std::vector<std::string> kShaders{
             "Off",           "Dot Matrix", "LCD (lcd3x)", "LCD Grid (zfast)",
-            "SimpleTex LCD", "CRT (crt-pi)", "Fast CRT (zfast)", "Custom (.slang)"};
+            "SimpleTex LCD", "CRT (crt-pi)", "Fast CRT (zfast)", "Custom (.slang)",
+            "CRT Geom"};
         return kShaders;
     }
     case Id::ColorCorrection: { // draft labels (DS has 3 choices; GB/GBA subset via ColorCorrectionOptions)
@@ -1869,15 +1902,15 @@ std::vector<std::string> TextureFilterOptions(const CoreCaps& core) {
 
 std::vector<int> ShadersFor(const CoreCaps& core) {
     if (core.kind == Common::AltCore::CoreKind::GB) {
-        return {0, 1, 2, 3, 4, 7}; // Off, Dot Matrix, LCD3x, LCD Grid, SimpleTex, Custom
+        return {0, 1, 2, 3, 4, 8, 5, 7}; // Off, Dot Matrix, LCD3x, LCD Grid, SimpleTex, CRT Geom, CRT, Custom
     }
     if (core.kind == Common::AltCore::CoreKind::GBA) {
-        return {0, 2, 3, 4, 1, 7}; // Off, LCD3x, LCD Grid, SimpleTex, Dot Matrix, Custom
+        return {0, 2, 3, 4, 1, 8, 5, 7}; // Off, LCD3x, LCD Grid, SimpleTex, Dot Matrix, CRT Geom, CRT, Custom
     }
     if (Common::AltCore::IsDs(core.kind)) {
-        return {0, 2, 3, 4, 7}; // Off, LCD3x, LCD Grid, SimpleTex, Custom
+        return {0, 2, 3, 4, 8, 5, 7}; // Off, LCD3x, LCD Grid, SimpleTex, CRT Geom, CRT, Custom
     }
-    return {0, 2, 3, 5, 6, 7}; // 3DS: Off, LCD3x, LCD Grid, CRT (crt-pi), Fast CRT, Custom
+    return {0, 2, 3, 8, 5, 6, 7}; // 3DS: Off, LCD3x, LCD Grid, CRT Geom, CRT (crt-pi), Fast CRT, Custom
 }
 
 std::vector<std::string> ShaderOptions(const CoreCaps& core) {
@@ -2463,6 +2496,12 @@ std::string LabelFor(Id id) {
         return "Shader";
     case Id::BrowseShader: // draft
         return "Custom Shader";
+    case Id::ShaderStrength: // draft
+        return "Shader Strength";
+    case Id::CrtCurvature: // draft
+        return "CRT Curvature";
+    case Id::DioramaShader: // draft
+        return "Shader in Depth Layers";
     case Id::ColorCorrection: // draft
         return "Colour Correction";
     case Id::GbPalette: // draft
@@ -2686,6 +2725,12 @@ std::string ExplainFor(Id id) {
                "file.";
     case Id::BrowseShader: // draft
         return "Choose a Vulkan .slang or .slangp shader file from your Shaders folder.";
+    case Id::ShaderStrength: // draft
+        return "Controls how strongly the active LCD or CRT shader blends over the picture.";
+    case Id::CrtCurvature: // draft
+        return "Curves the CRT glass and rounds the corners. 0% is flat.";
+    case Id::DioramaShader: // draft
+        return "Applies the active built-in shader grid or scanlines onto each Depth Layers plane.";
     case Id::ColorCorrection: // draft
         return "Matches the warmer, lower-saturation colours of original handheld LCD panels.";
     case Id::GbPalette: // draft
@@ -3023,6 +3068,8 @@ std::string ExplainLock(Lock lock) {
         return "Per-Game values need a running game.";
     case Lock::DioramaAt1x:
         return "Depth Layers needs Internal Resolution 1x on the DS.";
+    case Lock::GbcEnhanced:
+        return "This game runs in Game Boy Color mode and uses its own colour palettes.";
     default:
         return {};
     }
@@ -3052,7 +3099,7 @@ SliderRange SliderFor(Id id) {
     if (id == Id::GameFov) {
         return {30.0f, 110.0f, 1.0f};
     }
-    if (id == Id::Depth3d) {
+    if (id == Id::Depth3d || id == Id::ShaderStrength || id == Id::CrtCurvature) {
         return {0.0f, 100.0f, 5.0f};
     }
     if (id == Id::ScaleX || id == Id::ScaleY) { // AzaharFrame kiu, fov100: -100 to +100 %

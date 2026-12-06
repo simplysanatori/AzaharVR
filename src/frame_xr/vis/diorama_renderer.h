@@ -55,12 +55,9 @@ constexpr uint32_t DioramaColumns(float curve_radius, bool high_detail = false) 
     return curve_radius > 0.0f ? 24u : 1u;
 }
 
-/// Computes how many mesh rows a diorama plane needs (1 for flat/slices, 32 for sculpted/extruded).
+/// Computes how many mesh rows a diorama plane needs (1 for flat/slices/extruded, 32 for bas-relief).
 constexpr uint32_t DioramaRows(Common::Diorama::VolumeMode mode) {
-    return (mode == Common::Diorama::VolumeMode::BasRelief ||
-            mode == Common::Diorama::VolumeMode::Extruded)
-               ? 32u
-               : 1u;
+    return mode == Common::Diorama::VolumeMode::BasRelief ? 32u : 1u;
 }
 
 /// Computes GPU instance count for a layer (1 for flat/HUD/backdrop, 1 + slice_count for Slices,
@@ -145,17 +142,10 @@ void main() {
     float slice_t = slice_count > 1.5 ? float(gl_InstanceIndex) / (slice_count - 1.0) : 1.0;
     float z_off = pc.layer.x - (1.0 - slice_t) * pc.layer.z;
 
-    // Optional sphere/cone roundness bulge + luminance bas-relief (BasRelief = 2, Extruded = 3)
+    // Gentle interior-only luminance micro-relief for Bas-Relief (volume_mode == 2).
+    // Extruded (volume_mode == 3) keeps crisp flat front/back caps flush with the extruded walls
+    // so pixel art never warps or bulges.
     if (pc.volume.x > 1.5 && pc.volume.x < 2.5) {
-        vec4 texel = textureLod(u_layers, vec3(uv, pc.layer.y), 0.0);
-        float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
-        float r2 = clamp(dot(vec2(u, v), vec2(u, v)), 0.0, 1.0);
-        float bulge = pc.volume.z * (1.0 - r2);
-        z_off += (lum * pc.volume.y + bulge * pc.volume.y) * step(0.05, texel.a);
-    } else if (pc.volume.x > 2.5) {
-        // Extruded voxel volume: keep silhouette boundary vertices pinned flush with the extruded
-        // side walls (interior = 0 at transparent borders) while bulging interior vertices outward
-        // on the front cap (slice_t = 1) and subtly back on the rear cap (slice_t = 0).
         vec4 texel = textureLod(u_layers, vec3(uv, pc.layer.y), 0.0);
         if (texel.a > 0.05) {
             vec2 step_uv = 2.0 / max(vec2(textureSize(u_layers, 0).xy), vec2(1.0));
@@ -165,8 +155,7 @@ void main() {
             float a_d = textureLod(u_layers, vec3(uv + vec2(0.0, step_uv.y), pc.layer.y), 0.0).a;
             float interior = step(0.05, min(min(a_l, a_r), min(a_u, a_d)));
             float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
-            float amp = pc.volume.y * (0.45 + 0.55 * lum) * interior;
-            z_off += mix(-0.45 * amp, amp, slice_t);
+            z_off += lum * pc.volume.y * interior;
         }
     }
 
@@ -292,16 +281,59 @@ vec3 ApplyHandheldColorCorrection(vec3 rgb, int cc_mode) {
     return clamp(m * (rgb * lum), 0.0, 1.0);
 }
 
+vec3 ApplyDioramaShader(vec3 rgb, vec2 uv, int shader_id, float strength) {
+    if (shader_id <= 0 || strength <= 0.001) {
+        return rgb;
+    }
+    vec2 base = max(vec2(textureSize(u_layers, 0).xy), vec2(1.0));
+    vec2 pix = uv * base;
+    vec2 cell = fract(pix);
+    vec3 styled = rgb;
+    if (shader_id == 1) { // Dot Matrix
+        vec2 d = abs(cell - 0.5);
+        float m = mix(0.62, 1.0, smoothstep(0.47, 0.35, d.x) * smoothstep(0.47, 0.35, d.y));
+        styled = rgb * m * 1.04;
+    } else if (shader_id == 2) { // LCD (lcd3x)
+        vec2 angle = 2.0 * 3.141592654 * pix;
+        float yf = (16.0 + sin(angle.y)) / 17.0;
+        vec3 xf = (4.0 + sin(angle.x + 3.141592654 * vec3(0.5, -1.0 / 6.0, -5.0 / 6.0))) / 5.0;
+        styled = rgb * yf * xf * 1.08;
+    } else if (shader_id == 3) { // LCD Grid (zfast)
+        float bx = smoothstep(0.0, 0.14, cell.x) * smoothstep(1.0, 0.86, cell.x);
+        float by = smoothstep(0.0, 0.14, cell.y) * smoothstep(1.0, 0.86, cell.y);
+        int tri = int(floor(cell.x * 3.0));
+        vec3 mask = tri == 0 ? vec3(1.06, 0.96, 0.96)
+                  : tri == 1 ? vec3(0.96, 1.06, 0.96)
+                             : vec3(0.96, 0.96, 1.06);
+        styled = rgb * mix(0.74, 1.0, bx * by) * mask * 1.04;
+    } else if (shader_id == 4) { // SimpleTex LCD
+        float gx = smoothstep(0.0, 0.16, cell.x) * smoothstep(1.0, 0.84, cell.x);
+        float gy = smoothstep(0.0, 0.16, cell.y) * smoothstep(1.0, 0.84, cell.y);
+        styled = rgb * mix(0.82, 1.0, gx * gy);
+    } else if (shader_id == 5 || shader_id == 6 || shader_id == 8) { // CRT scanlines + triad
+        float fy = cell.y - 0.5;
+        float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
+        float scan = mix(0.36, 1.18, exp(-fy * fy * mix(11.0, 6.0, lum)));
+        float mx = mod(floor(pix.x * 3.0), 3.0);
+        vec3 mask = mx < 0.5 ? vec3(1.06, 0.94, 0.94)
+                  : mx < 1.5 ? vec3(0.94, 1.06, 0.94)
+                             : vec3(0.94, 0.94, 1.06);
+        styled = rgb * scan * mask;
+    }
+    return clamp(mix(rgb, styled, clamp(strength, 0.0, 1.0)), 0.0, 1.0);
+}
+
 void main() {
-    vec4 c = pc.volume.w > 0.5 ? SampleSharpBilinear(v_uv, v_layer)
-                               : texture(u_layers, vec3(v_uv, v_layer));
+    vec4 c = texture(u_layers, vec3(v_uv, v_layer));
     if (c.a < 0.02) {
         discard;
     }
     int flags_bits = int(pc.flags.x + 0.5);
     int dbg = flags_bits & 15;
     int cc_mode = (flags_bits >> 4) & 7;
-    vec3 rgb = ApplyHandheldColorCorrection(c.rgb, cc_mode) * v_slice_shade;
+    int sh_id = (flags_bits >> 7) & 15;
+    vec3 rgb = ApplyHandheldColorCorrection(c.rgb, cc_mode);
+    rgb = ApplyDioramaShader(rgb, v_uv, sh_id, pc.volume.w) * v_slice_shade;
 
     // Debug tint modes (Phase 4): 1 Cyan/Red, 2 Depth Heat, 3 Layer ID
     if (dbg == 1) {

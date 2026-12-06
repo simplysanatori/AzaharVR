@@ -440,6 +440,9 @@ enum class Id : int {
     Synthetic3d,      ///< 3DS only: 0 Off, 1 Depth Shift, 2 True 3D
     Shader,           ///< Per-console curated shaders + Custom (.slang) (draft label)
     BrowseShader,     ///< Opens VR .slang / .slangp folder browser (draft label)
+    ShaderStrength,   ///< 0..100% shader intensity slider (draft label)
+    CrtCurvature,     ///< 0..100% CRT barrel curvature slider (draft label)
+    DioramaShader,    ///< Switch: apply shader inside Depth Layers (draft label)
     ColorCorrection,  ///< GB/GBA/DS LCD colour correction (draft label)
     GbPalette,        ///< GB/DMG live colour palette preset (draft label)
     GbaMapSplit,      ///< GBA Depth Layers gen-3 map BG split: Merged / Split All (draft label)
@@ -476,6 +479,7 @@ enum class Lock : uint8_t {
     NoGameValues,  ///< AzaharFrame reticle: the scope's ⋮ while nothing on the tab is per game
     NoGame,        ///< AzaharFrame reticle: the scope with no game that can have its own values
     DioramaAt1x,   ///< Next-gen 3D: a DS game's 3D Diorama, drawn from its 1x picture only
+    GbcEnhanced,   ///< GB Palette unavailable on GBC and GBC-enhanced games
 };
 
 struct SaveSlot {
@@ -771,8 +775,11 @@ struct MenuModel {
     int convergence = 0;          ///< 3D Convergence -50..+50
     int stereo_debug_tint = 0;    ///< 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
     int synthetic_3d = 0;         ///< 3DS Synthetic 3D: 0 Off, 1 Depth Shift, 2 True 3D
-    int shader = 0;               ///< 0 Off, 1..6 curated shaders, 7 Custom (.slang)
+    int shader = 0;               ///< 0 Off, 1..6/8 curated shaders, 7 Custom (.slang)
     std::string custom_shader;    ///< filename of active custom .slang / .slangp ("" = none)
+    int shader_strength = 100;    ///< 0..100 % shader intensity
+    int crt_curvature = 50;       ///< 0..100 % CRT barrel curvature
+    bool diorama_shader = false;  ///< Apply shader inside Depth Layers
     int color_correction = 0;     ///< 0 Off, 1 On / DS Lite, 2 DS Phat
     int gb_palette = 0;           ///< 0 Auto, 1..9 curated DMG/GBC palettes
     bool gba_map_split = false;   ///< GBA Depth Layers: false Merged, true Split All

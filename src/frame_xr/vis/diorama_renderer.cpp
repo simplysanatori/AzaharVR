@@ -948,7 +948,7 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         const bool is_relief =
             cfg.volume == Common::Diorama::VolumeMode::BasRelief && !l.is_backdrop && !l.is_hud;
         const bool is_extruded = is_extruded_mode && !l.is_backdrop && !l.is_hud;
-        const bool high_detail = is_relief || is_extruded;
+        const bool high_detail = is_relief;
         const uint32_t cols = DioramaColumns(curve_radius, high_detail);
         const uint32_t rows = high_detail ? DioramaRows(cfg.volume) : 1u;
         const uint32_t instances = DioramaInstanceCount(l, cfg);
@@ -970,17 +970,16 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
                        : 0.0f);
         pc.layer = {z_off, static_cast<float>(i), slice_dz, static_cast<float>(instances)};
         const float vol_mode = is_extruded ? 3.0f : (is_relief ? 2.0f : static_cast<float>(cfg.volume));
-        const float relief_scaled =
-            std::clamp(std::max(cfg.relief_strength_m, span_m * 0.12f), 0.022f, 0.075f);
-        const float vol_relief =
-            is_extruded ? std::max(cfg.relief_strength_m, extrude_thickness * 0.60f)
-                        : (is_relief ? relief_scaled : 0.0f);
-        pc.volume = {vol_mode, vol_relief, cfg.roundness, 0.0f};
+        const float relief_scaled = std::clamp(span_m * 0.025f, 0.004f, 0.012f);
+        const float vol_relief = is_relief ? relief_scaled : 0.0f;
+        pc.volume = {vol_mode, vol_relief, 0.0f, cfg.shader_strength};
         const bool is_hovered =
             cfg.hovered_owner != Common::Diorama::kOwnerNone && !l.owners.empty() &&
             std::find(l.owners.begin(), l.owners.end(), cfg.hovered_owner) != l.owners.end();
+        const uint32_t sh_bits = (!l.is_hud && cfg.shader_id <= 8u) ? cfg.shader_id : 0u;
         const uint32_t flags_packed =
-            (static_cast<uint32_t>(cfg.debug_tint) & 15u) | ((cfg.color_correction & 7u) << 4);
+            (static_cast<uint32_t>(cfg.debug_tint) & 15u) | ((cfg.color_correction & 7u) << 4) |
+            ((sh_bits & 15u) << 7);
         pc.flags = {static_cast<float>(flags_packed), static_cast<float>(eye_index),
                     l.depth_norm, is_hovered ? 0.45f : 0.0f};
 

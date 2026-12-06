@@ -165,7 +165,8 @@ private:
     void DrawRightEye(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect);
     /// Before a draw: when the draws into a source (vk_true_stereo.h MarkSource) end, its depth
     /// gives the convergence (DepthShift::ProbeScene).
-    void EyeSceneProbe(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect);
+    void EyeSceneProbe(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect,
+                       u32 vertex_count, bool is_world);
     /// HUD Depth's shift of a flat vertex in this draw (vr_hud_spacing.h), NDC across; True 3D's
     /// right eye with `right_draw`.
     float HudShiftFor(const Framebuffer* framebuffer, bool right_draw);

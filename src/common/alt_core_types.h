@@ -99,6 +99,7 @@ struct Capabilities {
     bool layer_depth = false;
     bool depth_per_screen = false; ///< of either screen, or both
     bool has_pages = false;      ///< a GBA game whose Secondary Screen BtnTurnPage may turn
+    bool is_gbc_color = false;   ///< GB game running in GBC color mode (ignores DMG GB palettes)
     DriverName driver = DriverName::None; ///< the one running, whatever the choice is
     uint32_t driver_options = 0;    ///< DriverOptionBit of those it has for this game now
     uint32_t driver_options_on = 0; ///< of those, the ones that are on

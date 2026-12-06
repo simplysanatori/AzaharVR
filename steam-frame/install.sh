@@ -208,6 +208,19 @@ else
   echo "note: SteamVR's Frame controller models are not here; the controllers are not drawn in VR"
 fi
 
+# Starter RetroArch-compatible .slang / .slangp shaders (only copy missing files so user edits stay)
+if [ -d "$SRC_DIR/shaders" ]; then
+  SHADERS_DIR=$DATA/user/shaders
+  act mkdir -p "$SHADERS_DIR"
+  for sf in "$SRC_DIR/shaders/"*.slang "$SRC_DIR/shaders/"*.slangp; do
+    [ -f "$sf" ] || continue
+    base=$(basename "$sf")
+    if [ ! -f "$SHADERS_DIR/$base" ]; then
+      put "$sf" "$SHADERS_DIR/$base"
+    fi
+  done
+fi
+
 # A portable release carries its own Qt (lib/, found through the program's RUNPATH); a local build uses the system's Qt 6 and SDL2.
 MISSING=$(ldd "$DEST/azahar" 2> /dev/null | grep 'not found' || true)
 [ -z "$MISSING" ] || echo "warning: libraries the emulator needs are missing:

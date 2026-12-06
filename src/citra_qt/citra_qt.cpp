@@ -2462,8 +2462,13 @@ GMainWindow::GMainWindow(Core::System& system_)
                         u64 title_id{};
                         const bool have_id = system.GetAppLoader().ReadProgramId(title_id) ==
                                              Loader::ResultStatus::Success;
+                        static bool g_frame_mods_wired = false;
                         if (!g_frame_mods) { // AzaharFrame texui
                             g_frame_mods = new FrameMods(this);
+                            g_frame_mods_wired = false;
+                        }
+                        if (!g_frame_mods_wired) {
+                            g_frame_mods_wired = true;
                             // AzaharFrame catalog3: "<Mod> Downloaded. Restart to Enable.": a toast in the
                             // headset, the status bar in Flat
                             g_frame_mods->SetNotifier([this](const std::string& text) {
@@ -4653,6 +4658,12 @@ void GMainWindow::ApplyAltSettings() {
             }
         }
         Common::Diorama::Get().color_correction.store(diorama_cc, std::memory_order_relaxed);
+        const auto g = Settings::RunningGraphics();
+        const u32 cur_sh = g.shader.GetValue();
+        Common::Diorama::Get().shader_id.store(
+            g.diorama_shader.GetValue() && cur_sh != 7u ? cur_sh : 0u, std::memory_order_relaxed);
+        Common::Diorama::Get().shader_strength.store(
+            static_cast<float>(g.shader_strength.GetValue()) / 100.0f, std::memory_order_relaxed);
         Common::Diorama::Get().split_all_bg.store(v.gba_map_layer_split.GetValue(),
                                                   std::memory_order_relaxed);
     }
@@ -6762,6 +6773,34 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
             }
         }
 #endif
+        if (!g_frame_mods &&
+            r.command == C::InstallFromZip &&
+            r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders)) {
+            g_frame_mods = new FrameMods(this);
+            g_frame_mods->SetShaderSelectedCallback(
+                [this](const std::string& path, bool per_game) {
+                    auto g = Settings::RunningGraphics();
+                    if (per_game && !g_frame_game_config_name.empty()) {
+                        g.custom_shader.SetGlobal(false);
+                        g.custom_shader.SetValue(path);
+                        g.shader.SetGlobal(false);
+                        g.shader.SetValue(7u);
+                        std::optional<QtConfig> game_config;
+                        {
+                            FrameXr::PerGame::KeepMenuKeys keep;
+                            game_config.emplace(g_frame_game_config_name,
+                                                QtConfig::ConfigType::PerGameConfig);
+                        }
+                        game_config->Save();
+                    } else {
+                        g.custom_shader.SetGlobal(true);
+                        g.custom_shader.SetValue(path);
+                        g.shader.SetGlobal(true);
+                        g.shader.SetValue(7u);
+                        config->Save();
+                    }
+                });
+        }
         if (g_frame_mods) {
             g_frame_mods->Command(r);
         }
@@ -7403,7 +7442,16 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
                                                      std::memory_order_relaxed);
         break;
     case S::Shader:
-        set(Settings::RunningGraphics().shader, std::min<u32>(u, 7u));
+        set(Settings::RunningGraphics().shader, std::min<u32>(u, 8u));
+        break;
+    case S::ShaderStrength:
+        set(Settings::RunningGraphics().shader_strength, std::min<u32>(u, 100u));
+        break;
+    case S::CrtCurvature:
+        set(Settings::RunningGraphics().crt_curvature, std::min<u32>(u, 100u));
+        break;
+    case S::DioramaShader:
+        set(Settings::RunningGraphics().diorama_shader, r.value != 0);
         break;
     case S::ColorCorrection:
         set(Settings::RunningGraphics().color_correction, std::min<u32>(u, 2u));

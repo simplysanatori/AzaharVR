@@ -572,16 +572,27 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                         std::swap(src_rect.top, src_rect.bottom);
                     }
                     Surface* before = nullptr; // the scene before its 2D layers
+                    Surface* effective_depth = &depth;
                     if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
-                        runtime.GetTrueStereo().MarkTarget(color);
-                        before = runtime.GetTrueStereo().SceneWithoutLayers(color);
+                        auto& stereo = runtime.GetTrueStereo();
+                        stereo.MarkTarget(color);
+                        before = stereo.SceneWithoutLayers(color);
+                        if (Surface* kept = stereo.KeptDepthFor(depth)) {
+                            const u32 cur_verts = depth.depth_draws_w + depth.depth_draws_z;
+                            const u32 kept_verts = kept->depth_draws_w + kept->depth_draws_z;
+                            if (cur_verts < 12u || kept_verts >= cur_verts) {
+                                effective_depth = kept;
+                            }
+                        }
                     }
                     runtime.GetDepthShift().Make(
-                        color, depth, depth.pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
+                        color, *effective_depth,
+                        effective_depth->pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
                         dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect,
                         Settings::values.factor_3d.GetValue(), before);
                     if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
                         runtime.GetTrueStereo().LayersUsed(color);
+                        runtime.GetTrueStereo().DepthUsed(depth);
                     }
                     shifted = true;
                 }
@@ -608,10 +619,20 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                         if (flip) {
                             std::swap(src_rect.top, src_rect.bottom);
                         }
+                        Surface* effective_depth = &depth;
+                        if (Surface* kept = stereo.KeptDepthFor(depth)) {
+                            const u32 cur_verts = depth.depth_draws_w + depth.depth_draws_z;
+                            const u32 kept_verts = kept->depth_draws_w + kept->depth_draws_z;
+                            if (cur_verts < 12u || kept_verts >= cur_verts) {
+                                effective_depth = kept;
+                            }
+                        }
                         runtime.GetDepthShift().MakeRight(
-                            *right, depth, depth.pixel_format == PixelFormat::D16 ? 16 : 24,
-                            src_rect, dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(),
+                            *right, *effective_depth,
+                            effective_depth->pixel_format == PixelFormat::D16 ? 16 : 24, src_rect,
+                            dst_id.index, dst.GetScaledWidth(), dst.GetScaledHeight(),
                             blit.dst_rect);
+                        stereo.DepthUsed(depth);
                         shifted = true;
                     }
                 }
@@ -760,6 +781,11 @@ void RasterizerCache<T>::CopySurface(Surface& src_surface, Surface& dst_surface,
             // AzaharVR passthrough: a clear within the frame first keeps the world's depth (with
             // the old clear value), then the new clear value is the sky's
             KeepSkyBeforeClear(dst_surface);
+            if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) {
+                if (DepthShiftOn() || TrueThreeDOn()) {
+                    runtime.GetTrueStereo().KeepDepth(dst_surface, "mid-frame depth clear");
+                }
+            }
             dst_surface.sky_clear_depth = clear.value.depth;
             dst_surface.depth_draws_w = 0;
             dst_surface.depth_draws_z = 0;

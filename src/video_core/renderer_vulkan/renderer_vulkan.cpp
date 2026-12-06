@@ -315,10 +315,14 @@ void RendererVulkan::PrepareRendertarget() {
             }
             if (pt.framebuffer) {
                 renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present);
+                const float strength =
+                    static_cast<float>(Settings::values.vr_shader_strength.GetValue()) / 100.0f;
+                const float curvature =
+                    static_cast<float>(Settings::values.vr_crt_curvature.GetValue()) / 100.0f;
                 if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
                                        screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
                                        base_w, base_h, dst_w, dst_h, post_frame_count,
-                                       vk::ImageLayout::eGeneral)) {
+                                       vk::ImageLayout::eGeneral, strength, curvature)) {
                     screen_infos[i].image_view = pt.view;
                     // PostProcess leaves its output in eShaderReadOnlyOptimal; transition to
                     // eGeneral so PrepareDraw / XrPresentTarget sample it cleanly.

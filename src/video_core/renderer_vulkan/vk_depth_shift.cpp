@@ -224,6 +224,8 @@ float LinearDist(vec2 p) {
 void main() {
     float enc = 0.0;
     float n = 0.0;
+    float min_v = 2.0;
+    float max_v = -1.0;
     if (layer.w > 0.5) {
         float sum_inv = 0.0;
         float max_inv = 0.0;
@@ -231,6 +233,8 @@ void main() {
             for (int i = 0; i < 5; i++) {
                 float u = LinearDist(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
                 if (u > 1e-5) { // not sky, not a flat layer
+                    min_v = min(min_v, u);
+                    max_v = max(max_v, u);
                     float inv_u = 1.0 / u;
                     sum_inv += inv_u;
                     max_inv = max(max_inv, inv_u);
@@ -248,6 +252,8 @@ void main() {
             for (int i = 0; i < 5; i++) {
                 float q = Near(mix(conv.xy, conv.zw, vec2(float(i), float(j)) * 0.25));
                 if (q > 0.0 && q < 1.0 - extra.x) { // not sky, not a flat layer
+                    min_v = min(min_v, q);
+                    max_v = max(max_v, q);
                     total += q;
                     nearest = max(nearest, q);
                     n += 1.0;
@@ -256,9 +262,12 @@ void main() {
         }
         enc = n > 0.0 ? mix(total / n, nearest, 0.25) : 0.0;
     }
+    // Reject completely flat uniform depth buffers (e.g. a fullscreen 2D fade/post-process quad
+    // drawn at a constant Z value like d=0.02) so they never corrupt 3D scene convergence.
+    bool valid_scene = n > 0.0 && (max_v - min_v) > 1e-4;
     float v = floor(clamp(enc, 0.0, 1.0) * 65535.0 + 0.5);
     float hi = floor(v / 256.0);
-    color = vec4(hi / 255.0, (v - hi * 256.0) / 255.0, n > 0.0 ? 1.0 : 0.0, 1.0);
+    color = vec4(hi / 255.0, (v - hi * 256.0) / 255.0, valid_scene ? 1.0 : 0.0, 1.0);
 }
 )";
 
@@ -655,11 +664,11 @@ void DepthShift::Make(Surface& color, Surface& depth, int depth_bits,
         logged_make++;
         LOG_INFO(Render_Vulkan,
                  "Depth Shift: {}x{} pictures of surface {}, source {}x{} along {}, {:.1f} pixels "
-                 "per eye, depth cleared to {} ({} bits, {}), map {} {} {} {}",
+                 "per eye, depth cleared to {} ({} bits, {}, W={}, Z={}), map {} {} {} {}",
                  dst_width, dst_height, dst_id, color.GetScaledWidth(), color.GetScaledHeight(),
                  along_y ? "y" : "x", shift, depth.sky_clear_depth, depth_bits,
-                 wbuffer ? "W-buffer" : "Z-buffer", base.map[0], base.map[1], base.map[2],
-                 base.map[3]);
+                 wbuffer ? "W-buffer" : "Z-buffer", depth.depth_draws_w, depth.depth_draws_z,
+                 base.map[0], base.map[1], base.map[2], base.map[3]);
     }
     // HUD Depth: the layers' shift per eye, in the source's pixels along the screen's width
     const float hud_ndc = VideoCore::HudSpacing::HudDepthShiftNdc(
@@ -802,24 +811,38 @@ float DepthShift::Convergence() {
         vmaInvalidateAllocation(instance.GetAllocator(), probe_allocation, 0, VK_WHOLE_SIZE);
         const float raw =
             static_cast<float>(probe_mapped[0] * 256 + probe_mapped[1]) / 65535.0f;
-        const float val = probe_wbuffer ? (raw * raw) : raw;
-        if (ease_wbuffer != probe_wbuffer) {
-            ease = {};
-            ease_wbuffer = probe_wbuffer;
-        }
-        convergence = ease.Add(val, probe_mapped[2] > 127); // DS::ConvergenceEase
-        if (!logged_conv && convergence > 0.0f) {
-            logged_conv = true;
-            LOG_INFO(Render_Vulkan, "Depth Shift: converged ({}, {:.5f})",
-                     ease_wbuffer ? "W-buffer" : "Z-buffer", convergence);
+        const bool valid = probe_mapped[2] > 127;
+        last_wbuffer = probe_wbuffer;
+        if (probe_wbuffer) {
+            convergence_w = ease_w.Add(raw * raw, valid);
+            if (!logged_conv_w && convergence_w > 0.0f) {
+                logged_conv_w = true;
+                LOG_INFO(Render_Vulkan, "Depth Shift: converged (W-buffer, {:.5f})", convergence_w);
+            }
+        } else {
+            convergence_z = ease_z.Add(raw, valid);
+            if (!logged_conv_z && convergence_z > 0.0f) {
+                logged_conv_z = true;
+                LOG_INFO(Render_Vulkan, "Depth Shift: converged (Z-buffer, {:.5f})", convergence_z);
+            }
         }
     }
-    return convergence;
+    return last_wbuffer ? convergence_w : convergence_z;
 }
 
 float DepthShift::Convergence(bool want_wbuffer) {
-    const float c = Convergence();
-    return ease_wbuffer == want_wbuffer ? c : 0.0f;
+    Convergence();
+    if (want_wbuffer) {
+        if (convergence_w > 0.0f) {
+            return convergence_w;
+        }
+        // Fallback if a W-buffered draw runs before a W-buffer probe completes while Z-probe ran
+        if (convergence_z > 0.0f && convergence_z < 0.9999f) {
+            return std::clamp(1.0f - convergence_z, 1e-4f, 0.5f);
+        }
+        return 0.0f;
+    }
+    return convergence_z;
 }
 
 void DepthShift::Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth,

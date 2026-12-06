@@ -2329,4 +2329,16 @@ TEST_CASE("NDS Layer Depth: DominantEye and ConvergenceCycle", "[frame_cores]") 
         CHECK(cycle.count == 5);
         CHECK(cycle.Current() == 0.0f);
     }
+
+    SECTION("OrthoVirtualW maps indoor orthographic FinalZ rooms into 3D stereo depth") {
+        // UI quad at z <= kOrthoUiZMax stays flat at screen plane
+        CHECK(OrthoVirtualW(0, 0x200000, 0x800000) == kNearestW);
+        CHECK(OrthoVirtualW(0x100, 0x200000, 0x800000) == kNearestW);
+        // Flat 2D scene with tiny Z span stays flat
+        CHECK(OrthoVirtualW(0x400000, 0x400000, 0x401000) == kNearestW);
+        // Indoor 3D room spans smoothly from kOneW (near) to 4 * kOneW (far)
+        CHECK(OrthoVirtualW(0x200000, 0x200000, 0x800000) == kOneW);
+        CHECK(OrthoVirtualW(0x500000, 0x200000, 0x800000) == kOneW + (3 * kOneW) / 2);
+        CHECK(OrthoVirtualW(0x800000, 0x200000, 0x800000) == 4 * kOneW);
+    }
 }

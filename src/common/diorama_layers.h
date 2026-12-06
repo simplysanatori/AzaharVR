@@ -130,6 +130,8 @@ struct Config {
     bool see_through_sky = false;
     bool sharp_bilinear = true;
     uint32_t color_correction = 0; ///< 0 Off, 1 GBA, 2 GBC, 3 DS Lite, 4 DS Phat
+    uint32_t shader_id = 0;        ///< 0 Off, 1..6/8 when Shader in Depth Layers is on
+    float shader_strength = 1.0f;  ///< 0..1 shader intensity
     uint32_t slice_count = 4;        ///< Extra depth slices in Slices mode (1..8)
     float slice_thickness_m = 0.014f; ///< Total thickness per volume layer in meters
     float relief_strength_m = 0.012f; ///< Luminance bas-relief bulge in meters
@@ -400,6 +402,8 @@ struct Shared {
     std::atomic<uint32_t> depth_level{0};
     std::atomic<bool> split_all_bg{false}; ///< GBA: split gen-3 one_map BGs onto separate planes
     std::atomic<uint32_t> color_correction{0}; ///< 0 Off, 1 GBA, 2 GBC, 3 DS Lite, 4 DS Phat
+    std::atomic<uint32_t> shader_id{0};        ///< Active shader inside Depth Layers (0 = Off)
+    std::atomic<float> shader_strength{1.0f};  ///< 0..1 shader intensity
     std::atomic<uint16_t> hovered_owner{kOwnerNone};
     std::atomic<bool> picker_active{false};
     std::array<std::atomic<float>, kMaxLayers> layer_depth_bias{};
@@ -420,6 +424,8 @@ struct Shared {
         c.invert_depth = invert_depth;
         c.see_through_sky = see_through_sky;
         c.color_correction = color_correction.load(std::memory_order_relaxed);
+        c.shader_id = shader_id.load(std::memory_order_relaxed);
+        c.shader_strength = shader_strength.load(std::memory_order_relaxed);
         c.hovered_owner = hovered_owner.load(std::memory_order_relaxed);
         for (std::size_t i = 0; i < kMaxLayers; ++i) {
             c.layer_depth_bias[i] = layer_depth_bias[i].load(std::memory_order_relaxed);

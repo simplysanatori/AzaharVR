@@ -133,6 +133,9 @@ private:
     std::array<NdsDepth::ViewTrack, 2> tracks{}; ///< of the top and the bottom screen
     NdsDepth::DepthLine line{};                  ///< this frame's
     Common::StereoProjection::Tracker proj_tracker{}; ///< PCSX2-style multi-projection clusterer
+    bool ortho_scene = false;                    ///< true when an indoor/ortho 3D room uses FinalZ
+    melonDS::s32 ortho_z_near = 0;               ///< nearest non-UI FinalZ in an orthographic room
+    melonDS::s32 ortho_z_far = 0;                ///< farthest FinalZ in an orthographic room
     NdsDepth::SceneView view{};                  ///< and the view it is drawn with
     melonDS::s32 convergence = 0;
 

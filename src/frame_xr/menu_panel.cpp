@@ -547,6 +547,12 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::Synthetic3d;
     case Id::Shader:
         return MenuSetting::Shader;
+    case Id::ShaderStrength:
+        return MenuSetting::ShaderStrength;
+    case Id::CrtCurvature:
+        return MenuSetting::CrtCurvature;
+    case Id::DioramaShader:
+        return MenuSetting::DioramaShader;
     case Id::ColorCorrection:
         return MenuSetting::ColorCorrection;
     case Id::GbPalette:
@@ -1744,6 +1750,9 @@ void MenuPanel::BuildModel(const Host& host) {
         m.stereo_debug_tint = static_cast<int>(own.stereo_debug_tint.GetValue());
         m.synthetic_3d = static_cast<int>(v.vr_synthetic_3d.GetValue());
         m.shader = static_cast<int>(own.shader.GetValue());
+        m.shader_strength = static_cast<int>(own.shader_strength.GetValue());
+        m.crt_curvature = static_cast<int>(own.crt_curvature.GetValue());
+        m.diorama_shader = own.diorama_shader.GetValue();
         {
             const std::string p = own.custom_shader.GetValue();
             if (!p.empty()) {
@@ -2741,6 +2750,10 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = shader_id;
         auto& setting = Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).shader;
         Apply(setting, static_cast<u32>(r.value), per_game);
+        const bool d_on =
+            Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).diorama_shader.GetValue();
+        Common::Diorama::Get().shader_id.store(d_on && r.value != 7 ? static_cast<u32>(r.value) : 0u,
+                                               std::memory_order_relaxed);
         r.setting = MenuSetting::Shader;
         // If switching to Custom (.slang) with no file picked yet, open the VR shader browser
         if (shader_id == 7 &&
@@ -2778,6 +2791,35 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         }
         Common::Diorama::Get().color_correction.store(diorama_cc, std::memory_order_relaxed);
         r.setting = MenuSetting::ColorCorrection;
+        break;
+    }
+    case Id::ShaderStrength: {
+        const auto caps = GetCoreCapabilities();
+        r.value = std::clamp(value, 0, 100);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).shader_strength,
+              static_cast<u32>(r.value), per_game);
+        Common::Diorama::Get().shader_strength.store(static_cast<float>(r.value) / 100.0f,
+                                                     std::memory_order_relaxed);
+        r.setting = MenuSetting::ShaderStrength;
+        break;
+    }
+    case Id::CrtCurvature: {
+        const auto caps = GetCoreCapabilities();
+        r.value = std::clamp(value, 0, 100);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).crt_curvature,
+              static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::CrtCurvature;
+        break;
+    }
+    case Id::DioramaShader: {
+        const auto caps = GetCoreCapabilities();
+        r.value = value ? 1 : 0;
+        auto g = Settings::Graphics(Common::AltCore::GroupOf(caps.kind));
+        Apply(g.diorama_shader, r.value != 0, per_game);
+        const u32 cur_sh = g.shader.GetValue();
+        Common::Diorama::Get().shader_id.store(r.value != 0 && cur_sh != 7u ? cur_sh : 0u,
+                                               std::memory_order_relaxed);
+        r.setting = MenuSetting::DioramaShader;
         break;
     }
     case Id::GbPalette:
@@ -3756,6 +3798,9 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::InvertDepth:
         SetSetting(Id::InvertDepth, model.invert_depth ? 0 : 1, host);
+        break;
+    case Id::DioramaShader:
+        SetSetting(Id::DioramaShader, model.diorama_shader ? 0 : 1, host);
         break;
     case Id::RotatePages:
         SetSetting(Id::RotatePages, model.gba_rotate_pages ? 0 : 1, host);

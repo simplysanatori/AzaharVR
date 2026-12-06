@@ -285,6 +285,7 @@ The built-in post-processing shaders (`src/video_core/renderer_vulkan/vk_post_pr
 - `lcd3x.slang` and `dot.slang` (public domain).
 - `zfast_lcd.slang` and `zfast_crt.slang` by Greg Hogan / SoltanGris42 (GNU GPL-2.0-or-later).
 - `crt-pi.slang` by davej (GNU GPL-2.0).
+- `crt-geom.slang` by cgwg / Themaister / DOLLS (GNU GPL-2.0-or-later).
 - `simpletex_lcd` by T.W. / libretro contributors (GNU GPL-2.0-or-later).
 - Handheld LCD colour-correction matrices (GBA, GBC, DS Lite, DS Phat) are based on profi200 / hunterk / Pokefan531 measurements (public domain / MIT).
 

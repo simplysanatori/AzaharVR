@@ -36,6 +36,7 @@ enum class PostShaderId : u32 {
     CrtPi = 5,
     ZfastCrt = 6,
     Custom = 7,
+    CrtGeom = 8,
 };
 
 enum class ColorCorrectionMode : u32 {
@@ -96,7 +97,8 @@ public:
     bool Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_view custom_path,
               vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h, u32 base_w,
               u32 base_h, u32 dst_w, u32 dst_h, u32 frame_count,
-              vk::ImageLayout src_layout = vk::ImageLayout::eShaderReadOnlyOptimal);
+              vk::ImageLayout src_layout = vk::ImageLayout::eShaderReadOnlyOptimal,
+              float strength = 1.0f, float curvature = 0.5f);
 
 private:
     struct CustomPass;
@@ -107,7 +109,7 @@ private:
     bool DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
                     u32 dst_w, u32 dst_h, u32 frame_count, vk::ImageLayout src_layout);
 
-    static constexpr std::size_t kBuiltinCount = 7; // 0 = CC-only, 1..6 = curated shaders
+    static constexpr std::size_t kBuiltinCount = 8; // 0 = CC-only, 1..6 + 7 (CrtGeom) curated shaders
 
     const Instance& instance;
     Scheduler& scheduler;

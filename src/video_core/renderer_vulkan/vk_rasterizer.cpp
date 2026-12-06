@@ -1381,7 +1381,10 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
 
     // Begin rendering
     renderpass_cache.Sampling({sampled.data(), num_sampled}); // AzaharFrame gpumerge
-    EyeSceneProbe(framebuffer, draw_rect); // Next-gen 3D: before this draw is recorded
+    const u32 probe_vcount = accelerate ? static_cast<u32>(regs.pipeline.num_vertices)
+                                        : static_cast<u32>(vertex_batch.size());
+    EyeSceneProbe(framebuffer, draw_rect, probe_vcount,
+                  accelerate && vr_world_uniforms); // Next-gen 3D: before this draw is recorded
     renderpass_cache.BeginRendering(framebuffer, draw_rect);
     active_pass = {
         .color_addr = using_color_fb ? fb_color_addr : 0u,
@@ -1499,21 +1502,37 @@ float RasterizerVulkan::HudShiftFor(const Framebuffer* framebuffer, bool right_d
 }
 
 void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
-                                     const Common::Rectangle<u32>& draw_rect) {
-    // Track PICA200 W-buffering (linear depth) vs Z-buffering (hyperbolic depth) per depth target
-    // so both Depth Shift and True 3D apply the right disparity formula (e.g. Dragon Quest VIII).
+                                     const Common::Rectangle<u32>& draw_rect, u32 vertex_count,
+                                     bool is_world) {
+    auto& stereo = runtime.GetTrueStereo();
+    const u32 synth_mode = Settings::values.vr_synthetic_3d.GetValue();
+    // Track PICA200 W-buffering (linear depth) vs Z-buffering (hyperbolic depth) per depth target,
+    // weighted by 3D vertex count so tiny 2D Z-buffered quads can never outvote W-buffered 3D world
+    // meshes. Also snapshot the 3D depth buffer before any 2D fullscreen depth-overwrite pass.
     if (framebuffer->depth_id && !framebuffer->shadow_rendering &&
-        regs.framebuffer.output_merger.depth_test_enable.Value() &&
         regs.framebuffer.output_merger.depth_write_enable.Value()) {
         Surface& depth_surface = res_cache.GetSurface(framebuffer->depth_id);
-        if (regs.rasterizer.depthmap_enable == Pica::RasterizerRegs::DepthBuffering::WBuffering) {
-            ++depth_surface.depth_draws_w;
-        } else {
-            ++depth_surface.depth_draws_z;
+        const bool depth_tested = regs.framebuffer.output_merger.depth_test_enable.Value() != 0;
+        const bool is_3d_world = depth_tested && (is_world || vertex_count > 6u);
+        if (is_3d_world) {
+            const u32 weight = std::max<u32>(1u, vertex_count);
+            if (regs.rasterizer.depthmap_enable == Pica::RasterizerRegs::DepthBuffering::WBuffering) {
+                depth_surface.depth_draws_w += weight;
+            } else {
+                depth_surface.depth_draws_z += weight;
+            }
+        } else if (synth_mode != 0 && depth_surface.depth_draws_w + depth_surface.depth_draws_z >= 12u) {
+            // A 2D quad with depth_write enabled (e.g. fade/bloom/UI overwrite at constant depth)
+            // is about to overwrite a populated 3D depth buffer: preserve the 3D depth first.
+            stereo.KeepDepth(depth_surface, "2D depth overwrite");
+            if (synth_mode == 2 && stereo.SceneNow().color && stereo.SceneNow().depth == &depth_surface) {
+                runtime.GetDepthShift().ProbeScene(*stereo.SceneNow().color, depth_surface,
+                                                   stereo.SceneNow().rect);
+                stereo.SceneNow() = {};
+            }
         }
     }
-    auto& stereo = runtime.GetTrueStereo();
-    if (Settings::values.vr_synthetic_3d.GetValue() == 1) {
+    if (synth_mode == 1) {
         // Depth Shift: the scene before its 2D layers (a draw without depth into the shown buffer)
         if (framebuffer->color_id && !framebuffer->shadow_rendering &&
             framebuffer->color_level == 0) {
@@ -1523,7 +1542,7 @@ void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
         }
         return;
     }
-    if (Settings::values.vr_synthetic_3d.GetValue() != 2) {
+    if (synth_mode != 2) {
         return;
     }
     auto& scene = stereo.SceneNow();

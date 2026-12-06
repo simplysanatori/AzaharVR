@@ -369,6 +369,7 @@ bool GbCore::Load(const std::string& rom_path, const CorePaths& paths,
         std::memcpy(impl->auto_dmg_palette.data(), gb->video.dmgPalette,
                     sizeof(impl->auto_dmg_palette));
         impl->has_auto_palette = true;
+        impl->caps.is_gbc_color = (gb->model >= GB_MODEL_CGB);
     }
 
     unsigned cur_w = kGbWidth;

@@ -213,6 +213,15 @@ bool WithSetting(Menu::Id id, F&& f) {
         f(Settings::RunningGraphics().shader);
         f(Settings::RunningGraphics().custom_shader);
         return true;
+    case Id::ShaderStrength:
+        f(Settings::RunningGraphics().shader_strength);
+        return true;
+    case Id::CrtCurvature:
+        f(Settings::RunningGraphics().crt_curvature);
+        return true;
+    case Id::DioramaShader:
+        f(Settings::RunningGraphics().diorama_shader);
+        return true;
     case Id::ColorCorrection:
         f(Settings::RunningGraphics().color_correction);
         return true;

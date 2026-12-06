@@ -38,6 +38,10 @@ struct BuiltinPush {
     float base_h;
     float cc_mode;
     float frame_count;
+    float strength;
+    float curvature;
+    float pad0;
+    float pad1;
 };
 
 constexpr std::string_view kBuiltinVert = R"(
@@ -63,6 +67,7 @@ layout(location = 0) out vec4 fragColor;
 layout(push_constant) uniform PC {
     vec4 size_io;   // xy: src size, zw: dst size
     vec4 size_base; // xy: native console pixel size, z: cc_mode, w: frame_count
+    vec4 params;    // x: strength (0..1), y: curvature (0..1)
 } pc;
 
 vec3 ApplyColorCorrection(vec3 srgb) {
@@ -128,8 +133,8 @@ void main() {
 
     // Slight bright LCD backing tint in the pixel gap so dark areas keep authentic contrast
     vec3 gap_col = mix(c * 0.72, vec3(0.06, 0.07, 0.05) + c * 0.65, 0.25);
-    vec3 out_rgb = mix(gap_col, c * 1.04, dot_mask);
-    fragColor = vec4(clamp(out_rgb, 0.0, 1.0), 1.0);
+    vec3 styled = clamp(mix(gap_col, c * 1.04, dot_mask), 0.0, 1.0);
+    fragColor = vec4(mix(c, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
 }
 )";
 
@@ -148,7 +153,8 @@ void main() {
     vec2 angle = 2.0 * 3.141592654 * pix;
     float yfactor = (kBrightenScanlines + sin(angle.y)) / (kBrightenScanlines + 1.0);
     vec3 xfactors = (kBrightenLcd + sin(angle.x + kOffsets)) / (kBrightenLcd + 1.0);
-    fragColor = vec4(clamp(yfactor * xfactors * col * 1.08, 0.0, 1.0), 1.0);
+    vec3 styled = clamp(yfactor * xfactors * col * 1.08, 0.0, 1.0);
+    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
 }
 )";
 
@@ -173,7 +179,8 @@ void main() {
               : tri == 1 ? vec3(0.96, 1.06, 0.96)
                          : vec3(0.96, 0.96, 1.06);
     float soft_sub = mix(0.96, 1.0, smoothstep(0.0, 0.25, sub) * smoothstep(1.0, 0.75, sub));
-    fragColor = vec4(clamp(col * grid * mask * soft_sub * 1.04, 0.0, 1.0), 1.0);
+    vec3 styled = clamp(col * grid * mask * soft_sub * 1.04, 0.0, 1.0);
+    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
 }
 )";
 
@@ -197,8 +204,8 @@ void main() {
     float gy = smoothstep(0.0, 0.16, cell.y) * smoothstep(1.0, 0.84, cell.y);
     float grid = mix(0.84, 1.0, gx * gy);
     float grain = (PaperNoise(floor(gl_FragCoord.xy)) - 0.5) * 0.035;
-    vec3 out_rgb = col * grid + grain * (0.35 + 0.65 * dot(col, vec3(0.3, 0.59, 0.11)));
-    fragColor = vec4(clamp(out_rgb, 0.0, 1.0), 1.0);
+    vec3 styled = clamp(col * grid + grain * (0.35 + 0.65 * dot(col, vec3(0.3, 0.59, 0.11))), 0.0, 1.0);
+    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
 }
 )";
 
@@ -207,7 +214,18 @@ constexpr std::string_view kFragCrtPi = R"(
 void main() {
     vec2 base = max(pc.size_base.xy, vec2(1.0));
     bool rotated = base.y > base.x; // 3DS LCD buffers are rotated 90 degrees (240x400)
-    vec2 texcoord = v_uv * base;
+    vec2 uv_in = v_uv;
+    float k_curv = clamp(pc.params.y, 0.0, 1.0) * 0.10;
+    if (k_curv > 0.001) {
+        vec2 c = uv_in * 2.0 - 1.0;
+        c *= 1.0 + vec2(c.y * c.y, c.x * c.x) * k_curv;
+        uv_in = c * 0.5 + 0.5;
+        if (any(lessThan(uv_in, vec2(0.0))) || any(greaterThan(uv_in, vec2(1.0)))) {
+            fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+        }
+    }
+    vec2 texcoord = uv_in * base;
     vec2 texcoord_in_pixels = floor(texcoord) + 0.5;
     vec2 f = fract(texcoord) - 0.5;
 
@@ -229,7 +247,7 @@ void main() {
               : mx < 1.5 ? vec3(0.94, 1.06, 0.94)
                          : vec3(0.94, 0.94, 1.06);
     vec3 out_rgb = pow(clamp(lin * scan * mask, 0.0, 1.0), vec3(1.0 / 2.2));
-    fragColor = vec4(out_rgb, 1.0);
+    fragColor = vec4(mix(col, out_rgb, clamp(pc.params.x, 0.0, 1.0)), 1.0);
 }
 )";
 
@@ -238,7 +256,18 @@ constexpr std::string_view kFragZfastCrt = R"(
 void main() {
     vec2 base = max(pc.size_base.xy, vec2(1.0));
     bool rotated = base.y > base.x;
-    vec2 pix = v_uv * base;
+    vec2 uv_in = v_uv;
+    float k_curv = clamp(pc.params.y, 0.0, 1.0) * 0.10;
+    if (k_curv > 0.001) {
+        vec2 c = uv_in * 2.0 - 1.0;
+        c *= 1.0 + vec2(c.y * c.y, c.x * c.x) * k_curv;
+        uv_in = c * 0.5 + 0.5;
+        if (any(lessThan(uv_in, vec2(0.0))) || any(greaterThan(uv_in, vec2(1.0)))) {
+            fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+        }
+    }
+    vec2 pix = uv_in * base;
     vec2 p = floor(pix) + 0.5;
     vec2 f = pix - p;
     vec2 uv = (p + f * f * f * 2.0) / base;
@@ -249,7 +278,68 @@ void main() {
     float scan = 1.0 - mix(0.36, 0.14, lum) * smoothstep(0.15, 0.5, scan_y);
     float mask_odd = mod(floor(rotated ? gl_FragCoord.y : gl_FragCoord.x), 2.0);
     vec3 mask = mix(vec3(1.04, 0.96, 1.04), vec3(0.96, 1.04, 0.96), mask_odd);
-    fragColor = vec4(clamp(col * scan * mask * 1.06, 0.0, 1.0), 1.0);
+    vec3 styled = clamp(col * scan * mask * 1.06, 0.0, 1.0);
+    fragColor = vec4(mix(col, styled, clamp(pc.params.x, 0.0, 1.0)), 1.0);
+}
+)";
+
+// 7: CRT Geom (inspired by libretro/slang-shaders crt/shaders/crt-geom.slang, GPL-2+)
+// Curved CRT glass barrel geometry, rounded tube corners, subtle corner vignette, beam scanlines,
+// and RGB aperture grille. Respects rotated 3DS buffers and live Curvature + Strength sliders.
+constexpr std::string_view kFragCrtGeom = R"(
+void main() {
+    vec2 base = max(pc.size_base.xy, vec2(1.0));
+    bool rotated = base.y > base.x;
+    float curv_amt = clamp(pc.params.y, 0.0, 1.0);
+    float strength = clamp(pc.params.x, 0.0, 1.0);
+
+    // Barrel CRT tube warp around screen center
+    vec2 c = v_uv * 2.0 - 1.0;
+    float k = 0.04 + curv_amt * 0.24;
+    vec2 warped = c * (1.0 + vec2(c.y * c.y, c.x * c.x) * k);
+    vec2 uv = warped * 0.5 + 0.5;
+
+    // Rounded CRT glass corners + soft anti-aliased mask
+    vec2 corner_box = abs(warped);
+    float radius = 0.04 + curv_amt * 0.10;
+    vec2 q = max(corner_box - (1.0 - radius), vec2(0.0));
+    float corner_dist = length(q) - radius;
+    float edge_mask = 1.0 - smoothstep(-0.012, 0.004, corner_dist);
+    if (edge_mask <= 0.001 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+
+    vec2 pix = uv * base;
+    vec2 p = floor(pix) + 0.5;
+    vec2 f = fract(pix) - 0.5;
+    float h_axis = rotated ? f.y : f.x;
+    float v_axis = rotated ? f.x : f.y;
+
+    // Cubic horizontal beam interpolation (sharp pixels with smooth CRT phosphor rolloff)
+    float hx = h_axis * h_axis * h_axis * 4.0;
+    vec2 sample_uv = rotated
+        ? vec2(p.x / base.x, (p.y + hx * 0.40) / base.y)
+        : vec2((p.x + hx * 0.40) / base.x, p.y / base.y);
+    vec3 raw = ApplyColorCorrection(texture(u_tex, clamp(sample_uv, 0.0, 1.0)).rgb);
+
+    // Linear-light beam scanlines (brighter lines bloom wider, darker lines stay crisp)
+    vec3 lin = pow(max(raw, vec3(0.0)), vec3(2.2));
+    float lum = dot(lin, vec3(0.299, 0.587, 0.114));
+    float beam = exp(-v_axis * v_axis * mix(13.0, 5.5, lum));
+    float scan = mix(0.28, 1.24, beam);
+
+    // Subtle RGB phosphor triad mask
+    float mx = mod(floor(rotated ? gl_FragCoord.y : gl_FragCoord.x), 3.0);
+    vec3 mask = mx < 0.5 ? vec3(1.08, 0.93, 0.93)
+              : mx < 1.5 ? vec3(0.93, 1.08, 0.93)
+                         : vec3(0.93, 0.93, 1.08);
+
+    // Gentle glass corner vignette
+    float vig = 1.0 - dot(warped * warped, vec2(0.11 + curv_amt * 0.08));
+    vec3 crt = pow(clamp(lin * scan * mask * clamp(vig, 0.65, 1.05), 0.0, 1.0), vec3(1.0 / 2.2));
+    vec3 out_rgb = mix(raw, crt, strength) * edge_mask;
+    fragColor = vec4(out_rgb, 1.0);
 }
 )";
 
@@ -276,6 +366,9 @@ std::string BuiltinFragSource(u32 index) {
         break;
     case 6:
         s += kFragZfastCrt;
+        break;
+    case 7:
+        s += kFragCrtGeom;
         break;
     default:
         s += kFragColorOnly;
@@ -1212,7 +1305,7 @@ bool PostProcess::DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 s
 bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_view custom_path,
                        vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
                        u32 base_w, u32 base_h, u32 dst_w, u32 dst_h, u32 frame_count,
-                       vk::ImageLayout src_layout) {
+                       vk::ImageLayout src_layout, float strength, float curvature) {
     if (shader == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
         return false;
     }
@@ -1228,15 +1321,17 @@ bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_
         shader = PostShaderId::Off;
     }
 
-    const u32 idx = static_cast<u32>(shader);
+    const u32 idx = shader == PostShaderId::CrtGeom ? 7u : static_cast<u32>(shader);
     const vk::Pipeline pipe = BuiltinPipeline(idx);
     if (!pipe) {
         return false;
     }
     const vk::DescriptorSet set = heap->Commit();
     const vk::Sampler samp =
-        (shader == PostShaderId::CrtPi || shader == PostShaderId::ZfastCrt) ? *linear_sampler
-                                                                             : *nearest_sampler;
+        (shader == PostShaderId::CrtPi || shader == PostShaderId::ZfastCrt ||
+         shader == PostShaderId::CrtGeom)
+            ? *linear_sampler
+            : *nearest_sampler;
     update_queue.AddImageSampler(set, 0, 0, source, samp, src_layout);
     const BuiltinPush push{
         static_cast<float>(src_w),
@@ -1247,6 +1342,10 @@ bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_
         static_cast<float>(base_h > 0 ? base_h : src_h),
         static_cast<float>(static_cast<u32>(cc)),
         static_cast<float>(frame_count),
+        std::clamp(strength, 0.0f, 1.0f),
+        std::clamp(curvature, 0.0f, 1.0f),
+        0.0f,
+        0.0f,
     };
     scheduler.Record([rp = *render_pass, fb = target, pipe, pl = *layout, set, push, dst_w,
                       dst_h](vk::CommandBuffer cmdbuf) {

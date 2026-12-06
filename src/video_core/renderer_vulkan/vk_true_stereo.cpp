@@ -295,6 +295,79 @@ void TrueStereo::LayersUsed(const Surface& color) {
     }
 }
 
+void TrueStereo::KeepDepth(Surface& depth, const char* why) {
+    if (busy || depth.depth_draws_w + depth.depth_draws_z < 12u) {
+        return;
+    }
+    const Key key = KeyOf(depth);
+    auto it = std::find_if(kept_depths.begin(), kept_depths.end(),
+                           [&](const KeptDepth& k) { return k.key == key; });
+    if (it == kept_depths.end()) {
+        if (kept_depths.size() >= kMaxTargets) {
+            retired_surfaces.emplace_back(std::move(kept_depths.front().copy),
+                                          scheduler.CurrentTick());
+            kept_depths.erase(kept_depths.begin());
+        }
+        kept_depths.push_back({key, nullptr, false});
+        it = std::prev(kept_depths.end());
+    }
+    // Keep the richest 3D depth snapshot of the frame (don't overwrite a big 3D world snapshot
+    // with a tiny subsequent pass).
+    if (it->taken && it->copy &&
+        (it->copy->depth_draws_w + it->copy->depth_draws_z) >=
+            (depth.depth_draws_w + depth.depth_draws_z)) {
+        return;
+    }
+    if (it->copy && (it->copy->GetScaledWidth() != depth.GetScaledWidth() ||
+                     it->copy->GetScaledHeight() != depth.GetScaledHeight())) {
+        retired_surfaces.emplace_back(std::move(it->copy), scheduler.CurrentTick());
+    }
+    if (!it->copy) {
+        it->copy = std::make_unique<Surface>(runtime,
+                                             static_cast<const VideoCore::SurfaceParams&>(depth));
+    }
+    const VideoCore::TextureCopy copy{
+        .src_level = 0,
+        .dst_level = 0,
+        .src_layer = 0,
+        .dst_layer = 0,
+        .src_offset = {0, 0},
+        .dst_offset = {0, 0},
+        .extent = {depth.GetScaledWidth(), depth.GetScaledHeight()},
+    };
+    const bool was_busy = busy;
+    busy = true;
+    runtime.CopyTextures(depth, *it->copy, copy);
+    busy = was_busy;
+    it->copy->sky_clear_depth = depth.sky_clear_depth;
+    it->copy->depth_draws_w = depth.depth_draws_w;
+    it->copy->depth_draws_z = depth.depth_draws_z;
+    it->taken = true;
+    if (logged_keep_depth < 4) {
+        logged_keep_depth++;
+        LOG_INFO(Render_Vulkan,
+                 "Synthetic 3D: preserved {}x{} 3D depth buffer before {} (W-verts {}, Z-verts {})",
+                 depth.GetScaledWidth(), depth.GetScaledHeight(), why, depth.depth_draws_w,
+                 depth.depth_draws_z);
+    }
+}
+
+Surface* TrueStereo::KeptDepthFor(const Surface& depth) {
+    const Key key = KeyOf(depth);
+    const auto it = std::find_if(kept_depths.begin(), kept_depths.end(),
+                                 [&](const KeptDepth& k) { return k.key == key; });
+    return it != kept_depths.end() && it->taken ? it->copy.get() : nullptr;
+}
+
+void TrueStereo::DepthUsed(const Surface& depth) {
+    const Key key = KeyOf(depth);
+    for (KeptDepth& k : kept_depths) {
+        if (k.key == key) {
+            k.taken = false;
+        }
+    }
+}
+
 void TrueStereo::NoteEyeTransfer(u32 addr, u32 end, int eye) {
     if (eye < 0) {
         return;
@@ -348,6 +421,10 @@ void TrueStereo::Clear() {
         retired_surfaces.emplace_back(std::move(b.copy), scheduler.CurrentTick());
     }
     befores.clear();
+    for (KeptDepth& k : kept_depths) {
+        retired_surfaces.emplace_back(std::move(k.copy), scheduler.CurrentTick());
+    }
+    kept_depths.clear();
 }
 
 void TrueStereo::Collect() {

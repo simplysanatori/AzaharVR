@@ -118,6 +118,8 @@ struct AltXrRenderer::Impl {
     u32 presented_shader = 0;
     std::string presented_custom_shader;
     u32 presented_cc = 0;
+    u32 presented_shader_strength = 100;
+    u32 presented_crt_curvature = 50;
     vk::UniquePipelineLayout present_pipeline_layout;
     vk::ShaderModule present_vertex_shader{};
     std::array<vk::Sampler, 2> samplers{};
@@ -671,13 +673,17 @@ struct AltXrRenderer::Impl {
         if (&tex == &overlay_tex || &tex == &dummy_tex) {
             return;
         }
-        const auto shader_id =
-            static_cast<PostShaderId>(Settings::RunningGraphics().shader.GetValue());
+        const auto g = Settings::RunningGraphics();
+        const auto shader_id = static_cast<PostShaderId>(g.shader.GetValue());
         const ColorCorrectionMode cc = ActiveColorCorrection(tex);
-        const std::string custom_path = Settings::RunningGraphics().custom_shader.GetValue();
+        const std::string custom_path = g.custom_shader.GetValue();
+        const u32 strength_pct = g.shader_strength.GetValue();
+        const u32 curv_pct = g.crt_curvature.GetValue();
         presented_shader = static_cast<u32>(shader_id);
         presented_custom_shader = custom_path;
-        presented_cc = Settings::RunningGraphics().color_correction.GetValue();
+        presented_cc = g.color_correction.GetValue();
+        presented_shader_strength = strength_pct;
+        presented_crt_curvature = curv_pct;
 
         const vk::ImageView input_view = tex.scaled.image ? tex.scaled.view : tex.picture.view;
         if (shader_id == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
@@ -712,7 +718,9 @@ struct AltXrRenderer::Impl {
             if (tex.post.framebuffer &&
                 post_process->Draw(shader_id, cc, custom_path, input_view, tex.post.framebuffer,
                                    in_w, in_h, base_w, base_h, dst_w, dst_h, ++post_frame_count,
-                                   vk::ImageLayout::eShaderReadOnlyOptimal)) {
+                                   vk::ImageLayout::eShaderReadOnlyOptimal,
+                                   static_cast<float>(strength_pct) / 100.0f,
+                                   static_cast<float>(curv_pct) / 100.0f)) {
                 tex.view = tex.post.view;
                 return;
             }
@@ -1121,7 +1129,9 @@ bool AltXrRenderer::NeedsPresent() const {
     const auto g = Settings::RunningGraphics();
     if (impl->presented_shader != g.shader.GetValue() ||
         impl->presented_custom_shader != g.custom_shader.GetValue() ||
-        impl->presented_cc != g.color_correction.GetValue()) {
+        impl->presented_cc != g.color_correction.GetValue() ||
+        impl->presented_shader_strength != g.shader_strength.GetValue() ||
+        impl->presented_crt_curvature != g.crt_curvature.GetValue()) {
         return true;
     }
     return vr != impl->presented_vr ||

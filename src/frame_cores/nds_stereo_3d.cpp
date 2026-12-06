@@ -145,6 +145,9 @@ NdsDepth::SceneShift NdsEye3D::Prepare(const NdsDepth::Depth& depth, int screen,
     if (same) {
         line = same->line;
         proj_tracker = same->proj_tracker;
+        ortho_scene = same->ortho_scene;
+        ortho_z_near = same->ortho_z_near;
+        ortho_z_far = same->ortho_z_far;
         view = same->view;
     } else {
         view = Follow(depth, screen);
@@ -236,8 +239,14 @@ void NdsEye3D::NoScene(int screen) {
 NdsDepth::SceneView NdsEye3D::Measure() {
     const u32 count = std::min<u32>(GPU3D.RenderNumPolygons, kPolygons);
     line = {};
+    ortho_scene = false;
+    ortho_z_near = 0;
+    ortho_z_far = 0;
     proj_tracker.BeginFrame();
     std::array<Common::StereoProjection::Sample, kMaxVertices> poly_samples{};
+    s32 z_min = 0xFFFFFF;
+    s32 z_max = 0;
+    u32 ortho_polys = 0;
     for (u32 i = 0; i < count; ++i) {
         const melonDS::Polygon* polygon = GPU3D.RenderPolygonRAM[i];
         if (!IsDrawn(polygon) || polygon->WBuffer) {
@@ -246,8 +255,12 @@ NdsDepth::SceneView NdsEye3D::Measure() {
         u32 nearest = 0;
         u32 farthest = 0;
         std::size_t sc = 0;
+        bool all_one_w = true;
         for (u32 v = 0; v < polygon->NumVertices; ++v) {
             const s32 w = polygon->Vertices[v]->Position[3];
+            if (w != NdsDepth::kOneW) {
+                all_one_w = false;
+            }
             if (v > 0) {
                 nearest = w < polygon->Vertices[nearest]->Position[3] ? v : nearest;
                 farthest = w > polygon->Vertices[farthest]->Position[3] ? v : farthest;
@@ -256,6 +269,20 @@ NdsDepth::SceneView NdsEye3D::Measure() {
                 poly_samples[sc++] = {static_cast<double>(w),
                                       static_cast<double>(polygon->FinalZ[v]) /
                                           NdsDepth::DepthLine::kWhole};
+            }
+        }
+        if (all_one_w && !polygon->IsShadowMask && !polygon->IsShadow) {
+            bool has_world_z = false;
+            for (u32 v = 0; v < polygon->NumVertices; ++v) {
+                const s32 z = polygon->FinalZ[v];
+                if (z > NdsDepth::kOrthoUiZMax && z < 0xFFFFFF) {
+                    z_min = std::min(z_min, z);
+                    z_max = std::max(z_max, z);
+                    has_world_z = true;
+                }
+            }
+            if (has_world_z) {
+                ++ortho_polys;
             }
         }
         const s32 w_near = polygon->Vertices[nearest]->Position[3];
@@ -271,10 +298,31 @@ NdsDepth::SceneView NdsEye3D::Measure() {
     }
     proj_tracker.EndFrame();
 
+    // Orthographic 3D room fallback (e.g. Pokemon HeartGold/SoulSilver/Platinum interiors &
+    // gatehouses where all polygons have w == kOneW but FinalZ spans the 3D room):
+    if (!line.known && ortho_polys >= 4u && (z_max - z_min) >= NdsDepth::kOrthoMinZSpan) {
+        ortho_scene = true;
+        ortho_z_near = z_min;
+        ortho_z_far = z_max;
+    }
+
     NdsDepth::SceneStats stats;
     for (u32 i = 0; i < count; ++i) {
         const melonDS::Polygon* polygon = GPU3D.RenderPolygonRAM[i];
-        if (!IsDrawn(polygon) || !Place(*polygon).world) {
+        if (!IsDrawn(polygon)) {
+            continue;
+        }
+        if (ortho_scene && !polygon->WBuffer) {
+            for (u32 v = 0; v < polygon->NumVertices; ++v) {
+                const s32 vw =
+                    NdsDepth::OrthoVirtualW(polygon->FinalZ[v], ortho_z_near, ortho_z_far);
+                if (vw != NdsDepth::kNearestW) {
+                    stats.Add(vw);
+                }
+            }
+            continue;
+        }
+        if (!Place(*polygon).world) {
             continue;
         }
         for (u32 v = 0; v < polygon->NumVertices; ++v) {
@@ -360,7 +408,9 @@ void NdsEye3D::FillScene(const NdsDepth::SceneShift& shift) {
 bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
                            const NdsDepth::SceneShift& shift) {
     const std::size_t count = from.NumVertices;
-    const NdsDepth::PolygonPlace place = Place(from);
+    const bool use_ortho = ortho_scene && !from.WBuffer;
+    const NdsDepth::PolygonPlace place = use_ortho ? NdsDepth::PolygonPlace{true, 0, true}
+                                                   : Place(from);
     const auto by_w = [&](int32_t w) {
         const int extra_hud = (w == NdsDepth::kNearestW) ? hud_shift : 0;
         return NdsDepth::EyeShift(NdsDepth::VertexShift(shift, w) + extra_hud, eye, dominant) +
@@ -374,7 +424,9 @@ bool NdsEye3D::CopyPolygon(const melonDS::Polygon& from, melonDS::Polygon& to,
         if (game_index >= kVertices) {
             return false;
         }
-        const int32_t w = place.each ? from.Vertices[i]->Position[3] : place.w;
+        const int32_t w =
+            use_ortho ? NdsDepth::OrthoVirtualW(from.FinalZ[i], ortho_z_near, ortho_z_far)
+                      : (place.each ? from.Vertices[i]->Position[3] : place.w);
         const int by = place.each ? by_w(w) : placed;
         // HiresPosition's, which only a renderer over 1x reads
         const int extra_hud_fine = (w == NdsDepth::kNearestW) ? hud_shift * kFine : 0;
