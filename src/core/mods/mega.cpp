@@ -411,7 +411,7 @@ Net DefaultNet(Transfer::Stopper* stopper) {
         req.method = "POST";
         req.body = body;
         req.content_type = "application/json";
-        const auto r = Cheats::Online::HttpsRequestRaw(host, path, req, 4 * 1024 * 1024, stopper);
+        const auto r = Cheats::Online::HttpsRequestRaw(host, path, req, 16 * 1024 * 1024, stopper);
         return Reply{r.status, r.body, r.error};
     };
     net.range = [stopper](const std::string& host, const std::string& path, u64 first, u64 last) {
@@ -454,6 +454,89 @@ bool Api(const Net& net, const std::string& query, const std::string& body, std:
 
 } // namespace
 
+std::optional<std::vector<FolderFile>> ListFolder(const Net& net, const Link& link,
+                                                  std::string* error) {
+    const auto fail = [&](std::string text) -> std::optional<std::vector<FolderFile>> {
+        if (error) {
+            *error = std::move(text);
+        }
+        return std::nullopt;
+    };
+    if (!link.folder) {
+        return fail(kNotFound);
+    }
+    std::string err, reply;
+    if (!Api(net, "&n=" + link.handle, R"([{"a":"f","c":1,"r":1}])", reply, err)) {
+        return fail(err);
+    }
+    return ParseFolderReply(reply, link.key, error);
+}
+
+std::optional<std::vector<Resolved>> ResolveFolderFiles(const Net& net, const Link& link,
+                                                        const std::vector<const FolderFile*>& picks,
+                                                        std::string* error,
+                                                        const std::atomic_bool* cancel) {
+    const auto fail = [&](std::string text) -> std::optional<std::vector<Resolved>> {
+        if (error) {
+            *error = std::move(text);
+        }
+        return std::nullopt;
+    };
+    if (!link.folder) {
+        return fail(kNotFound);
+    }
+    std::vector<Resolved> out;
+    out.reserve(picks.size());
+    constexpr std::size_t kBatch = 50;
+    for (std::size_t start = 0; start < picks.size(); start += kBatch) {
+        if (cancel && cancel->load()) {
+            return fail("Cancelled");
+        }
+        const std::size_t end = std::min(start + kBatch, picks.size());
+        nlohmann::json req = nlohmann::json::array();
+        std::vector<FileKey> keys;
+        keys.reserve(end - start);
+        for (std::size_t i = start; i < end; ++i) {
+            const auto key = DeriveFileKey(picks[i]->key);
+            if (!key) {
+                return fail(kNotFound);
+            }
+            keys.push_back(*key);
+            req.push_back({{"a", "g"}, {"g", 1}, {"ssl", 1}, {"n", picks[i]->handle}});
+        }
+        std::string err, reply;
+        if (!Api(net, "&n=" + link.handle, req.dump(), reply, err)) {
+            return fail(err);
+        }
+        if (const auto code = ParseApiError(reply)) {
+            return fail(ApiErrorText(*code));
+        }
+        try {
+            const auto j = nlohmann::json::parse(reply);
+            if (!j.is_array() || j.size() != end - start) {
+                return fail(kNotFound);
+            }
+            for (std::size_t i = 0; i < j.size(); ++i) {
+                if (j[i].is_number_integer()) {
+                    return fail(ApiErrorText(j[i].get<int>()));
+                }
+                auto r = ParseFileReply(j[i].dump(), keys[i], error);
+                if (!r) {
+                    return std::nullopt;
+                }
+                const auto& p = picks[start + i]->path;
+                if (r->name.empty()) {
+                    r->name = p.substr(p.rfind('/') == std::string::npos ? 0 : p.rfind('/') + 1);
+                }
+                out.push_back(std::move(*r));
+            }
+        } catch (const std::exception&) {
+            return fail(kNotFound);
+        }
+    }
+    return out;
+}
+
 std::optional<Resolved> Resolve(const Net& net, const Link& link, const std::string& file_pattern,
                                 std::string* error) {
     std::string err, reply;
@@ -473,10 +556,7 @@ std::optional<Resolved> Resolve(const Net& net, const Link& link, const std::str
         }
         return ParseFileReply(reply, *key, error);
     }
-    if (!Api(net, "&n=" + link.handle, R"([{"a":"f","c":1,"r":1}])", reply, err)) {
-        return fail(err);
-    }
-    const auto files = ParseFolderReply(reply, link.key, &err);
+    const auto files = ListFolder(net, link, &err);
     if (!files) {
         return fail(err);
     }

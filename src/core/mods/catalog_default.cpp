@@ -545,6 +545,90 @@ const char* DefaultCatalogJson() {
       "notes": "Puts Dark Pit's textures over Pit's. It is for the USA version only, since the file sits in a US-named folder. The author says it is safe for online play."
     },
     {
+      "id": "dq8-orchestra-patch",
+      "name": "Orchestral Soundtrack (Restoration Project)",
+      "title": "Dragon Quest VIII: Journey of the Cursed King",
+      "title_ids": [
+        "000400000018F100",
+        "000400000018F200"
+      ],
+      "author": "Asia81 & Davhuit",
+      "author_url": "https://gbatemp.net/threads/wip-dragon-quest-viii-8-restoration-project.451932/",
+      "licence": "Not stated",
+      "homepage": "https://gbatemp.net/threads/wip-dragon-quest-viii-8-restoration-project.451932/",
+      "verified": false,
+      "recommended": true,
+      "size": 687780928,
+      "source": {
+        "type": "mega_folder",
+        "link": "https://mega.nz/folder/whkB3ICQ#-DBkimkwJQotBVYUcn8-Tw"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "*/DQ8 Orchestra Patch/{tid}/romfs/",
+            "to": "romfs/"
+          }
+        ]
+      },
+      "notes": "Replaces the Western 3DS release's synthesized MIDI music with the symphonic orchestral soundtrack (44 tracks, ~656 MB). For USA and Europe versions; only your region's files are downloaded from the community MEGA folder."
+    },
+    {
+      "id": "dq8-undub-orchestra-v4",
+      "name": "Undub + Orchestral Soundtrack (3ED V4)",
+      "title": "Dragon Quest VIII: Journey of the Cursed King",
+      "title_ids": [
+        "000400000018F100",
+        "000400000018F200"
+      ],
+      "author": "Davhuit & Asia81",
+      "author_url": "https://gbatemp.net/threads/wip-dragon-quest-8-3ed-orchestrated-uncensored-and-undubbed.458594/",
+      "licence": "Not stated",
+      "homepage": "https://gbatemp.net/threads/wip-dragon-quest-viii-8-restoration-project.451932/",
+      "verified": false,
+      "version": "V4",
+      "size": 1456066068,
+      "source": {
+        "type": "mega_folder",
+        "link": "https://mega.nz/folder/whkB3ICQ#-DBkimkwJQotBVYUcn8-Tw"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "*/DQ8 Undub+Orchestra Patch V4 (credit to Davhuit)/{tid}/romfs/",
+            "to": "romfs/"
+          }
+        ]
+      },
+      "notes": "Replaces the music with the symphonic orchestral soundtrack and swaps in Japanese voice acting (~7,400 audio files, ~1.36 GB; uncensored costume edits are not included in this MEGA folder). For USA and Europe versions; replaces the same music tracks as the Orchestral Soundtrack patch, so install only one."
+    },
+    {
+      "id": "dq8-jp-ps2-synth-patch",
+      "name": "PS2 Synthesized Soundtrack (JP)",
+      "title": "Dragon Quest VIII: Journey of the Cursed King",
+      "title_ids": [
+        "000400000015CD00"
+      ],
+      "author": "DQ3DS Audio Patches",
+      "licence": "Not stated",
+      "homepage": "https://gbatemp.net/threads/wip-dragon-quest-viii-8-restoration-project.451932/",
+      "verified": false,
+      "size": 181473440,
+      "source": {
+        "type": "mega_folder",
+        "link": "https://mega.nz/folder/whkB3ICQ#-DBkimkwJQotBVYUcn8-Tw"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "*/DQ8 PS2 Synth Patch (JP)/{tid}/romfs/",
+            "to": "romfs/"
+          }
+        ]
+      },
+      "notes": "Replaces the Japanese 3DS orchestral soundtrack with the PS2 synthesized music (43 tracks, ~173 MB). For the Japan version."
+    },
+    {
       "id": "dq8-even-easier-zoom-evac",
       "name": "Even Easier Zoom + Evac",
       "title": "Dragon Quest VIII: Journey of the Cursed King",
@@ -8673,6 +8757,60 @@ const char* DefaultCatalogJson() {
         ]
       },
       "notes": "Changes Sora's and Riku's fighting appearance to their Kingdom Hearts 1 models by replacing one 19 MB character file. It replaces the same file as the other character mods, so use only one of them. The page names no region, so the USA and Europe versions are listed."
+    },
+    {
+      "id": "dq7-orchestra-patch",
+      "name": "Orchestral Soundtrack",
+      "title": "Dragon Quest VII: Fragments of the Forgotten Past",
+      "title_ids": [
+        "000400000018EF00",
+        "000400000018F000"
+      ],
+      "author": "DQ3DS Audio Patches",
+      "licence": "Not stated",
+      "homepage": "https://gbatemp.net/threads/wip-dragon-quest-viii-8-restoration-project.451932/",
+      "verified": false,
+      "recommended": true,
+      "size": 136515264,
+      "source": {
+        "type": "mega_folder",
+        "link": "https://mega.nz/folder/whkB3ICQ#-DBkimkwJQotBVYUcn8-Tw"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "*/DQ7 Orchestra Patch/{tid}/romfs/",
+            "to": "romfs/"
+          }
+        ]
+      },
+      "notes": "Replaces the Western 3DS release's synthesized music with the symphonic orchestral soundtrack (44 tracks, ~130 MB). For USA and Europe versions; only your region's files are downloaded from the community MEGA folder."
+    },
+    {
+      "id": "dq7-jp-mobile-synth-patch",
+      "name": "Mobile Synthesized Soundtrack (JP)",
+      "title": "Dragon Quest VII: Fragments of the Forgotten Past",
+      "title_ids": [
+        "0004000000065E00"
+      ],
+      "author": "DQ3DS Audio Patches",
+      "licence": "Not stated",
+      "homepage": "https://gbatemp.net/threads/wip-dragon-quest-viii-8-restoration-project.451932/",
+      "verified": false,
+      "size": 130452576,
+      "source": {
+        "type": "mega_folder",
+        "link": "https://mega.nz/folder/whkB3ICQ#-DBkimkwJQotBVYUcn8-Tw"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "*/DQ7 Mobile Synth Patch (JP)/{tid}/romfs/",
+            "to": "romfs/"
+          }
+        ]
+      },
+      "notes": "Replaces the Japanese 3DS orchestral soundtrack with the mobile synthesized soundtrack (44 tracks, ~124 MB). For the Japan version."
     },
     {
       "id": "dq7-advanced-vocations-keep-skills",

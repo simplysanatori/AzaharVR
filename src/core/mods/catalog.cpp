@@ -171,6 +171,13 @@ Source ParseSource(const nlohmann::json& src_json) {
         if (link->folder && link->node.empty() && s.asset_pattern.empty()) {
             throw std::string("bad file_pattern");
         }
+    } else if (type == "mega_folder") {
+        s.type = Source::Type::MegaFolder;
+        s.mega_link = Str(*src, "link");
+        const auto link = Mega::ParseLink(s.mega_link);
+        if (!link || !link->folder || !link->node.empty()) {
+            throw std::string("bad MEGA folder link");
+        }
     } else if (type == "https") { // AzaharFrame catalog3: the texture list's source types
         s.type = Source::Type::Https;
         s.url = Str(*src, "url");

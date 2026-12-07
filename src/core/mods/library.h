@@ -336,6 +336,7 @@ private:
     bool Fetch(const std::string& url, std::size_t max_bytes, HttpReply& out, std::string& error);
     bool DownloadMega(const CatalogEntry& entry, u64 title_id, std::vector<ArchiveFile>& files,
                       std::string& error); // AzaharFrame mega
+    bool DownloadMegaFolder(const CatalogEntry& entry, u64 title_id, std::string& error);
     /// AzaharFrame catalog3: a multipart entry: the parts to disk, joined, unpacked; `root` is the
     /// folder holding the files. The work folder is the caller's to remove (WorkDir).
     bool DownloadParts(const CatalogEntry& entry, u64 title_id, std::string& root, std::string& version,

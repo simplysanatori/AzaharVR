@@ -832,6 +832,172 @@ bool Library::DownloadMega(const CatalogEntry& entry, u64 title_id, std::vector<
     return true;
 }
 
+bool Library::DownloadMegaFolder(const CatalogEntry& entry, u64 title_id, std::string& error) {
+    constexpr std::size_t kMaxMegaFolderFiles = 20000;
+    const auto link = Mega::ParseLink(entry.source.mega_link);
+    if (!link || !link->folder || !link->node.empty()) {
+        error = Mega::kNotFound;
+        return false;
+    }
+    const auto listed = Mega::ListFolder(mega_net_, *link, &error);
+    if (!listed) {
+        return false;
+    }
+    const bool for_ctgp7 = !entry.requires_pack.empty();
+    std::vector<const Mega::FolderFile*> picks;
+    const auto collect_for = [&](u64 rules_tid) {
+        picks.clear();
+        for (const auto& f : *listed) {
+            const bool want_mod =
+                !(for_ctgp7 && entry.rules.empty()) && !MapPath(f.path, entry.rules, rules_tid).empty();
+            const bool want_ct = !MapCtgp7Path(f.path, entry.ctgp7_rules).empty();
+            const bool want_tex = !MapTexturePath(f.path, entry.texture_rules, rules_tid).empty();
+            if (want_mod || want_ct || want_tex) {
+                picks.push_back(&f);
+            }
+        }
+    };
+    collect_for(title_id);
+    for (std::size_t i = 0; picks.empty() && !entry.ServesTitle(title_id) && i < entry.title_ids.size(); ++i) {
+        collect_for(entry.title_ids[i]);
+    }
+    if (picks.empty()) {
+        error = "Nothing in the download fits this game";
+        return false;
+    }
+    if (picks.size() > kMaxMegaFolderFiles) {
+        error = "Too many files in the folder";
+        return false;
+    }
+    u64 total = 0;
+    for (const auto* f : picks) {
+        if (!SafeRelativePath(f->path)) {
+            error = "The folder holds an unsafe file path";
+            return false;
+        }
+        if (f->size > kMaxExtracted - total) {
+            error = "Download is larger than the limit";
+            return false;
+        }
+        total += f->size;
+    }
+    const fs::path mega_dir = fs::path(WorkDir(entry.id)) / "mega";
+    std::error_code ec;
+    fs::create_directories(mega_dir, ec);
+    if (ec) {
+        error = "Cannot write the download folder";
+        return false;
+    }
+
+    // Resume support: skip files already downloaded completely in mega_dir
+    std::vector<const Mega::FolderFile*> pending;
+    u64 done = 0;
+    for (const auto* f : picks) {
+        const fs::path dest = mega_dir / f->path;
+        ec.clear();
+        const bool exists = fs::is_regular_file(dest, ec) && !ec;
+        const u64 cur_size = exists ? static_cast<u64>(fs::file_size(dest, ec)) : 0;
+        if (exists && !ec && cur_size == f->size) {
+            done += f->size;
+        } else {
+            pending.push_back(f);
+        }
+    }
+    SetState(State::Phase::Downloading, entry.id, fmt::format("Downloading {}", entry.name));
+    SetProgress(done, total);
+
+    constexpr std::size_t kBatch = 50;
+    constexpr u64 kChunk = 4ull * 1024 * 1024;
+    for (std::size_t start = 0; start < pending.size(); start += kBatch) {
+        if (cancel_) {
+            error = "Cancelled";
+            return false;
+        }
+        const std::size_t end = std::min(start + kBatch, pending.size());
+        std::vector<const Mega::FolderFile*> batch(pending.begin() + static_cast<std::ptrdiff_t>(start),
+                                                   pending.begin() + static_cast<std::ptrdiff_t>(end));
+        const auto resolved = Mega::ResolveFolderFiles(mega_net_, *link, batch, &error, &cancel_);
+        if (!resolved) {
+            return false;
+        }
+        for (std::size_t i = 0; i < batch.size(); ++i) {
+            if (cancel_) {
+                error = "Cancelled";
+                return false;
+            }
+            const Mega::FolderFile* f = batch[i];
+            const fs::path dest = mega_dir / f->path;
+            fs::path part = dest;
+            part += ".part";
+            ec.clear();
+            fs::create_directories(dest.parent_path(), ec);
+            if (ec) {
+                error = "Cannot write the download folder";
+                return false;
+            }
+            bool ok = false;
+            std::string why;
+            for (int attempt = 0; attempt < 2 && !ok; ++attempt) {
+                why.clear();
+                ec.clear();
+                fs::remove(part, ec);
+                Mega::RemoteFile remote(mega_net_, (*resolved)[i], &cancel_);
+                remote.on_progress = [&](u64 fetched) { SetProgress(done + fetched, total); };
+                std::ofstream out(part, std::ios::binary | std::ios::trunc);
+                ok = static_cast<bool>(out);
+                std::string chunk;
+                for (u64 at = 0; ok && at < (*resolved)[i].size; at += kChunk) {
+                    ok = remote.Read(at, kChunk, chunk, why);
+                    if (ok && cancel_) {
+                        ok = false;
+                        why = "Cancelled";
+                    }
+                    if (ok) {
+                        out.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+                        ok = static_cast<bool>(out);
+                        if (!ok) {
+                            why = "Not Enough Space: the disk is full";
+                        }
+                    }
+                }
+                out.close();
+                ec.clear();
+                if (ok && (static_cast<u64>(fs::file_size(part, ec)) != f->size || ec)) {
+                    ok = false;
+                    why = "Download incomplete (the size is not the one listed)";
+                }
+                if (!ok) {
+                    ec.clear();
+                    fs::remove(part, ec);
+                    if (why == "Cancelled" || cancel_) {
+                        error = "Cancelled";
+                        return false;
+                    }
+                    if (Transfer::IsLimitError(why) || why.rfind("Not Enough Space", 0) == 0) {
+                        break;
+                    }
+                }
+            }
+            if (!ok) {
+                error = why.empty() ? "Download failed" : why;
+                return false;
+            }
+            ec.clear();
+            fs::rename(part, dest, ec);
+            if (ec) {
+                ec.clear();
+                fs::remove(part, ec);
+                error = "Cannot write the download folder";
+                return false;
+            }
+            done += f->size;
+            SetProgress(done, total);
+        }
+    }
+    big_root_ = mega_dir.string();
+    return true;
+}
+
 // ---------------------------------------------------------------------------------------------
 // AzaharFrame catalog3: multipart downloads
 
@@ -848,6 +1014,13 @@ u64 Library::PartialBytes(const std::string& mod_id) const { // AzaharFrame fixe
     for (fs::directory_iterator it(WorkDir(mod_id), ec), end; !ec && it != end; it.increment(ec)) {
         const std::string name = it->path().filename().string();
         if (name.rfind("part", 0) == 0 && name != "parts.txt" && it->is_regular_file(ec)) {
+            total += static_cast<u64>(it->file_size(ec));
+        }
+    }
+    ec.clear();
+    const fs::path mega_dir = fs::path(WorkDir(mod_id)) / "mega";
+    for (fs::recursive_directory_iterator it(mega_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->is_regular_file(ec) && it->path().extension() != ".part") {
             total += static_cast<u64>(it->file_size(ec));
         }
     }
@@ -1084,6 +1257,9 @@ bool Library::DownloadParts(const CatalogEntry& entry, u64 title_id, std::string
                 error = unscanned ? kUnscanned : "No matching file in the mod";
                 return false;
             }
+        } else if (s.type == Source::Type::MegaFolder) {
+            error = "A part must be one file";
+            return false;
         } else if (s.type == Source::Type::Mega) {
             const auto link = Mega::ParseLink(s.mega_link);
             const auto resolved = link ? Mega::Resolve(mega_net_, *link, s.asset_pattern, &error) : std::nullopt;
@@ -1381,6 +1557,9 @@ bool Library::DownloadSource(const CatalogEntry& entry, u64 title_id, std::vecto
     if (s.type == Source::Type::Mega) { // AzaharFrame mega
         return DownloadMega(entry, title_id, files, error);
     }
+    if (s.type == Source::Type::MegaFolder) {
+        return DownloadMegaFolder(entry, title_id, error);
+    }
 
     // AzaharFrame catalog3 round 2: https and Google Drive files, any size, always to disk
     if (s.type == Source::Type::Https || s.type == Source::Type::Gdrive || s.type == Source::Type::GdriveFolder) {
@@ -1559,7 +1738,8 @@ Library::SourceFacts Library::LookupDate(const CatalogEntry& entry) {
     const Source& s = entry.source;
     HttpReply reply;
     std::string error;
-    if (s.type == Source::Type::Mega || s.type == Source::Type::Https || s.type == Source::Type::Gdrive ||
+    if (s.type == Source::Type::Mega || s.type == Source::Type::MegaFolder || s.type == Source::Type::Https ||
+        s.type == Source::Type::Gdrive ||
         s.type == Source::Type::GdriveFolder) { // no date without a download
         return {};
     }
@@ -2247,7 +2427,9 @@ InstallOutcome Library::InstallImpl(u64 title_id, const std::string& mod_id, boo
         manifest.licence = entry.licence;
         manifest.source = entry.source.type == Source::Type::Gamebanana
                               ? fmt::format("gamebanana.com/mods/{}", entry.source.gb_mod)
-                          : entry.source.type == Source::Type::Mega ? std::string("mega.nz") // AzaharFrame mega
+                          : entry.source.type == Source::Type::Mega ||
+                                    entry.source.type == Source::Type::MegaFolder
+                              ? std::string("mega.nz") // AzaharFrame mega
                           : entry.source.type == Source::Type::Gdrive || entry.source.type == Source::Type::GdriveFolder
                               ? std::string("drive.google.com")
                           : entry.source.type == Source::Type::Https

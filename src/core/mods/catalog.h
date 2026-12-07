@@ -110,7 +110,17 @@
 namespace Mods {
 
 struct Source {
-    enum class Type { OwnerRepoPath, GithubRelease, GithubRepoPath, Gamebanana, Mega, Https, Gdrive, GdriveFolder };
+    enum class Type {
+        OwnerRepoPath,
+        GithubRelease,
+        GithubRepoPath,
+        Gamebanana,
+        Mega,
+        MegaFolder,
+        Https,
+        Gdrive,
+        GdriveFolder
+    };
     Type type = Type::OwnerRepoPath;
     std::string repo;          // "owner/name" (OwnerRepoPath: always the maintainer's repository)
     std::string tag = "latest"; // GithubRelease

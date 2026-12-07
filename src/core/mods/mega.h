@@ -116,6 +116,16 @@ Net DefaultNet(Transfer::Stopper* stopper = nullptr);
 std::optional<Resolved> Resolve(const Net& net, const Link& link, const std::string& file_pattern,
                                 std::string* error);
 
+/// List every file inside a public MEGA folder link.
+std::optional<std::vector<FolderFile>> ListFolder(const Net& net, const Link& link,
+                                                  std::string* error);
+
+/// Resolve a batch of files from a public MEGA folder link into temporary download URLs.
+std::optional<std::vector<Resolved>> ResolveFolderFiles(const Net& net, const Link& link,
+                                                        const std::vector<const FolderFile*>& picks,
+                                                        std::string* error,
+                                                        const std::atomic_bool* cancel = nullptr);
+
 /// Reads decrypted bytes of a resolved file, a Range at a time, counting what arrives.
 class RemoteFile {
 public:

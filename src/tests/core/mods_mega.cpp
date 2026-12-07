@@ -182,8 +182,9 @@ TEST_CASE("Mega: key, IV and CTR against known vectors", "[mega]") {
     }
     SECTION("in pieces gives the same bytes") {
         Mega::CtrDecryptor c(*key, 0);
-        const std::string out =
-            c.Process(plain.substr(0, 13)) + c.Process(plain.substr(13, 40)) + c.Process(plain.substr(53));
+        std::string out = c.Process(plain.substr(0, 13));
+        out += c.Process(plain.substr(13, 40));
+        out += c.Process(plain.substr(53));
         REQUIRE(out == Str(kCt0, sizeof(kCt0)));
     }
     SECTION("starting inside a block (byte 37)") {
@@ -357,6 +358,113 @@ TEST_CASE("Mega: install", "[mega]") {
     }
 }
 
+TEST_CASE("Mega: loose folder install, cancel/resume, and catalog entries", "[mega]") {
+    SECTION("catalog schema accepts mega_folder for folder links only") {
+        std::vector<std::string> warnings;
+        const auto ok = ParseCatalog(
+            fmt::format(R"({{"schema":1,"mods":[{{"id":"mf","name":"MF","title":"T","title_ids":["000400000018F200"],
+              "author":"a","source":{{"type":"mega_folder","link":"https://mega.nz/folder/AbCdEfGh#{}"}},
+              "install":{{"rules":[{{"from":"Emulator/","to":"romfs/"}}]}}}}]}})",
+                        kMaster),
+            nullptr, &warnings);
+        REQUIRE(ok);
+        REQUIRE(warnings.empty());
+        REQUIRE(ok->mods.size() == 1);
+        REQUIRE(ok->mods[0].source.type == Source::Type::MegaFolder);
+
+        // File link and single-file folder link are rejected for mega_folder
+        std::vector<std::string> bad_w;
+        const auto bad = ParseCatalog(
+            fmt::format(R"({{"schema":1,"mods":[
+              {{"id":"f1","name":"F1","title":"T","title_ids":["000400000018F200"],"author":"a",
+                "source":{{"type":"mega_folder","link":"https://mega.nz/file/mS5QwCzb#{}"}}}},
+              {{"id":"f2","name":"F2","title":"T","title_ids":["000400000018F200"],"author":"a",
+                "source":{{"type":"mega_folder","link":"https://mega.nz/folder/AbCdEfGh#{}/file/FILEBBBB"}}}}]}})",
+                        kLinkKey, kMaster),
+            nullptr, &bad_w);
+        REQUIRE(bad);
+        REQUIRE(bad->mods.empty());
+        REQUIRE(bad_w.size() == 2);
+    }
+
+    SECTION("installs loose files from a fake MEGA folder and supports cancel/retry") {
+        constexpr u64 kDq8 = 0x000400000018F200ULL;
+        const std::string payload(1234, 'Q');
+        const auto file_key = *Mega::DeriveFileKey(*Mega::Base64UrlDecode(kFolderFileKey));
+        int f_calls = 0;
+        int g_calls = 0;
+        int range_calls = 0;
+        Library* cancel_lib = nullptr;
+
+        Mega::Net net;
+        net.post = [&](const std::string&, const std::string&, const std::string& body) {
+            Mega::Reply r;
+            r.status = 200;
+            if (body.find(R"("a":"f")") != std::string::npos) {
+                ++f_calls;
+                r.body = std::string("[") + kFolder + "]";
+            } else {
+                ++g_calls;
+                r.body = fmt::format(R"([{{"s":{},"g":"{}/dl/filebbbb"}}])", payload.size(), kHost);
+            }
+            return r;
+        };
+        net.range = [&](const std::string&, const std::string&, u64 first, u64 last) {
+            ++range_calls;
+            if (cancel_lib) {
+                cancel_lib->Cancel();
+            }
+            Mega::Reply r;
+            r.status = 206;
+            const std::size_t n = static_cast<std::size_t>(std::min<u64>(last + 1, payload.size()) - first);
+            Mega::CtrDecryptor enc(file_key, first);
+            r.body = enc.Process(payload.substr(static_cast<std::size_t>(first), n));
+            return r;
+        };
+
+        const auto cat = ParseCatalog(fmt::format(
+            R"({{"schema":1,"mods":[{{"id":"dq8-test","name":"DQ8 Test","title":"DQ8",
+              "title_ids":["000400000018F200"],"author":"a",
+              "source":{{"type":"mega_folder","link":"https://mega.nz/folder/AbCdEfGh#{}"}},
+              "install":{{"rules":[{{"from":"Emulator/","to":"romfs/"}}]}}}}]}})",
+            kMaster));
+        REQUIRE(cat);
+        const std::string dir = TempDir("mega_folder");
+        Library library(dir, *cat);
+        library.SetMegaNet(net);
+
+        cancel_lib = &library;
+        const auto cancelled = library.Install(kDq8, "dq8-test");
+        REQUIRE(cancelled.result == InstallResult::Error);
+        REQUIRE(cancelled.error == "Cancelled");
+        REQUIRE_FALSE(fs::exists(dir + "mods/000400000018F200/romfs/mod.zip"));
+
+        cancel_lib = nullptr;
+        const auto installed = library.Install(kDq8, "dq8-test");
+        INFO(installed.error);
+        REQUIRE(installed.result == InstallResult::Ok);
+        REQUIRE(f_calls == 2);
+        REQUIRE(g_calls == 2);
+        REQUIRE(range_calls >= 2);
+        REQUIRE(Read(dir + "mods/000400000018F200/romfs/mod.zip") == payload);
+        REQUIRE(library.Remove(kDq8, "dq8-test").ok);
+        REQUIRE_FALSE(fs::exists(dir + "mods/000400000018F200/romfs/mod.zip"));
+    }
+
+    SECTION("default catalog contains DQ8 & DQ7 MEGA folder audio patches with no warnings") {
+        std::vector<std::string> warnings;
+        const auto cat = ParseCatalog(DefaultCatalogJson(), nullptr, &warnings);
+        REQUIRE(cat);
+        REQUIRE(warnings.empty());
+        for (const char* id : {"dq8-orchestra-patch", "dq8-undub-orchestra-v4", "dq8-jp-ps2-synth-patch",
+                               "dq7-orchestra-patch", "dq7-jp-mobile-synth-patch"}) {
+            const auto* e = cat->Find(id);
+            REQUIRE(e != nullptr);
+            REQUIRE(e->source.type == Source::Type::MegaFolder);
+        }
+    }
+}
+
 // Hidden: the real MEGA. AZF_CATALOG_FILE names a catalog/mods.json; every MEGA entry for every region it
 // lists is installed into a temporary load folder, the files are listed, and the entry is removed again.
 TEST_CASE("Mega: real downloads of the catalog's MEGA entries", "[.network][.mega]") {
@@ -366,8 +474,12 @@ TEST_CASE("Mega: real downloads of the catalog's MEGA entries", "[.network][.meg
     REQUIRE(catalog);
     const std::string dir = TempDir("real");
     Library library(dir, *catalog);
+    const char* only = std::getenv("AZF_ONLY_MOD");
     for (const auto& e : catalog->mods) {
-        if (e.source.type != Source::Type::Mega) {
+        if (e.source.type != Source::Type::Mega && e.source.type != Source::Type::MegaFolder) {
+            continue;
+        }
+        if (only && e.id != only) {
             continue;
         }
         for (const u64 tid : e.title_ids) {
