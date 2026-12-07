@@ -7427,7 +7427,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(Settings::RunningGraphics().diorama_volume, std::min<u32>(u, 3u));
         break;
     case S::DioramaAutoDepth:
-        set(Settings::RunningGraphics().diorama_auto_depth, std::min<u32>(u, 2u));
+        set(Settings::RunningGraphics().diorama_auto_depth, std::min<u32>(u, 1u)); // Off, By Role
         break;
     case S::HudDepth:
         set(Settings::RunningGraphics().hud_depth,

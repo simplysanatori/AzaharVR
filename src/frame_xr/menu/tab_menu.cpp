@@ -780,7 +780,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                     rows.push_back(row(Id::DioramaVolume, RowKind::Segmented,
                                        std::clamp(m.diorama_volume, 0, 3)));
                     rows.push_back(row(Id::DioramaAutoDepth, RowKind::Segmented,
-                                       std::clamp(m.diorama_auto_depth, 0, 2)));
+                                       std::clamp(m.diorama_auto_depth, 0, 1)));
                     rows.push_back(row(Id::GbaMapSplit, RowKind::Segmented,
                                        m.gba_map_split ? 1 : 0));
                 }
@@ -1831,15 +1831,15 @@ const std::vector<std::string>& OptionsFor(Id id) {
         return kDepthEdges;
     }
     case Id::StereoStyle: {
-        static const std::vector<std::string> kStereoStyle{"Flat Stereo", "Depth Layers"};
+        static const std::vector<std::string> kStereoStyle{"Stereo Screen", "Diorama"};
         return kStereoStyle;
     }
     case Id::DominantEye: { // draft labels
-        static const std::vector<std::string> kDominantEye{"Balanced", "Left", "Right"};
+        static const std::vector<std::string> kDominantEye{"Both Eyes", "Left", "Right"};
         return kDominantEye;
     }
     case Id::Synthetic3d: { // draft labels
-        static const std::vector<std::string> kSynthetic3d{"Off", "Depth Shift", "True 3D"};
+        static const std::vector<std::string> kSynthetic3d{"Off", "Z-Buffer 3D", "Geometry 3D"};
         return kSynthetic3d;
     }
     case Id::DioramaVolume: { // draft labels
@@ -1848,12 +1848,12 @@ const std::vector<std::string>& OptionsFor(Id id) {
         return kDioramaVolume;
     }
     case Id::DioramaAutoDepth: { // draft labels
-        static const std::vector<std::string> kAutoDepth{"Off", "Dynamic", "Y-Sort"};
+        static const std::vector<std::string> kAutoDepth{"Off", "By Role"};
         return kAutoDepth;
     }
     case Id::StereoDebugTint: { // draft labels
-        static const std::vector<std::string> kDebugTint{"Off", "Cyan / Red", "Depth Heat",
-                                                         "Layer ID"};
+        static const std::vector<std::string> kDebugTint{"Off", "Anaglyph", "Depth Heatmap",
+                                                         "Layer IDs"};
         return kDebugTint;
     }
     case Id::Shader: { // draft labels (indexed by Vulkan::PostShaderId 0..8)
@@ -2329,7 +2329,7 @@ std::string LabelFor(Id id) {
     case Id::GameFov:
         return "Immersive Game FOV";
     case Id::CameraPullback: // draft
-        return "Camera Pullback";
+        return "Camera Distance";
     case Id::MatchCamera: // AzaharFrame depth, fovonce
         return "Detect Game FOV";
     case Id::ScaleX:
@@ -2531,15 +2531,15 @@ std::string LabelFor(Id id) {
     case Id::QuickMenuStyle:
         return "Quick Menu";
     case Id::LayerDepth:
-        return "Layer Depth";
+        return "Layer Separation";
     case Id::MenuPausesGame: // AzaharVR
         return "Menu Pauses Game";
     case Id::Ds3dDepth:
-        return "3D Depth";
+        return "3D Scene Depth";
     case Id::InvertDepth:
         return "Invert Depth";
     case Id::DepthEdges:
-        return "Depth Edges";
+        return "Edge Fill";
     case Id::DepthOn:
         return kDepthOnLabel;
     case Id::DepthFollows:
@@ -2555,13 +2555,13 @@ std::string LabelFor(Id id) {
     case Id::HudDepth: // draft
         return "HUD Depth";
     case Id::Convergence: // draft
-        return "3D Convergence";
+        return "Convergence";
     case Id::StereoDebugTint: // draft
-        return "Stereo Debug Tint";
+        return "3D Debug View";
     case Id::Synthetic3d: // draft
-        return "Synthetic 3D";
+        return "3D Conversion";
     case Id::CameraZoom: // draft
-        return "3D Camera Zoom";
+        return "3D Field of View";
     case Id::Shader: // draft
         return "Shader";
     case Id::BrowseShader: // draft
@@ -2573,7 +2573,7 @@ std::string LabelFor(Id id) {
     case Id::ShaderSecondary: // draft
         return "Shader on Secondary Screen";
     case Id::DioramaShader: // draft
-        return "Shader in Depth Layers";
+        return "Shader in Diorama";
     case Id::ColorCorrection: // draft
         return "Colour Correction";
     case Id::GbPalette: // draft
@@ -2773,34 +2773,42 @@ std::string ExplainFor(Id id) {
         return "Off: the game keeps running while the menu is open, so you see changes as you "
                "make them.";
     case Id::LayerDepth:
-        return "Gives DS, GBA and Game Boy games depth: each layer of the picture sits at its own "
-               "distance, the background farthest back. Higher spreads them apart.";
+        return "How far apart the layers of DS, GBA and Game Boy games sit, the background "
+               "farthest back. 0 is off.";
     case Id::Ds3dDepth:
         return "How deep a DS game's 3D scenes look. Lower it if 2D text floats above the world.";
+    case Id::InvertDepth:
+        return "Reverses the layer order: the background comes nearest.";
     case Id::DepthEdges:
-        return "How the screen's edges fill when Layer Depth shifts layers apart.";
+        return "Fills the strip a shifted layer uncovers at the screen's sides: Stretch repeats "
+               "the edge pixels, Crop trims both eyes, Overscan shows the game's off-screen "
+               "pixels, Black leaves it black.";
     case Id::StereoStyle:
-        return "Flat Stereo shifts scanlines between eyes; Depth Layers stacks hardware layers in "
-               "3D space so leaning your head reveals parallax.";
+        return "Stereo Screen shifts each layer sideways for each eye, on the flat screen. "
+               "Diorama places each layer at its own distance, so leaning shows parallax.";
     case Id::DominantEye:
-        return "Balanced splits the shift evenly for comfort and even edges. Left or Right keeps "
-               "one eye untouched and shifts only the other.";
+        return "Both Eyes shifts each eye half the way. Left or Right leaves that eye's picture "
+               "as the game drew it and shifts only the other.";
     case Id::DioramaVolume:
-        return "Adds solid 2.5D thickness, luminance relief, or extruded side walls to Depth "
-               "Layers.";
+        return "Gives the Diorama's layers volume: Slices stacks copies behind sprites, "
+               "Bas-Relief raises brighter pixels, Extruded adds side walls.";
     case Id::DioramaAutoDepth:
-        return "Automatically separates HUD overlays, playfields, and top-down RPG sprite depths.";
+        return "Moves layers each frame by what they show: a sparse overlay toward you, a dense "
+               "playfield farther back. Sprites stay on what they stand on.";
     case Id::HudDepth:
-        return "Pushes 2D HUD overlays closer or farther independently of the 3D scene.";
+        return "Moves the 2D HUD nearer or farther, apart from the 3D scene.";
     case Id::Convergence:
-        return "Moves the whole picture nearer or farther."; // draft
+        return "Moves the zero-parallax point: the whole picture comes nearer or goes farther.";
     case Id::StereoDebugTint:
-        return "Highlights eye disparity, depth heat, or hardware layer buckets to help tune 3D.";
+        return "Anaglyph tints the left eye cyan and the right eye red. Depth Heatmap colours "
+               "layers red when near, blue when far. Layer IDs gives each layer its own colour.";
     case Id::Synthetic3d:
-        return "3D for games that show one picture to both eyes."; // draft
+        return "Makes a second eye for 3DS games that show one picture to both eyes. Z-Buffer 3D "
+               "builds it from the picture and its depth buffer. Geometry 3D draws the scene "
+               "again for the right eye: sharper edges, more GPU time.";
     case Id::CameraZoom: // draft
-        return "Zooms out the 3D world while keeping menus and 2D HUD normal. Extreme values may "
-               "clip at edges.";
+        return "Widens the field of view of the game's 3D scenes; 2D and the HUD stay as they "
+               "are. High values can cut off scenery at the edges.";
     case Id::Shader: // draft
         return "Screen shader for this console: curated LCD/CRT presets or any RetroArch .slang "
                "file.";
@@ -2814,14 +2822,14 @@ std::string ExplainFor(Id id) {
         return "Applies the active shader to the secondary screen too. Turn off to keep companion "
                "screens like PokeDaisy or touch screens crisp.";
     case Id::DioramaShader: // draft
-        return "Applies the active built-in shader grid or scanlines onto each Depth Layers plane.";
+        return "Runs the current shader on each Diorama layer.";
     case Id::ColorCorrection: // draft
         return "Matches the warmer, lower-saturation colours of original handheld LCD panels.";
     case Id::GbPalette: // draft
         return "Colour palette for classic monochrome Game Boy games.";
     case Id::GbaMapSplit: // draft
-        return "Merged keeps gen-3 overworld tiles on one solid base; Split All separates every "
-               "hardware BG layer.";
+        return "Merged keeps a gen-3 Pokemon map on one plane. Split All gives each background "
+               "layer its own depth.";
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
     case Id::PcFaceButtons: // AzaharVR (owner-approved 2026-12-01)
@@ -2913,8 +2921,8 @@ std::string ExplainFor(Id id) {
     case Id::GameFov:
         return "The game camera's vertical field of view.";
     case Id::CameraPullback: // draft
-        return "Moves the 6DoF camera further back or closer without shrinking the screen or "
-               "widening Render Margin.";
+        return "Moves the Full (6DoF) camera back or forward, in centimetres. The screen keeps "
+               "its size.";
     case Id::MatchCamera: // AzaharFrame fovonce
         return "Reads the game's field of view so the world lines up with your head.";
     case Id::ScaleX:
@@ -3154,7 +3162,7 @@ std::string ExplainLock(Lock lock) {
     case Lock::NoGame:
         return "Per-Game values need a running game.";
     case Lock::DioramaAt1x:
-        return "Depth Layers needs Internal Resolution 1x on the DS.";
+        return "Diorama needs Internal Resolution 1x on the DS.";
     case Lock::GbcEnhanced:
         return "This game runs in Game Boy Color mode and uses its own colour palettes.";
     default:

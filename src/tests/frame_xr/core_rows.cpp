@@ -853,8 +853,8 @@ TEST_CASE("Core rows: Layer Depth", "[frame_xr][tabmenu]") {
     CoreCaps ds = CoreCaps::ForNDS();
     ds.layer_depth = true;
     CHECK(SectionShown(SettingsSection::Graphics, Game(ds)));
-    CHECK(LabelFor(Id::LayerDepth) == "Layer Depth");
-    CHECK(ExplainFor(Id::LayerDepth).starts_with("Gives DS, GBA and Game Boy games depth"));
+    CHECK(LabelFor(Id::LayerDepth) == "Layer Separation");
+    CHECK(ExplainFor(Id::LayerDepth).starts_with("How far apart the layers of DS, GBA and Game Boy games sit"));
     CHECK(PerGameSetting(Id::LayerDepth));
     const SliderRange range = SliderFor(Id::LayerDepth);
     CHECK(range.min == 0.0f);
@@ -865,7 +865,7 @@ TEST_CASE("Core rows: Layer Depth", "[frame_xr][tabmenu]") {
 TEST_CASE("Core rows: Invert Depth goes with Layer Depth", "[frame_xr][tabmenu]") {
     CHECK(LabelFor(Id::InvertDepth) == "Invert Depth");
     CHECK(PerGameSetting(Id::InvertDepth));
-    CHECK(LabelFor(Id::DepthEdges) == "Depth Edges");
+    CHECK(LabelFor(Id::DepthEdges) == "Edge Fill");
     CHECK(PerGameSetting(Id::DepthEdges));
     CHECK(OptionsFor(Id::DepthEdges) ==
           std::vector<std::string>{"Stretch", "Crop", "Overscan", "Black"});
@@ -891,7 +891,7 @@ TEST_CASE("Core rows: Invert Depth goes with Layer Depth", "[frame_xr][tabmenu]"
 }
 
 TEST_CASE("Core rows: Depth On is the DS's, with Layer Depth", "[frame_xr][tabmenu]") {
-    CHECK(LabelFor(Id::Ds3dDepth) == "3D Depth");
+    CHECK(LabelFor(Id::Ds3dDepth) == "3D Scene Depth");
     CHECK(LabelFor(Id::DepthOn) == "Depth On");
     CHECK(LabelFor(Id::DepthFollows) == "Depth Follows");
     CHECK(DepthOnOptions(false) ==
@@ -1022,7 +1022,7 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
 
     // Dominant Eye defaults to Balanced (0) and provides per-option comfort tooltips
     CHECK(MenuModel{}.dominant_eye == 0);
-    CHECK(OptionsFor(Id::DominantEye) == std::vector<std::string>{"Balanced", "Left", "Right"});
+    CHECK(OptionsFor(Id::DominantEye) == std::vector<std::string>{"Both Eyes", "Left", "Right"});
     CHECK(HasOptionTips(Id::DominantEye));
     for (int i = 0; i < 3; ++i) {
         CHECK(!ExplainOption(Id::DominantEye, i).empty());

@@ -433,14 +433,14 @@ enum class Id : int {
     DepthOn,          ///< DS games: index: both screens, top, bottom (ds_depth_on), as that one
     DepthFollows,     ///< index: the DS's screens, the slots (ds_depth_by_slot), as that one
     // Next-gen 3D (per-system under Settings -> Graphics -> Experimental; draft labels)
-    StereoStyle,      ///< GB/GBA/DS: 0 Flat Stereo, 1 3D Diorama
+    StereoStyle,      ///< GB/GBA/DS 3D Style: 0 Stereo Screen, 1 Diorama
     DominantEye,      ///< GB/GBA/DS (Flat Stereo): 0 Balanced, 1 Left, 2 Right
     DioramaVolume,    ///< GB/GBA/DS (3D Diorama): 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
-    DioramaAutoDepth, ///< GB/GBA/DS (3D Diorama): 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
+    DioramaAutoDepth, ///< GB/GBA/DS (Diorama) Auto Depth: 0 Off, 1 By Role (a saved 2, the old Y-Sort, is By Role)
     HudDepth,         ///< 3DS & DS: slider -50..+50
-    Convergence,      ///< 3D Convergence: slider -50..+50 (every system with 3D)
+    Convergence,      ///< Convergence: slider -100..+100 (every system with 3D)
     StereoDebugTint,  ///< 3DS & DS: 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
-    Synthetic3d,      ///< 3DS only: 0 Off, 1 Depth Shift, 2 True 3D
+    Synthetic3d,      ///< 3DS 3D Conversion: 0 Off, 1 Z-Buffer 3D, 2 Geometry 3D
     Shader,           ///< Per-console curated shaders + Custom (.slang) (draft label)
     BrowseShader,     ///< Opens VR .slang / .slangp folder browser (draft label)
     ShaderStrength,   ///< 0..100% shader intensity slider (draft label)
