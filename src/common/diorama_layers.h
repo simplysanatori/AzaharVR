@@ -243,12 +243,12 @@ public:
         left.resize(w);
         right.resize(w);
         for (uint32_t i = 0; i < st.count; ++i) {
-            OwnedLayer& far = st.layers[i];
-            if (far.is_hud || far.is_sprite || far.pixels.size() < std::size_t{w} * h) {
+            OwnedLayer& back = st.layers[i];
+            if (back.is_hud || back.is_sprite || back.pixels.size() < std::size_t{w} * h) {
                 continue;
             }
             for (uint32_t y = 0; y < h; ++y) {
-                uint32_t* row = far.pixels.data() + std::size_t{y} * w;
+                uint32_t* row = back.pixels.data() + std::size_t{y} * w;
                 // the nearest opaque pixel of this layer to each side
                 int32_t last = -1;
                 for (uint32_t x = 0; x < w; ++x) {
@@ -270,10 +270,10 @@ public:
                     }
                     bool covered = false; // by a nearer layer
                     for (uint32_t j = 0; j < st.count && !covered; ++j) {
-                        const OwnedLayer& near = st.layers[j];
-                        covered = j != i && near.depth_norm < far.depth_norm &&
-                                  near.pixels.size() >= std::size_t{w} * h &&
-                                  opaque(near.pixels[std::size_t{y} * w + x]);
+                        const OwnedLayer& front = st.layers[j];
+                        covered = j != i && front.depth_norm < back.depth_norm &&
+                                  front.pixels.size() >= std::size_t{w} * h &&
+                                  opaque(front.pixels[std::size_t{y} * w + x]);
                     }
                     if (!covered) {
                         continue;

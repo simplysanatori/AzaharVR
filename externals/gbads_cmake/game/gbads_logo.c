@@ -79,7 +79,14 @@ static FILE* gds_logo_fopen(const char* path, const char* mode) {
 /* no stbi_ name leaves the object */
 #define STB_IMAGE_WRITE_STATIC
 
+#ifdef _WIN32 /* logo.c's temporary file name: Windows has getpid as _getpid */
+#include <process.h>
+#define getpid _getpid
+#endif
 #include "logo.c"
+#ifdef _WIN32
+#undef getpid
+#endif
 
 #undef getenv
 #undef fprintf
