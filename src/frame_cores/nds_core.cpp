@@ -644,12 +644,23 @@ bool NdsCore::Load(const std::string& rom_path, const CorePaths& paths,
     nds_args.BitDepth = melonDS::AudioBitDepth::Auto;
     nds_args.Interpolation = melonDS::AudioInterpolation::Linear;
 
-    if (opts.jit_enabled) {
+    // XR Elite test builds (DS sprites as coloured squares there): no fast memory (A), no JIT (B).
+    bool use_jit = opts.jit_enabled;
+    bool use_fastmem = opts.jit_fastmem;
+#ifdef AZAHARVR_NDS_NO_FASTMEM
+    use_fastmem = false;
+    LOG_INFO(Core, "NdsCore: XR Elite test build A: JIT fast memory off");
+#endif
+#ifdef AZAHARVR_NDS_NO_JIT
+    use_jit = false;
+    LOG_INFO(Core, "NdsCore: XR Elite test build B: JIT off");
+#endif
+    if (use_jit) {
         melonDS::JITArgs jit{};
         jit.MaxBlockSize = 32;
         jit.LiteralOptimizations = true;
         jit.BranchOptimizations = true;
-        jit.FastMemory = opts.jit_fastmem;
+        jit.FastMemory = use_fastmem;
         nds_args.JIT = jit;
     } else {
         nds_args.JIT = std::nullopt;

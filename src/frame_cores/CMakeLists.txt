@@ -108,3 +108,11 @@ if (TARGET gbads_game)
     target_link_libraries(frame_cores PRIVATE gbads_game)
     target_compile_definitions(frame_cores PUBLIC HAVE_GBADS_GAME)
 endif()
+
+# XR Elite test builds: AZAHARVR_NDS_TEST=nofastmem (A) or nojit (B); empty in every release.
+set(AZAHARVR_NDS_TEST "" CACHE STRING "XR Elite DS test build: nofastmem or nojit")
+if (AZAHARVR_NDS_TEST STREQUAL "nofastmem")
+    set_source_files_properties(nds_core.cpp PROPERTIES COMPILE_DEFINITIONS AZAHARVR_NDS_NO_FASTMEM)
+elseif (AZAHARVR_NDS_TEST STREQUAL "nojit")
+    set_source_files_properties(nds_core.cpp PROPERTIES COMPILE_DEFINITIONS AZAHARVR_NDS_NO_JIT)
+endif()

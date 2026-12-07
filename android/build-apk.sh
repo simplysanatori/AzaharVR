@@ -147,6 +147,13 @@ if [[ "$FLAVOR" == xrelite ]]; then
     fi
 fi
 
+# AZAHAR_NO_POINTER_TAGGING=1 (XR Elite test build A): no heap pointer tagging, as other JIT emulators.
+if [[ -n "${AZAHAR_NO_POINTER_TAGGING:-}" ]]; then
+    sed -i 's#^\( *\)<application$#\1<application android:allowNativeHeapPointerTagging="false"#' "$MANIFEST"
+    grep -q 'allowNativeHeapPointerTagging="false"' "$MANIFEST" ||
+        { echo "error: pointer tagging opt-out not added" >&2; exit 1; }
+fi
+
 echo "[4/5] Linking APK resources & packaging..."
 "$BUILD_TOOLS/aapt2" link \
     -o "$STAGE/unaligned.apk" \
