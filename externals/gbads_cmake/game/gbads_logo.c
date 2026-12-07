@@ -108,10 +108,22 @@ void gds_logo_begin(void (*log)(void* ctx, const char* text), void* ctx) {
 void gds_logo_end(void) {
     pthread_mutex_lock(&qlock);
     bool cut = pending > 0;
+    /* logo_shutdown forgets the logos tried this run (since gba-ds v1.7.1, for a libretro core that
+     * starts again). The app runs on here: one not found stays untried until its next start. */
+    char (*keep)[2100] = tried;
+    const int keep_n = nTried, keep_cap = capTried;
+    tried = NULL;
+    nTried = capTried = 0;
     pthread_mutex_unlock(&qlock);
     logo_shutdown();
+    pthread_mutex_lock(&qlock);
+    free(tried);
+    tried = keep;
+    nTried = keep_n;
+    capTried = keep_cap;
     /* Cut short is not failed: asked again the next time. (A game asks for one logo: the last.) */
     if (cut && nTried) --nTried;
+    pthread_mutex_unlock(&qlock);
     gds_logo_log = NULL;
 }
 

@@ -314,9 +314,13 @@ TEST_CASE("Tab menu: Move Screens, Touchpad, Edit Controls, Cheats", "[frame_xr]
     };
     MenuView v;
     v.tab = Tab::Position;
+    // Below the screen sizes: scrolled to its end
+    d.Draw(m, v);
+    v.scroll[static_cast<std::size_t>(Tab::Position)] = d.menu.MaxScroll();
     d.Draw(m, v);
     CHECK(has(Id::MoveScreens, 0));
     CHECK(has(Id::MoveScreens, 2));
+    v.scroll[static_cast<std::size_t>(Tab::Position)] = 0.0f;
     CHECK(OptionsFor(Id::MoveScreens) == std::vector<std::string>{"Off", "Secondary", "Both"});
     v.tab = Tab::Controls;
     d.Draw(m, v);

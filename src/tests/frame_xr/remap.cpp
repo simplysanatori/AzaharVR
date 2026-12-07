@@ -308,9 +308,12 @@ TEST_CASE("Edit Controls: each device's buttons by its own names", "[frame_xr]")
     CHECK(SourceName(ButtonNames::Frame, C(Control::A), false) == "A");
     CHECK(SourceName(ButtonNames::Frame, C(Control::BumperL)) == "Left Bumper");
     CHECK(SourceName(ButtonNames::Frame, -1).empty());
-    // AzaharVR: PC controllers name their grips, Select's and Start's buttons, by label
-    CHECK(SourceName(ButtonNames::PcVr, C(Control::BumperL)) == "Left Grip");
-    CHECK(SourceName(ButtonNames::PcVr, C(Control::BumperR)) == "Right Grip");
+    // AzaharVR: PC controllers name their triggers (L, R), grips (ZL, ZR), Select's and Start's
+    // buttons by label
+    CHECK(SourceName(ButtonNames::PcVr, C(Control::BumperL)) == "Left Trigger");
+    CHECK(SourceName(ButtonNames::PcVr, C(Control::BumperR)) == "Right Trigger");
+    CHECK(SourceName(ButtonNames::PcVr, C(Control::TriggerL)) == "Left Grip");
+    CHECK(SourceName(ButtonNames::PcVr, C(Control::TriggerR)) == "Right Grip");
     CHECK(SourceName(ButtonNames::PcVr, C(Control::View)) == "Right Stick Click");
     CHECK(SourceName(ButtonNames::PcVr, C(Control::Menu)) == "Menu");
     CHECK(SourceName(ButtonNames::PcVrIndex, C(Control::Menu)) == "Right Trackpad");

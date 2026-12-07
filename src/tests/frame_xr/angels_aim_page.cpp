@@ -746,6 +746,9 @@ TEST_CASE("Angel's Aim page: every row that left the general tabs has its place 
                 }
                 const std::set<Id> seen = PressedIds(d, m, g, more);
                 for (const Id id : ids) {
+                    if (id == Id::KiuBottomHudHeader) { // a heading: nothing to press
+                        continue;
+                    }
                     INFO(state << ": " << AimGroupName(g) << ", " << LabelFor(id));
                     CHECK(seen.count(id) == 1);
                 }

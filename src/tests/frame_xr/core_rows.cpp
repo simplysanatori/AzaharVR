@@ -30,7 +30,10 @@ const std::set<Id> kOthersOnly{
     Id::BattleHints,     Id::OneTapMoves,      Id::BattleStyle,   Id::QuickMenuStyle,
     Id::LayerDepth,      Id::Ds3dDepth,        Id::InvertDepth,   Id::DepthEdges,
     Id::DepthOn,         Id::DepthFollows,     Id::StereoStyle,   Id::DominantEye,
-    Id::DioramaVolume,   Id::DioramaAutoDepth};
+    Id::DioramaVolume,   Id::DioramaAutoDepth,
+    // GB, GBA and DS: the Diorama's debug view, its shader, colour correction, the DS's screens
+    Id::DsPrimaryScreen, Id::StereoDebugTint,  Id::DioramaShader, Id::ColorCorrection,
+    Id::GbPalette,       Id::GbaMapSplit};
 
 /// Every console's.
 const std::set<Id> kCommon{
@@ -43,7 +46,10 @@ const std::set<Id> kCommon{
     Id::AboutApp,         Id::ExperimentalHeader, Id::GamesHeader,
     Id::DownloadGameCovers, Id::DownloadThumbnails, Id::MoveScreensMode,
     Id::PrimaryScreenSize, Id::FreeScreenPosition,
-    Id::ControllerType}; // AzaharVR pchelp
+    Id::ControllerType, // AzaharVR pchelp
+    Id::PcFaceButtons,
+    // Shaders: every console
+    Id::Shader, Id::BrowseShader, Id::ShaderStrength, Id::CrtCurvature, Id::ShaderSecondary};
 
 std::set<Id> With(std::set<Id> ids, const std::set<Id>& more) {
     ids.insert(more.begin(), more.end());
@@ -57,6 +63,10 @@ const std::set<Id> kTwoScreens{Id::HideBottomScreen, Id::ScreenLayout, Id::MoveS
                                Id::WristScreenAngle, Id::WristScreenAlong};
 /// GBA and Game Boy games: their pictures are drawn at a chosen scale.
 const std::set<Id> kPicture{Id::InternalResolution, Id::TextureFilter};
+/// Each console's own colour rows (with the Diorama's shader switch)
+const std::set<Id> kGbColour{Id::ColorCorrection, Id::DioramaShader, Id::GbPalette};
+const std::set<Id> kGbaColour{Id::ColorCorrection, Id::DioramaShader, Id::GbaMapSplit};
+const std::set<Id> kDsColour{Id::ColorCorrection, Id::DioramaShader, Id::DsPrimaryScreen};
 const std::set<Id> kSaves{Id::SavesHeader, Id::Autosave, Id::AutosaveEvery, Id::AutosaveKeep,
                           Id::AutosaveCard};
 
@@ -79,8 +89,9 @@ const std::set<Id> kTouch{Id::TouchpadTouch, Id::BottomScreenReticle, Id::Reticl
                           Id::ReticleAtEdge, Id::ReticleCenter, Id::ReticleStick,
                           Id::ReticleEdgeCStick};
 const std::set<Id> kDs =
-    With(With(kTwoScreens, kTouch), {Id::DsConsoleMode, Id::DsTouchEnabled, Id::DsMicBlow,
-                                     Id::DsLidToggle, Id::DsScreenRotation});
+    With(With(With(kTwoScreens, kTouch), kDsColour),
+         {Id::DsConsoleMode, Id::DsTouchEnabled, Id::DsMicBlow, Id::DsLidToggle,
+          Id::DsScreenRotation});
 
 std::vector<CoreCaps> OtherConsoles() {
     return {CoreCaps::ForGBA(), CoreCaps::ForGB(), CoreCaps::ForNDS(), CoreCaps::ForNDS(true)};
@@ -269,21 +280,24 @@ TEST_CASE("The Position tab: Move Screens only with a PC controller", "[frame_xr
 }
 
 TEST_CASE("Core rows: the table for each other console", "[frame_xr][tabmenu]") {
-    CHECK(Table(CoreCaps::ForGB()) == Expected(kPicture));
-    CHECK(Table(CoreCaps::ForGBA()) == Expected(With(kPicture, {Id::GbaSolarLevel})));
+    CHECK(Table(CoreCaps::ForGB()) == Expected(With(kPicture, kGbColour)));
+    CHECK(Table(CoreCaps::ForGBA()) ==
+          Expected(With(With(kPicture, kGbaColour), {Id::GbaSolarLevel})));
     CHECK(Table(CoreCaps::ForNDS()) == Expected(kDs));
     CHECK(Table(CoreCaps::ForNDS(true)) == Expected(kDs));
     // A GBA game without the sensor, and one whose map is on the Secondary Screen
     CoreCaps map = CoreCaps::ForGBA();
     map.has_solar_sensor = false;
     map.screens.has_bottom = true;
-    CHECK(Table(map) == Expected(With(kPicture, kTwoScreens)));
+    CHECK(Table(map) == Expected(With(With(kPicture, kGbaColour), kTwoScreens)));
     // GBA and Game Boy games with a Secondary Screen to touch: how to touch it, none of the DS's
     for (CoreCaps touch : {CoreCaps::ForGBA(), CoreCaps::ForGB()}) {
         touch.has_solar_sensor = false;
         touch.screens.has_bottom = true;
         touch.has_touch = true;
-        CHECK(Table(touch) == Expected(With(kPicture, With(kTwoScreens, kTouch))));
+        const std::set<Id>& colour =
+            touch.kind == CoreCaps::ForGB().kind ? kGbColour : kGbaColour;
+        CHECK(Table(touch) == Expected(With(With(kPicture, colour), With(kTwoScreens, kTouch))));
         const auto console = Drawn(Game(touch), SettingsView(SettingsSection::Console));
         CHECK(console.contains(Id::ImportSave));
         CHECK(!console.contains(Id::DsTouchEnabled));
@@ -316,7 +330,7 @@ TEST_CASE("Core rows: the table for each other console", "[frame_xr][tabmenu]") 
         own.has_texture_filter = false;
         CHECK(!RowApplies(Id::InternalResolution, own));
         CHECK(!RowApplies(Id::TextureFilter, own));
-        CHECK(!SectionShown(SettingsSection::Graphics, Game(own)));
+        CHECK(SectionShown(SettingsSection::Graphics, Game(own))); // Shader is every console's
         own.has_internal_resolution = true;
         CHECK(RowApplies(Id::InternalResolution, own));
         CHECK(!RowApplies(Id::DynamicResolution, own));
@@ -361,19 +375,24 @@ TEST_CASE("Core rows: the menu draws what the table says", "[frame_xr][tabmenu]"
         CHECK(console.contains(Id::DsMicBlow) == core.has_mic_blow);
         CHECK(console.contains(Id::DsConsoleMode) == core.has_dsi_mode);
         CHECK(SectionShown(SettingsSection::Console, m));
-        const bool graphics = core.has_internal_resolution;
         CHECK(SectionShown(SettingsSection::General, m));
-        CHECK(SectionShown(SettingsSection::Graphics, m) == graphics);
+        CHECK(SectionShown(SettingsSection::Graphics, m)); // Shader is every console's
         CHECK(!SectionShown(SettingsSection::Immersive, m));
         CHECK(general.contains(Id::SettingsSection));
-        if (graphics) {
+        {
             // without the chrome every game view has: tab buttons and the scope switch
             auto rows = Drawn(m, SettingsView(SettingsSection::Graphics));
             for (const Id chrome : {Id::TabButton, Id::Scope, Id::ScopeMore}) {
                 rows.erase(chrome);
             }
-            CHECK(rows == std::set<Id>{Id::SettingsSection, Id::InternalResolution,
-                                       Id::TextureFilter});
+            std::set<Id> want{Id::SettingsSection, Id::Shader, Id::ColorCorrection};
+            if (core.has_internal_resolution) {
+                want.insert({Id::InternalResolution, Id::TextureFilter});
+            }
+            if (core.kind == CoreCaps::ForGB().kind) {
+                want.insert(Id::GbPalette);
+            }
+            CHECK(rows == want);
         }
         // It opens on Console when the console changed to one that has it
         for (const SettingsSection before : kSectionOrder) {
@@ -468,7 +487,7 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
     CHECK(RowIds(Tab::Settings, m, SettingsSection::General) == General(true));
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Graphics) ==
           std::vector<Id>{Id::Depth3d, Id::InternalResolution, Id::DynamicResolution,
-                          Id::TextureFilter, Id::AsyncShaders, Id::AccurateImageCopies,
+                          Id::TextureFilter, Id::Shader, Id::AsyncShaders, Id::AccurateImageCopies,
                           Id::ExperimentalHeader, Id::Synthetic3d, Id::HudDepth,
                           Id::Convergence, Id::CameraZoom, Id::SeeThroughSky,
                           Id::MotionClarityNormal, Id::MatchBottomNormal});
@@ -519,8 +538,8 @@ TEST_CASE("Sections: a DS, a Game Boy Advance and a Game Boy game's rows, in ord
           "[frame_xr][tabmenu]") {
     const MenuModel ds = Game(CoreCaps::ForNDS());
     CHECK(RowIds(Tab::Settings, ds, SettingsSection::Console) ==
-          std::vector<Id>{Id::DsMicBlow, Id::DsLidToggle, Id::DsTouchEnabled, Id::DsConsoleMode,
-                          Id::ImportSave});
+          std::vector<Id>{Id::DsMicBlow, Id::DsLidToggle, Id::DsTouchEnabled, Id::DsPrimaryScreen,
+                          Id::DsConsoleMode, Id::ImportSave});
     const MenuModel gba = Game(CoreCaps::ForGBA());
     CHECK(RowIds(Tab::Settings, gba, SettingsSection::Console) ==
           std::vector<Id>{Id::GbaSolarLevel, Id::ImportSave});
@@ -530,10 +549,17 @@ TEST_CASE("Sections: a DS, a Game Boy Advance and a Game Boy game's rows, in ord
         INFO("console " << static_cast<int>(m.core.kind));
         CHECK(RowIds(Tab::Settings, m, SettingsSection::General) == General());
         // Neither section is there for the header's sake alone
-        CHECK(RowIds(Tab::Settings, m, SettingsSection::Graphics) ==
-              (m.core.has_internal_resolution
-                   ? std::vector<Id>{Id::InternalResolution, Id::TextureFilter}
-                   : std::vector<Id>{}));
+        // Shader on every console; GB Palette on Game Boy games
+        std::vector<Id> graphics;
+        if (m.core.has_internal_resolution) {
+            graphics = {Id::InternalResolution, Id::TextureFilter};
+        }
+        graphics.push_back(Id::Shader);
+        if (m.core.kind == CoreCaps::ForGB().kind) {
+            graphics.push_back(Id::GbPalette);
+        }
+        graphics.push_back(Id::ColorCorrection);
+        CHECK(RowIds(Tab::Settings, m, SettingsSection::Graphics) == graphics);
         CHECK(RowIds(Tab::Settings, m, SettingsSection::Immersive).empty());
         CHECK(ControlsRows(m, ControlsSection::Buttons) == kButtons);
         // A section the console does not have is drawn as Buttons
@@ -614,11 +640,12 @@ TEST_CASE("Sections: the scope's count follows the rows", "[frame_xr][tabmenu][s
     m.motion_clarity_immersive = m.motion_clarity_normal = true;
     m.scale_mode = 0;
     CHECK(GameValueRows(m, Tab::Position) ==
-          std::vector<Id>{Id::ScreenLayout, Id::ScreenGap, Id::HideBottomScreen,
-                          Id::ScreenShape, Id::ScreenCurve});
+          std::vector<Id>{Id::ScreenLayout, Id::ScreenGap, Id::SecondaryScreenSize,
+                          Id::HideBottomScreen, Id::FreeScreenPosition, Id::ScreenShape,
+                          Id::ScreenCurve});
     CHECK(GameValueRows(m, Tab::Settings, SettingsSection::General) ==
-          std::vector<Id>{Id::FastForwardAudio, Id::Autosave, Id::AutosaveEvery,
-                          Id::AutosaveKeep});
+          std::vector<Id>{Id::Background, Id::FastForwardAudio, Id::Autosave,
+                          Id::AutosaveEvery, Id::AutosaveKeep});
     const auto controls = GameValueRows(m, Tab::Controls);
     for (const Id id : {Id::ShowControllers, Id::ControllersInFront, Id::MotionControls,
                         Id::TouchpadTouch, Id::GyroAim}) {
@@ -633,7 +660,7 @@ TEST_CASE("Sections: the scope's count follows the rows", "[frame_xr][tabmenu][s
         CHECK(id != Id::GyroAim);
     }
     CHECK(GameValueRows(m, Tab::Settings, SettingsSection::Console) ==
-          std::vector<Id>{Id::DsTouchEnabled, Id::DsConsoleMode});
+          std::vector<Id>{Id::DsTouchEnabled, Id::DsPrimaryScreen, Id::DsConsoleMode});
 }
 
 TEST_CASE("Core rows: Use Global Values counts only the console's rows", "[frame_xr][tabmenu]") {
@@ -649,7 +676,8 @@ TEST_CASE("Core rows: Use Global Values counts only the console's rows", "[frame
     }
     CHECK(GameValueRows(m, Tab::Position) ==
           std::vector<Id>{Id::ScreenLayout, Id::DsScreenRotation, Id::ScreenGap,
-                          Id::HideBottomScreen, Id::ScreenCurve});
+                          Id::SecondaryScreenSize, Id::HideBottomScreen,
+                          Id::FreeScreenPosition, Id::ScreenCurve});
 }
 
 TEST_CASE("Core rows: the text", "[frame_xr][tabmenu]") {
@@ -716,10 +744,10 @@ TEST_CASE("Core rows: Second Screen and Allow Game Editing", "[frame_xr][tabmenu
     }
     // Only the Console section's rows follow; a game with neither has just what it had
     CoreCaps gb = CoreCaps::ForGB();
-    CHECK(Table(gb) == Expected(kPicture));
+    CHECK(Table(gb) == Expected(With(kPicture, kGbColour)));
     gb.second_screen_choices = kPoke | kOff;
     gb.can_edit_game = true;
-    CHECK(Table(gb) == Expected(With(kPicture, both)));
+    CHECK(Table(gb) == Expected(With(With(kPicture, kGbColour), both)));
     // Another console's capabilities never bring them: the 3DS has neither row
     CoreCaps n3ds = CoreCaps::ForN3DS();
     n3ds.second_screen_choices = kPoke | kOff;
@@ -943,16 +971,16 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     auto cap_gba = CoreCaps::ForGBA();
     cap_gba.layer_depth = true;
 
-    // 3DS: Synthetic 3D, HUD Depth, Stereo Debug Tint; never Diorama or Dominant Eye
+    // 3DS: 3D Conversion, HUD Depth; never the Diorama's rows, its 3D Debug View or Dominant Eye
     CHECK(RowApplies(Id::Synthetic3d, cap_3ds));
     CHECK(RowApplies(Id::HudDepth, cap_3ds));
-    CHECK(RowApplies(Id::StereoDebugTint, cap_3ds));
+    CHECK_FALSE(RowApplies(Id::StereoDebugTint, cap_3ds));
     CHECK_FALSE(RowApplies(Id::StereoStyle, cap_3ds));
     CHECK_FALSE(RowApplies(Id::DominantEye, cap_3ds));
     CHECK_FALSE(RowApplies(Id::DioramaVolume, cap_3ds));
     CHECK_FALSE(RowApplies(Id::DioramaAutoDepth, cap_3ds));
 
-    // DS: Stereo Style (Depth Layers), Dominant Eye, Layer Thickness, Auto Depth, HUD Depth, Debug Tint
+    // DS: 3D Style (Diorama), Dominant Eye, Layer Thickness, Auto Depth, HUD Depth, 3D Debug View
     CHECK_FALSE(RowApplies(Id::Synthetic3d, cap_ds));
     CHECK(RowApplies(Id::StereoStyle, cap_ds));
     CHECK(RowApplies(Id::DominantEye, cap_ds));
@@ -961,10 +989,11 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     CHECK(RowApplies(Id::HudDepth, cap_ds));
     CHECK(RowApplies(Id::StereoDebugTint, cap_ds));
 
-    // GBA: Stereo Style (Depth Layers), Dominant Eye, Layer Thickness, Auto Depth; no Synthetic 3D / HUD Depth
+    // GBA: 3D Style (Diorama), Dominant Eye, Layer Thickness, Auto Depth, 3D Debug View; no 3D
+    // Conversion or HUD Depth
     CHECK_FALSE(RowApplies(Id::Synthetic3d, cap_gba));
     CHECK_FALSE(RowApplies(Id::HudDepth, cap_gba));
-    CHECK_FALSE(RowApplies(Id::StereoDebugTint, cap_gba));
+    CHECK(RowApplies(Id::StereoDebugTint, cap_gba));
     CHECK(RowApplies(Id::StereoStyle, cap_gba));
     CHECK(RowApplies(Id::DioramaVolume, cap_gba));
     CHECK(RowApplies(Id::DioramaAutoDepth, cap_gba));

@@ -32,7 +32,7 @@ std::string FrameName(Control c, bool by_position) {
     return Input::ControlName(c);
 }
 
-// AzaharVR: a PC controller (pc_scheme.h): its buttons by label, the grips are L and R, Select is
+// AzaharVR: a PC controller (pc_scheme.h): its buttons by label, the triggers are L and R, Select is
 // the right stick click and Start the Menu role (Menu, or Index's right trackpad).
 std::string PcVrName(ButtonNames n, Control c) {
     // AzaharVR trigswap: the triggers are the bumpers' controls (L, R), the grips the triggers'.

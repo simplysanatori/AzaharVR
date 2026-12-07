@@ -52,8 +52,7 @@ jobs:
       - name: Unit tests (the PC controller schemes; then the VR frontend's)
         run: |
           QT_QPA_PLATFORM=offscreen build/bin/Release/tests "[pcvr]"
-          # One frame_xr case (the touchpad dot) also fails on x86-64 with the unchanged tree.
-          QT_QPA_PLATFORM=offscreen build/bin/Release/tests "[frame_xr]" || echo "::warning ::frame_xr unit tests failed"
+          QT_QPA_PLATFORM=offscreen build/bin/Release/tests "[frame_xr]"
       - name: Pack
         run: |
           mkdir -p artifacts/azahar-vr

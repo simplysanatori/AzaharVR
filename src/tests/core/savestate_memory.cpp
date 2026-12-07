@@ -126,7 +126,9 @@ TEST_CASE("Save state memory: a streamed save loads as before", "[savestate][sav
 
     // The header as before: this game, this build
     CHECK(CheckStateHeader(Bytes(file), kTitle, Common::g_scm_rev, false) == HeaderCheck::Ok);
-    CHECK(std::equal(header.begin(), header.end(), file.begin()));
+    // (as bytes: a char of the file over 0x7f is negative)
+    CHECK(std::equal(header.begin(), header.end(), file.begin(),
+                     [](u8 want, char got) { return want == static_cast<u8>(got); }));
     const SaveStateInfo info = GetSaveStateInfoAt(path, kTitle);
     CHECK(info.slot == 0);
     CHECK(info.status == SaveStateInfo::ValidationStatus::OK);

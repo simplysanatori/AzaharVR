@@ -2720,6 +2720,10 @@ std::string ExplainFor(Id id, const CoreCaps& core) {
     if (id == Id::FaceButtons && !Is3ds(core)) {
         return "How A, B, X and Y map to the game's buttons.";
     }
+    if (id == Id::PcFaceButtons && !Is3ds(core)) {
+        return "How A, B, X and Y map to the game's buttons. Alternate puts Y on the right "
+               "controller and B on the left.";
+    }
     if (id == Id::InternalResolution && !Is3ds(core)) { // GBA and Game Boy games
         return "Higher is sharper.";
     }
