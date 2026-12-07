@@ -259,7 +259,11 @@ void RendererVulkan::PrepareRendertarget() {
         const vk::Device device = instance.GetDevice();
         const u32 res_scale = std::max(1u, Settings::values.resolution_factor.GetValue());
         const vk::ImageView orig_top_left = screen_infos[0].image_view;
+        const bool shader_secondary = Settings::values.vr_shader_secondary.GetValue();
         for (u32 i = 0; i < 3; ++i) {
+            if (i == 2 && !shader_secondary) {
+                continue;
+            }
             if (!screen_infos[i].image_view) {
                 continue;
             }
@@ -327,7 +331,8 @@ void RendererVulkan::PrepareRendertarget() {
                 if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
                                        screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
                                        base_w, base_h, dst_w, dst_h, post_frame_count,
-                                       vk::ImageLayout::eGeneral, strength, curvature, uv_rect)) {
+                                       vk::ImageLayout::eGeneral, strength, curvature, uv_rect,
+                                       false)) {
                     screen_infos[i].image_view = pt.view;
                     screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
                     // PostProcess leaves its output in eShaderReadOnlyOptimal; transition to

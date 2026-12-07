@@ -85,8 +85,11 @@ public:
     /// memory loaded into it (an upload).
     void Stale(const Surface& left, bool load = false);
     /// After a copy (or blit, or reinterpretation) from `source` into `dest`: when the source has
-    /// a right eye up to date, `again` does the same from it into the right eye of `dest`.
-    void Copied(Surface& source, Surface& dest,
+    /// a right eye up to date, `again` does the same from it into the right eye of `dest`. When a
+    /// partial sub-rect copy from a non-stereo source writes into an already-fresh stereo `dest`
+    /// (e.g. power-of-two VRAM padding rows), mirrors `source` into `dest`'s right eye and keeps
+    /// `dest` fresh instead of discarding its stereo pixels.
+    void Copied(Surface& source, Surface& dest, bool partial, bool dest_was_fresh,
                 const std::function<void(Surface& source, Surface& dest)>& again);
     /// After a clear of `left`: the same on its right eye.
     void Cleared(Surface& left, const VideoCore::TextureClear& clear);

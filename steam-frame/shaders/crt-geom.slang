@@ -47,7 +47,7 @@ void main() {
     vec2 q = max(box - (1.0 - params.CORNERS), vec2(0.0));
     float edge = 1.0 - smoothstep(-0.012, 0.004, length(q) - params.CORNERS);
     if (edge <= 0.001 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
-        FragColor = vec4(0.0);
+        FragColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
 
@@ -57,12 +57,7 @@ void main() {
     vec2 f = fract(pix) - 0.5;
     float v_axis = rotated ? f.x : f.y;
 
-    vec4 src_px = texture(Source, uv);
-    if (src_px.a <= 0.004) {
-        FragColor = vec4(0.0);
-        return;
-    }
-    vec3 col = src_px.rgb;
+    vec3 col = texture(Source, uv).rgb;
     vec3 lin = pow(max(col, vec3(0.0)), vec3(2.2));
     float lum = dot(lin, vec3(0.299, 0.587, 0.114));
     float beam = exp(-v_axis * v_axis * mix(13.0, 5.5, lum));
@@ -76,6 +71,5 @@ void main() {
 
     float vig = clamp(1.0 - dot(warped * warped, vec2(0.14)), 0.65, 1.05);
     vec3 out_rgb = pow(clamp(lin * scan * mask * vig * params.BRIGHT, 0.0, 1.0), vec3(1.0 / 2.2));
-    float out_a = src_px.a * edge;
-    FragColor = vec4(out_rgb * out_a, out_a);
+    FragColor = vec4(out_rgb * edge, 1.0);
 }

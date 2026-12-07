@@ -41,7 +41,7 @@ struct BuiltinPush {
     float frame_count;
     float strength;
     float curvature;
-    float pad0;
+    float preserve_alpha;
     float pad1;
     float uv_left;
     float uv_top;
@@ -72,7 +72,7 @@ layout(location = 0) out vec4 fragColor;
 layout(push_constant) uniform PC {
     vec4 size_io;   // xy: src size, zw: dst size
     vec4 size_base; // xy: native console pixel size, z: cc_mode, w: frame_count
-    vec4 params;    // x: strength (0..1), y: curvature (0..1)
+    vec4 params;    // x: strength (0..1), y: curvature (0..1), z: preserve_alpha (0 or 1)
     vec4 uv_rect;   // xy: (left, top), zw: (right, bottom)
 } pc;
 
@@ -113,12 +113,17 @@ vec3 ApplyColorCorrection(vec3 srgb) {
     return pow(corr, vec3(1.0 / 2.2));
 }
 
-// Preserve premultiplied alpha (e.g. See-Through Sky passthrough keying) across shaders.
+// Preserve premultiplied alpha ONLY when requested (alt-core See-Through Sky keying).
+// Opaque framebuffers (notably 3DS PICA200, where games like Dragon Quest VIII leave alpha=0
+// under drop shadows and decals) ignore source alpha and output opaque alpha=1.
 vec4 SampleColor(vec2 uv) {
     vec2 mapped_uv = mix(pc.uv_rect.xy, pc.uv_rect.zw, uv);
     vec4 s = texture(u_tex, mapped_uv);
-    vec3 rgb = s.a > 0.001 ? clamp(s.rgb / s.a, 0.0, 1.0) : vec3(0.0);
-    return vec4(ApplyColorCorrection(rgb), s.a);
+    if (pc.params.z > 0.5) {
+        vec3 rgb = s.a > 0.001 ? clamp(s.rgb / s.a, 0.0, 1.0) : vec3(0.0);
+        return vec4(ApplyColorCorrection(rgb), s.a);
+    }
+    return vec4(ApplyColorCorrection(s.rgb), 1.0);
 }
 )";
 
@@ -1377,7 +1382,7 @@ bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_
                        vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
                        u32 base_w, u32 base_h, u32 dst_w, u32 dst_h, u32 frame_count,
                        vk::ImageLayout src_layout, float strength, float curvature,
-                       std::array<float, 4> uv_rect) {
+                       std::array<float, 4> uv_rect, bool preserve_alpha) {
     if (shader == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
         return false;
     }
@@ -1416,7 +1421,7 @@ bool PostProcess::Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_
         static_cast<float>(frame_count),
         std::clamp(strength, 0.0f, 1.0f),
         std::clamp(curvature, 0.0f, 1.0f),
-        0.0f,
+        preserve_alpha ? 1.0f : 0.0f,
         0.0f,
         uv_rect[0],
         uv_rect[1],

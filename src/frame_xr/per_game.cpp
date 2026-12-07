@@ -237,6 +237,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::CrtCurvature:
         f(Settings::RunningGraphics().crt_curvature);
         return true;
+    case Id::ShaderSecondary:
+        f(Settings::RunningGraphics().shader_secondary);
+        return true;
     case Id::DioramaShader:
         f(Settings::RunningGraphics().diorama_shader);
         return true;

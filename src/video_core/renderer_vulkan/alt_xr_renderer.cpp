@@ -91,6 +91,7 @@ struct ScreenTexture {
     u32 post_w = 0;
     u32 post_h = 0;
     u32 scale = 1;
+    bool keyed = false; ///< true when picture holds premultiplied See-Through Sky alpha
     vk::ImageView view{}; ///< what is shown: picture, scaled, or post
 };
 
@@ -120,6 +121,7 @@ struct AltXrRenderer::Impl {
     u32 presented_cc = 0;
     u32 presented_shader_strength = 100;
     u32 presented_crt_curvature = 50;
+    bool presented_shader_secondary = true;
     vk::UniquePipelineLayout present_pipeline_layout;
     vk::ShaderModule present_vertex_shader{};
     std::array<vk::Sampler, 2> samplers{};
@@ -554,6 +556,7 @@ struct AltXrRenderer::Impl {
         if (!EnsureTexture(tex, img.width, img.height, img.keyed ? 1 : TextureScale(tex))) {
             return false;
         }
+        tex.keyed = img.keyed;
         const u32 byte_size = img.width * img.height * sizeof(u32);
         if (byte_size > upload_size) {
             LOG_ERROR(Render_Vulkan, "alt_xr: frame {}x{} exceeds staging buffer", img.width,
@@ -674,19 +677,27 @@ struct AltXrRenderer::Impl {
             return;
         }
         const auto g = Settings::RunningGraphics();
-        const auto shader_id = static_cast<PostShaderId>(g.shader.GetValue());
-        const ColorCorrectionMode cc = ActiveColorCorrection(tex);
+        const bool is_secondary = (&tex == &secondary_tex || &tex == &secondary_right_tex);
+        const bool shader_secondary = g.shader_secondary.GetValue();
+        const auto raw_shader_id = static_cast<PostShaderId>(g.shader.GetValue());
+        const auto shader_id =
+            (is_secondary && !shader_secondary) ? PostShaderId::Off : raw_shader_id;
+        const ColorCorrectionMode cc =
+            (is_secondary && Settings::ActiveConsole() == Settings::ConsoleGroup::GBA)
+                ? ColorCorrectionMode::Off
+                : ActiveColorCorrection(tex);
         const std::string custom_path =
             shader_id == PostShaderId::Custom ? g.custom_shader.GetValue() : std::string{};
         const u32 strength_pct = g.shader_strength.GetValue();
         const u32 curv_pct = g.crt_curvature.GetValue();
-        presented_shader = static_cast<u32>(shader_id);
-        if (shader_id == PostShaderId::Custom) {
-            presented_custom_shader = custom_path;
+        presented_shader = static_cast<u32>(raw_shader_id);
+        if (raw_shader_id == PostShaderId::Custom) {
+            presented_custom_shader = g.custom_shader.GetValue();
         }
         presented_cc = g.color_correction.GetValue();
         presented_shader_strength = strength_pct;
         presented_crt_curvature = curv_pct;
+        presented_shader_secondary = shader_secondary;
 
         const vk::ImageView input_view = tex.scaled.image ? tex.scaled.view : tex.picture.view;
         if (shader_id == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
@@ -723,7 +734,8 @@ struct AltXrRenderer::Impl {
                                    in_w, in_h, base_w, base_h, dst_w, dst_h, post_frame_count,
                                    vk::ImageLayout::eShaderReadOnlyOptimal,
                                    static_cast<float>(strength_pct) / 100.0f,
-                                   static_cast<float>(curv_pct) / 100.0f)) {
+                                   static_cast<float>(curv_pct) / 100.0f,
+                                   {0.0f, 0.0f, 1.0f, 1.0f}, tex.keyed)) {
                 tex.view = tex.post.view;
                 return;
             }
@@ -750,6 +762,7 @@ struct AltXrRenderer::Impl {
         if (!EnsureTexture(tex, img.width, img.height, TextureScale(tex))) {
             return false;
         }
+        tex.keyed = false;
         copy_tick = scheduler->CurrentTick();
         scheduler->Record([src = vk::Image{reinterpret_cast<VkImage>(img.image)},
                            dst = tex.picture.image, layer = img.layer, x = img.x, w = img.width,
@@ -1136,7 +1149,8 @@ bool AltXrRenderer::NeedsPresent() const {
          impl->presented_custom_shader != g.custom_shader.GetValue()) ||
         impl->presented_cc != g.color_correction.GetValue() ||
         impl->presented_shader_strength != g.shader_strength.GetValue() ||
-        impl->presented_crt_curvature != g.crt_curvature.GetValue()) {
+        impl->presented_crt_curvature != g.crt_curvature.GetValue() ||
+        impl->presented_shader_secondary != g.shader_secondary.GetValue()) {
         return true;
     }
     return vr != impl->presented_vr ||

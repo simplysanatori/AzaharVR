@@ -445,6 +445,7 @@ enum class Id : int {
     BrowseShader,     ///< Opens VR .slang / .slangp folder browser (draft label)
     ShaderStrength,   ///< 0..100% shader intensity slider (draft label)
     CrtCurvature,     ///< 0..100% CRT barrel curvature slider (draft label)
+    ShaderSecondary,  ///< Switch: apply shader to secondary screen too (draft label)
     DioramaShader,    ///< Switch: apply shader inside Depth Layers (draft label)
     ColorCorrection,  ///< GB/GBA/DS LCD colour correction (draft label)
     GbPalette,        ///< GB/DMG live colour palette preset (draft label)
@@ -789,6 +790,7 @@ struct MenuModel {
     std::string custom_shader;    ///< filename of active custom .slang / .slangp ("" = none)
     int shader_strength = 100;    ///< 0..100 % shader intensity
     int crt_curvature = 50;       ///< 0..100 % CRT barrel curvature
+    bool shader_secondary = true; ///< Apply shader to secondary screen too
     bool diorama_shader = false;  ///< Apply shader inside Depth Layers
     int color_correction = 0;     ///< 0 Off, 1 On / DS Lite, 2 DS Phat
     int gb_palette = 0;           ///< 0 Auto, 1..9 curated DMG/GBC palettes

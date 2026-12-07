@@ -1550,7 +1550,19 @@ void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
     Surface* color = framebuffer->color_id ? &res_cache.GetSurface(framebuffer->color_id) : nullptr;
     // The scene's buffer is left (a draw into another): its depth is the scene's, still
     if (scene.color && color != scene.color) {
-        runtime.GetDepthShift().ProbeScene(*scene.color, *scene.depth, scene.rect);
+        Surface* probe_depth = scene.depth;
+        if (probe_depth) {
+            if (Surface* kept = stereo.KeptDepthFor(*probe_depth)) {
+                const u32 cur_v = probe_depth->depth_draws_w + probe_depth->depth_draws_z;
+                const u32 kept_v = kept->depth_draws_w + kept->depth_draws_z;
+                if (cur_v < 12u || kept_v >= cur_v) {
+                    probe_depth = kept;
+                }
+            }
+            if (probe_depth->depth_draws_w + probe_depth->depth_draws_z >= 12u) {
+                runtime.GetDepthShift().ProbeScene(*scene.color, *probe_depth, scene.rect);
+            }
+        }
         scene = {};
     }
     if (color && framebuffer->depth_id && !framebuffer->shadow_rendering &&

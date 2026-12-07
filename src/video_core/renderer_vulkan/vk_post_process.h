@@ -94,13 +94,16 @@ public:
 
     /// Draws `source` (in `src_layout`) into `target` (`dst_w` x `dst_h`, left in
     /// `eShaderReadOnlyOptimal`). `uv_rect` maps `[0,1]^2` into `{left, top, right, bottom}` of
-    /// `source`. Returns true when drawn; false falls back to raw source picture.
+    /// `source`. `preserve_alpha` un-premultiplies and preserves `source.a` (only for keyed
+    /// See-Through Sky alt-core textures; 3DS framebuffers carry arbitrary PICA destination alpha
+    /// and must pass `false`). Returns true when drawn; false falls back to raw source picture.
     bool Draw(PostShaderId shader, ColorCorrectionMode cc, std::string_view custom_path,
               vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h, u32 base_w,
               u32 base_h, u32 dst_w, u32 dst_h, u32 frame_count,
               vk::ImageLayout src_layout = vk::ImageLayout::eShaderReadOnlyOptimal,
               float strength = 1.0f, float curvature = 0.5f,
-              std::array<float, 4> uv_rect = {0.0f, 0.0f, 1.0f, 1.0f});
+              std::array<float, 4> uv_rect = {0.0f, 0.0f, 1.0f, 1.0f},
+              bool preserve_alpha = false);
 
 private:
     struct CustomPass;

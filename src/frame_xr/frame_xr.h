@@ -533,6 +533,7 @@ enum class MenuSetting {
     Shader,         ///< `value`: 0 Off, 1..6/8 curated shaders, 7 Custom (.slang) (per console, per game)
     ShaderStrength, ///< `value`: 0..100 % shader intensity (per console, per game)
     CrtCurvature,   ///< `value`: 0..100 % CRT barrel curvature (per console, per game)
+    ShaderSecondary, ///< `value`: 0 Main screen only, 1 Both screens (per console, per game)
     DioramaShader,  ///< `value`: 0 Off, 1 On: apply built-in shader inside Depth Layers (GB/GBA/DS)
     ColorCorrection, ///< `value`: 0 Off, 1 On / DS Lite, 2 DS Phat (GB/GBA/DS, per game)
     GbPalette,      ///< `value`: 0 Auto, 1..9 curated GB/GBC palettes (GB, per game)

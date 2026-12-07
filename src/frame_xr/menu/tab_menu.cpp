@@ -719,6 +719,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                         rows.push_back(row(Id::DioramaShader, RowKind::Switch, 0, m.diorama_shader));
                     }
                 }
+                if (m.shader > 0) {
+                    rows.push_back(row(Id::ShaderSecondary, RowKind::Switch, 0, m.shader_secondary));
+                }
             }
             {
                 Row gb_pal = row(Id::GbPalette, RowKind::MenuButton, std::clamp(m.gb_palette, 0, 9));
@@ -1056,6 +1059,7 @@ SettingsSection SectionOf(Id id) {
     case Id::BrowseShader:
     case Id::ShaderStrength:
     case Id::CrtCurvature:
+    case Id::ShaderSecondary:
     case Id::DioramaShader:
     case Id::ColorCorrection:
     case Id::GbPalette:
@@ -1313,6 +1317,7 @@ bool PerGameSetting(Id id) {
     case Id::Shader:
     case Id::ShaderStrength:
     case Id::CrtCurvature:
+    case Id::ShaderSecondary:
     case Id::DioramaShader:
     case Id::ColorCorrection:
     case Id::GbPalette:
@@ -2565,6 +2570,8 @@ std::string LabelFor(Id id) {
         return "Shader Strength";
     case Id::CrtCurvature: // draft
         return "CRT Curvature";
+    case Id::ShaderSecondary: // draft
+        return "Shader on Secondary Screen";
     case Id::DioramaShader: // draft
         return "Shader in Depth Layers";
     case Id::ColorCorrection: // draft
@@ -2803,6 +2810,9 @@ std::string ExplainFor(Id id) {
         return "Controls how strongly the active LCD or CRT shader blends over the picture.";
     case Id::CrtCurvature: // draft
         return "Curves the CRT glass and rounds the corners. 0% is flat.";
+    case Id::ShaderSecondary: // draft
+        return "Applies the active shader to the secondary screen too. Turn off to keep companion "
+               "screens like PokeDaisy or touch screens crisp.";
     case Id::DioramaShader: // draft
         return "Applies the active built-in shader grid or scanlines onto each Depth Layers plane.";
     case Id::ColorCorrection: // draft

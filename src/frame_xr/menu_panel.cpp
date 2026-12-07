@@ -562,6 +562,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::ShaderStrength;
     case Id::CrtCurvature:
         return MenuSetting::CrtCurvature;
+    case Id::ShaderSecondary:
+        return MenuSetting::ShaderSecondary;
     case Id::DioramaShader:
         return MenuSetting::DioramaShader;
     case Id::ColorCorrection:
@@ -1771,6 +1773,7 @@ void MenuPanel::BuildModel(const Host& host) {
         m.shader = static_cast<int>(own.shader.GetValue());
         m.shader_strength = static_cast<int>(own.shader_strength.GetValue());
         m.crt_curvature = static_cast<int>(own.crt_curvature.GetValue());
+        m.shader_secondary = own.shader_secondary.GetValue();
         m.diorama_shader = own.diorama_shader.GetValue();
         {
             const std::string p = own.custom_shader.GetValue();
@@ -2853,6 +2856,14 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::CrtCurvature;
         break;
     }
+    case Id::ShaderSecondary: {
+        const auto caps = GetCoreCapabilities();
+        r.value = value ? 1 : 0;
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).shader_secondary,
+              r.value != 0, per_game);
+        r.setting = MenuSetting::ShaderSecondary;
+        break;
+    }
     case Id::DioramaShader: {
         const auto caps = GetCoreCapabilities();
         r.value = value ? 1 : 0;
@@ -3872,6 +3883,9 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::InvertDepth:
         SetSetting(Id::InvertDepth, model.invert_depth ? 0 : 1, host);
+        break;
+    case Id::ShaderSecondary:
+        SetSetting(Id::ShaderSecondary, model.shader_secondary ? 0 : 1, host);
         break;
     case Id::DioramaShader:
         SetSetting(Id::DioramaShader, model.diorama_shader ? 0 : 1, host);

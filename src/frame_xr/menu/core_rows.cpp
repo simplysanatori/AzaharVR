@@ -98,6 +98,7 @@ constexpr Rule kRules[] = {
     {Id::BrowseShader, Need::Any},
     {Id::ShaderStrength, Need::Any},
     {Id::CrtCurvature, Need::Any},
+    {Id::ShaderSecondary, Need::Any},
     {Id::DioramaShader, Need::ColorCorr},
     {Id::ColorCorrection, Need::ColorCorr},
     {Id::GbPalette, Need::GbOnly},

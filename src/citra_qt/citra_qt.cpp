@@ -7463,6 +7463,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::CrtCurvature:
         set(Settings::RunningGraphics().crt_curvature, std::min<u32>(u, 100u));
         break;
+    case S::ShaderSecondary:
+        set(Settings::RunningGraphics().shader_secondary, r.value != 0);
+        break;
     case S::DioramaShader:
         set(Settings::RunningGraphics().diorama_shader, r.value != 0);
         break;

@@ -1801,33 +1801,39 @@ void Runtime::FrameLoop() {
                     q.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
                 }
                 if (to_proj) {
-                    Vis::ProjScreenEye& pe =
-                        proj.eye[eye == XR_EYE_VISIBILITY_RIGHT ? 1 : 0];
-                    pe.shown = true;
-                    pe.image = chain.images[chain.shown_index];
-                    pe.image_width = chain.width;
-                    pe.image_height = chain.height;
-                    pe.rect = q.image_rect;
-                    pe.pose = space == view_space
-                                  ? Vis::ComposePose(LatestViewPose().head, q.pose)
-                                  : q.pose; // q.pose: 3D Convergence's move
-                    pe.size = size;
-                    pe.curve = curve;
-                    pe.serial = chain.frame_serial;
-                    // AzaharFrame kiuview: first person's soft edge (the top screen only).
-                    pe.soft_edge = top_immersive ? Kiu::FirstPerson::EdgeShare() : 0.0f;
-                    pe.darker = // AzaharFrame kiucam
-                        top_immersive ? 1.0f - ui->CameraBrightness(fs.predictedDisplayTime) : 0.0f;
-                    // projb: "Controllers in Front of Screen" as on the quad path (ctrlfront's
-                    // occluders above): by depth when the choice takes this screen's slot (the
-                    // immersive screen then never hides them: what it shows is far away), else
-                    // the screen covers the controllers wherever they are.
-                    {
+                    const auto fill_proj_eye = [&](std::size_t idx) {
+                        Vis::ProjScreenEye& pe = proj.eye[idx];
+                        pe.shown = true;
+                        pe.image = chain.images[chain.shown_index];
+                        pe.image_width = chain.width;
+                        pe.image_height = chain.height;
+                        pe.rect = q.image_rect;
+                        pe.pose = space == view_space
+                                      ? Vis::ComposePose(LatestViewPose().head, q.pose)
+                                      : q.pose; // q.pose: 3D Convergence's move
+                        pe.size = size;
+                        pe.curve = curve;
+                        pe.serial = chain.frame_serial;
+                        // AzaharFrame kiuview: first person's soft edge (the top screen only).
+                        pe.soft_edge = top_immersive ? Kiu::FirstPerson::EdgeShare() : 0.0f;
+                        pe.darker = // AzaharFrame kiucam
+                            top_immersive ? 1.0f - ui->CameraBrightness(fs.predictedDisplayTime)
+                                          : 0.0f;
+                        // projb: "Controllers in Front of Screen" as on the quad path (ctrlfront's
+                        // occluders above): by depth when the choice takes this screen's slot (the
+                        // immersive screen then never hides them: what it shows is far away), else
+                        // the screen covers the controllers wherever they are.
                         const bool by_depth =
                             Vis::InFrontOfScreen(in_front, top != screens_swapped);
                         pe.depth = !by_depth       ? Vis::ProjDepth::Front
                                    : top_immersive ? Vis::ProjDepth::Back
                                                    : Vis::ProjDepth::Real;
+                    };
+                    if (eye == XR_EYE_VISIBILITY_BOTH) {
+                        fill_proj_eye(0);
+                        fill_proj_eye(1);
+                    } else {
+                        fill_proj_eye(eye == XR_EYE_VISIBILITY_RIGHT ? 1 : 0);
                     }
                     if (!proj_placed) {
                         proj_placed = true;

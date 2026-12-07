@@ -171,18 +171,30 @@ void TrueStereo::Stale(const Surface& left, bool load) {
     }
 }
 
-void TrueStereo::Copied(Surface& source, Surface& dest,
+void TrueStereo::Copied(Surface& source, Surface& dest, bool partial, bool dest_was_fresh,
                         const std::function<void(Surface& source, Surface& dest)>& again) {
-    if (busy || !Fresh(source)) {
+    if (busy) {
         return;
     }
-    busy = true;
-    Surface* right_source = RightIfAny(source);
-    Surface* right_dest = Right(dest); // the left's as it is now, then the copy from the right
-    if (right_source && right_dest) {
-        again(*right_source, *right_dest);
+    if (Fresh(source)) {
+        busy = true;
+        Surface* right_source = RightIfAny(source);
+        Surface* right_dest = Right(dest); // the left's as it is now (if stale), then from right
+        if (right_source && right_dest) {
+            again(*right_source, *right_dest);
+        }
+        busy = false;
+        return;
     }
-    busy = false;
+    if (partial && dest_was_fresh) {
+        if (Surface* right_dest = RightIfAny(dest)) {
+            busy = true;
+            again(source, *right_dest);
+            busy = false;
+            return;
+        }
+    }
+    Stale(dest);
 }
 
 void TrueStereo::Cleared(Surface& left, const VideoCore::TextureClear& clear) {

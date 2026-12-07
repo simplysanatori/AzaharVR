@@ -32,14 +32,9 @@ void main() {
     vec2 base = max(params.SourceSize.xy, vec2(1.0));
     vec2 pix = vTexCoord * base;
     vec2 cell = fract(pix);
-    vec4 src_px = texture(Source, (floor(pix) + 0.5) / base);
-    if (src_px.a <= 0.004) {
-        FragColor = vec4(0.0);
-        return;
-    }
-    vec3 c = src_px.rgb;
+    vec3 c = texture(Source, (floor(pix) + 0.5) / base).rgb;
     vec2 d = abs(cell - 0.5);
     float mask = mix(params.GAP_DARK, 1.0, smoothstep(0.47, 0.36, d.x) * smoothstep(0.47, 0.36, d.y));
     vec3 gap_col = mix(c * 0.72, vec3(0.06, 0.07, 0.05) + c * 0.65, 0.25);
-    FragColor = vec4(clamp(mix(gap_col, c * 1.04, mask), 0.0, 1.0) * src_px.a, src_px.a);
+    FragColor = vec4(clamp(mix(gap_col, c * 1.04, mask), 0.0, 1.0), 1.0);
 }
