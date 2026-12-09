@@ -351,7 +351,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_wrist_screen_size.SetGlobal(true); // AzaharVR
     values.vr_wrist_screen_opacity.SetGlobal(true); // AzaharVR
     values.vr_wrist_screen_angle.SetGlobal(true); // AzaharVR
-    values.vr_wrist_screen_along.SetGlobal(true); // AzaharVR
+    values.vr_wrist_screen_arm.SetGlobal(true); // AzaharVR
     values.vr_move_screens.SetGlobal(true);       // AzaharFrame menu
     values.vr_free_screen_position.SetGlobal(true);
     values.vr_secondary_screen_scale.SetGlobal(true);
@@ -467,7 +467,8 @@ ConsoleGraphics Graphics(ConsoleGroup group) {
                 v.ds_diorama_auto_depth, v.ds_hud_depth,     v.ds_stereo_debug_tint,
                 v.ds_convergence,       v.ds_shader,         v.ds_custom_shader,
                 v.ds_shader_strength,   v.ds_crt_curvature,  v.ds_shader_secondary,
-                v.ds_diorama_shader,    v.ds_color_correction};
+                v.ds_diorama_shader,    v.ds_color_correction, v.ds_super_resolution,
+                v.ds_super_resolution_sharpness, v.ds_diorama_shadows};
     case ConsoleGroup::GBA:
         return {v.gba_resolution_factor, v.gba_texture_filter, v.layer_depth,
                 v.invert_depth,          v.depth_edges,        v.depth_on_unused,
@@ -477,7 +478,8 @@ ConsoleGraphics Graphics(ConsoleGroup group) {
                 v.gba_diorama_auto_depth, v.gba_hud_depth_unused, v.gba_stereo_debug_tint_unused,
                 v.gba_convergence,       v.gba_shader,         v.gba_custom_shader,
                 v.gba_shader_strength,   v.gba_crt_curvature,  v.gba_shader_secondary,
-                v.gba_diorama_shader,    v.gba_color_correction};
+                v.gba_diorama_shader,    v.gba_color_correction, v.gba_super_resolution,
+                v.gba_super_resolution_sharpness, v.gba_diorama_shadows};
     case ConsoleGroup::N3DS:
         break;
     }
@@ -489,7 +491,8 @@ ConsoleGraphics Graphics(ConsoleGroup group) {
             v.n3ds_diorama_auto_depth_unused, v.vr_hud_depth,    v.vr_stereo_debug_tint,
             v.vr_convergence,           v.vr_shader,             v.vr_custom_shader,
             v.vr_shader_strength,       v.vr_crt_curvature,      v.vr_shader_secondary,
-            v.n3ds_diorama_shader_unused, v.n3ds_color_correction_unused};
+            v.n3ds_diorama_shader_unused, v.n3ds_color_correction_unused, v.vr_super_resolution,
+            v.vr_super_resolution_sharpness, v.n3ds_diorama_shadows_unused};
 }
 
 ConsoleGroup ActiveConsole() {

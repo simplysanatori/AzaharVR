@@ -103,8 +103,26 @@ constexpr WristStart WristStartFor(int stored_deg, WristSide stats_side, bool fr
                      : WristStart{stats_side,
                                   WristAngleCarried(stored_deg, stats_side == WristSide::Inside)};
 }
-/// The settings' ranges (vr_kiu_wrist_angle degrees, vr_kiu_wrist_along centimetres).
-constexpr int kWristAngleMax = 360, kWristAlongMin = -12, kWristAlongMax = 25;
+/// The settings' ranges (vr_kiu_wrist_angle degrees, vr_kiu_wrist_along centimetres: -12 to 25;
+/// WristAtFor takes down to -24 for Arm Position's).
+constexpr int kWristAngleMax = 360, kWristAlongMin = -24, kWristAlongMax = 25;
+/// AzaharVR: Screen Layout: Wrist's Arm Position (vr_wrist_screen_arm), -12 to 12 cm: 0 is 12 cm
+/// from the wrist toward the hand (the old setting's -12, its hand-side end), above 0 further
+/// toward the hand, below 0 toward the elbow (-12, the wrist itself: the old setting's 0).
+constexpr int kArmPositionMin = -12, kArmPositionMax = 12;
+/// Arm Position as WristAtFor's centimetres along the arm (toward the elbow above 0).
+constexpr int WristAlongFromArm(int arm_cm) {
+    const int a = arm_cm < kArmPositionMin ? kArmPositionMin
+                  : arm_cm > kArmPositionMax ? kArmPositionMax
+                                             : arm_cm;
+    return -12 - a;
+}
+/// The old vr_wrist_screen_along (-12 to 25 cm, toward the elbow above 0) as Arm Position: the
+/// same place, except past the wrist toward the elbow (1 to 25), which goes to -12 (the wrist).
+constexpr int ArmFromWristAlong(int along_cm) {
+    const int a = -12 - along_cm;
+    return a < kArmPositionMin ? kArmPositionMin : a > kArmPositionMax ? kArmPositionMax : a;
+}
 constexpr WristAt WristAtFor(int angle_deg, int along_cm) {
     return {static_cast<float>(angle_deg < 0 ? 0 : angle_deg > kWristAngleMax ? 360 : angle_deg),
             0.01f * static_cast<float>(along_cm < kWristAlongMin   ? kWristAlongMin

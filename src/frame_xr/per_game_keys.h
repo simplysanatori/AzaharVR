@@ -30,6 +30,8 @@ void ForEachMenuKey(F&& f) {
     auto& v = Settings::values;
     // Immersive and the screens
     f(v.vr_hide_bottom_screen);
+    f(v.vr_gaze_dim_secondary);
+    f(v.vr_gaze_dim_amount);
     f(v.vr_top_aspect);
     f(v.vr_screen_gap);
     f(v.vr_screen_layout);
@@ -39,7 +41,7 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_wrist_screen_size); // AzaharVR
     f(v.vr_wrist_screen_opacity); // AzaharVR
     f(v.vr_wrist_screen_angle); // AzaharVR
-    f(v.vr_wrist_screen_along); // AzaharVR
+    f(v.vr_wrist_screen_arm); // AzaharVR
     f(v.vr_screen_curve); // AzaharVR: per game too
     f(v.vr_immersive_mode);
     f(v.vr_immersive_positional_game_scaler);
@@ -54,6 +56,9 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_synthetic_3d);
     f(v.vr_hud_depth);
     f(v.vr_convergence);
+    f(v.vr_eye_tracked_convergence);
+    f(v.vr_holo_window);
+    f(v.vr_eye_convergence_speed);
     f(v.vr_stereo_debug_tint);
     f(v.vr_camera_zoom);
     f(v.vr_immersive_game_fov);

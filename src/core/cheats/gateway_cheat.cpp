@@ -3,6 +3,7 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -20,6 +21,12 @@
 #include "core/memory.h"
 
 namespace Cheats {
+
+static std::atomic<u64> changed_writes{0};
+
+u64 TakeChangedWrites() {
+    return changed_writes.exchange(0);
+}
 
 struct State {
     u32 reg = 0;
@@ -42,6 +49,7 @@ static inline std::enable_if_t<std::is_integral_v<T>> WriteOp(const GatewayCheat
     if (val != static_cast<T>(line.value)) {
         write_func(addr, static_cast<T>(line.value));
         system.InvalidateCacheRange(addr, sizeof(T));
+        changed_writes.fetch_add(1, std::memory_order_relaxed);
     }
 }
 

@@ -52,6 +52,11 @@ inline void TanToPicture(float tx, float ty, float& u, float& v) {
 inline std::atomic<bool> g_valid{false};
 inline std::atomic<float> g_u{kForwardU};
 inline std::atomic<float> g_v{kForwardV};
+inline std::atomic<float> g_tan_x{0.0f}; ///< smoothed view-space gaze tangent x / -z
+inline std::atomic<float> g_tan_y{0.0f}; ///< smoothed view-space gaze tangent y / -z
+inline std::atomic<bool> g_top_valid{false}; ///< 3D gaze ray hit on the active top screen
+inline std::atomic<float> g_top_u{0.5f};     ///< 0..1 across top screen (left -> right)
+inline std::atomic<float> g_top_v{0.5f};     ///< 0..1 down top screen (top -> bottom)
 inline std::atomic<int> g_source{0};
 inline std::atomic<std::uint32_t> g_samples{0};       ///< frames asked
 inline std::atomic<std::uint32_t> g_valid_samples{0}; ///< of them with a valid gaze
@@ -72,15 +77,70 @@ inline void Publish(bool valid, float tx, float ty, Source source) {
     TanToPicture(tx, ty, u, v);
     u = std::fmin(std::fmax(u, -0.1f), 1.1f);
     v = std::fmin(std::fmax(v, -0.1f), 1.1f);
+    float stx = tx;
+    float sty = ty;
     if (g_valid.load(std::memory_order_relaxed)) { // exponential smoothing
         constexpr float kKeep = 0.5f;
         u = kKeep * g_u.load(std::memory_order_relaxed) + (1.0f - kKeep) * u;
         v = kKeep * g_v.load(std::memory_order_relaxed) + (1.0f - kKeep) * v;
+        stx = kKeep * g_tan_x.load(std::memory_order_relaxed) + (1.0f - kKeep) * stx;
+        sty = kKeep * g_tan_y.load(std::memory_order_relaxed) + (1.0f - kKeep) * sty;
     }
     g_u.store(u, std::memory_order_relaxed);
     g_v.store(v, std::memory_order_relaxed);
+    g_tan_x.store(stx, std::memory_order_relaxed);
+    g_tan_y.store(sty, std::memory_order_relaxed);
     g_source.store(static_cast<int>(source), std::memory_order_relaxed);
     g_valid.store(true, std::memory_order_relaxed);
+}
+
+/// Latest smoothed view-space gaze tangents (x / -z, y / -z); returns false when gaze is invalid.
+inline bool Tangents(float& tx, float& ty) {
+    if (!g_valid.load(std::memory_order_relaxed)) {
+        return false;
+    }
+    tx = g_tan_x.load(std::memory_order_relaxed);
+    ty = g_tan_y.load(std::memory_order_relaxed);
+    return std::isfinite(tx) && std::isfinite(ty);
+}
+
+/// Publishes the 3D eye-gaze ray intersection (u, v; 0..1, v down) on the active top screen quad
+/// (works in both floating-screen and head-locked Immersive modes).
+inline void PublishTopUv(bool valid, float u, float v) {
+    if (!valid || !std::isfinite(u) || !std::isfinite(v)) {
+        g_top_valid.store(false, std::memory_order_relaxed);
+        return;
+    }
+    g_top_u.store(std::fmin(std::fmax(u, -0.1f), 1.1f), std::memory_order_relaxed);
+    g_top_v.store(std::fmin(std::fmax(v, -0.1f), 1.1f), std::memory_order_relaxed);
+    g_top_valid.store(true, std::memory_order_relaxed);
+}
+
+/// Latest gaze point on the top screen (0..1, v down). Returns true when gaze is on-screen.
+inline bool TopScreenPoint(float& u, float& v) {
+    if (!g_top_valid.load(std::memory_order_relaxed)) {
+        u = 0.5f;
+        v = 0.5f;
+        return false;
+    }
+    u = g_top_u.load(std::memory_order_relaxed);
+    v = g_top_v.load(std::memory_order_relaxed);
+    return true;
+}
+
+/// Builds a convergence-probe rectangle inside [x0, x1] x [y0, y1] centred on image-space
+/// normalised gaze (cx, cy) with half-width/height `half_frac` of the rectangle, clamped inside.
+inline void ProbeRectFor(float cx, float cy, float x0, float y0, float x1, float y1,
+                         float half_frac, float& rx0, float& ry0, float& rx1, float& ry1) {
+    const float h = std::fmin(std::fmax(half_frac, 0.05f), 0.45f);
+    const float u = std::fmin(std::fmax(cx, h), 1.0f - h);
+    const float v = std::fmin(std::fmax(cy, h), 1.0f - h);
+    const float w = x1 - x0;
+    const float ht = y1 - y0;
+    rx0 = x0 + (u - h) * w;
+    ry0 = y0 + (v - h) * ht;
+    rx1 = x0 + (u + h) * w;
+    ry1 = y0 + (v + h) * ht;
 }
 
 /// The centre to use now (the gaze, or straight ahead when there is none).

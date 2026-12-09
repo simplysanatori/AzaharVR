@@ -21,6 +21,7 @@
 #include "video_core/kiu_hud2.h"   // AzaharFrame kiuhud2
 #include "video_core/vr_immersive.h" // AzaharFrame doubling
 #include "video_core/vulkan_hooks.h"
+#include "video_core/xr_layer_limit.h" // AzaharVR xrlimit
 
 namespace Vulkan {
 
@@ -200,24 +201,51 @@ bool RendererVulkan::RenderToXr() {
                                                       *present_pipeline_layout);
     }
 
-    const u32 scale = std::clamp<u32>(GetResolutionScaleFactor(), 1, kMaxScale);
+    const u32 raw_scale = std::clamp<u32>(GetResolutionScaleFactor(), 1, kMaxScale);
+    // AzaharFrame hangwatch: every change of the drawn factor (Dynamic Resolution, a test cap).
+    static u32 logged_raw = 0;
+    if (raw_scale != logged_raw) {
+        LOG_INFO(Render_Vulkan, "xr: the game is drawn at {}x (was {}x)", raw_scale, logged_raw);
+        logged_raw = raw_scale;
+    }
+    const auto sr_mode =
+        static_cast<SuperResMode>(Settings::values.vr_super_resolution.GetValue());
+    const u32 scale = std::clamp<u32>(SuperResScale(raw_scale, sr_mode), raw_scale, kMaxScale);
     // AzaharFrame doubling: packed, both eyes in the TopLeft swapchain (left above, right below).
     const bool packed = xr_target->Packed();
+    VideoCore::XrLayerLimit::g_packed.store(packed, std::memory_order_relaxed); // AzaharVR Optimize
     const bool powers_strip = // AzaharFrame kiupowers
         VideoCore::KiuPowers::g_live.strip.load(std::memory_order_relaxed);
     const float powers_alpha = VideoCore::KiuPowers::g_alpha.load(std::memory_order_relaxed);
+    // AzaharVR xrlimit: no XR image higher than SteamVR on the Frame takes (xr_layer_limit.h);
+    // the bottom one keeps every Kid Icarus strip at a lower scale rather than losing one.
+    const bool talk_strip = VideoCore::KiuTalk::g_live.strip.load(std::memory_order_relaxed);
+    const bool hud_part = VideoCore::KiuHud2::g_live.part.load(std::memory_order_relaxed);
+    const u32 top_scale = VideoCore::XrLayerLimit::TopScale(scale, packed);
+    const u32 bottom_scale =
+        VideoCore::XrLayerLimit::BottomScale(scale, powers_strip, talk_strip, hud_part);
+    static u32 logged_top = 0, logged_bottom = 0, logged_scale = 0;
+    if ((top_scale != scale || bottom_scale != scale) &&
+        (logged_top != top_scale || logged_bottom != bottom_scale || logged_scale != scale)) {
+        logged_top = top_scale;
+        logged_bottom = bottom_scale;
+        logged_scale = scale;
+        LOG_INFO(Render_Vulkan,
+                 "xr: images at {}x (top) and {}x (bottom) for the game's {}x: SteamVR's {} px "
+                 "height limit",
+                 top_scale, bottom_scale, scale, VideoCore::XrLayerLimit::kMostHigh);
+    }
     const std::array<vk::Extent2D, XrPresentTarget::kScreens> sizes = {
-        vk::Extent2D{kTopWidth * scale,
-                     packed ? 2 * kScreenHeight * scale + VideoCore::kXrPackedGap
-                            : kScreenHeight * scale},
-        packed ? vk::Extent2D{} : vk::Extent2D{kTopWidth * scale, kScreenHeight * scale},
+        vk::Extent2D{kTopWidth * top_scale, VideoCore::XrLayerLimit::TopHeight(top_scale, packed)},
+        packed ? vk::Extent2D{}
+               : vk::Extent2D{kTopWidth * top_scale, kScreenHeight * top_scale},
         // AzaharFrame kiupowers: with the strip under the picture.
-        vk::Extent2D{kBottomWidth * scale,
+        vk::Extent2D{kBottomWidth * bottom_scale,
                      VideoCore::KiuHud2::ImageHeight( // AzaharFrame kiuhud2: and the HUD's part
                          VideoCore::KiuTalk::ImageHeight( // AzaharFrame kiutalk: and the talk's
-                             VideoCore::KiuPowers::ImageHeight(scale, powers_strip), scale,
-                             VideoCore::KiuTalk::g_live.strip.load(std::memory_order_relaxed)),
-                         scale, VideoCore::KiuHud2::g_live.part.load(std::memory_order_relaxed))},
+                             VideoCore::KiuPowers::ImageHeight(bottom_scale, powers_strip),
+                             bottom_scale, talk_strip),
+                         bottom_scale, hud_part)},
     };
     if (!xr_target->Prepare(sizes)) {
         return false;

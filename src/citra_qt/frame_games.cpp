@@ -243,7 +243,7 @@ void FrameGames::ChooseCover(const std::string& path, Core::Covers::Art art) {
         ReloadCover(game);
         return;
     }
-    if (game.key == 0 || !Core::Covers::SourceFor(game.system, game.stem, art) ||
+    if (game.key == 0 || !Core::Covers::Askable(game.system, game.stem) ||
         library.KnownMissing(game, art, std::time(nullptr))) { // it has none: not asked for
         hooks.toast(QString::fromUtf8(Text::kNoneFound));
         return;

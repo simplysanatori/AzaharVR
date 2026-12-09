@@ -258,6 +258,9 @@ void TrueStereo::LayerDraw(Surface& color, bool with_depth) {
     }
     if (with_depth) {
         it->depth_drawn = true;
+        // A depth-tested 3D draw after an earlier non-depth pass means that pass was mid-scene
+        // (e.g. sky/fog/cel-outline), not a final 2D HUD layer: drop the stale snapshot.
+        it->taken = false;
         return;
     }
     if (!it->depth_drawn) {
@@ -308,6 +311,16 @@ void TrueStereo::LayersUsed(const Surface& color) {
 void TrueStereo::KeepDepth(Surface& depth, const char* why) {
     Collect();
     if (busy || depth.depth_draws_w + depth.depth_draws_z < 12u) {
+        return;
+    }
+    // Already shown (the last frame's, met at this frame's first clear): keeping it would hand
+    // the next transfer a frame-late depth whenever its draw count is as high as the live one's.
+    if (depth.depth_shown) {
+        if (logged_shown_skip < 2) {
+            logged_shown_skip++;
+            LOG_INFO(Render_Vulkan, "Synthetic 3D: not keeping {}x{} depth before {}: already shown",
+                     depth.GetScaledWidth(), depth.GetScaledHeight(), why);
+        }
         return;
     }
     const Key key = KeyOf(depth);

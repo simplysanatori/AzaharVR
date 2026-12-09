@@ -28,7 +28,9 @@
 #include "frame_xr/session.h"
 #include "common/dynamic_depth_router.h"
 #include "frame_xr/vis/controller_models.h"
+#include "common/settings.h"
 #include "frame_xr/vis/diorama_renderer.h"
+#include "frame_xr/vis/frame_gen.h"
 #include "video_core/vr_see_through.h"
 #include "frame_xr/vis/hand_import.h"
 #include "frame_xr/vis/pit_arm.h"
@@ -467,6 +469,7 @@ struct ControllerModels::Gpu {
     vk::Pipeline screen_pipeline;
     vk::Sampler screen_sampler;
     DioramaRenderer diorama;
+    FrameGen frame_gen;
     Common::Diorama::OwnedStack diorama_stack{};
     Common::Diorama::DynamicDepthRouter diorama_router{};
     vk::Format screen_format = vk::Format::eUndefined;
@@ -910,6 +913,7 @@ void ControllerModels::DestroyXr() {
             g.device.destroyFence(g.weapon_fence);
         }
         // AzaharFrame projscreen
+        g.frame_gen.Destroy();
         g.diorama.Destroy();
         g.DestroyScreenViews();
         if (g.screen_pipeline) {
@@ -2351,6 +2355,7 @@ void ControllerModels::Setup(Runtime& rt) {
             .maxLod = 0.0f,
         });
         g.diorama.Init(g.device, g.physical, g.render_pass, g.samples);
+        g.frame_gen.Init(g.physical, g.device, g.queue, rt.vulkan->QueueFamily(), g.queue_lock);
     }
     // AzaharFrame projscreen: AZAHARFRAME_XR_MODELS_GPU_TIME=1 logs the default pass's GPU time
     // every second (ctrlfront's timestamps above); screens mode always does, in its own line.
@@ -3605,6 +3610,16 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
         const float d = std::sqrt(dx * dx + dy * dy + dz * dz);
         return d >= 0.045f && d <= 0.085f ? d : 0.064f;
     }();
+    ProjScreens fg_screens;
+    if (draw_screens && !draw_diorama) {
+        fg_screens = *screens;
+        const int64_t fg_now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                      std::chrono::steady_clock::now().time_since_epoch())
+                                      .count();
+        g.frame_gen.Process(c, fg_screens, fg_now_ns, Settings::values.vr_frame_gen.GetValue(),
+                            Settings::values.vr_frame_gen_flow.GetValue(), display_hz);
+        screens = &fg_screens;
+    }
     if (draw_screens) {
         g.DestroyScreenViews();
         std::array<vk::ImageView, 2> eye_view{};
@@ -3620,7 +3635,13 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
                     g.screen_views[static_cast<std::size_t>(seen - screen_images.begin())];
             } else {
                 screen_images.push_back(image);
+                // AzaharVR: sampled only. Frame Generation's outputs are storage images, and the
+                // sRGB view's format has no storage support
+                // (VUID-VkImageViewCreateInfo-usage-02275).
+                const vk::ImageViewUsageCreateInfo sampled_only{
+                    .usage = vk::ImageUsageFlagBits::eSampled};
                 g.screen_views.push_back(g.device.createImageView({
+                    .pNext = &sampled_only,
                     .image = image,
                     .viewType = vk::ImageViewType::e2D,
                     .format = g.screen_format,

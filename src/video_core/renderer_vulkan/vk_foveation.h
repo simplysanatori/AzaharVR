@@ -252,6 +252,30 @@ inline std::vector<std::uint8_t> DensityFromRates(const std::vector<std::uint8_t
     return out;
 }
 
+/// 2D pixel offset for VK_QCOM_fragment_density_map_offset (quantized to granularity).
+struct DensityOffset {
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    bool operator==(const DensityOffset&) const = default;
+};
+
+/// Computes the quantized 2D pixel offset for VK_QCOM_fragment_density_map_offset so a density map
+/// baked once at the centre (0.5, 0.5) of `rect_w x rect_h` shifts its foveal zone to `(cx, cy)`
+/// with zero texture re-uploads. Per Vulkan spec, sample coordinate is `p - offset`, so
+/// `offset = (cx - 0.5) * rect_w` places the map's centre at `cx * rect_w`.
+inline DensityOffset ComputeDensityOffset(float cx, float cy, std::uint32_t rect_w,
+                                          std::uint32_t rect_h, std::uint32_t gran_x,
+                                          std::uint32_t gran_y) {
+    const std::int32_t gx = static_cast<std::int32_t>(std::max<std::uint32_t>(gran_x, 1u));
+    const std::int32_t gy = static_cast<std::int32_t>(std::max<std::uint32_t>(gran_y, 1u));
+    const float dx = (std::clamp(cx, 0.0f, 1.0f) - 0.5f) * static_cast<float>(rect_w);
+    const float dy = (std::clamp(cy, 0.0f, 1.0f) - 0.5f) * static_cast<float>(rect_h);
+    const auto quant = [](float v, std::int32_t g) -> std::int32_t {
+        return static_cast<std::int32_t>(std::lround(v / static_cast<float>(g))) * g;
+    };
+    return {quant(dx, gx), quant(dy, gy)};
+}
+
 /// Is a framebuffer of this size the eye picture (the top screen: 400 x 240, or as stored 240 x
 /// 400, or power-of-two padded 256 x 512 / 512 x 256, at the resolution scale)? Scale 2 and up
 /// only (immersive mode renders higher).

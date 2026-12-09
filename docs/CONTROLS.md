@@ -217,7 +217,7 @@ Turn your wrist toward you to see the Secondary Screen. Point the other controll
 | **Secondary Screen Size** | 50% to 200% |
 | **Secondary Screen Opacity** | 20% to 100% |
 | **Wrist Angle** | Where round your wrist it sits. 0° is the back of your wrist, 180° the inside |
-| **Arm Position** | How far up your arm it sits, -12 cm to 25 cm. Below 0 is toward your hand |
+| **Arm Position** | Where along your arm it sits, -12 cm to 12 cm. Higher is toward your hand, lower toward your elbow; -12 is at the wrist |
 
 The four rows show while **Screen Layout** is **Wrist**, in **Screen Gap**'s place, and can be set per game.
 
@@ -261,7 +261,7 @@ The keyboard is the one from my Moonlight XR. It hangs under the window and type
 Hold **Menu** for 1 second in a game. The game pauses and its screens dim (with **Menu Pauses Game** off, in **Settings** > **General**, it plays on in full view), and the menu shows in front of them, with seven tabs down its left side:
 
 - **Main**: **Continue**, **Quick Save**, **Quick Load**, **Screenshot**, **Save State** and **Load State** (10 slots each, with the time each was saved; a state from another version shows **From** and its version, dimmed, and asks before it loads), **Restart**, **Azahar's Window**, **Switch to Flat** and **Close Game**. **Load State** also has the **Autosave** card above the slots: tap it to load the newest autosave, or, when the game keeps more than one, to pick one from the list. After a slot or an autosave loads, **Undo Load** at the bottom goes back to the moment before. With Autosave off, the card's **Settings** goes to the Saves rows.
-- **Position**: **Reset Position**, **Swap Screens**, **Screen Layout**, **Hide Secondary Screen**, **Detach Screens**, **Screen Shape**, **Screen Curve** and the **Immersive Offset**.
+- **Position**: **Reset Position**, **Swap Screens**, **Screen Layout**, **Hide Secondary Screen**, **Detach Screens**, **Aspect Ratio**, **Screen Curve** and the **Immersive Offset**.
 - **Controls**, in three sections: **Buttons** (the drawings of both controllers, in a game and on Azahar's window, **Edit Controls**, **Face Buttons**, **Show Controllers** and **Controllers in Front of Screen**), **Pointing** (**Touchpad**, **Bottom Screen Reticle**, **Reticle Speed**, **At Edge**, **Aim Only While Pressed** and **Right Stick Moves Touch**; see Editing the controls) and **Motion** (**Motion Controls**, **Aiming**, **Gyro Sensitivity** and what **Aiming** brings). The rows can be set per game; **Face Buttons** and the button layouts in **Edit Controls** are the same in every game. **Pointing** shows for a game with a touch screen, **Motion** for one with motion controls.
 - **Mods**: **Cheats**, **Mods** and **Textures** for the running game (see Cheats, mods and textures).
 - **Homebrew**: Pokémon Emerald 3DS. **Install** asks for your Pokémon Emerald ROM in Azahar's window and builds the game from it. Once it is installed, **Play** starts it, and **Update** shows when a newer release is out. Otherwise **Check for Updates** asks GitHub at once, and **Reinstall** builds the game again. The progress shows on the row.
@@ -471,7 +471,7 @@ The mod's HUD is a Switch-style diamond of the items, so it does not name ZL or 
 
 Single Screen Experience (by M-1, GameBanana 695893) is the mod I recommend for Ocarina of Time 3D. It puts the HUD and menus on the Primary Screen and adds a 60 FPS option, a 16:9 option, a field of view setting, a draw distance slider and a free camera on the right stick. Turn on **Hide Secondary Screen** for the game.
 
-- If you turn on its 16:9 option, set **Screen Shape** to **Widescreen (16:9)** in the game's properties (**Graphics** tab, **VR** group). Without it the picture looks squeezed. **Screen Shape** also has **Standard (4:3)**, **3:2** and **16:10**, which match game cheats that change the game's own aspect. It must match what the game renders, or the picture stretches.
+- If you turn on its 16:9 option, set **Aspect Ratio** to **Widescreen (16:9)** in the game's properties (**Graphics** tab, **VR** group). Without it the picture looks squeezed. **Aspect Ratio** also has **Standard (4:3)**, **3:2** and **16:10**, which match game cheats that change the game's own aspect. It must match what the game renders, or the picture stretches.
 - Leave the mod's FOV at its default. If you change it, set **Immersive Game FOV** to the same value, so immersive mode keeps the world still when you turn your head.
 - If it stutters, turn off the mod's 60 FPS option first.
 - Keep real-time shadows off, and draw distance at 100 to 150 %.

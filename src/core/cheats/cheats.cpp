@@ -110,13 +110,21 @@ void CheatEngine::LoadCheatFile(u64 title_id) {
 }
 
 void CheatEngine::RunCallback([[maybe_unused]] std::uintptr_t user_data, s64 cycles_late) {
+    int on = 0;
     {
         std::shared_lock lock{cheats_list_mutex};
         for (const auto& cheat : cheats_list) {
             if (cheat->IsEnabled()) {
                 cheat->Execute(system, process_id);
+                ++on;
             }
         }
+    }
+    // One line about every 5 s while a cheat is on: how many cheats ran and how many of their
+    // writes changed memory (a game that puts a value back shows up as changes in every round).
+    if (on > 0 && ++rounds % 27 == 0) {
+        LOG_INFO(Core_Cheats, "{} cheats on, {} memory changes in the last {} rounds", on,
+                 TakeChangedWrites(), 27);
     }
     system.CoreTiming().ScheduleEvent(run_interval_ticks - cycles_late, event);
 }

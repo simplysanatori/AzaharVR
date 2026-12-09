@@ -110,4 +110,28 @@ inline std::optional<int> MigratedScale(const QSettings& ini, bool global, const
     return -static_cast<int>(percent);
 }
 
+/// AzaharVR: Screen Layout: Wrist's Arm Position (`vr_wrist_screen_arm`, -12 to 12 cm, toward the
+/// hand above 0, its 0 the old setting's -12) was `vr_wrist_screen_along` (-12 to 25 cm, toward
+/// the elbow above 0). For a file (its "VR" group open) with no new key, the old value in the new
+/// count, the same place: new = -12 - old, so old -12 is 0, old 0 is -12, and old 1 to 25 (past
+/// the wrist toward the elbow, beyond the new range) are -12 (frame_xr/vis/wrist_screen.h
+/// ArmFromWristAlong). Nothing when the file has the new key (so this runs once: the next save
+/// writes it and drops the old key), or the old value was never set (`/default=true` in the global
+/// file, `/use_global=true` in a game's): those start at the new default, 0.
+inline std::optional<int> MigratedArmPosition(const QSettings& ini, bool global) {
+    const QString now = QStringLiteral("vr_wrist_screen_arm");
+    const QString old = QStringLiteral("vr_wrist_screen_along");
+    if (ini.contains(now) || ini.contains(now + QStringLiteral("/use_global")) ||
+        !ini.contains(old)) {
+        return std::nullopt;
+    }
+    const bool unset = global ? ini.value(old + QStringLiteral("/default"), true).toBool()
+                              : ini.value(old + QStringLiteral("/use_global"), true).toBool();
+    if (unset) {
+        return std::nullopt;
+    }
+    const int arm = -12 - ini.value(old, 0).toInt();
+    return arm < -12 ? -12 : arm > 12 ? 12 : arm;
+}
+
 } // namespace FrameConfig

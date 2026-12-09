@@ -197,6 +197,9 @@ const std::vector<AimPlace>& AimPlaces() {
         {G::View, false, Id::KiuStickClick},
         {G::View, false, Id::Kiu60Fps}, // AzaharFrame kiu60
         {G::View, false, Id::FoveatedRendering}, // AzaharVR foveation
+        {G::View, true, Id::SuperResolution},
+        {G::View, true, Id::SuperResolutionSharpness},
+        {G::View, true, Id::MetaSuperResolution},
         {G::View, true, Id::FoveationInnerRadius},
         {G::View, true, Id::FoveationMiddleRadius},
         {G::View, true, Id::FoveationMiddleRate},
@@ -284,6 +287,13 @@ std::pair<std::vector<Id>, std::vector<Id>> AimRowsNow(const MenuModel& model) {
             now.second.push_back(Id::FoveationMiddleRadius);
             now.second.push_back(Id::FoveationMiddleRate);
             now.second.push_back(Id::FoveationOuterRate);
+        }
+        now.second.push_back(Id::SuperResolution);
+        if (model.super_resolution > 0) {
+            now.second.push_back(Id::SuperResolutionSharpness);
+        }
+        if (model.has_meta_super_resolution) {
+            now.second.push_back(Id::MetaSuperResolution);
         }
     }
     return now;

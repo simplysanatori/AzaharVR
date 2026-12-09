@@ -176,17 +176,19 @@ RendererVulkan::~RendererVulkan() {
         device.destroyImageView(info.texture.image_view);
         vmaDestroyImage(instance.GetAllocator(), info.texture.image, info.texture.allocation);
     }
-    for (auto& pt : post_targets) {
-        if (pt.framebuffer) {
-            device.destroyFramebuffer(pt.framebuffer);
+    for (auto* group : {&sr_targets, &post_targets}) {
+        for (auto& pt : *group) {
+            if (pt.framebuffer) {
+                device.destroyFramebuffer(pt.framebuffer);
+            }
+            if (pt.view) {
+                device.destroyImageView(pt.view);
+            }
+            if (pt.image) {
+                vmaDestroyImage(instance.GetAllocator(), pt.image, pt.alloc);
+            }
+            pt = {};
         }
-        if (pt.view) {
-            device.destroyImageView(pt.view);
-        }
-        if (pt.image) {
-            vmaDestroyImage(instance.GetAllocator(), pt.image, pt.alloc);
-        }
-        pt = {};
     }
     post_process.reset();
 
@@ -246,112 +248,162 @@ void RendererVulkan::PrepareRendertarget() {
         screen_infos[1].image_view = eyes[1];
     }
 
-    // Post-processing shader pass for 3DS screens (curated 1-pass shaders or custom .slang/.slangp)
+    const auto sr_mode = static_cast<SuperResMode>(Settings::values.vr_super_resolution.GetValue());
     const auto shader_id = static_cast<PostShaderId>(Settings::values.vr_shader.GetValue());
-    if (shader_id != PostShaderId::Off) {
-        const std::string custom_path = shader_id == PostShaderId::Custom
-                                            ? Settings::values.vr_custom_shader.GetValue()
-                                            : std::string{};
+    if (sr_mode != SuperResMode::Off || shader_id != PostShaderId::Off) {
         if (!post_process) {
             post_process = std::make_unique<PostProcess>(instance, scheduler, update_queue);
         }
-        ++post_frame_count;
         const vk::Device device = instance.GetDevice();
         const u32 res_scale = std::max(1u, Settings::values.resolution_factor.GetValue());
-        const vk::ImageView orig_top_left = screen_infos[0].image_view;
-        const bool shader_secondary = Settings::values.vr_shader_secondary.GetValue();
-        for (u32 i = 0; i < 3; ++i) {
-            if (i == 2 && !shader_secondary) {
-                continue;
+        const auto ensure_target = [&](PostTarget& pt, u32 dst_w, u32 dst_h) {
+            if (pt.image && pt.width == dst_w && pt.height == dst_h) {
+                return;
             }
-            if (!screen_infos[i].image_view) {
-                continue;
-            }
-            if (i == 1 && screen_infos[1].image_view == orig_top_left && post_targets[0].view) {
-                screen_infos[1].image_view = post_targets[0].view;
-                screen_infos[1].texcoords = screen_infos[0].texcoords;
-                continue;
-            }
-            const u32 base_w = 240u;
-            const u32 base_h = i < 2 ? 400u : 320u;
-            const u32 src_w = base_w * res_scale;
-            const u32 src_h = base_h * res_scale;
-            const auto [dst_w, dst_h] =
-                PostProcessOutputSize(base_w, base_h, src_w, src_h, shader_id);
-            auto& pt = post_targets[i];
-            if (!pt.image || pt.width != dst_w || pt.height != dst_h) {
-                if (pt.image) {
-                    scheduler.Finish();
-                    if (pt.framebuffer) {
-                        device.destroyFramebuffer(pt.framebuffer);
-                    }
-                    if (pt.view) {
-                        device.destroyImageView(pt.view);
-                    }
-                    vmaDestroyImage(instance.GetAllocator(), pt.image, pt.alloc);
-                    pt = {};
+            if (pt.image) {
+                scheduler.Finish();
+                if (pt.framebuffer) {
+                    device.destroyFramebuffer(pt.framebuffer);
                 }
-                const vk::ImageCreateInfo ci{
-                    .imageType = vk::ImageType::e2D,
+                if (pt.view) {
+                    device.destroyImageView(pt.view);
+                }
+                vmaDestroyImage(instance.GetAllocator(), pt.image, pt.alloc);
+                pt = {};
+            }
+            const vk::ImageCreateInfo ci{
+                .imageType = vk::ImageType::e2D,
+                .format = vk::Format::eR8G8B8A8Unorm,
+                .extent = {dst_w, dst_h, 1},
+                .mipLevels = 1,
+                .arrayLayers = 1,
+                .samples = vk::SampleCountFlagBits::e1,
+                .tiling = vk::ImageTiling::eOptimal,
+                .usage = vk::ImageUsageFlagBits::eColorAttachment |
+                         vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferSrc,
+                .initialLayout = vk::ImageLayout::eUndefined,
+            };
+            const VmaAllocationCreateInfo ai{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+            VkImage raw{};
+            const VkImageCreateInfo raw_ci = static_cast<VkImageCreateInfo>(ci);
+            if (vmaCreateImage(instance.GetAllocator(), &raw_ci, &ai, &raw, &pt.alloc, nullptr) ==
+                VK_SUCCESS) {
+                pt.image = vk::Image{raw};
+                pt.view = device.createImageView({
+                    .image = pt.image,
+                    .viewType = vk::ImageViewType::e2D,
                     .format = vk::Format::eR8G8B8A8Unorm,
-                    .extent = {dst_w, dst_h, 1},
-                    .mipLevels = 1,
-                    .arrayLayers = 1,
-                    .samples = vk::SampleCountFlagBits::e1,
-                    .tiling = vk::ImageTiling::eOptimal,
-                    .usage = vk::ImageUsageFlagBits::eColorAttachment |
-                             vk::ImageUsageFlagBits::eSampled,
-                    .initialLayout = vk::ImageLayout::eUndefined,
+                    .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+                });
+                pt.framebuffer = post_process->MakeFramebuffer(pt.view, dst_w, dst_h);
+                pt.width = dst_w;
+                pt.height = dst_h;
+            }
+        };
+        const auto transition_to_general = [&](vk::Image img) {
+            scheduler.Record([img](vk::CommandBuffer cmdbuf) {
+                const vk::ImageMemoryBarrier b{
+                    .srcAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
+                    .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+                    .oldLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
+                    .newLayout = vk::ImageLayout::eGeneral,
+                    .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                    .image = img,
+                    .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
                 };
-                const VmaAllocationCreateInfo ai{.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
-                VkImage raw{};
-                const VkImageCreateInfo raw_ci = static_cast<VkImageCreateInfo>(ci);
-                if (vmaCreateImage(instance.GetAllocator(), &raw_ci, &ai, &raw, &pt.alloc,
-                                   nullptr) == VK_SUCCESS) {
-                    pt.image = vk::Image{raw};
-                    pt.view = device.createImageView({
-                        .image = pt.image,
-                        .viewType = vk::ImageViewType::e2D,
-                        .format = vk::Format::eR8G8B8A8Unorm,
-                        .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
-                    });
-                    pt.framebuffer = post_process->MakeFramebuffer(pt.view, dst_w, dst_h);
-                    pt.width = dst_w;
-                    pt.height = dst_h;
+                cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eColorAttachmentOutput,
+                                       vk::PipelineStageFlagBits::eFragmentShader, {}, {}, {}, b);
+            });
+        };
+
+        // Super Resolution pass (AMD FidelityFX CAS or Qualcomm SGSR 1.0)
+        if (sr_mode != SuperResMode::Off) {
+            const vk::ImageView orig_top_left = screen_infos[0].image_view;
+            const float sharpness =
+                static_cast<float>(Settings::values.vr_super_resolution_sharpness.GetValue()) /
+                100.0f;
+            for (u32 i = 0; i < 3; ++i) {
+                if (!screen_infos[i].image_view) {
+                    continue;
+                }
+                if (i == 1 && screen_infos[1].image_view == orig_top_left && sr_targets[0].view) {
+                    screen_infos[1].image_view = sr_targets[0].view;
+                    screen_infos[1].texcoords = screen_infos[0].texcoords;
+                    continue;
+                }
+                const u32 base_w = 240u;
+                const u32 base_h = i < 2 ? 400u : 320u;
+                const u32 src_w = base_w * res_scale;
+                const u32 src_h = base_h * res_scale;
+                const auto [dst_w, dst_h] =
+                    SuperResOutputSize(base_w, base_h, src_w, src_h, sr_mode);
+                auto& st = sr_targets[i];
+                ensure_target(st, dst_w, dst_h);
+                if (st.framebuffer) {
+                    renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present);
+                    const auto& tc = screen_infos[i].texcoords;
+                    const std::array<float, 4> uv_rect{tc.left, tc.top, tc.right, tc.bottom};
+                    if (post_process->DrawSuperRes(sr_mode, ColorCorrectionMode::Off,
+                                                   screen_infos[i].image_view, st.framebuffer,
+                                                   src_w, src_h, base_w, base_h, dst_w, dst_h,
+                                                   vk::ImageLayout::eGeneral, sharpness, uv_rect,
+                                                   false, st.image, i)) {
+                        screen_infos[i].image_view = st.view;
+                        screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
+                        transition_to_general(st.image);
+                    }
                 }
             }
-            if (pt.framebuffer) {
-                renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present);
-                const float strength =
-                    static_cast<float>(Settings::values.vr_shader_strength.GetValue()) / 100.0f;
-                const float curvature =
-                    static_cast<float>(Settings::values.vr_crt_curvature.GetValue()) / 100.0f;
-                const auto& tc = screen_infos[i].texcoords;
-                const std::array<float, 4> uv_rect{tc.left, tc.top, tc.right, tc.bottom};
-                if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
-                                       screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
-                                       base_w, base_h, dst_w, dst_h, post_frame_count,
-                                       vk::ImageLayout::eGeneral, strength, curvature, uv_rect,
-                                       false)) {
-                    screen_infos[i].image_view = pt.view;
-                    screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
-                    // PostProcess leaves its output in eShaderReadOnlyOptimal; transition to
-                    // eGeneral so PrepareDraw / XrPresentTarget sample it cleanly.
-                    scheduler.Record([img = pt.image](vk::CommandBuffer cmdbuf) {
-                        const vk::ImageMemoryBarrier b{
-                            .srcAccessMask = vk::AccessFlagBits::eColorAttachmentWrite,
-                            .dstAccessMask = vk::AccessFlagBits::eShaderRead,
-                            .oldLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
-                            .newLayout = vk::ImageLayout::eGeneral,
-                            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                            .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-                            .image = img,
-                            .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
-                        };
-                        cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eColorAttachmentOutput,
-                                               vk::PipelineStageFlagBits::eFragmentShader, {}, {},
-                                               {}, b);
-                    });
+        }
+
+        // Post-processing shader pass (curated 1-pass shaders or custom .slang/.slangp)
+        if (shader_id != PostShaderId::Off) {
+            const std::string custom_path = shader_id == PostShaderId::Custom
+                                                ? Settings::values.vr_custom_shader.GetValue()
+                                                : std::string{};
+            ++post_frame_count;
+            const u32 cur_scale =
+                sr_mode != SuperResMode::Off ? SuperResScale(res_scale, sr_mode) : res_scale;
+            const vk::ImageView orig_top_left = screen_infos[0].image_view;
+            const bool shader_secondary = Settings::values.vr_shader_secondary.GetValue();
+            for (u32 i = 0; i < 3; ++i) {
+                if (i == 2 && !shader_secondary) {
+                    continue;
+                }
+                if (!screen_infos[i].image_view) {
+                    continue;
+                }
+                if (i == 1 && screen_infos[1].image_view == orig_top_left && post_targets[0].view) {
+                    screen_infos[1].image_view = post_targets[0].view;
+                    screen_infos[1].texcoords = screen_infos[0].texcoords;
+                    continue;
+                }
+                const u32 base_w = 240u;
+                const u32 base_h = i < 2 ? 400u : 320u;
+                const u32 src_w = base_w * cur_scale;
+                const u32 src_h = base_h * cur_scale;
+                const auto [dst_w, dst_h] =
+                    PostProcessOutputSize(base_w, base_h, src_w, src_h, shader_id);
+                auto& pt = post_targets[i];
+                ensure_target(pt, dst_w, dst_h);
+                if (pt.framebuffer) {
+                    renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present);
+                    const float strength =
+                        static_cast<float>(Settings::values.vr_shader_strength.GetValue()) / 100.0f;
+                    const float curvature =
+                        static_cast<float>(Settings::values.vr_crt_curvature.GetValue()) / 100.0f;
+                    const auto& tc = screen_infos[i].texcoords;
+                    const std::array<float, 4> uv_rect{tc.left, tc.top, tc.right, tc.bottom};
+                    if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
+                                           screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
+                                           base_w, base_h, dst_w, dst_h, post_frame_count,
+                                           vk::ImageLayout::eGeneral, strength, curvature, uv_rect,
+                                           false)) {
+                        screen_infos[i].image_view = pt.view;
+                        screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
+                        transition_to_general(pt.image);
+                    }
                 }
             }
         }

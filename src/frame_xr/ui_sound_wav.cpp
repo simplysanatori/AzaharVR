@@ -103,4 +103,78 @@ std::vector<std::string> ClickPaths(const std::string& home, const std::string& 
     return paths;
 }
 
+Clip SynthesizeCue(Cue cue, int rate) {
+    rate = std::clamp(rate, 8000, 192000);
+    float f0 = 580.0f;
+    float f1 = 440.0f;
+    int dur_ms = 28;
+    float amp = 0.095f;
+    switch (cue) {
+    case Cue::Hover:
+        f0 = 920.0f;
+        f1 = 860.0f;
+        dur_ms = 14;
+        amp = 0.042f;
+        break;
+    case Cue::ToggleOn:
+        f0 = 520.0f;
+        f1 = 780.0f;
+        dur_ms = 34;
+        amp = 0.088f;
+        break;
+    case Cue::ToggleOff:
+        f0 = 660.0f;
+        f1 = 430.0f;
+        dur_ms = 34;
+        amp = 0.085f;
+        break;
+    case Cue::Tab:
+        f0 = 460.0f;
+        f1 = 640.0f;
+        dur_ms = 32;
+        amp = 0.085f;
+        break;
+    case Cue::Back:
+        f0 = 480.0f;
+        f1 = 340.0f;
+        dur_ms = 30;
+        amp = 0.082f;
+        break;
+    case Cue::Click:
+    default:
+        break;
+    }
+
+    const std::size_t frames =
+        std::max<std::size_t>(1, static_cast<std::size_t>(rate) * static_cast<std::size_t>(dur_ms) /
+                                     1000u);
+    Clip clip;
+    clip.rate = rate;
+    clip.samples.resize(frames * 2);
+    constexpr float kTwoPi = 6.2831853071795864769f;
+    float phase = 0.0f;
+    const float inv_rate = 1.0f / static_cast<float>(rate);
+    const std::size_t attack = std::max<std::size_t>(1, frames / 10u);
+    for (std::size_t i = 0; i < frames; ++i) {
+        const float u = static_cast<float>(i) / static_cast<float>(frames);
+        const float freq = f0 + (f1 - f0) * u;
+        phase += kTwoPi * freq * inv_rate;
+        float env = std::exp(-5.2f * u);
+        if (i < attack) {
+            const float a = static_cast<float>(i) / static_cast<float>(attack);
+            env *= 0.5f - 0.5f * std::cos(3.14159265f * a);
+        }
+        // Soft tail fade over last 15% so there is never an end-of-buffer pop.
+        if (u > 0.85f) {
+            env *= (1.0f - u) / 0.15f;
+        }
+        const float tone = std::sin(phase) + 0.18f * std::sin(phase * 2.0f);
+        const float v = std::round(tone * env * amp * 32767.0f);
+        const auto s = static_cast<int16_t>(std::clamp(v, -32768.0f, 32767.0f));
+        clip.samples[i * 2] = s;
+        clip.samples[i * 2 + 1] = s;
+    }
+    return clip;
+}
+
 } // namespace FrameXr::UiSound

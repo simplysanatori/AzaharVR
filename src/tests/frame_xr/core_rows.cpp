@@ -30,7 +30,7 @@ const std::set<Id> kOthersOnly{
     Id::BattleHints,     Id::OneTapMoves,      Id::BattleStyle,   Id::QuickMenuStyle,
     Id::LayerDepth,      Id::Ds3dDepth,        Id::InvertDepth,   Id::DepthEdges,
     Id::DepthOn,         Id::DepthFollows,     Id::StereoStyle,   Id::DominantEye,
-    Id::DioramaVolume,   Id::DioramaAutoDepth,
+    Id::DioramaVolume,   Id::DioramaAutoDepth, Id::DioramaShadows,
     // GB, GBA and DS: the Diorama's debug view, its shader, colour correction, the DS's screens
     Id::DsPrimaryScreen, Id::StereoDebugTint,  Id::DioramaShader, Id::ColorCorrection,
     Id::GbPalette,       Id::GbaMapSplit};
@@ -40,6 +40,7 @@ const std::set<Id> kCommon{
     Id::CoreHeader,       Id::ImportSave,         Id::ScreenCurve,   Id::Background,
     Id::SeeThroughSky, // AzaharVR passthrough: Graphics (3DS; else under Layer Depth)
     Id::MenuPausesGame, // AzaharVR
+    Id::MenuSounds,
     Id::WindowScale,      Id::FaceButtons,        Id::ShowControllers,
     Id::ControllersInFront, Id::FastForwardSpeed, Id::FastForwardAudio,
     Id::MoreSettings,     Id::SwitchToFlat,       Id::HelpHeader,    Id::ReportProblem,
@@ -48,16 +49,20 @@ const std::set<Id> kCommon{
     Id::PrimaryScreenSize, Id::FreeScreenPosition,
     Id::ControllerType, // AzaharVR pchelp
     Id::PcFaceButtons,
-    // Shaders: every console
-    Id::Shader, Id::BrowseShader, Id::ShaderStrength, Id::CrtCurvature, Id::ShaderSecondary};
+    // Shaders & Super Resolution / Frame Generation / Optimize: every console
+    Id::Shader, Id::BrowseShader, Id::ShaderStrength, Id::CrtCurvature, Id::ShaderSecondary,
+    Id::SuperResolution, Id::SuperResolutionSharpness, Id::MetaSuperResolution, Id::FrameGen,
+    Id::FrameGenFlow, Id::ImportLosslessDll, Id::OptimizePreset};
 
 std::set<Id> With(std::set<Id> ids, const std::set<Id>& more) {
     ids.insert(more.begin(), more.end());
     return ids;
 }
 
-const std::set<Id> kTwoScreens{Id::HideBottomScreen, Id::ScreenLayout, Id::MoveScreens,
-                               Id::SwapScreens, Id::ScreenGap, Id::SecondaryScreenSize,
+const std::set<Id> kTwoScreens{Id::HideBottomScreen, Id::GazeDimSecondary, Id::GazeDimAmount,
+                               Id::ScreenLayout,
+                               Id::MoveScreens, Id::SwapScreens, Id::ScreenGap,
+                               Id::SecondaryScreenSize,
                                // AzaharVR: Screen Layout: Wrist
                                Id::WristScreenSize, Id::WristScreenOpacity,
                                Id::WristScreenAngle, Id::WristScreenAlong};
@@ -382,10 +387,11 @@ TEST_CASE("Core rows: the menu draws what the table says", "[frame_xr][tabmenu]"
         {
             // without the chrome every game view has: tab buttons and the scope switch
             auto rows = Drawn(m, SettingsView(SettingsSection::Graphics));
-            for (const Id chrome : {Id::TabButton, Id::Scope, Id::ScopeMore}) {
+            for (const Id chrome : {Id::TabButton, Id::Scope, Id::ScopeMore, Id::Scrollbar}) {
                 rows.erase(chrome);
             }
-            std::set<Id> want{Id::SettingsSection, Id::Shader, Id::ColorCorrection};
+            std::set<Id> want{Id::SettingsSection, Id::OptimizePreset, Id::SuperResolution,
+                              Id::FrameGen, Id::Shader, Id::ColorCorrection};
             if (core.has_internal_resolution) {
                 want.insert({Id::InternalResolution, Id::TextureFilter});
             }
@@ -451,7 +457,7 @@ TEST_CASE("Core rows: a section's target keeps its own value", "[frame_xr][tabme
 namespace {
 std::vector<Id> General(bool saves = kAltAutosave) {
     std::vector<Id> ids{Id::Background, Id::WindowScale, Id::FastForwardSpeed,
-                        Id::FastForwardAudio, Id::MenuPausesGame};
+                        Id::FastForwardAudio, Id::MenuPausesGame, Id::MenuSounds};
     if (saves) {
         ids.insert(ids.end(),
                    {Id::SavesHeader, Id::Autosave, Id::AutosaveEvery, Id::AutosaveKeep});
@@ -487,9 +493,10 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
     CHECK(RowIds(Tab::Settings, m, SettingsSection::General) == General(true));
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Graphics) ==
           std::vector<Id>{Id::Depth3d, Id::InternalResolution, Id::DynamicResolution,
-                          Id::TextureFilter, Id::Shader, Id::AsyncShaders, Id::AccurateImageCopies,
-                          Id::ExperimentalHeader, Id::Synthetic3d, Id::HudDepth,
-                          Id::Convergence, Id::CameraZoom, Id::SeeThroughSky,
+                          Id::TextureFilter, Id::OptimizePreset, Id::SuperResolution, Id::FrameGen,
+                          Id::FoveatedRendering, Id::Shader, Id::AsyncShaders,
+                          Id::AccurateImageCopies, Id::ExperimentalHeader, Id::Synthetic3d,
+                          Id::HudDepth, Id::Convergence, Id::CameraZoom, Id::SeeThroughSky,
                           Id::MotionClarityNormal, Id::MatchBottomNormal});
     const std::vector<Id> immersive{
         Id::ImmersiveMode,  Id::FillView,      Id::WorldScale,         Id::FollowScreen,
@@ -497,8 +504,18 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
         Id::MarginY,        Id::CameraPullback, Id::GameFov,           Id::MatchCamera,
         Id::ExperimentalHeader,
         Id::ScreenAsPanel,  Id::HudSpacingX,   Id::HudSpacingY,        Id::MotionClarity,
-        Id::MatchBottom,    Id::FoveatedRendering};
+        Id::MatchBottom};
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Immersive) == immersive);
+    // Window Parallax (HoloWindow) under 3D Conversion while it is Z-Buffer 3D or Geometry 3D
+    for (const int conversion : {0, 1, 2}) {
+        MenuModel c = m;
+        c.synthetic_3d = conversion;
+        const auto graphics = RowIds(Tab::Settings, c, SettingsSection::Graphics);
+        const auto at = std::find(graphics.begin(), graphics.end(), Id::Synthetic3d);
+        REQUIRE(at != graphics.end());
+        CHECK((std::next(at) != graphics.end() && *std::next(at) == Id::HoloWindow) ==
+              (conversion != 0));
+    }
     CHECK(ControlsRows(m, ControlsSection::Buttons) == kButtons);
     CHECK(ControlsRows(m, ControlsSection::Pointing) == kPointing);
     CHECK(ControlsRows(m, ControlsSection::Motion) ==
@@ -554,6 +571,7 @@ TEST_CASE("Sections: a DS, a Game Boy Advance and a Game Boy game's rows, in ord
         if (m.core.has_internal_resolution) {
             graphics = {Id::InternalResolution, Id::TextureFilter};
         }
+        graphics.insert(graphics.end(), {Id::OptimizePreset, Id::SuperResolution, Id::FrameGen});
         graphics.push_back(Id::Shader);
         if (m.core.kind == CoreCaps::ForGB().kind) {
             graphics.push_back(Id::GbPalette);
@@ -583,7 +601,7 @@ TEST_CASE("Sections: what links to a row goes to it", "[frame_xr][tabmenu]") {
         const int before = RowsBefore(Id::SavesHeader, SettingsSection::General, m);
         REQUIRE(before < static_cast<int>(rows.size()));
         CHECK(rows[static_cast<std::size_t>(before)] == Id::SavesHeader);
-        CHECK(before == 5); // AzaharVR: Menu Pauses Game before it
+        CHECK(before == 6); // AzaharVR: Menu Pauses Game and Menu Sounds before it
         Kit kit{1.0f};
         frame_xr::ui::Canvas canvas;
         TabMenu menu;
@@ -882,7 +900,7 @@ TEST_CASE("Core rows: Layer Depth", "[frame_xr][tabmenu]") {
     ds.layer_depth = true;
     CHECK(SectionShown(SettingsSection::Graphics, Game(ds)));
     CHECK(LabelFor(Id::LayerDepth) == "Layer Separation");
-    CHECK(ExplainFor(Id::LayerDepth).starts_with("How far apart the layers of DS, GBA and Game Boy games sit"));
+    CHECK(ExplainFor(Id::LayerDepth) == "How far apart the layers are. 0 turns it off.");
     CHECK(PerGameSetting(Id::LayerDepth));
     const SliderRange range = SliderFor(Id::LayerDepth);
     CHECK(range.min == 0.0f);
@@ -923,7 +941,7 @@ TEST_CASE("Core rows: Depth On is the DS's, with Layer Depth", "[frame_xr][tabme
     CHECK(LabelFor(Id::DepthOn) == "Depth On");
     CHECK(LabelFor(Id::DepthFollows) == "Depth Follows");
     CHECK(DepthOnOptions(false) ==
-          std::vector<std::string>{"Both Screens", "Top Screen", "Bottom Screen"});
+          std::vector<std::string>{"Both Screens", "DS Top Screen", "DS Bottom Screen"});
     CHECK(DepthOnOptions(true) ==
           std::vector<std::string>{"Both Screens", "Primary Screen", "Secondary Screen"});
     CHECK(OptionsFor(Id::DepthFollows) ==
@@ -1023,6 +1041,9 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
           diorama_rows.end());
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DioramaAutoDepth) !=
           diorama_rows.end());
+    CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DioramaShadows) !=
+          diorama_rows.end());
+    CHECK(std::find(flat_rows.begin(), flat_rows.end(), Id::DioramaShadows) == flat_rows.end());
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DominantEye) ==
           diorama_rows.end());
     CHECK(std::find(diorama_rows.begin(), diorama_rows.end(), Id::DepthEdges) ==
@@ -1049,14 +1070,15 @@ TEST_CASE("Core rows: Next-gen 3D placement and Dominant Eye option tips", "[fra
     m.internal_resolution = 4;
     CHECK(style_lock(m) == Lock::None);
 
-    // Dominant Eye defaults to Balanced (0) and provides per-option comfort tooltips
+    // Dominant Eye defaults to Both Eyes (0), which has a tooltip of its own; Left and Right
+    // show the row's (the owner's texts, 2026-12-08)
     CHECK(MenuModel{}.dominant_eye == 0);
     CHECK(OptionsFor(Id::DominantEye) == std::vector<std::string>{"Both Eyes", "Left", "Right"});
     CHECK(HasOptionTips(Id::DominantEye));
-    for (int i = 0; i < 3; ++i) {
-        CHECK(!ExplainOption(Id::DominantEye, i).empty());
-    }
-    CHECK(ExplainOption(Id::DominantEye, 0).find("recommended") != std::string::npos);
+    CHECK(ExplainOption(Id::DominantEye, 0) == "Both eyes shift a little.");
+    CHECK(ExplainOption(Id::DominantEye, 1).empty());
+    CHECK(ExplainOption(Id::DominantEye, 2).empty());
+    CHECK(ExplainFor(Id::DominantEye) == "Which eye sees the picture unshifted.");
 }
 
 TEST_CASE("Core rows: Texture Filter's choices for GB and GBA", "[frame_xr][tabmenu]") {

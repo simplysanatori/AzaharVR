@@ -6,6 +6,7 @@
 #include <boost/container/static_vector.hpp>
 #include <fmt/ranges.h>
 
+#include <atomic>  // AzaharFrame
 #include <chrono>  // AzaharFrame
 #include <cstdlib> // AzaharFrame
 #include "common/assert.h"
@@ -23,6 +24,22 @@
 #include <vk_mem_alloc.h>
 
 namespace Vulkan {
+
+// AzaharFrame flushpass (vk_instance.h ShouldFlush): Mali, Qualcomm's driver and Turnip get one
+// submit per major render pass; AZAHARFRAME_FLUSH_PASSES=0/1 overrides it.
+void Instance::SetFlushPasses() {
+    flush_passes = driver_id == vk::DriverIdKHR::eArmProprietary ||
+                   driver_id == vk::DriverIdKHR::eQualcommProprietary ||
+                   driver_id == vk::DriverIdKHR::eMesaTurnip;
+    if (const char* v = std::getenv("AZAHARFRAME_FLUSH_PASSES"); v && *v) {
+        flush_passes = v[0] != '0';
+    }
+    static std::atomic<bool> logged{false};
+    if (!logged.exchange(true)) {
+        LOG_INFO(Render_Vulkan, "flushpass: commands go to the GPU {}",
+                 flush_passes ? "after each major render pass" : "once per frame");
+    }
+}
 
 namespace {
 
@@ -497,19 +514,23 @@ bool Instance::CreateDevice() {
         vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT,
         vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR,
         vk::PhysicalDeviceFragmentShadingRateFeaturesKHR,      // AzaharVR foveation
-        vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
+        vk::PhysicalDeviceFragmentDensityMapFeaturesEXT,
+        vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM,
+        vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>();
     const vk::StructureChain properties_chain =
         physical_device
             .getProperties2<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceDriverProperties,
                             vk::PhysicalDevicePortabilitySubsetPropertiesKHR,
                             vk::PhysicalDeviceExternalMemoryHostPropertiesEXT,
                             vk::PhysicalDeviceFragmentShadingRatePropertiesKHR, // AzaharVR
-                            vk::PhysicalDeviceFragmentDensityMapPropertiesEXT>();
+                            vk::PhysicalDeviceFragmentDensityMapPropertiesEXT,
+                            vk::PhysicalDeviceFragmentDensityMapOffsetPropertiesQCOM>();
     const vk::PhysicalDeviceDriverProperties driver =
         properties_chain.get<vk::PhysicalDeviceDriverProperties>();
 
     driver_id = driver.driverID;
     vendor_name = driver.driverName.data();
+    SetFlushPasses(); // AzaharFrame flushpass
 
     features = feature_chain.get().features;
     if (available_extensions.empty()) {
@@ -517,7 +538,7 @@ bool Instance::CreateDevice() {
         return false;
     }
 
-    boost::container::static_vector<const char*, 16> enabled_extensions;
+    boost::container::static_vector<const char*, 24> enabled_extensions;
     const auto add_extension = [&](std::string_view extension, bool blacklist = false,
                                    std::string_view reason = "") -> bool {
         const auto result =
@@ -573,10 +594,20 @@ bool Instance::CreateDevice() {
     const bool has_fragment_shader_barycentric =
         add_extension(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME, is_moltenvk,
                       "the PerVertexKHR attribute is not supported by MoltenVK");
+    // AzaharVR: the instance targets Vulkan 1.1, so the struct needs its extension enabled even
+    // on a 1.2 device (VUID-VkDeviceCreateInfo-pNext-pNext otherwise).
+    const bool has_float16_int8 = add_extension(VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME);
+    if (!has_float16_int8) {
+        LOG_INFO(Render_Vulkan, "No VK_KHR_shader_float16_int8: Frame Generation is not available");
+    }
 
-    // AzaharVR foveation: a shading rate attachment (VR menu setting or AZAHARFRAME_XR_FOVEATION).
-    // Prepared whenever eye tracking is available (unless overridden off by the switch) so the
-    // user can toggle Off / Low / Medium / High live in the VR menu without restarting the game.
+    // AzaharVR foveation: prefer zero-stall VK_EXT_fragment_density_map +
+    // VK_QCOM_fragment_density_map_offset whenever available (Steam Frame Turnip + Adreno),
+    // falling back to VK_KHR_fragment_shading_rate on desktop GPUs without FDM offset.
+    const auto has_avail = [&](std::string_view ext) {
+        return std::find(available_extensions.begin(), available_extensions.end(), ext) !=
+               available_extensions.end();
+    };
     const bool eye_tracking_available =
         VideoCore::Gaze::g_available.load(std::memory_order_relaxed);
     const int foveation_asked = VideoCore::Foveation::EffectiveLevel(
@@ -585,12 +616,41 @@ bool Instance::CreateDevice() {
         !Common::FrameProduct::kQuest &&
         (foveation_asked > 0 ||
          (eye_tracking_available && !VideoCore::Foveation::EnvOverride().has_value()));
-    // The standalone headsets: a fragment density map, fixed at the picture's middle.
-    const bool has_fdm = Common::FrameProduct::kQuest &&
-                         add_extension(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME);
+    const auto& fdm_feats = feature_chain.get<vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
+    const auto& fdm_off_feats =
+        feature_chain.get<vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM>();
+#ifdef __ANDROID__
+    constexpr bool kFdmOffsetPlatform = true;
+#else
+    // AzaharVR: only tried on the standalone headsets; PC VR keeps shading-rate foveation
+    constexpr bool kFdmOffsetPlatform = false;
+#endif
+    const bool can_fdm_offset =
+        kFdmOffsetPlatform &&
+        !is_turnip && // Mesa Turnip segfaults in vkCmdEndRenderPass2KHR with FDM offset
+        fdm_feats.fragmentDensityMap && fdm_feats.fragmentDensityMapNonSubsampledImages &&
+        fdm_off_feats.fragmentDensityMapOffset &&
+        has_avail(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME) &&
+        has_avail(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME) &&
+        (has_avail(VK_QCOM_FRAGMENT_DENSITY_MAP_OFFSET_EXTENSION_NAME) ||
+         has_avail(VK_EXT_FRAGMENT_DENSITY_MAP_OFFSET_EXTENSION_NAME));
+    const bool want_fdm = Common::FrameProduct::kQuest || (foveation_ready && can_fdm_offset);
+    const bool has_fdm = want_fdm && add_extension(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME);
+    bool has_rp2 = false;
+    bool has_fdm_offset = false;
+    if (has_fdm && can_fdm_offset) {
+        has_rp2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
+        if (has_rp2) {
+            has_fdm_offset =
+                add_extension(VK_QCOM_FRAGMENT_DENSITY_MAP_OFFSET_EXTENSION_NAME) ||
+                add_extension(VK_EXT_FRAGMENT_DENSITY_MAP_OFFSET_EXTENSION_NAME);
+        }
+    }
     bool has_fsr = false;
-    if (foveation_ready) {
-        const bool has_rp2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
+    if (foveation_ready && !has_fdm_offset) {
+        if (!has_rp2) {
+            has_rp2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
+        }
         has_fsr = has_rp2 && add_extension(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
     }
 
@@ -645,6 +705,9 @@ bool Instance::CreateDevice() {
                 .textureCompressionASTC_LDR = features.textureCompressionASTC_LDR,
                 .textureCompressionBC = features.textureCompressionBC,
                 .fragmentStoresAndAtomics = features.fragmentStoresAndAtomics,
+                .shaderStorageImageExtendedFormats = features.shaderStorageImageExtendedFormats,
+                .shaderStorageImageWriteWithoutFormat =
+                    features.shaderStorageImageWriteWithoutFormat,
                 .shaderClipDistance = features.shaderClipDistance,
             },
         },
@@ -659,6 +722,8 @@ bool Instance::CreateDevice() {
         vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR{},
         vk::PhysicalDeviceFragmentShadingRateFeaturesKHR{}, // AzaharVR foveation
         vk::PhysicalDeviceFragmentDensityMapFeaturesEXT{},
+        vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM{},
+        vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR{},
     };
 
 #define PROP_GET(structName, prop, property) property = properties_chain.get<structName>().prop;
@@ -744,6 +809,13 @@ bool Instance::CreateDevice() {
         device_chain.unlink<vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR>();
     }
 
+    if (has_float16_int8 &&
+        feature_chain.get<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>().shaderFloat16) {
+        device_chain.get<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>().shaderFloat16 = true;
+    } else {
+        device_chain.unlink<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>();
+    }
+
     // AzaharVR foveation: needs both the pipeline and the attachment rates (and a texel size).
     if (has_fsr) {
         const auto& f = feature_chain.get<vk::PhysicalDeviceFragmentShadingRateFeaturesKHR>();
@@ -768,13 +840,35 @@ bool Instance::CreateDevice() {
             density_texel = std::clamp(32u, std::max(p.minFragmentDensityTexelSize.width, 1u),
                                        std::max(p.maxFragmentDensityTexelSize.width, 1u));
             fragment_density_map = true;
+            if (has_fdm_offset) {
+                const auto& off_f =
+                    feature_chain.get<vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM>();
+                const auto& off_p =
+                    properties_chain.get<vk::PhysicalDeviceFragmentDensityMapOffsetPropertiesQCOM>();
+                if (off_f.fragmentDensityMapOffset) {
+                    device_chain.get<vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM>()
+                        .fragmentDensityMapOffset = true;
+                    density_offset_granularity = vk::Extent2D{
+                        std::max(off_p.fragmentDensityOffsetGranularity.width, 1u),
+                        std::max(off_p.fragmentDensityOffsetGranularity.height, 1u),
+                    };
+                    fragment_density_map_offset = true;
+                }
+            }
         }
-        LOG_INFO(Render_Vulkan, "foveation: density map {} (map {}, plain images {}, texel {})",
+        LOG_INFO(Render_Vulkan,
+                 "foveation: density map {} (map {}, plain images {}, texel {}, offset {} "
+                 "granularity {}x{})",
                  fragment_density_map ? "ready" : "not usable", f.fragmentDensityMap,
-                 f.fragmentDensityMapNonSubsampledImages, density_texel);
+                 f.fragmentDensityMapNonSubsampledImages, density_texel,
+                 fragment_density_map_offset ? "zero-stall" : "static",
+                 density_offset_granularity.width, density_offset_granularity.height);
     }
     if (!fragment_density_map) {
         device_chain.unlink<vk::PhysicalDeviceFragmentDensityMapFeaturesEXT>();
+    }
+    if (!fragment_density_map_offset) {
+        device_chain.unlink<vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM>();
     }
     VideoCore::Gaze::g_fixed.store(fragment_density_map, std::memory_order_relaxed);
     if (!fragment_shading_rate) {
@@ -785,6 +879,8 @@ bool Instance::CreateDevice() {
         LOG_INFO(Render_Vulkan, "foveation: {}, level {}, shading rate attachment texel {}x{}",
                  foveation_level > 0 ? "on" : "ready", foveation_level,
                  FragmentShadingRateTexelSize(), FragmentShadingRateTexelSize());
+    } else if (fragment_density_map) {
+        foveation_level = foveation_asked;
     } else if (foveation_asked > 0) {
         LOG_INFO(Render_Vulkan,
                  "foveation: level {} asked, but the device has no fragment shading rate "
@@ -888,6 +984,7 @@ void Instance::CollectToolingInfo() {
 
     driver_id = driver.driverID;
     vendor_name = driver.driverName.data();
+    SetFlushPasses(); // AzaharFrame flushpass
 
     const std::string model_name{GetModelName()};
     const std::string driver_version = GetDriverVersionName();

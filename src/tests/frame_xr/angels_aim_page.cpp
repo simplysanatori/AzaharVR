@@ -255,6 +255,13 @@ TEST_CASE("Angel's Aim page: counts, and every row reachable", "[frame_xr][kiuai
                         before.push_back(Id::FoveationMiddleRate);
                         before.push_back(Id::FoveationOuterRate);
                     }
+                    before.push_back(Id::SuperResolution);
+                    if (m.super_resolution > 0) {
+                        before.push_back(Id::SuperResolutionSharpness);
+                    }
+                    if (m.has_meta_super_resolution) {
+                        before.push_back(Id::MetaSuperResolution);
+                    }
                 }
             }
             std::vector<Id> now = PageIds(m);
@@ -276,13 +283,14 @@ TEST_CASE("Angel's Aim page: counts, and every row reachable", "[frame_xr][kiuai
     CHECK(AimPageRows(m, AimGroup::View).rows ==
           std::vector<Id>{Id::KiuOverShoulder, Id::KiuSnapTurn, Id::KiuCutscenes,
                           Id::KiuStickClick, Id::Kiu60Fps, Id::FoveatedRendering});
-    CHECK(AimPageRows(m, AimGroup::View).more.empty());
+    CHECK(AimPageRows(m, AimGroup::View).more == std::vector<Id>{Id::SuperResolution});
     {
         MenuModel mf = m;
         mf.foveated_rendering = 2;
         CHECK(AimPageRows(mf, AimGroup::View).more ==
-              std::vector<Id>{Id::FoveationInnerRadius, Id::FoveationMiddleRadius,
-                              Id::FoveationMiddleRate, Id::FoveationOuterRate});
+              std::vector<Id>{Id::SuperResolution, Id::FoveationInnerRadius,
+                              Id::FoveationMiddleRadius, Id::FoveationMiddleRate,
+                              Id::FoveationOuterRate});
     }
     CHECK(AimPageRows(m, AimGroup::Hud).rows ==
           std::vector<Id>{Id::KiuHud, Id::KiuHudSize, Id::KiuHudOpacity, Id::KiuSubtitleSize,

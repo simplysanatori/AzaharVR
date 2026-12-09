@@ -171,7 +171,7 @@ inline constexpr const char* kWristScreenAngleRow = "Wrist Angle";
 inline constexpr const char* kWristScreenAngleTip =
     "0\u00B0 is the back of your wrist, 180\u00B0 the inside.";
 inline constexpr const char* kWristScreenAlongRow = "Arm Position";
-inline constexpr const char* kWristScreenAlongTip = "Below 0 is toward your hand.";
+inline constexpr const char* kWristScreenAlongTip = "Higher moves it toward your hand."; // draft
 inline constexpr const char* kKiuCutscenesRow = "Cutscenes"; // AzaharFrame kiu140 PROPOSED
 inline constexpr const char* kKiuCutscenesTip =
     "In View: cutscenes play around you, in third person. Primary Screen: on the Primary Screen.";

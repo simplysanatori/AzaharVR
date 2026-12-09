@@ -13,6 +13,7 @@
 #include "video_core/kiu_hud2.h"
 #include "video_core/kiu_powers.h"
 #include "video_core/kiu_talk.h"
+#include "video_core/xr_layer_limit.h"
 
 using namespace FrameXr::Kiu;
 namespace K2 = VideoCore::KiuHud2;
@@ -304,6 +305,13 @@ TEST_CASE("Kid Icarus bottom HUD: the part in the bottom screen's image", "[fram
     }
     CHECK(K2::ImageHeight(picture, s, false) == picture);
     CHECK(K2::ImageHeight(4000, s, true) == 4000); // too high: none
+    // Across every 1x..8x scale, the stacked bottom swapchain stays under SteamVR's 3458 px limit.
+    for (uint32_t k = 1; k <= 8; ++k) {
+        const uint32_t p = VideoCore::KiuPowers::ImageHeight(k, true);
+        const uint32_t t = VideoCore::KiuTalk::ImageHeight(p, k, true);
+        const uint32_t h = K2::ImageHeight(t, k, true);
+        CHECK(h <= 3456u);
+    }
 }
 
 TEST_CASE("Kid Icarus bottom HUD: the pieces' places with the HUD", "[frame_xr][kiuhud2]") {
@@ -439,4 +447,34 @@ TEST_CASE("Kid Icarus bottom HUD: the hearts' card's colour", "[frame_xr][kiuhud
     // Census (the owner's states): the card's two quads white at 0xCC alpha, its marks opaque.
     CHECK((K2::kHeartsCard >> 24) == 0xCCu);
     CHECK((K2::kHeartsCard & 0xFFFFFFu) == 0xFFFFFFu);
+}
+
+TEST_CASE("XR images: never higher than SteamVR on the Frame takes, no strip lost",
+          "[frame_xr][kiuhud2][xrlimit]") {
+    namespace L = VideoCore::XrLayerLimit;
+    // The crash (2026-12-07): the game at 5x, every strip on, bottom 1600x3624.
+    CHECK(L::BottomHeight(5, true, true, true) == 3624u);
+    for (uint32_t s = 1; s <= 8; ++s) {
+        for (int bits = 0; bits < 8; ++bits) {
+            const bool p = bits & 1, t = bits & 2, h = bits & 4;
+            const uint32_t b = L::BottomScale(s, p, t, h);
+            CHECK(b >= 1);
+            CHECK(b <= s);
+            CHECK(L::BottomHeight(b, p, t, h) <= L::kMostHigh);
+            // The image the renderer asks for at that scale has every strip that is on.
+            const uint32_t asked = K2::ImageHeight(
+                VideoCore::KiuTalk::ImageHeight(VideoCore::KiuPowers::ImageHeight(b, p), b, t), b,
+                h);
+            CHECK(asked == L::BottomHeight(b, p, t, h));
+            // The highest such scale: one step more would be too high (or is the game's).
+            CHECK((b == s || L::BottomHeight(b + 1, p, t, h) > L::kMostHigh));
+        }
+        CHECK(L::TopHeight(L::TopScale(s, true), true) <= L::kMostHigh);
+        CHECK(L::TopScale(s, false) == s); // one eye: 1920 px at 8x
+    }
+    CHECK(L::TopScale(8, true) == 7); // both eyes at 8x: 3848 px; at 7x: 3368
+    CHECK(L::MostTopScale(true) == 7); // AzaharVR Optimize: no higher than the image takes
+    CHECK(L::MostTopScale(false) == 8);
+    CHECK(L::BottomScale(8, true, true, true) == 4);
+    CHECK(L::BottomScale(4, true, true, true) == 4);
 }

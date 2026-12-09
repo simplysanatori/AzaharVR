@@ -66,6 +66,7 @@ private:
     Core::TimingEventType* event;
     std::optional<u64> loaded_title_id;
     u32 process_id = 0xFFFFFFFF;
+    u32 rounds = 0; // callbacks run, for the periodic log line
     std::vector<std::shared_ptr<CheatBase>> cheats_list;
     mutable std::shared_mutex cheats_list_mutex;
 };

@@ -111,6 +111,14 @@ uint64_t Pacing::PictureOf(uint64_t serial) const {
     return e.serial == serial ? e.picture : 0;
 }
 
+uint64_t Pacing::PictureSerial(uint64_t release_serial) const {
+    if (release_serial == 0) {
+        return 0;
+    }
+    std::scoped_lock lock{mutex};
+    return PictureOf(release_serial);
+}
+
 uint32_t Pacing::Needed(uint64_t released, uint64_t released_picture, bool is_new,
                         uint32_t cadence_now, bool realign) const {
     if (pictures_switch) {
@@ -126,6 +134,7 @@ uint32_t Pacing::Needed(uint64_t released, uint64_t released_picture, bool is_ne
 }
 
 void Pacing::NoteEmuFrame(uint64_t game_swaps) {
+    latest_game_swaps.store(game_swaps, std::memory_order_relaxed);
     if (!Common::FrameProduct::kQuest) {
         return;
     }
@@ -135,6 +144,7 @@ void Pacing::NoteEmuFrame(uint64_t game_swaps) {
 }
 
 void Pacing::WaitSlot(uint64_t released, uint64_t game_swaps) {
+    latest_game_swaps.store(game_swaps, std::memory_order_relaxed);
     const int64_t now = NowNs();
     std::unique_lock lock{mutex};
     // AzaharFrame pacing2: a new game picture, or the one before again (no top screen swap since

@@ -19,3 +19,6 @@
 ^tools/kiu_hooks/relocate/resolve\.py$	cave \(USA\)
 # Unit test verifying SplitHttpsUrl rejects userinfo@host URLs.
 ^src/tests/citra_qt/update_version\.cpp$	evil@github\.com
+# Unit-test fixture names in No-Intro style (no game data), and the hang test's symlink to the player's own ROM.
+^src/tests/	\((?:USA|Europe|Japan|World|En,[A-Za-z,]+|Rev \d|Beta)\)
+^tools/hangwatch/(?:run|restore)\.sh$	kiu\.3ds

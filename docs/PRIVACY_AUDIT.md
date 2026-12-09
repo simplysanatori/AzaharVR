@@ -108,6 +108,7 @@ No cover is asked for until the player presses Download in "Download Thumbnails?
 | Host | Request | Why |
 | --- | --- | --- |
 | `raw.githubusercontent.com` | `GET /libretro-thumbnails/<system>/master/Named_Boxarts/<file name>.png` (Choose Another Cover: also `Named_Titles`, `Named_Snaps`) | The game's cover |
+| `api.github.com` | `GET /repos/libretro-thumbnails/<system>/git/trees/master?recursive=1` (at most once every 14 days per system, only when a cover is not found under the file's own name) | The source's list of names, the same for everyone; a file whose name has no tags or other tags is matched by its title, and only the source's own name is then asked for, never the file's. Kept as `covers/libretro-thumbnails/<system>/names.txt` |
 
 **The request shows the host the game's file name** (without its extension; `&*/:` and the like become `_`), so GitHub sees, with the player's IP address, which games are in the list, whether a cover exists or not. Only a name that ends with a tag in round brackets, as every No-Intro name does ("(USA)"), is asked for: other names (most ROM hacks, renamed files) are never sent. Nothing else is sent: no path, title ID, save, account or cookie, only the usual HTTP headers (`User-Agent: cpp-httplib/<version>`). No redirect is followed; HTTPS only, the certificate checked as above; a reply over 2 MB or that is no PNG or JPEG is dropped. After no reply or a limit nothing more is asked for in that run or press.
 

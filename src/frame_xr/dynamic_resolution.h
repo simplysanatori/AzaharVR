@@ -657,6 +657,10 @@ void SetLevelStore(LevelStore store);
 /// 60 FPS (`sixty`) or not, with Layer Depth (`depth`) or not.
 int RememberedFactor(uint64_t title, bool bfi = false, bool sixty = false, bool depth = false);
 
+/// AzaharVR: Optimize: the running game's remembered levels go; `factor` above 0 is its level now
+/// (the mode in use).
+void SetGameLevel(int factor);
+
 /// Frame loop side: the controller for the running session, fed by Runtime::LogSummary.
 void Install();
 void Uninstall();

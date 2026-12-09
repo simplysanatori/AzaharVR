@@ -168,6 +168,17 @@ public:
         return fragment_density_map;
     }
 
+    /// AzaharVR foveation: true when VK_QCOM_fragment_density_map_offset (or EXT) is enabled so
+    /// one centered density map shifts in hardware per render pass with zero texture re-uploads.
+    bool IsFragmentDensityMapOffsetSupported() const {
+        return fragment_density_map_offset;
+    }
+
+    /// AzaharVR foveation: required granularity (in framebuffer pixels) for FDM offsets.
+    vk::Extent2D DensityOffsetGranularity() const {
+        return density_offset_granularity;
+    }
+
     /// AzaharVR foveation: the density map's texel size (square).
     u32 DensityTexelSize() const {
         return density_texel;
@@ -304,9 +315,11 @@ public:
     }
 
     /// Returns true if commands should be flushed at the end of each major renderpass
+    /// AzaharFrame flushpass: Turnip (the Frame) too, so a 5x game frame goes to the GPU as one
+    /// submit per pass instead of about two big ones. AZAHARFRAME_FLUSH_PASSES=0/1 overrides it
+    /// on any driver.
     bool ShouldFlush() const {
-        return driver_id == vk::DriverIdKHR::eArmProprietary ||
-               driver_id == vk::DriverIdKHR::eQualcommProprietary;
+        return flush_passes;
     }
 
 protected:
@@ -341,6 +354,8 @@ protected:
     vk::PhysicalDeviceProperties properties;
     vk::PhysicalDeviceFeatures features;
     vk::DriverIdKHR driver_id;
+    bool flush_passes = false; ///< AzaharFrame flushpass: see ShouldFlush
+    void SetFlushPasses();
     DebugCallback debug_callback;
     std::string vendor_name;
     VmaAllocator allocator{};
@@ -368,6 +383,8 @@ protected:
     bool fragment_shading_rate{}; // AzaharVR foveation
     int foveation_level{};
     bool fragment_density_map{};
+    bool fragment_density_map_offset{};
+    vk::Extent2D density_offset_granularity{8u, 8u};
     u32 density_texel{32};
     u32 fsr_texel_min{};
     u32 fsr_texel_max{};

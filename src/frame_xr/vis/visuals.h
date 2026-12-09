@@ -53,6 +53,7 @@ struct XrSecond {
     uint32_t display_frames = 0;
     uint32_t late = 0;          ///< top screen images released after their frame
     double wait_max_ms = 0.0;   ///< the longest xrWaitFrame period
+    float gpu_busy_pct = -1.0f; ///< hardware GPU utilization % of display period (-1: unavailable)
 };
 void NoteXrSecond(const XrSecond& second);
 /// AzaharFrame statspos: a re-centre (SteamVR's, or the 1 s right stick click hold): the stats,
@@ -72,6 +73,14 @@ struct Window {
     XrPosef pose{{0, 0, 0, 1}, {0, 0, -2}};
     float width = 1.6f;
     float height = 1.0f;
+    /// AzaharVR statsmenu: the in-game menu's panel (or Azahar's window, as the menu) this frame;
+    /// the stats In Front show beside it (stats_place.h StatsBesidePose).
+    struct Panel {
+        bool shown = false;
+        XrPosef pose{{0, 0, 0, 1}, {0, 0, -1}};
+        float width = 0.0f;
+        float height = 0.0f;
+    } menu;
 };
 
 class Visuals {
@@ -120,8 +129,9 @@ public:
     void SetScreensInProjection(bool on, float scale);
     ProjLayer ProjectionScreens(Runtime& rt, const ProjScreens& screens);
     /// AzaharFrame tabmenu: the stats as the stats panel would show them now (the in-game menu's
-    /// Stats tab, as it opens: the last second the game ran). XR thread.
-    std::vector<std::pair<std::string, std::string>> MenuStats();
+    /// Stats tab, as it opens: the last second the game ran), AzaharVR statsorder: a list per
+    /// group (stats_rows.h), in order. XR thread.
+    std::vector<std::vector<std::pair<std::string, std::string>>> MenuStats();
 
     /// AzaharFrame padsui: the mouse's ray (Mouse Mode: Pointer), whose hand is drawn as a dot
     /// only: no controller, no beam. Its dot goes where MousePointer::PlaceDot says.

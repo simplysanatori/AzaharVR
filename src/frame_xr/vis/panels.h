@@ -18,6 +18,7 @@
 #include "frame_xr/vis/help_content.h"
 #include "frame_xr/vis/help_layout.h"
 #include "frame_xr/vis/panel_art.h"
+#include "frame_xr/vis/stats_rows.h" // AzaharVR statsorder
 
 namespace FrameXr::Vis {
 
@@ -84,16 +85,15 @@ void DrawHelpTabs(PanelArt& atlas, const HelpDiagram& diagram, DiagramPageId pag
 int HelpTabAt(float px, float py);
 void DrawBeam(PanelArt& atlas);
 
-/// The stats panel's own art.
+/// The stats panel's own art (AzaharVR statsorder: 520 high for its 17 rows in six groups,
+/// stats_rows.h; was 390).
 constexpr int kStatsWidth = 512;
-constexpr int kStatsHeight = 320;
-struct StatsRow {
-    std::string label;
-    std::string value;
-};
+constexpr int kStatsHeight = 520;
+/// A list of rows, a thin rule and a little space between two groups.
 void DrawStats(PanelArt& art, const std::vector<StatsRow>& rows);
-/// AzaharFrame statspos: the same rows for the wrist (a panel a third the size): a 3 x 3 grid of
-/// tiles, each a large value over its small label, so it reads at arm's length.
+/// AzaharFrame statspos: the same rows for the wrist (a panel a third the size): a grid of tiles
+/// three across (as many rows of them as it takes, 3 to 6), each a large value over its small
+/// label, so it reads at arm's length.
 void DrawStatsWrist(PanelArt& art, const std::vector<StatsRow>& rows);
 
 } // namespace FrameXr::Vis

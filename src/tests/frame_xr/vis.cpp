@@ -10,6 +10,7 @@
 #include <vector>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp> // AzaharVR statsmenu
 #include "frame_xr/input/controls.h"
 #include "frame_xr/vis/beam.h"
 #include "frame_xr/vis/controller_diagram.h"
@@ -23,6 +24,7 @@
 #include "frame_xr/vis/model_file.h"
 #include "frame_xr/vis/proj_screen.h" // AzaharFrame projscreen
 #include "frame_xr/vis/stats_place.h"
+#include "frame_xr/vis/stats_rows.h" // AzaharVR statsorder
 
 // AzaharFrame vrvis
 using Catch::Approx;
@@ -759,6 +761,143 @@ TEST_CASE("FrameXr vis: a grip moves the stats round you at their distance", "[f
         const Input::Vec3f d = grab.Direction(eye, ray, 1.0f);
         REQUIRE(d.x < -0.3f);
         REQUIRE(Input::Length(d) == Approx(1.0f));
+    }
+}
+
+// AzaharVR statsmenu
+TEST_CASE("FrameXr vis: beside the in-game menu the stats cover none of it", "[frame_xr]") {
+    const Input::Vec3f eye{0.0f, 1.6f, 0.0f};
+    constexpr float kAspect = 520.0f / 512.0f;
+    const float d = GENERATE(0.6f, 0.8f, 1.0f);
+    const float yaw = GENERATE(0.0f, 0.6f, -1.2f);
+    const float scale = GENERATE(0.5f, 1.0f, 2.0f);
+    // The menu as controls.cpp opens it: d ahead (turned `yaw`), 0.8 x d wide, facing the eye.
+    const Input::Vec3f ahead{-std::sin(yaw), 0.0f, -std::cos(yaw)};
+    const Input::Vec3f at = eye + ahead * d;
+    const Input::Posef menu{Input::FaceViewer(at, eye, {0, 1, 0}), at};
+    const float mw = 0.8f * d, mh = mw * 560.0f / 840.0f;
+    const float w = StatsBesideWidth(mw, mh, scale, kAspect), h = w * kAspect;
+    INFO("d " << d << " yaw " << yaw << " scale " << scale);
+    REQUIRE(h <= mh + 1e-5f); // never taller than the menu
+    const Input::Posef p = StatsBesidePose(menu, mw, mh, w, h, eye);
+    const Input::Posef inv = Input::Inverse(menu);
+    // Top edges level, to the menu's right.
+    const Input::Vec3f c = Input::Transform(inv, p.position);
+    REQUIRE(c.y + h * 0.5f == Approx(mh * 0.5f).margin(1e-4));
+    REQUIRE(c.x > mw * 0.5f);
+    // Facing the eye about the menu's vertical (no tilt: the menu's up is its up), never behind
+    // the menu's plane.
+    const Input::Vec3f menu_up = Input::Rotate(menu.orientation, {0, 1, 0});
+    REQUIRE(Input::Dot(Input::Rotate(p.orientation, {0, 1, 0}), menu_up) ==
+            Approx(1.0f).margin(1e-5));
+    const Input::Vec3f front = Input::Rotate(p.orientation, {0, 0, 1});
+    Input::Vec3f to_eye = eye - p.position;
+    to_eye = Input::Normalized(to_eye - menu_up * Input::Dot(to_eye, menu_up));
+    REQUIRE(Input::Dot(front, to_eye) > 0.999f);
+    const Input::Vec3f right = Input::Rotate(p.orientation, {1, 0, 0});
+    const Input::Vec3f up = Input::Rotate(p.orientation, {0, 1, 0});
+    for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+            const Input::Vec3f corner = p.position + right * (0.5f * w * static_cast<float>(i)) +
+                                        up * (0.5f * h * static_cast<float>(j));
+            REQUIRE(Input::Transform(inv, corner).z >= -1e-4f);
+            // Seen from the eye, no point of it is over the menu.
+            const Input::Ray ray{eye, Input::Normalized(corner - eye)};
+            REQUIRE_FALSE(Input::IntersectQuad(ray, {menu, mw, mh, true}).in_bounds);
+        }
+    }
+}
+
+// AzaharVR statsorder
+TEST_CASE("FrameXr vis: the stats rows' order and groups", "[frame_xr]") {
+    StatsInput in;
+    in.factor = 5;
+    const std::vector<StatsRow> rows = BuildStatsRows(in);
+    const std::vector<std::pair<const char*, StatsGroup>> want{
+        {"App FPS", StatsGroup::Game},         {"Speed", StatsGroup::Game},
+        {"Frame Time", StatsGroup::Game},      {"Peak Frame Time", StatsGroup::Game},
+        {"Slow Frames", StatsGroup::Game},     {"Display", StatsGroup::Display},
+        {"Late Frames", StatsGroup::Display},  {"Resolution", StatsGroup::Picture},
+        {"Upscaling", StatsGroup::Picture},    {"Frame Gen", StatsGroup::FrameGen},
+        {"Frame Gen FPS", StatsGroup::FrameGen}, {"CPU", StatsGroup::Hardware},
+        {"GPU", StatsGroup::Hardware},         {"GPU Clock", StatsGroup::Hardware},
+        {"CPU Temp", StatsGroup::Hardware},    {"GPU Temp", StatsGroup::Hardware},
+        {"Limit", StatsGroup::Limit},
+    };
+    REQUIRE(rows.size() == want.size());
+    for (std::size_t i = 0; i < rows.size(); i++) {
+        INFO(i);
+        CHECK(rows[i].label == want[i].first);
+        CHECK(rows[i].group == want[i].second);
+    }
+    // Nothing measured yet: a dash, no gauge.
+    CHECK(rows[5].value == "-");
+    CHECK(rows[11].value == "-");
+    CHECK(rows[11].gauge < 0.0f);
+    CHECK(rows[16].value == "None");
+}
+
+TEST_CASE("FrameXr vis: the stats rows' texts", "[frame_xr]") {
+    SECTION("Resolution: the factor drawn, Dynamic when on") {
+        CHECK(StatsResolutionText(0, false) == "-");
+        CHECK(StatsResolutionText(5, false) == "5x");
+        CHECK(StatsResolutionText(4, true) == "4x (Dynamic)");
+    }
+    SECTION("Upscaling: the menu's names, Meta's when on") {
+        CHECK(StatsUpscalingText(0, 0) == "Off");
+        CHECK(StatsUpscalingText(1, 0) == "AMD CAS");
+        CHECK(StatsUpscalingText(2, 0) == "SGSR 1");
+        CHECK(StatsUpscalingText(3, 0) == "SGSR 2");
+        CHECK(StatsUpscalingText(9, 0) == "Off");
+        CHECK(StatsUpscalingText(0, 1) == "Meta Normal");
+        CHECK(StatsUpscalingText(0, 2) == "Meta Quality");
+        CHECK(StatsUpscalingText(2, 2) == "SGSR 1 + Meta Quality");
+    }
+    SECTION("Frame Gen: the mode, or what stops it") {
+        int tone = -1;
+        CHECK(StatsFrameGenText(0, FrameGenState::Off, &tone) == "Off");
+        CHECK(tone == 0);
+        CHECK(StatsFrameGenText(1, FrameGenState::Active, &tone) == "2x");
+        CHECK(StatsFrameGenText(2, FrameGenState::Active, &tone) == "3x");
+        CHECK(StatsFrameGenText(3, FrameGenState::Active, &tone) == "60");
+        CHECK(StatsFrameGenText(4, FrameGenState::Active, &tone) == "90");
+        CHECK(StatsFrameGenText(5, FrameGenState::Active, &tone) == "120");
+        CHECK(tone == 0);
+        CHECK(StatsFrameGenText(1, FrameGenState::MissingDll, &tone) == "No DLL");
+        CHECK(tone == 2);
+        CHECK(StatsFrameGenText(5, FrameGenState::UnsupportedGpu, &tone) == "Unsupported");
+        CHECK(StatsFrameGenText(5, FrameGenState::Error, &tone) == "Error");
+        CHECK(StatsFrameGenText(0, FrameGenState::Error, &tone) == "Off"); // off: no error shown
+        CHECK(tone == 0);
+    }
+    SECTION("Frame Gen FPS") {
+        CHECK(StatsFrameGenFpsText(0, FrameGenState::Off, {60, 120}) == "-");
+        CHECK(StatsFrameGenFpsText(1, FrameGenState::Active, {}) == "-");
+        CHECK(StatsFrameGenFpsText(1, FrameGenState::Active, {60, 120}) == "120 (+60)");
+        CHECK(StatsFrameGenFpsText(5, FrameGenState::Active, {0, 60}) == "60 (bypass)");
+        CHECK(StatsFrameGenFpsText(1, FrameGenState::Error, {60, 120}) == "-");
+    }
+    SECTION("the rows carry them, the gauges and tones as before") {
+        StatsInput in;
+        in.factor = 4;
+        in.dynamic = true;
+        in.super_res = 3;
+        in.frame_gen_mode = 1;
+        in.frame_gen_state = FrameGenState::Active;
+        in.frame_gen_fps = {60, 120};
+        in.cpu_pct = 95.0f;
+        in.heat.have_gpu = true;
+        in.heat.gpu_c = 80.0f;
+        const std::vector<StatsRow> rows = BuildStatsRows(in);
+        CHECK(rows[7].value == "4x (Dynamic)");
+        CHECK(rows[8].value == "SGSR 2");
+        CHECK(rows[9].value == "2x");
+        CHECK(rows[10].value == "120 (+60)");
+        CHECK(rows[11].value == "95%");
+        CHECK(rows[11].gauge == Approx(0.95f));
+        CHECK(rows[11].tone == 2);
+        CHECK(rows[15].value == "80 \xC2\xB0" "C");
+        CHECK(rows[15].tone == 1);
     }
 }
 

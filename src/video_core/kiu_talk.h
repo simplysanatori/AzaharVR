@@ -28,8 +28,9 @@ namespace VideoCore::KiuTalk {
 inline constexpr uint32_t kScreenWide = 320, kScreenHigh = 240;
 /// Between the strip and what is above it, in the XR image's pixels.
 inline constexpr uint32_t kGapPx = 8;
-/// No strip in an image that would be higher (today's card then).
-inline constexpr uint32_t kMostHigh = 4096;
+/// No strip in an image that would be higher (today's card then; stays under SteamVR on the
+/// Frame's 3458 px layer downsample limit).
+inline constexpr uint32_t kMostHigh = 3456;
 
 /// The bottom screen's XR image with the strip: the height it has `without`, and more.
 constexpr uint32_t ExtraHeight(uint32_t scale) {

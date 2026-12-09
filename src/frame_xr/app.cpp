@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <cstdio>
 #include <fstream> // AzaharFrame bfidr: the perf line
 #include <map>
@@ -35,17 +36,22 @@
 #include "common/frame_vr_depth.h" // AzaharFrame vrsize
 #include "common/diorama_layers.h"
 #include "common/layer_depth.h"
-#include "common/settings.h" // AzaharFrame vrqol: Background
+#include "common/settings.h"
+#include "common/test_hooks.h" // AzaharFrame vrqol: Background
 #include "common/stall_telemetry.h"
 #include "common/thread.h"
 #include "core/file_sys/kiu_60fps.h" // AzaharFrame kiuhs3a
+#include "frame_xr/hang_watch.h" // AzaharFrame hangwatch
 #include "frame_xr/frame_ends.h"
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiuview
 #include "frame_xr/auto_shape.h" // AzaharFrame fixes7
 #include "common/file_util.h" // AzaharVR ptguard
 #include "frame_xr/controls.h"
 #include "frame_xr/dynamic_resolution.h" // AzaharFrame menuux
+#include "frame_xr/optimize_probe.h"     // AzaharVR: Optimize
+#include "frame_xr/gaze_dimmer.h"        // Gaze-aware secondary screen / PokeDaisy peek
 #include "frame_xr/immersive.h" // AzaharFrame immersive mode
+#include "frame_xr/input/geometry.h"     // 3D gaze-ray screen intersection
 #include "frame_xr/input/reticle.h" // AzaharFrame mouse
 #include "frame_xr/input/screen_rig.h" // AzaharFrame vrsize
 #include "frame_xr/layer_slots.h"     // AzaharFrame flash
@@ -57,17 +63,22 @@
 #include "frame_xr/test_switches.h" // AzaharFrame integ9: the switch file, live
 #include "frame_xr/toast_depth.h"   // AzaharFrame integ9: ScreenUse
 #include "frame_xr/ui_sound.h" // AzaharFrame menuux
+#include "frame_xr/vis/frame_gen_logic.h"
+#include "video_core/vr_depth_shift.h" // AzaharVR holo
 #include "frame_xr/vis/layer_plan.h" // AzaharFrame vis
 #include "frame_xr/vis/proj_path.h"   // AzaharFrame projdef
 #include "frame_xr/vis/proj_screen.h" // AzaharFrame projscreen
 #include "frame_xr/vis/proj_screen_layer.h"
 #include "frame_xr/watchdog.h"
 #include "frame_xr/xr_loader.h"
+#include "video_core/vr_gaze.h" // Eye-tracked top-screen gaze UV & dimmer
 #include "video_core/vr_hud_spacing.h" // Next-gen 3D: 3D Convergence
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/kiu_talk.h" // AzaharFrame kiutalk
 #include "video_core/vr_content_repeat.h" // AzaharFrame bfikit
 #include "video_core/vr_dynamic_resolution.h" // AzaharFrame menuux
+#include "video_core/vr_immersive.h"
+#include "video_core/xr_layer_limit.h"
 #include "video_core/vr_see_through.h"         // AzaharVR passthrough
 #include "video_core/xr_screen_cover.h"
 #include "input_common/main.h" // AzaharFrame flat: SDL pump count
@@ -507,7 +518,10 @@ void Runtime::LocateViews(XrTime time) {
     XrViewState vs{XR_TYPE_VIEW_STATE};
     XrView views[2]{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
     uint32_t count = 0;
-    if (XR_SUCCEEDED(xr.xrLocateViews(session, &li, &vs, 2, &count, views)) && count == 2) {
+    const auto views_start = Clock::now(); // AzaharFrame hangwatch
+    const bool located = XR_SUCCEEDED(xr.xrLocateViews(session, &li, &vs, 2, &count, views));
+    HangWatch::Call("xrLocateViews", Ms(Clock::now() - views_start));
+    if (located && count == 2) {
         for (int e = 0; e < 2; e++) {
             pose.eye[e] = views[e].pose;
             pose.fov[e] = views[e].fov;
@@ -632,6 +646,7 @@ void Runtime::PerfRead(std::optional<PerfLine::Window> window) {
 
 void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
                          const LoopPhases& worst) {
+    HangWatch::Second(); // AzaharFrame hangwatch
     const auto take = [](std::atomic<uint32_t>& a) { return a.exchange(0); };
     const uint32_t frames = take(stats.display_frames);
     uint32_t rel[kScreens], late[kScreens], unfinished[kScreens];
@@ -693,6 +708,7 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     const uint64_t emu_n = telemetry.gpu_busy_buffers.exchange(0);
     const uint64_t pass_ns = telemetry.xr_pass_gpu_ns.exchange(0);
     const uint64_t pass_n = telemetry.xr_pass_gpu_n.exchange(0);
+    float gpu_busy_pct = -1.0f;
     const std::string busy = [&] {
         if (frames == 0 || (emu_n == 0 && pass_n == 0)) {
             return std::string{};
@@ -701,13 +717,15 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
         const double emu_ms = static_cast<double>(emu_ns) / per;
         const double pass_ms = static_cast<double>(pass_ns) / per;
         const double period_ms = display_period_ns / 1e6;
+        const double pct = period_ms > 0.0 ? 100.0 * (emu_ms + pass_ms) / period_ms : 0.0;
+        if (period_ms > 0.0) {
+            gpu_busy_pct = static_cast<float>(std::clamp(pct, 0.0, 100.0));
+        }
         return fmt::format(", GPU busy {:.2f} ms a refresh (emulator {:.2f} in {} command buffers, "
                            "XR pass {:.2f} in {} draws; {:.0f} % of {:.2f} ms)",
-                           emu_ms + pass_ms, emu_ms, emu_n, pass_ms, pass_n,
-                           period_ms > 0.0 ? 100.0 * (emu_ms + pass_ms) / period_ms : 0.0,
-                           period_ms);
+                           emu_ms + pass_ms, emu_ms, emu_n, pass_ms, pass_n, pct, period_ms);
     }();
-    Vis::NoteXrSecond({seconds, frames, late[0], wait_max_ms}); // AzaharFrame vrvis: stats panel
+    Vis::NoteXrSecond({seconds, frames, late[0], wait_max_ms, gpu_busy_pct}); // AzaharFrame vrvis
     // AzaharFrame menuux: Dynamic Resolution judges the second (the headset's frames).
     const auto gpu = VideoCore::DynamicResolution::TakeGpuSecond();
     DynamicResolution::Second dr_second{seconds,     frames,     display_period_ns / 1e6,
@@ -744,6 +762,43 @@ void Runtime::LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
     const bool flashed = dr_second.bfi;
     const uint32_t late_lit = bfi_second.late_lit;
     bfi_second = {};
+    // AzaharVR: Optimize's seconds (optimize_probe.h). The GPU timer it turns on stays out of
+    // Dynamic Resolution's judging: it sees the emulator's GPU time only where it would anyway.
+    {
+        namespace VDR = VideoCore::DynamicResolution;
+        Optimize::Sample os;
+        os.seconds = seconds;
+        os.display_frames = frames;
+        os.period_ms = dr_second.period_ms;
+        os.emu_frames = emu_frames;
+        os.emu_gpu_ms = dr_second.emu_gpu_ms;
+        os.xr_pass_ms = dr_second.xr_pass_ms;
+        os.xr_draws = dr_second.xr_draws;
+        os.xr_repeats = dr_second.xr_repeats;
+        os.late_releases = dr_second.late_releases;
+        os.live = dr_second.live;
+        const uint32_t base = VDR::g_base.load(std::memory_order_relaxed);
+        os.factor = base > 0 ? std::max(1, static_cast<int>(base) - DynamicResolution::Drop()) : 0;
+        static uint32_t live_seconds = 0; // AZAHARFRAME_TEST_OPTIMIZE_AT=<seconds of play>
+        static const char* const test_at = std::getenv("AZAHARFRAME_TEST_OPTIMIZE_AT");
+        if (os.live && emu_frames > 0 && test_at != nullptr &&
+            ++live_seconds == static_cast<uint32_t>(std::atoi(test_at))) {
+            LOG_INFO(Frontend, "optimize: started by AZAHARFRAME_TEST_OPTIMIZE_AT");
+            Optimize::Ask();
+        }
+        Optimize::NoteSecond(
+            os, GameTitleId(), static_cast<int>(VideoCore::Immersive::AdjustResolution(4)) - 4,
+            static_cast<int>(VideoCore::XrLayerLimit::MostTopScale(
+                VideoCore::XrLayerLimit::g_packed.load(std::memory_order_relaxed))));
+        static const VDR::GpuBusySwitch busy_switch =
+            VDR::GpuBusySwitchFrom(std::getenv("AZAHARFRAME_GPU_BUSY"));
+        const bool timer_anyway =
+            VDR::GpuBusyRuns(busy_switch, VDR::g_on.load(std::memory_order_relaxed)) ||
+            (busy_switch == VDR::GpuBusySwitch::Unset && Settings::values.vr_show_stats.GetValue());
+        if (!timer_anyway) {
+            dr_second.emu_gpu_ms = 0.0;
+        }
+    }
     if (GetCoreCapabilities().has_dynamic_resolution) {
         DynamicResolution::NoteSecond(dr_second);
     } else if (DynamicResolution::Drop() != 0) {
@@ -865,6 +920,7 @@ void Runtime::FlatStep(double& log_seconds) {
 }
 
 void Runtime::FrameLoop() {
+    HangWatch::Start(); // AzaharFrame hangwatch (AZAHARFRAME_HANG_EVENTS only)
     Common::SetCurrentThreadName("FrameXR");
     QueueLock::MarkXrThread();
     auto& xr = Xr();
@@ -934,9 +990,20 @@ void Runtime::FrameLoop() {
     XrCompositionLayerColorScaleBiasKHR bottom_scale{XR_TYPE_COMPOSITION_LAYER_COLOR_SCALE_BIAS_KHR};
     bottom_scale.colorScale = {1.0f, 1.0f, 1.0f, 1.0f};
     bottom_scale.colorBias = {0.0f, 0.0f, 0.0f, 0.0f};
+#ifdef XR_FB_composition_layer_settings
+    const bool has_meta_sr = HasExtension(XR_FB_COMPOSITION_LAYER_SETTINGS_EXTENSION_NAME);
+    if (has_meta_sr) {
+        LOG_INFO(Frontend, "xr: Meta Quest Super Resolution (XR_FB_composition_layer_settings) available");
+    }
+    XrCompositionLayerSettingsFB mqsr_settings{XR_TYPE_COMPOSITION_LAYER_SETTINGS_FB};
+    XrCompositionLayerSettingsFB mqsr_bottom_settings{XR_TYPE_COMPOSITION_LAYER_SETTINGS_FB};
+    mqsr_bottom_settings.next = &bottom_scale;
+    u32 mqsr_logged = 0;
+#endif
     float bottom_dim = 1.0f;
     int32_t bottom_dim_logged = 0;
     XrSession dim_session_logged = XR_NULL_HANDLE;
+    GazeDimmer gaze_dimmer;
     // fixa: room for the backing under the runtime's limit (BackingRoom), from the last frame's
     // present slots and projection layer.
     MotionClarity::BackingRoom backing_room;
@@ -1110,6 +1177,7 @@ void Runtime::FrameLoop() {
             if (!asked) {
                 // SteamVR ended it (quit from its dashboard, the headset gone): carry on flat.
                 LOG_WARNING(Frontend, "xr: the runtime ended the session; flat now");
+                HangWatch::Event("lost"); // AzaharFrame hangwatch
                 want_vr = false;
             }
             flat_seconds = 0.0;
@@ -1146,6 +1214,7 @@ void Runtime::FrameLoop() {
         last_display_time = fs.predictedDisplayTime;
         const auto now = Clock::now();
         phases.wait_ms = Ms(now - wait_start);
+        HangWatch::Call("xrWaitFrame", phases.wait_ms); // AzaharFrame hangwatch
         if (last_wait != Clock::time_point{}) {
             const double ms = Ms(now - last_wait);
             wait_sum_ms += ms;
@@ -1156,7 +1225,14 @@ void Runtime::FrameLoop() {
         }
         last_wait = now;
         phases = {};
-        FollowRefreshRate(); // AzaharVR
+        {
+            const double refresh_dt = fs.predictedDisplayPeriod > 0
+                                          ? static_cast<double>(fs.predictedDisplayPeriod) * 1e-9
+                                          : 0.011;
+            const bool bfi_on = Settings::values.vr_motion_clarity_normal.GetValue() ||
+                                Settings::values.vr_motion_clarity_immersive.GetValue();
+            FollowRefreshRate(screens_state.Live(), bfi_on, refresh_dt); // AzaharVR
+        }
         display_period_ns = fs.predictedDisplayPeriod; // AzaharFrame menuux
         // AzaharFrame bfidr: the display's rate for Black Frame Insertion's rows ("Needs 120 Hz").
         Common::StallTelemetry::Get().display_period_ns.store(fs.predictedDisplayPeriod,
@@ -1216,17 +1292,31 @@ void Runtime::FrameLoop() {
         bool want_proj = false;
         const bool diorama_on =
             Common::Diorama::Get().IsDioramaActive() && Common::Diorama::Get().mailbox.HasFrame();
+        // AzaharVR: Frame Generation takes the projection path only while it can run (no
+        // Lossless.dll or an unsupported GPU keeps the screens' own path). Turned off, its state
+        // goes back to Off, so turning it on again looks for the DLL again.
+        const bool frame_gen_setting = Settings::values.vr_frame_gen.GetValue() != 0;
+        const Vis::FrameGenState fg_state = Vis::GetFrameGenState();
+        if (!frame_gen_setting && fg_state != Vis::FrameGenState::Off) {
+            Vis::SetFrameGenState(Vis::FrameGenState::Off);
+        }
+        const bool frame_gen_on = frame_gen_setting &&
+                                  fg_state != Vis::FrameGenState::MissingDll &&
+                                  fg_state != Vis::FrameGenState::UnsupportedGpu;
         {
             const Immersive::PathState ps = Immersive::ScreensPathState();
             Vis::PathInputs pin;
             pin.forced = proj_forced;
-            pin.game_on_view = (ps.game_on_view && core_caps.has_immersive_modes) || diorama_on;
+            pin.game_on_view = (ps.game_on_view && core_caps.has_immersive_modes) || diorama_on ||
+                               (frame_gen_on && screens_state.Live());
             pin.full_mode = ps.full_mode && core_caps.has_immersive_modes;
             pin.diorama = diorama_on;
+            pin.frame_gen = frame_gen_on;
             // AZAHARFRAME_XR_SINGLE_FLASH (Motion Clarity's override) counts as the setting.
             // fixa: the Full modes' own Motion Clarity, read alone.
             pin.clarity = clarity_override.value_or(
-                Settings::values.vr_motion_clarity_immersive.GetValue());
+                pin.full_mode ? Settings::values.vr_motion_clarity_immersive.GetValue()
+                              : Settings::values.vr_motion_clarity_normal.GetValue());
             pin.in_projection = Settings::values.vr_screens_in_projection.GetValue();
             pin.now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                              Clock::now().time_since_epoch())
@@ -1262,6 +1352,26 @@ void Runtime::FrameLoop() {
         quad_layers.clear();
         toast_screens.clear();
         occluders.clear();
+#ifdef XR_FB_composition_layer_settings
+        const u32 mqsr_mode =
+            has_meta_sr ? Settings::values.vr_meta_super_resolution.GetValue() : 0u;
+        const bool mqsr_active = mqsr_mode > 0u;
+        if (mqsr_active) {
+            const XrCompositionLayerSettingsFlagsFB flags =
+                mqsr_mode >= 2u
+                    ? (XR_COMPOSITION_LAYER_SETTINGS_QUALITY_SUPER_SAMPLING_BIT_FB |
+                       XR_COMPOSITION_LAYER_SETTINGS_QUALITY_SHARPENING_BIT_FB)
+                    : (XR_COMPOSITION_LAYER_SETTINGS_NORMAL_SUPER_SAMPLING_BIT_FB |
+                       XR_COMPOSITION_LAYER_SETTINGS_NORMAL_SHARPENING_BIT_FB);
+            mqsr_settings.layerFlags = flags;
+            mqsr_bottom_settings.layerFlags = flags;
+        }
+        if (mqsr_mode != mqsr_logged) {
+            mqsr_logged = mqsr_mode;
+            LOG_INFO(Frontend, "xr: Meta Quest Super Resolution = {}",
+                     mqsr_mode == 0u ? "Off" : mqsr_mode == 1u ? "Normal" : "Quality");
+        }
+#endif
         // AzaharFrame ctrlfront: a layer that hides the parts of a controller behind it, in LOCAL
         // space (a VIEW one placed with this frame's head); `always`: wherever they are (a
         // screen "Controllers in Front of Screen" leaves out).
@@ -1371,6 +1481,29 @@ void Runtime::FrameLoop() {
                 Settings::values.vr_background.SetValue(0);
                 if (ui) {
                     ui->RequestSetting(MenuSetting::Background, 0);
+                }
+            }
+        }
+        // Test driver (AzaharVR xremock): AZAHARFRAME_TEST_BACKGROUND="SECONDS:VALUE" sets
+        // Background that long after the first frame, as picking it in the menu does (the XR
+        // Elite never starts a saved Passthrough on its own, so a mock run picks it here).
+        if constexpr (Common::kTestHooks) {
+            static const char* bg_test = Common::TestHookEnv("AZAHARFRAME_TEST_BACKGROUND");
+            static const auto bg_start = std::chrono::steady_clock::now();
+            static bool bg_done = false;
+            if (bg_test && !bg_done) {
+                const double secs = std::atof(bg_test);
+                const char* colon = std::strchr(bg_test, ':');
+                if (colon && std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                                           bg_start)
+                                     .count() >= secs) {
+                    bg_done = true;
+                    const u32 v = static_cast<u32>(std::atoi(colon + 1));
+                    LOG_INFO(Frontend, "xr test: Background {}", v);
+                    Settings::values.vr_background.SetValue(v);
+                    if (ui) {
+                        ui->RequestSetting(MenuSetting::Background, v);
+                    }
                 }
             }
         }
@@ -1595,6 +1728,70 @@ void Runtime::FrameLoop() {
                     rf.on && (top_layers.backing || !flash_backing) &&
                         d.why != MotionClarity::Why::Slow,
                     fs.predictedDisplayPeriod);
+                // Eye gaze ray vs top & secondary screen quads (eye-tracked auto-convergence,
+                // floating-screen foveation, and gaze-aware secondary screen / PokeDaisy peek).
+                {
+                    const auto to_pose = [](const XrPosef& p) -> Input::Posef {
+                        return {{p.orientation.x, p.orientation.y, p.orientation.z,
+                                 p.orientation.w},
+                                {p.position.x, p.position.y, p.position.z}};
+                    };
+                    float gtx = 0.0f, gty = 0.0f;
+                    const bool gaze_ok = VideoCore::Gaze::Tangents(gtx, gty);
+                    const ViewPose vp = LatestViewPose();
+                    const Input::Vec3f view_dir = Input::Normalized(Input::Vec3f{gtx, gty, -1.0f});
+                    // 1) Top screen gaze UV (supports both head-locked VIEW and floating LOCAL quads)
+                    if (gaze_ok && shown.show_top && (draw.swapped ? draw.top_visible : true)) {
+                        const bool top_in_view = !draw.swapped && shown.top_space == view_space;
+                        if (top_in_view || vp.valid) {
+                            const Input::Ray top_ray =
+                                top_in_view
+                                    ? Input::Ray{{0.0f, 0.0f, 0.0f}, view_dir}
+                                    : Input::Ray{to_pose(vp.head).position,
+                                                 Input::Rotate(to_pose(vp.head).orientation,
+                                                               view_dir)};
+                            const XrPosef tp = draw.swapped ? draw.top_pose : shown.top_pose[0];
+                            const XrExtent2Df ts = draw.swapped ? draw.top_size : shown.top_size[0];
+                            const Input::PanelQuad tq{to_pose(tp), ts.width, ts.height, true,
+                                                      draw.top_curve};
+                            const Input::QuadHit hit = Input::IntersectQuad(top_ray, tq);
+                            VideoCore::Gaze::PublishTopUv(hit.in_bounds, hit.u, hit.v);
+                        } else {
+                            VideoCore::Gaze::PublishTopUv(false, 0.5f, 0.5f);
+                        }
+                    } else {
+                        VideoCore::Gaze::PublishTopUv(false, 0.5f, 0.5f);
+                    }
+                    // 2) Gaze-aware secondary screen / PokeDaisy dimming
+                    const bool gaze_dim_on = Settings::values.vr_gaze_dim_secondary.GetValue() &&
+                                             VideoCore::Gaze::g_available.load(
+                                                 std::memory_order_relaxed);
+                    const bool force_bright =
+                        draw.swapped || (ui && ui->LayerContext() != VrUi::kGameContext);
+                    bool looking_at_bottom = false;
+                    if (gaze_dim_on && gaze_ok && vp.valid && !force_bright &&
+                        shown.show_bottom && draw.bottom_visible) {
+                        const Input::Posef hp = to_pose(vp.head);
+                        const Input::Ray local_ray{hp.position,
+                                                   Input::Rotate(hp.orientation, view_dir)};
+                        const Input::PanelQuad bq{to_pose(shown.bottom_pose),
+                                                  shown.bottom_size.width,
+                                                  shown.bottom_size.height, true,
+                                                  draw.bottom_curve};
+                        const Input::QuadHit bhit = Input::IntersectQuad(local_ray, bq);
+                        looking_at_bottom =
+                            GazeDimmer::WithinLookMargin(bhit.on_plane, bhit.u, bhit.v);
+                    }
+                    const float dt_sec =
+                        fs.predictedDisplayPeriod > 0
+                            ? static_cast<float>(fs.predictedDisplayPeriod) * 1e-9f
+                            : 0.011f;
+                    const float gaze_factor = gaze_dimmer.Update(
+                        gaze_dim_on, looking_at_bottom, gaze_ok, force_bright, dt_sec,
+                        GazeDimmer::DimBrightnessFor(
+                            Settings::values.vr_gaze_dim_amount.GetValue()));
+                    bottom_dim *= gaze_factor;
+                }
                 bottom_scale.colorScale = {bottom_dim, bottom_dim, bottom_dim, 1.0f};
                 shader_dim_bottom.store(dim_method == MotionClarity::DimMethod::Shader ? bottom_dim
                                                                                        : 1.0f);
@@ -1814,6 +2011,8 @@ void Runtime::FrameLoop() {
                         pe.size = size;
                         pe.curve = curve;
                         pe.serial = chain.frame_serial;
+                        const uint64_t pic_serial = pacing.PictureSerial(chain.frame_serial);
+                        pe.content_serial = pic_serial != 0 ? pic_serial : chain.frame_serial;
                         // AzaharFrame kiuview: first person's soft edge (the top screen only).
                         pe.soft_edge = top_immersive ? Kiu::FirstPerson::EdgeShare() : 0.0f;
                         pe.darker = // AzaharFrame kiucam
@@ -1839,11 +2038,27 @@ void Runtime::FrameLoop() {
                         proj_placed = true;
                         proj_at = quad_layers.size();
                     }
-                    proj_fallback.push_back({curve > 0.0f
-                                                 ? ScreenOrQuadLayer(MakeCylinder(space, q, curve))
-                                                 : ScreenOrQuadLayer(MakeQuad(space, q)),
-                                             s == VideoCore::XrScreen::TopLeft ? chain.frame_serial
-                                                                               : 0});
+                    if (curve > 0.0f) {
+                        XrCompositionLayerCylinderKHR fb = MakeCylinder(space, q, curve);
+#ifdef XR_FB_composition_layer_settings
+                        if (mqsr_active) {
+                            fb.next = &mqsr_settings;
+                        }
+#endif
+                        proj_fallback.push_back(
+                            {ScreenOrQuadLayer(fb),
+                             s == VideoCore::XrScreen::TopLeft ? chain.frame_serial : 0});
+                    } else {
+                        XrCompositionLayerQuad fb = MakeQuad(space, q);
+#ifdef XR_FB_composition_layer_settings
+                        if (mqsr_active) {
+                            fb.next = &mqsr_settings;
+                        }
+#endif
+                        proj_fallback.push_back(
+                            {ScreenOrQuadLayer(fb),
+                             s == VideoCore::XrScreen::TopLeft ? chain.frame_serial : 0});
+                    }
                     if (!proj_also_quads) {
                         return;
                     }
@@ -1856,17 +2071,21 @@ void Runtime::FrameLoop() {
                 // fixa: Match Bottom Screen Brightness by the layer's colour scale.
                 const bool dimmed = !top && bottom_dim < 1.0f &&
                                     dim_method == MotionClarity::DimMethod::ColorScale;
+#ifdef XR_FB_composition_layer_settings
+                const void* layer_next =
+                    mqsr_active ? (dimmed ? static_cast<const void*>(&mqsr_bottom_settings)
+                                          : static_cast<const void*>(&mqsr_settings))
+                                : (dimmed ? static_cast<const void*>(&bottom_scale) : nullptr);
+#else
+                const void* layer_next = dimmed ? static_cast<const void*>(&bottom_scale) : nullptr;
+#endif
                 if (curve > 0.0f) {
                     XrCompositionLayerCylinderKHR layer = MakeCylinder(space, q, curve); // curve
-                    if (dimmed) {
-                        layer.next = &bottom_scale;
-                    }
+                    layer.next = layer_next;
                     quad_layers.push_back(layer);
                 } else {
                     XrCompositionLayerQuad layer = MakeQuad(space, q);
-                    if (dimmed) {
-                        layer.next = &bottom_scale;
-                    }
+                    layer.next = layer_next;
                     quad_layers.push_back(layer);
                 }
             };
@@ -1890,10 +2109,18 @@ void Runtime::FrameLoop() {
                     Quad q = pd_out.quad;
                     q.pose = pose;
                     q.size = size;
+                    const bool dimmed = bottom_dim < 1.0f &&
+                                        dim_method == MotionClarity::DimMethod::ColorScale;
+                    const void* layer_next =
+                        dimmed ? static_cast<const void*>(&bottom_scale) : nullptr;
                     if (curve > 0.0f) {
-                        quad_layers.push_back(MakeCylinder(local_space, q, curve));
+                        XrCompositionLayerCylinderKHR layer = MakeCylinder(local_space, q, curve);
+                        layer.next = layer_next;
+                        quad_layers.push_back(layer);
                     } else {
-                        quad_layers.push_back(MakeQuad(local_space, q));
+                        XrCompositionLayerQuad layer = MakeQuad(local_space, q);
+                        layer.next = layer_next;
+                        quad_layers.push_back(layer);
                     }
                     return;
                 }
@@ -1939,6 +2166,44 @@ void Runtime::FrameLoop() {
                            shown.top_space == local_space;
             label_top_pose = shown.top_pose[0];
             label_top_size = shown.top_size[0];
+            // AzaharVR holo: Window Parallax, the head's sideways move against the floating top
+            // screen (its own right axis), for Z-Buffer 3D and Geometry 3D
+            {
+                static VideoCore::DepthShift::HoloFollow holo;
+                const ViewPose vp = LatestViewPose();
+                float holo_x = 0.0f;
+                if (label_top_ok && vp.valid && Settings::values.vr_holo_window.GetValue()) {
+                    const XrQuaternionf& o = shown.top_pose[0].orientation;
+                    const float rx = 1.0f - 2.0f * (o.y * o.y + o.z * o.z);
+                    const float ry = 2.0f * (o.x * o.y + o.w * o.z);
+                    const float rz = 2.0f * (o.x * o.z - o.w * o.y);
+                    const XrVector3f& h = vp.head.position;
+                    const XrVector3f& c = shown.top_pose[0].position;
+                    const float dx = (h.x - c.x) * rx + (h.y - c.y) * ry + (h.z - c.z) * rz;
+                    const float ex = vp.eye[1].position.x - vp.eye[0].position.x;
+                    const float ey = vp.eye[1].position.y - vp.eye[0].position.y;
+                    const float ez = vp.eye[1].position.z - vp.eye[0].position.z;
+                    const float ipd = std::sqrt(ex * ex + ey * ey + ez * ez);
+                    holo_x = holo.Step(dx, 0.5f * (ipd >= 0.045f && ipd <= 0.085f ? ipd : 0.064f));
+                } else {
+                    holo.Reset();
+                }
+                // Test driver: AZAHARVR_TEST_HOLO_X=-1..1[@seconds] holds the move there (from
+                // that many seconds after the first frame), setting or not (the mock's head
+                // stays still)
+                static const char* test_holo = Common::TestHookEnv("AZAHARVR_TEST_HOLO_X");
+                static const auto test_holo_start = std::chrono::steady_clock::now();
+                if (test_holo && *test_holo) {
+                    const char* at = std::strchr(test_holo, '@');
+                    const double from = at ? std::atof(at + 1) : 0.0;
+                    if (std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                                      test_holo_start)
+                            .count() >= from) {
+                        holo_x = std::clamp(static_cast<float>(std::atof(test_holo)), -1.0f, 1.0f);
+                    }
+                }
+                VideoCore::DepthShift::g_holo_x.store(holo_x, std::memory_order_relaxed);
+            }
             label_top_size.width *= 1.0f - top_cut;
             // AzaharFrame shaderbadge: the screen in the main slot (the bottom one while it is in
             // focus), else the immersive top screen.
@@ -2264,6 +2529,17 @@ void Runtime::FrameLoop() {
         if (proj_mode && proj_layer.layer) { // AzaharFrame projscreen (projb: before the budget)
             models_layer = proj_layer.layer;
         }
+#ifdef XR_FB_composition_layer_settings
+        XrCompositionLayerProjection mqsr_proj_layer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
+        XrCompositionLayerSettingsFB mqsr_proj_settings = mqsr_settings;
+        if (mqsr_active && models_layer &&
+            models_layer->type == XR_TYPE_COMPOSITION_LAYER_PROJECTION) {
+            mqsr_proj_layer = *reinterpret_cast<const XrCompositionLayerProjection*>(models_layer);
+            mqsr_proj_settings.next = mqsr_proj_layer.next;
+            mqsr_proj_layer.next = &mqsr_proj_settings;
+            models_layer = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&mqsr_proj_layer);
+        }
+#endif
         // AzaharVR passthrough: "Background: Chroma Key": a key-coloured quad behind everything
         // (Virtual Desktop or OBS removes that colour), the first layer.
         Quad key_quad;
@@ -2357,14 +2633,23 @@ void Runtime::FrameLoop() {
         // AzaharVR passthrough fix: what the room gets, once per change (owner's black-screen report).
         if (fs.shouldRender) {
             static int logged_pt = -1;
-            const int pt = (alpha_blend ? 1 : 0) + (models_layer ? 2 : 0) + (htc_pt_on ? 4 : 0);
+            // AzaharVR pcpt: the square and the key quad count too (the square under the opaque
+            // blend mode: AZAHARFRAME_XR_PASSTHROUGH_ALPHA), and Chroma Key is named.
+            const int pt = (alpha_blend ? 1 : 0) + (models_layer ? 2 : 0) + (htc_pt_on ? 4 : 0) +
+                           (passthrough ? 8 : 0) + (key_shown ? 16 : 0);
             if (pt != logged_pt) {
                 logged_pt = pt;
-                LOG_INFO(Frontend, "xr: background: {}, blend mode {}, projection layer: {}",
-                         Settings::values.vr_background.GetValue() == 1 ? "Passthrough" : "Black",
+                const u32 bg = Settings::values.vr_background.GetValue();
+                LOG_INFO(Frontend,
+                         "xr: background: {}, blend mode {}, projection layer: {}{}{}",
+                         bg == ST::kBackgroundPassthrough ? "Passthrough"
+                         : bg == ST::kBackgroundChromaKey ? "Chroma Key"
+                                                          : "Black",
                          alpha_blend ? "alpha_blend" : "opaque",
                          models_layer ? "the models/screens layer"
-                         : passthrough ? "the transparent square" : "none");
+                         : passthrough ? "the transparent square" : "none",
+                         key_shown ? ", key quad first" : "",
+                         passthrough && !alpha_blend ? " (alpha under the opaque blend mode)" : "");
             }
         }
         ei.layerCount = static_cast<uint32_t>(layer_ptrs.size());
@@ -2376,6 +2661,7 @@ void Runtime::FrameLoop() {
         FrameEnds::Get().Note(); // AzaharVR
         phases.end_lock_ms = QueueLock::LastWaitUs() / 1000.0;
         phases.end_ms = Ms(Clock::now() - mark) - phases.end_lock_ms;
+        HangWatch::Call("xrEndFrame", phases.end_ms + phases.end_lock_ms); // AzaharFrame hangwatch
         bfi_second.end_max_ms = std::max(bfi_second.end_max_ms, phases.end_ms); // AzaharFrame bfidr
         if (XR_FAILED(r)) {
             stats.end_frame_errors++;
@@ -2511,6 +2797,7 @@ void Shutdown() {
     }
     Immersive::Uninstall(); // AzaharFrame immersive mode
     DynamicResolution::Uninstall(); // AzaharFrame menuux
+    Optimize::Cancel(); // AzaharVR
     UiSound::Shutdown();
     g_runtime->Destroy();
     g_runtime.reset();

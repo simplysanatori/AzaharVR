@@ -227,6 +227,8 @@ Set these in `~/.local/share/AzaharFrame/session.env` (one `VAR=value` per line)
 | `AZAHARFRAME_IMMERSIVE_FOV`, `_DISTANCE`, `_LOCAL` | `frame_xr/immersive.cpp` | immersive mode tuning (the FOV one overrides the Immersive Game FOV setting), see [IMMERSIVE.md](../src/frame_xr/IMMERSIVE.md) |
 | `AZAHARFRAME_PADS=0` | `frame_xr/input/devices.cpp` | other gamepads stay out of the game in VR (they are still listed in Edit Controls), see [MAPPING.md](../src/frame_xr/input/MAPPING.md#other-gamepads-in-vr-azaharframe-pads) |
 | `AZAHARFRAME_OPENXR_LOADER` | `frame_xr/xr_loader.cpp` | path of an OpenXR loader to use before SteamVR's |
+| `AZAHARVR_DEPTH_SHIFT_MAP=0`, `AZAHARVR_DEPTH_SHIFT_EDGE=<pixels>`, `AZAHARVR_DEPTH_SHIFT_BOX=0`, `AZAHARVR_DEPTH_SHIFT_VIEW=1` | `vk_depth_shift.cpp` | Z-Buffer 3D comparisons: the old single pass per eye without the shift map; how far an edge's near side spreads over the far one in the game's own pixels (default 2, 0 none: the outline drawn around a character moves with it); no layer pixels taken from the layers around them (a text box the colour of the scene under it); the shift drawn as grey, layers green |
+| `AZAHARVR_TEST_HOLO_X=-1..1[@seconds]` | `frame_xr/app.cpp` | holds Window Parallax's head move there (from that many seconds after the first VR frame) (the mock's head stays still). Test builds only |
 | `AZAHARFRAME_ART` | picker, Qt icon | folder with `logo.png` and `icon.png` (default: `art/` next to the program) |
 | `XR_RUNTIME_JSON` | the OpenXR loader | the runtime; the launcher sets SteamVR's when nothing else names one |
 | `QT_SCALE_FACTOR` | Qt | scales the settings window |
@@ -266,7 +268,7 @@ Set these in `~/.local/share/AzaharFrame/session.env` (one `VAR=value` per line)
 | `AZAHARFRAME_DEBUG_STALL=<where>:<ms>[:<s>]` | `common/debug_stall.h` | sleeps `ms` every `s` seconds (default 5) at `tick` (emu thread after a frame, no lock), `submit` (inside the queue lock), `acquire` (XR frame drawn, not yet handed off) or `release` (the handoff thread, before a release). A test, never for playing |
 | `AZAHARFRAME_VMA_BLOCK_MIB` | `vk_instance.cpp` | the size of VMA's memory blocks in MiB (default 32 on the XR device; `0`: VMA's own, 256), to compare |
 | `AZAHARFRAME_TEST_RESOLUTIONS` | `citra_qt.cpp` | sets Internal Resolution at those seconds after start (`20:1,35:4`, seconds:value), as the settings would. For mock runs |
-| `AZAHARFRAME_TEST_SHAPES` | `citra_qt.cpp` | sets Screen Shape at those seconds after start (`20:3,30:0`, seconds:value), as the settings would. For mock runs |
+| `AZAHARFRAME_TEST_SHAPES` | `citra_qt.cpp` | sets Aspect Ratio at those seconds after start (`20:3,30:0`, seconds:value), as the settings would. For mock runs |
 | `AZAHARFRAME_TEST_FLAT_PAD` | `citra_qt/frame_mode.cpp`, `frame_xr/controls.cpp` | a file of gamepad events (`<seconds since start> <control> <value>`; controls a b x y menu view lb rb ls rs up down left right lt rt lx ly rx ry) read instead of SDL's gamepad in flat, and a log line ("xr test: flat: the game sees ...") for each change of what the game is sent. For mock runs |
 | `AZAHARFRAME_TEST_BOOTS`, `AZAHARFRAME_TEST_SECONDS` | `citra_qt.cpp` | boot the listed games (`a.3ds\|b.cci`) in turn, each for that many seconds. For the headless runs |
 

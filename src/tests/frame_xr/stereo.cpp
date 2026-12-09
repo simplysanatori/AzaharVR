@@ -376,8 +376,7 @@ TEST_CASE("Stereo cap: smooth, and the user's own changes at once", "[frame_xr][
 // infinity), so the tooltips no longer speak of a limit.
 TEST_CASE("3D Depth tooltips: the Full modes' own 3D Depth", "[frame_xr][stereo][natural]") {
     using namespace FrameXr::Immersive::Names;
-    CHECK(std::string(kDepth3dTip) ==
-          "How deep the 3D looks. In the Full modes, 100% puts the farthest scenery at infinity.");
+    CHECK(std::string(kDepth3dTip) == "How strong the 3D is.");
     CHECK(std::string(kDepth3dWindowTip) ==
           "How deep the 3D looks. The Full immersive modes use Immersive 3D Depth instead.");
 }

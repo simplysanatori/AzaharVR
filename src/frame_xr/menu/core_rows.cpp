@@ -58,6 +58,8 @@ struct Rule {
 constexpr Rule kRules[] = {
     // Position
     {Id::HideBottomScreen, Need::Bottom},
+    {Id::GazeDimSecondary, Need::Bottom},
+    {Id::GazeDimAmount, Need::Bottom},
     {Id::ScreenLayout, Need::Bottom},
     {Id::ScreenGap, Need::Bottom},
     {Id::WristScreenSize, Need::Bottom}, // AzaharVR
@@ -90,15 +92,26 @@ constexpr Rule kRules[] = {
     {Id::StereoStyle, Need::LayerDepth},
     {Id::DominantEye, Need::LayerDepth},
     {Id::DioramaVolume, Need::LayerDepth},
+    {Id::DioramaShadows, Need::LayerDepth},
     {Id::DioramaAutoDepth, Need::LayerDepth},
     {Id::HudDepth, Need::HudDepth3D},
     {Id::Convergence, Need::AnyDepth},
+    {Id::EyeTrackedConvergence, Need::Stereo},
+    {Id::HoloWindow, Need::Stereo},
+    {Id::EyeConvergenceSpeed, Need::Stereo},
     {Id::StereoDebugTint, Need::LayerDepth},
     {Id::Shader, Need::Any},
     {Id::BrowseShader, Need::Any},
     {Id::ShaderStrength, Need::Any},
     {Id::CrtCurvature, Need::Any},
     {Id::ShaderSecondary, Need::Any},
+    {Id::SuperResolution, Need::Any},
+    {Id::SuperResolutionSharpness, Need::Any},
+    {Id::MetaSuperResolution, Need::Any},
+    {Id::FrameGen, Need::Any},
+    {Id::ImportLosslessDll, Need::Any},
+    {Id::FrameGenFlow, Need::Any},
+    {Id::OptimizePreset, Need::Any},
     {Id::DioramaShader, Need::ColorCorr},
     {Id::ColorCorrection, Need::ColorCorr},
     {Id::GbPalette, Need::GbOnly},
@@ -112,6 +125,7 @@ constexpr Rule kRules[] = {
     // Settings, General
     {Id::Background, Need::Any},
     {Id::MenuPausesGame, Need::Any}, // AzaharVR
+    {Id::MenuSounds, Need::Any},
     {Id::WindowScale, Need::Any},
     {Id::FastForwardSpeed, Need::Any},
     {Id::FastForwardAudio, Need::Any},

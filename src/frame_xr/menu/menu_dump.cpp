@@ -66,13 +66,20 @@ Menu::MenuModel SampleModel() {
     m.immersive_offset = "Right 1.5°, Up 0.5°";
     m.immersive_offset_set = true;
     m.show_stats = true;
-    m.stats_game = {{"App FPS", "30"},
-                    {"Speed", "100%"},
-                    {"Frame Time", "4.82 ms"},
-                    {"Peak Frame Time", "11.30 ms"},
-                    {"Slow Frames", "2"}};
-    m.stats_vr = {{"Display", "90 Hz"}, {"Late Frames", "0"}};
-    m.stats_system = {{"CPU", "38%"}, {"GPU Clock", "587 MHz"}};
+    m.stats = {{{"App FPS", "30"},
+                {"Speed", "100%"},
+                {"Frame Time", "4.82 ms"},
+                {"Peak Frame Time", "11.30 ms"},
+                {"Slow Frames", "2"}},
+               {{"Display", "90 Hz"}, {"Late Frames", "0"}},
+               {{"Resolution", "4x (Dynamic)"}, {"Upscaling", "SGSR 1"}},
+               {{"Frame Gen", "Off"}, {"Frame Gen FPS", "-"}},
+               {{"CPU", "38%"},
+                {"GPU", "64%"},
+                {"GPU Clock", "587 MHz"},
+                {"CPU Temp", "61 \xC2\xB0" "C"},
+                {"GPU Temp", "58 \xC2\xB0" "C"}},
+               {{"Limit", "None"}}};
     m.version = "1.1.0";
     m.controls_page = 0;
     m.move_screens = 1;

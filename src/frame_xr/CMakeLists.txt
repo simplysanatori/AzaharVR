@@ -19,6 +19,11 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     presets.cpp # AzaharFrame vrqol
     controls_presets.cpp # AzaharFrame kiu
     controls_presets.h # AzaharFrame reticle
+    optimize_probe.cpp # AzaharVR: Optimize
+    optimize_run.cpp # AzaharVR: Optimize
+    hang_watch.cpp # AzaharFrame hangwatch
+    hang_watch.h
+    optimize_probe.h
     presets.h # AzaharFrame vrqol
     flat_fit.h # AzaharFrame flatdialog
     power_layers.cpp # AzaharFrame kiupowers
@@ -208,6 +213,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/panel_hold.h # AzaharFrame kiu140
     vis/stats_place.cpp # AzaharFrame statspos
     vis/stats_place.h
+    vis/stats_rows.cpp # AzaharVR statsorder
+    vis/stats_rows.h
     vis/power_menu.cpp # AzaharFrame kiupowers
     vis/power_menu.h
     vis/wrist_screen.cpp # AzaharFrame kiuwrist
@@ -222,6 +229,13 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/proj_screen_layer.h
     vis/diorama_renderer.cpp
     vis/diorama_renderer.h
+    vis/frame_gen_logic.h
+    vis/frame_gen.cpp
+    vis/frame_gen.h
+    vis/lsfg/lsfg.h
+    vis/lsfg/lsfg_dll.c
+    vis/lsfg/lsfg_chain.c
+    vis/lsfg_import.cpp
 )
 # AzaharFrame tabmenu: the in-game menu (Material 3 on the UI canvas).
 add_subdirectory(menu)

@@ -70,6 +70,8 @@ enum class Id : int {
     ResetPosition,
     SwapScreens,
     HideBottomScreen,
+    GazeDimSecondary, ///< Gaze-aware secondary screen / PokeDaisy dimming (switch)
+    GazeDimAmount,    ///< how much it dims, 10 to 90 % (slider, under it while on)
     ScreenLayout, ///< AzaharFrame layout
     PrimaryScreenSize,
     SecondaryScreenSize,
@@ -436,9 +438,13 @@ enum class Id : int {
     StereoStyle,      ///< GB/GBA/DS 3D Style: 0 Stereo Screen, 1 Diorama
     DominantEye,      ///< GB/GBA/DS (Flat Stereo): 0 Balanced, 1 Left, 2 Right
     DioramaVolume,    ///< GB/GBA/DS (3D Diorama): 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
+    DioramaShadows,   ///< GB/GBA/DS (3D Diorama): 0 Off, 1 Soft, 2 Strong
     DioramaAutoDepth, ///< GB/GBA/DS (Diorama) Auto Depth: 0 Off, 1 By Role (a saved 2, the old Y-Sort, is By Role)
     HudDepth,         ///< 3DS & DS: slider -50..+50
     Convergence,      ///< Convergence: slider -100..+100 (every system with 3D)
+    EyeTrackedConvergence, ///< Eye-tracked auto-convergence for 3D / 3D Conversion (switch)
+    HoloWindow,            ///< 3DS, Z-Buffer or Geometry 3D: the picture follows the head sideways (switch)
+    EyeConvergenceSpeed,   ///< Eye-tracked auto-convergence smoothing speed (5..100% slider)
     StereoDebugTint,  ///< 3DS & DS: 0 Off, 1 Cyan / Red, 2 Depth Heat, 3 Layer ID
     Synthetic3d,      ///< 3DS 3D Conversion: 0 Off, 1 Z-Buffer 3D, 2 Geometry 3D
     Shader,           ///< Per-console curated shaders + Custom (.slang) (draft label)
@@ -446,6 +452,15 @@ enum class Id : int {
     ShaderStrength,   ///< 0..100% shader intensity slider (draft label)
     CrtCurvature,     ///< 0..100% CRT barrel curvature slider (draft label)
     ShaderSecondary,  ///< Switch: apply shader to secondary screen too (draft label)
+    SuperResolution,  ///< Segmented: 0 Off, 1 AMD CAS, 2 SGSR 1, 3 SGSR 2
+    SuperResolutionSharpness, ///< Slider: 0..100% sharpness
+    MetaSuperResolution, ///< Segmented: 0 Off, 1 Normal, 2 Quality (Quest MQSR)
+    FrameGen,            ///< Segmented: 0 Off, 1 2x, 2 3x, 3 60, 4 90, 5 120 (LSFG)
+    FrameGenFlow,        ///< Slider: 25..100% LSFG optical-flow scale
+    ImportLosslessDll,   ///< AzaharVR: a Link under Frame Generation while it is on: the file browser
+                         ///< (ZipTarget::LosslessDll) copies the player's Lossless.dll
+    OptimizePreset,      ///< Button: AzaharVR Optimize measures (optimize_probe.h)
+    MenuSounds,          ///< Switch: subtle VR menu navigation sound cues (global)
     DioramaShader,    ///< Switch: apply shader inside Depth Layers (draft label)
     ColorCorrection,  ///< GB/GBA/DS LCD colour correction (draft label)
     GbPalette,        ///< GB/DMG live colour palette preset (draft label)
@@ -590,7 +605,8 @@ struct MenuModel {
     // Stats
     bool show_stats = false;
     int stats_position = 0; ///< 0 In Front, 1 On Wrist (AzaharFrame statspos)
-    std::vector<std::pair<std::string, std::string>> stats_game, stats_vr, stats_system;
+    /// AzaharVR statsorder: the stats panel's rows, a list per group, in order (stats_rows.h).
+    std::vector<std::vector<std::pair<std::string, std::string>>> stats;
     std::string version;
     // Controls
     int controls_page = 0; ///< 0 In Game, 1 Azahar's Window
@@ -655,7 +671,7 @@ struct MenuModel {
     int wrist_screen_size = 160; ///< AzaharVR: Screen Layout: Wrist (vr_wrist_screen_size)
     int wrist_screen_opacity = 100;
     int wrist_screen_angle = 100;
-    int wrist_screen_along = 0;
+    int wrist_screen_along = 0; ///< Arm Position (vr_wrist_screen_arm, -12..12 cm)
     int kiu_wrist_angle = 100; ///< AzaharFrame kiu140 (vr_kiu_wrist_angle)
     int kiu_wrist_along = 0; ///< AzaharFrame kiu140 (vr_kiu_wrist_along)
     int kiu_cutscenes = 1; ///< AzaharFrame kiu140 (vr_kiu_cutscenes)
@@ -744,6 +760,12 @@ struct MenuModel {
     int foveation_outer_rate = 4;    ///< 0 Full, 1 1/2, 2 1/4, 3 1/8, 4 1/16
     unsigned refresh_rates = 0; ///< AzaharVR: RefreshRate::Mask of the rates offered (0: no row)
     int refresh_rate = 0;       ///< an index of RefreshRateOptions(refresh_rates)
+    bool gaze_available = false;          ///< Eye tracking available (Steam Frame)
+    bool eye_tracked_convergence = false; ///< vr_eye_tracked_convergence
+    bool holo_window = false;             ///< vr_holo_window
+    int eye_convergence_speed = 25;       ///< vr_eye_convergence_speed (5..100%)
+    bool gaze_dim_secondary = false;      ///< vr_gaze_dim_secondary
+    int gaze_dim_amount = 70;             ///< vr_gaze_dim_amount (10..90 %)
     // AzaharFrame autosave: the running game's values (Per-Game, else Global)
     bool autosave = false;
     int autosave_every = 2; ///< index into kAutosaveEvery
@@ -779,6 +801,7 @@ struct MenuModel {
     int stereo_style = 0;         ///< 0 Flat Stereo, 1 3D Diorama
     int dominant_eye = 0;         ///< 0 Balanced, 1 Left, 2 Right
     int diorama_volume = 0;       ///< 0 Flat, 1 Slices, 2 Bas-Relief, 3 Extruded
+    int diorama_shadows = 0;      ///< 0 Off, 1 Soft, 2 Strong
     int diorama_auto_depth = 0;   ///< 0 Off, 1 Dynamic, 2 Top-Down Y-Sort
     int hud_depth = 0;            ///< -50..+50
     int convergence = 0;          ///< 3D Convergence -50..+50
@@ -791,6 +814,14 @@ struct MenuModel {
     int shader_strength = 100;    ///< 0..100 % shader intensity
     int crt_curvature = 50;       ///< 0..100 % CRT barrel curvature
     bool shader_secondary = true; ///< Apply shader to secondary screen too
+    int super_resolution = 0;     ///< 0 Off, 1 AMD CAS, 2 SGSR 1, 3 SGSR 2
+    int super_resolution_sharpness = 75; ///< 0..100% sharpness
+    int meta_super_resolution = 0; ///< 0 Off, 1 Normal, 2 Quality (Meta Quest MQSR)
+    bool has_meta_super_resolution = false; ///< True when XR_FB_composition_layer_settings is active
+    int frame_gen = 0;            ///< 0 Off, 1 2x, 2 3x, 3 60, 4 90, 5 120 (LSFG)
+    int frame_gen_flow = 75;      ///< 25..100% LSFG optical-flow scale
+    int frame_gen_state = 0;      ///< FrameXr::Vis::FrameGenState (live status)
+    bool menu_sounds = true;      ///< Subtle VR menu navigation sounds (global)
     bool diorama_shader = false;  ///< Apply shader inside Depth Layers
     int color_correction = 0;     ///< 0 Off, 1 On / DS Lite, 2 DS Phat
     int gb_palette = 0;           ///< 0 Auto, 1..9 curated DMG/GBC palettes
@@ -961,6 +992,7 @@ std::vector<std::string> ColorCorrectionOptions(const CoreCaps& core);
 const std::vector<std::string>& DepthOnOptions(bool by_slot);
 /// AzaharVR: the rates offered (RefreshRate::Mask), lowest first.
 std::vector<std::string> RefreshRateOptions(unsigned rates);
+std::vector<std::string> BottomScreenReticleOptions(bool gaze_available);
 int SecondScreenValue(const CoreCaps& core, int index);
 int SecondScreenIndex(const CoreCaps& core, int value);
 /// AzaharVR passthrough: Background's choices: Black, Passthrough (when the runtime offers it),

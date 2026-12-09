@@ -3,6 +3,7 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #include <array>
+#include <cctype>
 #include <ctime>
 #include <map>
 #include <mutex>
@@ -90,6 +91,20 @@ Source SourceOf(std::string_view comments) {
         }
     }
     return Source::User;
+}
+
+/// A cheat's code as lines without spaces and case, to see whether a download changed it.
+std::string NormalCode(std::string_view code) {
+    std::string out;
+    for (const auto line : Lines(code)) {
+        for (const char c : Trim(line)) {
+            if (c != ' ') {
+                out += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            }
+        }
+        out += '\n';
+    }
+    return out;
 }
 
 std::string WithSource(std::string_view comments, Source source) {
@@ -455,9 +470,14 @@ std::string StatusText(const DownloadResult& r) {
         return "No cheats for this game";
     }
     const int added = r.developer_added + r.sharkive_added;
-    std::string text = added == 0   ? "No new cheats"
+    std::string text = added == 0   ? (r.updated == 0 ? "No new cheats" : "")
                        : added == 1 ? "1 cheat added"
                                     : fmt::format("{} cheats added", added);
+    if (r.updated > 0) {
+        text += fmt::format("{}{}", added == 0 ? "" : ", ",
+                            r.updated == 1 ? "1 cheat updated"
+                                           : fmt::format("{} cheats updated", r.updated));
+    }
     if (r.mismatched > 0) {
         text += fmt::format(", {} for another {}", r.mismatched,
                             r.by_revision ? "revision" : "version");
@@ -588,17 +608,63 @@ DownloadResult ApplyFetch(CheatEngine& engine, const Fetch& fetch, u64 running_t
     for (const auto& cheat : engine.GetCheats()) {
         names.push_back(cheat->GetName());
     }
-    const auto merged = Merge(fetch.fetched, names, fetch.installed);
+    // A cheat the catalogue sent before (its `source:` line) whose code has changed since is
+    // replaced in its place, keeping its on/off state. A cheat of the user's (no source line) or
+    // one with the same code is left alone. Such a name is kept out of the "already have" names,
+    // so Merge hands the new version back like a new entry.
+    std::set<std::string> replace;
+    for (const auto& source : fetch.fetched) {
+        for (const auto& entry : source.entries) {
+            for (const auto& cheat : engine.GetCheats()) {
+                if (std::string(Trim(cheat->GetName())) == Trim(entry.name) &&
+                    SourceOf(cheat->GetComments()) == source.source &&
+                    NormalCode(cheat->GetCode()) != NormalCode(entry.code)) {
+                    replace.insert(std::string(Trim(entry.name)));
+                }
+            }
+        }
+    }
+    std::vector<std::string> kept_names;
+    for (const auto& name : names) {
+        if (!replace.count(std::string(Trim(name)))) {
+            kept_names.push_back(name);
+        }
+    }
+    const auto merged = Merge(fetch.fetched, kept_names, fetch.installed);
+    int updated = 0;
     for (const auto& entry : merged.added) {
         auto cheat = std::make_shared<GatewayCheat>(entry.name, entry.code, entry.comments);
-        cheat->SetEnabled(false);
-        engine.AddCheat(std::move(cheat));
+        std::optional<std::size_t> at;
+        if (replace.count(std::string(Trim(entry.name)))) {
+            const auto cheats = engine.GetCheats();
+            for (std::size_t i = 0; i < cheats.size(); ++i) {
+                if (std::string(Trim(cheats[i]->GetName())) == Trim(entry.name)) {
+                    cheat->SetEnabled(cheats[i]->IsEnabled());
+                    at = i;
+                    break;
+                }
+            }
+        }
+        if (at) {
+            engine.UpdateCheat(*at, std::move(cheat));
+            ++updated;
+        } else {
+            cheat->SetEnabled(false);
+            engine.AddCheat(std::move(cheat));
+        }
     }
     if (!merged.added.empty()) {
         engine.SaveCheatFile(fetch.title_id);
     }
+    out.updated = updated;
     out.developer_added = merged.developer;
     out.sharkive_added = merged.sharkive;
+    for (const auto& entry : merged.added) {
+        if (replace.count(std::string(Trim(entry.name)))) {
+            (SourceOf(entry.comments) == Source::Developer ? out.developer_added
+                                                           : out.sharkive_added)--;
+        }
+    }
     out.mismatched = merged.mismatched;
     out.by_revision = merged.by_revision;
     const auto& installed = fetch.installed;

@@ -24,8 +24,9 @@ struct ProjScreenEye {
     XrRect2Di rect{};               ///< the eye's part of it (packed: its half)
     XrPosef pose{{0, 0, 0, 1}, {0, 0, 0}}; ///< the quad's middle, LOCAL space
     XrExtent2Df size{0.0f, 0.0f};
-    float curve = 0.0f;    ///< a cylinder's radius (0: flat), as MakeCylinder
-    uint64_t serial = 0;   ///< the picture (ScreenChain::frame_serial)
+    float curve = 0.0f;            ///< a cylinder's radius (0: flat), as MakeCylinder
+    uint64_t serial = 0;           ///< the release serial (ScreenChain::frame_serial)
+    uint64_t content_serial = 0;   ///< unique game picture serial (constant across 30-in-60 repeats)
     ProjDepth depth = ProjDepth::Real; ///< projb
     /// AzaharFrame kiuview: the edge's fade to black, a share of the half size (0: a hard edge;
     /// Kid Icarus first person's top screen, AZAHARFRAME_KIU_FP_EDGE).

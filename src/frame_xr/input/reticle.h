@@ -42,13 +42,14 @@
 // at most by the tremor's size, never step by step (tested).
 namespace FrameXr::Input {
 
-/// Settings::values.vr_bottom_screen_reticle (AzaharFrame input2: 3 Headset).
-enum class ReticleHand : int { Off = 0, Left = 1, Right = 2, Headset = 3 };
+/// Settings::values.vr_bottom_screen_reticle (AzaharFrame input2: 3 Headset; 4 Eye Gaze).
+enum class ReticleHand : int { Off = 0, Left = 1, Right = 2, Headset = 3, EyeGaze = 4 };
 
 constexpr ReticleHand ReticleHandFrom(uint32_t value) {
     return value == 1   ? ReticleHand::Left
            : value == 2 ? ReticleHand::Right
            : value == 3 ? ReticleHand::Headset
+           : value == 4 ? ReticleHand::EyeGaze
                         : ReticleHand::Off;
 }
 /// Settings::values.vr_reticle_at_edge (At Edge): Follow is the edge drift; Snap to Middle
@@ -265,6 +266,8 @@ struct ReticleFrame {
 inline constexpr const char* kReticleHint = "Trigger Touches \xC2\xB7 Grip Re-centres";
 /// AzaharFrame input2: the same when it is first set to Headset.
 inline constexpr const char* kReticleHeadHint = "Head Aims \xC2\xB7 Trigger Touches";
+/// Eye-gaze reticle hint (Steam Frame eye tracking).
+inline constexpr const char* kReticleEyeGazeHint = "Eyes Aim \xC2\xB7 Trigger Touches";
 
 /// SteamVR's recenter (any thread): the reticle's next frame re-zeroes. TakeReticleRezero
 /// returns it once.

@@ -39,7 +39,7 @@ constexpr int kSlots = 10;
 
 /// Which of the DS's screens Layer Depth is for, in the order of ds_depth_on.
 constexpr const char* kDepthOnLabel = "Depth On";
-const std::vector<std::string> kDepthOnChoices{"Both Screens", "Top Screen", "Bottom Screen"};
+const std::vector<std::string> kDepthOnChoices{"Both Screens", "DS Top Screen", "DS Bottom Screen"}; // owner 2026-12-08
 const std::vector<std::string> kDepthOnSlotChoices{"Both Screens", "Primary Screen",
                                                    "Secondary Screen"};
 /// Whether they are the DS's screens or the slots, in the order of ds_depth_by_slot.
@@ -189,7 +189,9 @@ std::string SliderText(Id id, float value) {
     if (id == Id::LayerDepth && value < 0.5f) {
         return "Off";
     }
-    if (id == Id::Ds3dDepth || id == Id::ShaderStrength || id == Id::CrtCurvature) {
+    if (id == Id::Ds3dDepth || id == Id::ShaderStrength || id == Id::CrtCurvature ||
+        id == Id::SuperResolutionSharpness || id == Id::EyeConvergenceSpeed ||
+        id == Id::FrameGenFlow || id == Id::GazeDimAmount) {
         return Format("%.0f%%", value);
     }
     if (id == Id::KiuMarkerSize && value < 17.5f) { // AzaharVR: Markers' Off
@@ -410,6 +412,21 @@ Row RowFor(Id id, const MenuModel& m) {
     case Id::FoveatedRendering: // AzaharVR foveation
         segmented(std::clamp(m.foveated_rendering, 0, 3));
         break;
+    case Id::SuperResolution:
+        segmented(std::clamp(m.super_resolution, 0, 3));
+        break;
+    case Id::SuperResolutionSharpness:
+        slider(m.super_resolution_sharpness);
+        break;
+    case Id::MetaSuperResolution:
+        segmented(std::clamp(m.meta_super_resolution, 0, 2));
+        break;
+    case Id::FrameGen:
+        segmented(std::clamp(m.frame_gen, 0, 5));
+        break;
+    case Id::FrameGenFlow:
+        slider(m.frame_gen_flow);
+        break;
     case Id::FoveationInnerRadius:
         slider(m.foveation_inner_radius);
         break;
@@ -565,6 +582,17 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             rows.push_back(ss);
         }
         rows.push_back(row(Id::HideBottomScreen, RowKind::Switch, 0, m.hide_bottom_screen));
+        if (m.gaze_available) {
+            rows.push_back(row(Id::GazeDimSecondary, RowKind::Switch, 0, m.gaze_dim_secondary));
+            if (m.gaze_dim_secondary) { // drops down under it while it is on
+                Row dim = row(Id::GazeDimAmount, RowKind::Slider);
+                const SliderRange dr = SliderFor(Id::GazeDimAmount);
+                const float dv = std::clamp(static_cast<float>(m.gaze_dim_amount), dr.min, dr.max);
+                dim.t = (dv - dr.min) / (dr.max - dr.min);
+                dim.value = SliderText(Id::GazeDimAmount, dv);
+                rows.push_back(dim);
+            }
+        }
         rows.push_back(row(Id::FreeScreenPosition, RowKind::Switch, 0, m.free_screen_position));
         rows.push_back(row(Id::MoveScreens, RowKind::Segmented, m.move_screens)); // AzaharFrame menu
         rows.push_back(row(Id::ScreenShape, RowKind::MenuButton, m.screen_shape));
@@ -626,6 +654,7 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             // segment (four choices beside the label).
             rows.push_back(row(Id::FastForwardAudio, RowKind::MenuButton, m.fast_forward_audio)); // ffaudio
             rows.push_back(row(Id::MenuPausesGame, RowKind::Switch, 0, m.menu_pauses_game)); // AzaharVR
+            rows.push_back(row(Id::MenuSounds, RowKind::Switch, 0, m.menu_sounds));
             // AzaharVR cpuwide: only where the session narrowed the CPUs (the Frame); here in
             // General, as it helps every game (DS 3D too), not only Immersive Mode.
             if (m.cpu_narrowed) {
@@ -689,6 +718,71 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 rows.push_back(row(Id::RefreshRate, RowKind::Segmented, m.refresh_rate));
             }
             rows.push_back(row(Id::TextureFilter, RowKind::Segmented, m.texture_filter));
+            rows.push_back(row(Id::OptimizePreset, RowKind::Button)); // AzaharVR: measures
+            rows.push_back(
+                row(Id::SuperResolution, RowKind::Segmented, std::clamp(m.super_resolution, 0, 3)));
+            if (m.super_resolution > 0) {
+                Row sharp = row(Id::SuperResolutionSharpness, RowKind::Slider);
+                const SliderRange sr = SliderFor(Id::SuperResolutionSharpness);
+                const float sv = std::clamp(static_cast<float>(m.super_resolution_sharpness),
+                                            sr.min, sr.max);
+                sharp.t = (sv - sr.min) / (sr.max - sr.min);
+                sharp.value = SliderText(Id::SuperResolutionSharpness, sv);
+                rows.push_back(sharp);
+            }
+            if (m.has_meta_super_resolution) {
+                rows.push_back(row(Id::MetaSuperResolution, RowKind::Segmented,
+                                   std::clamp(m.meta_super_resolution, 0, 2)));
+            }
+            {
+                Row fg = row(Id::FrameGen, RowKind::Segmented, std::clamp(m.frame_gen, 0, 5));
+                if (m.frame_gen > 0) {
+                    if (m.frame_gen_state == 2) {
+                        fg.note = "Missing Lossless.dll";
+                        fg.note_warn = true;
+                    } else if (m.frame_gen_state == 3) {
+                        fg.note = "Unsupported GPU";
+                        fg.note_warn = true;
+                    } else if (m.frame_gen_state == 4) {
+                        fg.note = "LSFG Error";
+                        fg.note_warn = true;
+                    } else if (m.frame_gen_state == 1) {
+                        fg.note = "LSFG Active";
+                    }
+                }
+                rows.push_back(fg);
+                if (m.frame_gen > 0) {
+                    // AzaharVR: the player's own Lossless.dll, from a file browser
+                    rows.push_back(row(Id::ImportLosslessDll, RowKind::Link));
+                    Row flow = row(Id::FrameGenFlow, RowKind::Slider);
+                    const SliderRange fr = SliderFor(Id::FrameGenFlow);
+                    const float fv = std::clamp(static_cast<float>(m.frame_gen_flow), fr.min,
+                                                fr.max);
+                    flow.t = (fv - fr.min) / (fr.max - fr.min);
+                    flow.value = SliderText(Id::FrameGenFlow, fv);
+                    rows.push_back(flow);
+                }
+            }
+            // AzaharVR foveation: eye-tracked / fixed foveated rendering (works in Normal,
+            // Wide, Synthetic 3D, and Immersive modes) and its ring controls while on.
+            rows.push_back(row(Id::FoveatedRendering, RowKind::Segmented,
+                               std::clamp(m.foveated_rendering, 0, 3)));
+            if (m.foveated_rendering > 0) {
+                for (const auto& [id, value] :
+                     {std::pair{Id::FoveationInnerRadius, m.foveation_inner_radius},
+                      std::pair{Id::FoveationMiddleRadius, m.foveation_middle_radius}}) {
+                    Row r = row(id, RowKind::Slider);
+                    const SliderRange sr = SliderFor(id);
+                    const float v = std::clamp(static_cast<float>(value), sr.min, sr.max);
+                    r.t = (v - sr.min) / (sr.max - sr.min);
+                    r.value = SliderText(id, v);
+                    rows.push_back(r);
+                }
+                rows.push_back(row(Id::FoveationMiddleRate, RowKind::Segmented,
+                                   std::clamp(m.foveation_middle_rate, 0, 4)));
+                rows.push_back(row(Id::FoveationOuterRate, RowKind::Segmented,
+                                   std::clamp(m.foveation_outer_rate, 0, 4)));
+            }
             {
                 const auto sv = ShadersFor(m.core);
                 const auto it = std::find(sv.begin(), sv.end(), m.shader);
@@ -779,6 +873,8 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 } else {
                     rows.push_back(row(Id::DioramaVolume, RowKind::Segmented,
                                        std::clamp(m.diorama_volume, 0, 3)));
+                    rows.push_back(row(Id::DioramaShadows, RowKind::Segmented,
+                                       std::clamp(m.diorama_shadows, 0, 2)));
                     rows.push_back(row(Id::DioramaAutoDepth, RowKind::Segmented,
                                        std::clamp(m.diorama_auto_depth, 0, 1)));
                     rows.push_back(row(Id::GbaMapSplit, RowKind::Segmented,
@@ -806,6 +902,9 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             if (Is3ds(m.core)) {
                 rows.push_back(row(Id::Synthetic3d, RowKind::Segmented,
                                    std::clamp(m.synthetic_3d, 0, 2)));
+                if (m.synthetic_3d == 1 || m.synthetic_3d == 2) { // Z-Buffer 3D, Geometry 3D
+                    rows.push_back(row(Id::HoloWindow, RowKind::Switch, 0, m.holo_window));
+                }
                 Row hdepth = row(Id::HudDepth, RowKind::Slider);
                 const SliderRange hr = SliderFor(Id::HudDepth);
                 const float hv = std::clamp(static_cast<float>(m.hud_depth), hr.min, hr.max);
@@ -813,6 +912,19 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
                 hdepth.value = SliderText(Id::HudDepth, hv);
                 rows.push_back(hdepth);
                 rows.push_back(ConvergenceRow(row, m.convergence));
+                if (m.gaze_available) {
+                    rows.push_back(row(Id::EyeTrackedConvergence, RowKind::Switch, 0,
+                                       m.eye_tracked_convergence));
+                    if (m.eye_tracked_convergence) {
+                        Row sp = row(Id::EyeConvergenceSpeed, RowKind::Slider);
+                        const SliderRange sr = SliderFor(Id::EyeConvergenceSpeed);
+                        const float sv =
+                            std::clamp(static_cast<float>(m.eye_convergence_speed), sr.min, sr.max);
+                        sp.t = (sv - sr.min) / (sr.max - sr.min);
+                        sp.value = SliderText(Id::EyeConvergenceSpeed, sv);
+                        rows.push_back(sp);
+                    }
+                }
                 Row czoom = row(Id::CameraZoom, RowKind::Slider);
                 const SliderRange zr = SliderFor(Id::CameraZoom);
                 const float zv = std::clamp(static_cast<float>(m.camera_zoom), zr.min, zr.max);
@@ -952,26 +1064,6 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
         if (m.motion_clarity_immersive) {
             rows.push_back(row(Id::MatchBottom, RowKind::Switch, 0, m.match_bottom));
         }
-        // AzaharVR foveation: eye-tracked foveated rendering (Off, Low, Medium, High) and its ring
-        // controls while on.
-        rows.push_back(
-            row(Id::FoveatedRendering, RowKind::Segmented, std::clamp(m.foveated_rendering, 0, 3)));
-        if (m.foveated_rendering > 0) {
-            for (const auto& [id, value] :
-                 {std::pair{Id::FoveationInnerRadius, m.foveation_inner_radius},
-                  std::pair{Id::FoveationMiddleRadius, m.foveation_middle_radius}}) {
-                Row r = row(id, RowKind::Slider);
-                const SliderRange sr = SliderFor(id);
-                const float v = std::clamp(static_cast<float>(value), sr.min, sr.max);
-                r.t = (v - sr.min) / (sr.max - sr.min);
-                r.value = SliderText(id, v);
-                rows.push_back(r);
-            }
-            rows.push_back(row(Id::FoveationMiddleRate, RowKind::Segmented,
-                               std::clamp(m.foveation_middle_rate, 0, 4)));
-            rows.push_back(row(Id::FoveationOuterRate, RowKind::Segmented,
-                               std::clamp(m.foveation_outer_rate, 0, 4)));
-        }
     }
     return rows;
 }
@@ -1049,9 +1141,13 @@ SettingsSection SectionOf(Id id) {
     case Id::StereoStyle:
     case Id::DominantEye:
     case Id::DioramaVolume:
+    case Id::DioramaShadows:
     case Id::DioramaAutoDepth:
     case Id::HudDepth:
     case Id::Convergence:
+    case Id::EyeTrackedConvergence:
+    case Id::HoloWindow:
+    case Id::EyeConvergenceSpeed:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
     case Id::CameraZoom:
@@ -1060,6 +1156,13 @@ SettingsSection SectionOf(Id id) {
     case Id::ShaderStrength:
     case Id::CrtCurvature:
     case Id::ShaderSecondary:
+    case Id::SuperResolution:
+    case Id::SuperResolutionSharpness:
+    case Id::MetaSuperResolution:
+    case Id::FrameGen:
+    case Id::FrameGenFlow:
+    case Id::ImportLosslessDll:
+    case Id::OptimizePreset:
     case Id::DioramaShader:
     case Id::ColorCorrection:
     case Id::GbPalette:
@@ -1070,6 +1173,11 @@ SettingsSection SectionOf(Id id) {
     case Id::MatchBottomNormal:
     case Id::SeeThroughSky: // AzaharVR passthrough
     case Id::RefreshRate:
+    case Id::FoveatedRendering: // AzaharVR foveation
+    case Id::FoveationInnerRadius:
+    case Id::FoveationMiddleRadius:
+    case Id::FoveationMiddleRate:
+    case Id::FoveationOuterRate:
         return SettingsSection::Graphics;
     case Id::ImmersiveMode:
     case Id::AngelsAimLink: // AzaharFrame kiuaim
@@ -1089,11 +1197,6 @@ SettingsSection SectionOf(Id id) {
     case Id::MotionClarity: // AzaharFrame flash
     case Id::MatchBottom:   // AzaharFrame fixa
     case Id::ScreenAsPanel:
-    case Id::FoveatedRendering: // AzaharVR foveation
-    case Id::FoveationInnerRadius:
-    case Id::FoveationMiddleRadius:
-    case Id::FoveationMiddleRate:
-    case Id::FoveationOuterRate:
     case Id::KiuBottomScreen: // AzaharFrame kiutoggles, kiu131
     case Id::KiuBottomSize:
     case Id::WristScreenSize: // AzaharVR
@@ -1169,6 +1272,8 @@ bool PerGameSetting(Id id) {
     case Id::KeyColor:
     case Id::SeeThroughSky: // AzaharVR passthrough
     case Id::HideBottomScreen:
+    case Id::GazeDimSecondary:
+    case Id::GazeDimAmount:
     case Id::ScreenLayout:
     case Id::FreeScreenPosition:
     case Id::SecondaryScreenSize:
@@ -1308,9 +1413,13 @@ bool PerGameSetting(Id id) {
     case Id::StereoStyle:
     case Id::DominantEye:
     case Id::DioramaVolume:
+    case Id::DioramaShadows:
     case Id::DioramaAutoDepth:
     case Id::HudDepth:
     case Id::Convergence:
+    case Id::EyeTrackedConvergence:
+    case Id::HoloWindow:
+    case Id::EyeConvergenceSpeed:
     case Id::StereoDebugTint:
     case Id::Synthetic3d:
     case Id::CameraZoom:
@@ -1318,6 +1427,11 @@ bool PerGameSetting(Id id) {
     case Id::ShaderStrength:
     case Id::CrtCurvature:
     case Id::ShaderSecondary:
+    case Id::SuperResolution:
+    case Id::SuperResolutionSharpness:
+    case Id::MetaSuperResolution:
+    case Id::FrameGen:
+    case Id::FrameGenFlow:
     case Id::DioramaShader:
     case Id::ColorCorrection:
     case Id::GbPalette:
@@ -1805,6 +1919,18 @@ const std::vector<std::string>& OptionsFor(Id id) {
             Immersive::Names::kFoveationMedium, Immersive::Names::kFoveationHigh};
         return kFoveated;
     }
+    case Id::SuperResolution: {
+        static const std::vector<std::string> kSuperRes{"Off", "AMD CAS", "SGSR 1", "SGSR 2"};
+        return kSuperRes;
+    }
+    case Id::MetaSuperResolution: {
+        static const std::vector<std::string> kMetaSr{"Off", "Normal", "Quality"};
+        return kMetaSr;
+    }
+    case Id::FrameGen: {
+        static const std::vector<std::string> kFrameGen{"Off", "2x", "3x", "60", "90", "120"};
+        return kFrameGen;
+    }
     case Id::FoveationMiddleRate:
     case Id::FoveationOuterRate: {
         static const std::vector<std::string> kRates{"Full", "1/2", "1/4", "1/8", "1/16"};
@@ -1846,6 +1972,10 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kDioramaVolume{"Flat", "Slices", "Bas-Relief",
                                                              "Extruded"};
         return kDioramaVolume;
+    }
+    case Id::DioramaShadows: { // draft labels
+        static const std::vector<std::string> kShadows{"Off", "Soft", "Strong"};
+        return kShadows;
     }
     case Id::DioramaAutoDepth: { // draft labels
         static const std::vector<std::string> kAutoDepth{"Off", "By Role"};
@@ -1927,10 +2057,22 @@ std::vector<std::string> ResolutionOptions(const CoreCaps& core) {
 
 std::vector<std::string> RefreshRateOptions(unsigned rates) {
     std::vector<std::string> out;
+    if (RefreshRate::Shown(rates)) {
+        out.push_back("Off");
+        out.push_back("Auto");
+    }
     for (std::size_t i = 0; i < RefreshRate::kHz.size(); i++) {
         if ((rates & (1u << i)) != 0) {
             out.push_back(std::to_string(RefreshRate::kHz[i]) + " Hz");
         }
+    }
+    return out;
+}
+
+std::vector<std::string> BottomScreenReticleOptions(bool gaze_available) {
+    std::vector<std::string> out = OptionsFor(Id::BottomScreenReticle);
+    if (gaze_available) {
+        out.push_back("Eye Gaze");
     }
     return out;
 }
@@ -2073,8 +2215,12 @@ std::string LabelFor(Id id) {
         return "Swap Screens";
     case Id::HideBottomScreen:
         return "Hide Secondary Screen";
-    case Id::ScreenShape:
-        return "Screen Shape";
+    case Id::GazeDimSecondary:
+        return "Gaze-Dim Secondary Screen";
+    case Id::GazeDimAmount: // draft
+        return "Dim Amount";
+    case Id::ScreenShape: // draft: was Screen Shape
+        return "Aspect Ratio";
     case Id::ScreenCurve:
         return "Screen Curve";
     case Id::ScreenLayout:
@@ -2534,6 +2680,8 @@ std::string LabelFor(Id id) {
         return "Layer Separation";
     case Id::MenuPausesGame: // AzaharVR
         return "Menu Pauses Game";
+    case Id::MenuSounds:
+        return "Menu Sounds";
     case Id::Ds3dDepth:
         return "3D Scene Depth";
     case Id::InvertDepth:
@@ -2550,12 +2698,20 @@ std::string LabelFor(Id id) {
         return "Dominant Eye";
     case Id::DioramaVolume:
         return "Layer Thickness";
+    case Id::DioramaShadows: // draft
+        return "Shadows";
     case Id::DioramaAutoDepth: // draft
         return "Auto Depth";
     case Id::HudDepth: // draft
         return "HUD Depth";
     case Id::Convergence: // draft
         return "Convergence";
+    case Id::EyeTrackedConvergence:
+        return "Eye-Tracked Convergence";
+    case Id::HoloWindow: // owner 2026-12-08: keeps its name
+        return "Window Parallax";
+    case Id::EyeConvergenceSpeed:
+        return "Eye Convergence Speed";
     case Id::StereoDebugTint: // draft
         return "3D Debug View";
     case Id::Synthetic3d: // draft
@@ -2572,6 +2728,20 @@ std::string LabelFor(Id id) {
         return "CRT Curvature";
     case Id::ShaderSecondary: // draft
         return "Shader on Secondary Screen";
+    case Id::SuperResolution:
+        return "Super Resolution";
+    case Id::SuperResolutionSharpness:
+        return "Sharpness";
+    case Id::MetaSuperResolution:
+        return "Meta Super Resolution";
+    case Id::FrameGen:
+        return "Frame Generation";
+    case Id::FrameGenFlow:
+        return "Flow Scale";
+    case Id::ImportLosslessDll: // draft
+        return "Import Lossless.dll";
+    case Id::OptimizePreset:
+        return "Optimize";
     case Id::DioramaShader: // draft
         return "Shader in Diorama";
     case Id::ColorCorrection: // draft
@@ -2598,16 +2768,70 @@ std::string LabelFor(Id id) {
 }
 
 std::string ExplainOption(Id id, int index) {
-    if (id == Id::ControllersInFront) { // AzaharFrame ctrlfront
+    if (id == Id::ControllersInFront) { // AzaharFrame ctrlfront; drafts
         switch (index) {
         case 0:
             return "The screens and menus always cover the controllers.";
         case 1:
-            return "In front of the Primary Screen when nearer. The Secondary covers them.";
+            return "In front of the Primary Screen only.";
         case 2:
-            return "In front of the Secondary Screen when nearer. The Primary covers them.";
+            return "In front of the Secondary Screen only.";
         case 3:
-            return "In front of either screen when nearer to you than it.";
+            return "In front of either screen.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::ScreenLayout) { // drafts
+        switch (index) {
+        case 0:
+            return "Below the Primary Screen.";
+        case 1:
+            return "To the right of the Primary Screen.";
+        case 2:
+            return "On the wrist of the hand you don't aim with.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::MoveScreens) { // Detach Screens; drafts
+        switch (index) {
+        case 0:
+            return "Both screens move together.";
+        case 1:
+            return "The Secondary Screen moves on its own.";
+        case 2:
+            return "Each screen moves on its own.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::SuperResolution) { // drafts
+        switch (index) {
+        case 1:
+            return "Sharpens the picture.";
+        case 2:
+            return "Upscales from the current frame.";
+        case 3:
+            // owner 2026-12-08: keep the name, say how it differs (vk_post_process.cpp kFragSgsr2)
+            return "Blends earlier frames to upscale, like SGSR 2, but guesses motion from the "
+                   "picture since 3DS games give no motion data.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::FrameGen) { // drafts; the fixed and target rates stop at the headset's rate
+        switch (index) {
+        case 1:
+            return "Doubles the frame rate.";
+        case 2:
+            return "Triples the frame rate.";
+        case 3:
+            return "Adds frames up to 60 FPS.";
+        case 4:
+            return "Adds frames up to 90 FPS.";
+        case 5:
+            return "Adds frames up to 120 FPS.";
         default:
             break;
         }
@@ -2661,45 +2885,66 @@ std::string ExplainOption(Id id, int index) {
             break;
         }
     }
+    // Approved by the owner (2026-12-08) unless marked draft. A choice with no text of its own
+    // shows the row's tooltip.
     if (id == Id::DepthEdges) {
         switch (index) {
         case 0:
-            return "Extends the edge pixels to hide black bars.";
+            return "Repeats the edge.";
         case 1:
-            return "Trims the uncovered edges into a clean window.";
+            return "Trims both sides.";
         case 2:
-            return "Shows off-screen map tiles on scrolling games.";
+            return "Shows the game's hidden edge.";
         case 3:
-            return "Leaves uncovered edges black.";
+            return "Leaves it black.";
         default:
             break;
         }
     }
-    if (id == Id::Synthetic3d) { // drafts
+    if (id == Id::Synthetic3d) {
         switch (index) {
-        case 0:
-            return "Both eyes see the game's one picture.";
         case 1:
-            return "Makes the second eye by shifting the picture by its depth. Light and works in "
-                   "every game, but edges can show small gaps.";
+            return "Fast, but edges around objects can smear.";
         case 2:
-            return "Draws the game a second time from the other eye's view, so everything has real "
-                   "depth. Takes about twice the GPU time.";
+            return "Cleaner edges, but uses more GPU.";
         default:
             break;
         }
     }
     if (id == Id::DominantEye) {
+        return index == 0 ? "Both eyes shift a little." : "";
+    }
+    if (id == Id::StereoStyle) {
         switch (index) {
         case 0:
-            return "Splits the shift evenly between both eyes for balanced edges and comfort "
-                   "(recommended).";
+            return "3D on a flat screen, like a 3D TV.";
         case 1:
-            return "Keeps the left eye untouched and puts the full shift on the right eye. Pair "
-                   "with Crop or Overscan edges if one side looks slanted.";
+            return "Each layer floats at its own distance.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::DioramaVolume) {
+        switch (index) {
+        case 1:
+            return "Stacks copies.";
         case 2:
-            return "Keeps the right eye untouched and puts the full shift on the left eye. Pair "
-                   "with Crop or Overscan edges if one side looks slanted.";
+            return "Brighter parts stick out.";
+        case 3:
+            return "Adds sides.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::DioramaAutoDepth) {
+        return index == 1 ? "Moves layers forward or back by what's on them." : "";
+    }
+    if (id == Id::GbaMapSplit) {
+        switch (index) {
+        case 0:
+            return "Keeps the map flat.";
+        case 1:
+            return "Gives each map layer its own depth.";
         default:
             break;
         }
@@ -2713,7 +2958,10 @@ bool HasOptionTips(Id id) {
            id == Id::ControllersInFront || // AzaharFrame ctrlfront
            id == Id::TriggerLayout ||      // AzaharFrame kiufire
            id == Id::DepthEdges ||
-           id == Id::DominantEye || id == Id::Synthetic3d;
+           id == Id::DominantEye || id == Id::Synthetic3d || id == Id::StereoStyle ||
+           id == Id::DioramaVolume || id == Id::DioramaAutoDepth || id == Id::GbaMapSplit ||
+           id == Id::ScreenLayout || id == Id::MoveScreens || id == Id::SuperResolution ||
+           id == Id::FrameGen;
 }
 
 std::string ExplainFor(Id id, const CoreCaps& core) {
@@ -2740,17 +2988,26 @@ std::string ExplainFor(Id id) {
         return "Keeps the reticle centred on the Bottom Screen. It moves only while you hold the trigger or click, and returns to the centre when you let go.";
     case Id::ReticleStick: // AzaharFrame kiu
         return "The right stick moves the Secondary Screen's touch point, instead of the C-Stick.";
-    case Id::HideBottomScreen:
-        return "Shows only the Primary Screen.";
-    case Id::ScreenShape:
-        return "The Primary Screen's shape, for games or mods that change it. Automatic follows the game's camera.";
+    case Id::HideBottomScreen: // draft: the change needs a restart (its toast says so)
+        return "Shows only the Primary Screen, from the next time the game starts.";
+    case Id::GazeDimSecondary: // draft
+        return "Dims the Secondary Screen until you look at it.";
+    case Id::GazeDimAmount: // draft
+        return "How much the Secondary Screen dims while you're not looking at it.";
+    case Id::ScreenShape: // draft
+        return "The Primary Screen's aspect ratio, for games or mods that change it.";
     case Id::ScreenCurve:
         return "Bends the Primary Screen so its sides come toward you.";
-    case Id::ScreenLayout:
-        return "The Secondary Screen below the Primary Screen, to its right, or on your free hand's "
-               "wrist.";
-    case Id::ScreenGap:
-        return "Moves the Secondary Screen further from the Primary Screen.";
+    case Id::ScreenLayout: // draft
+        return "Where the Secondary Screen sits.";
+    case Id::ScreenGap: // draft
+        return "How far apart the two screens are.";
+    case Id::MoveScreens: // draft (Detach Screens had no tooltip)
+        return "Which screens move on their own when you grab them.";
+    case Id::BottomScreenReticle: // draft (had no tooltip)
+        return "Aims at the Bottom Screen with a controller or your head, and the trigger touches there.";
+    case Id::ReticleAtEdge: // draft (had no tooltip)
+        return "What the reticle does when you aim past the screen's edge.";
     case Id::PrimaryScreenSize: // draft tooltip
         return "How large the Primary Screen is.";
     case Id::SecondaryScreenSize: // draft tooltip
@@ -2770,70 +3027,86 @@ std::string ExplainFor(Id id) {
     case Id::SeeThroughSky:
         return "Shows the Background where the game draws only its sky, so its world sits in "
                "your room.";
-    case Id::UseAllCpuCores: // AzaharVR cpuwide: text not approved yet
-        return "SteamOS keeps apps on 5 of the Frame's 8 CPU cores. On lets Azahar use all 8, "
-               "including the fastest. Turn off if you notice stutter.";
-    case Id::MenuPausesGame: // AzaharVR
-        return "Off: the game keeps running while the menu is open, so you see changes as you "
-               "make them.";
+    case Id::UseAllCpuCores: // draft
+        return "Lets Azahar use all 8 of the Frame's CPU cores, the fastest one too.";
+    case Id::MenuPausesGame: // draft
+        return "Pauses the game while this menu is open.";
+    case Id::MenuSounds:
+        return "Plays a sound when you point at, switch or toggle a menu control.";
+    case Id::DepthOn: // draft
+        return "Which DS screens get 3D depth.";
+    // Approved by the owner (2026-12-08) unless marked draft.
+    case Id::DepthFollows:
+        return "Whether 3D stays with a DS screen or moves when you swap them.";
     case Id::LayerDepth:
-        return "How far apart the layers of DS, GBA and Game Boy games sit, the background "
-               "farthest back. 0 is off.";
+        return "How far apart the layers are. 0 turns it off.";
     case Id::Ds3dDepth:
-        return "How deep a DS game's 3D scenes look. Lower it if 2D text floats above the world.";
+        return "How deep a DS game's 3D scenes look.";
     case Id::InvertDepth:
-        return "Reverses the layer order: the background comes nearest.";
+        return "Puts the background in front.";
     case Id::DepthEdges:
-        return "Fills the strip a shifted layer uncovers at the screen's sides: Stretch repeats "
-               "the edge pixels, Crop trims both eyes, Overscan shows the game's off-screen "
-               "pixels, Black leaves it black.";
-    case Id::StereoStyle:
-        return "Stereo Screen shifts each layer sideways for each eye, on the flat screen. "
-               "Diorama places each layer at its own distance, so leaning shows parallax.";
+        return "What fills the gap at the screen's sides.";
+    case Id::StereoStyle: // draft
+        return "How the layers are shown in 3D.";
     case Id::DominantEye:
-        return "Both Eyes shifts each eye half the way. Left or Right leaves that eye's picture "
-               "as the game drew it and shifts only the other.";
+        return "Which eye sees the picture unshifted.";
+    case Id::DioramaShadows:
+        return "Front layers cast shadows on the ones behind.";
     case Id::DioramaVolume:
-        return "Gives the Diorama's layers volume: Slices stacks copies behind sprites, "
-               "Bas-Relief raises brighter pixels, Extruded adds side walls.";
-    case Id::DioramaAutoDepth:
-        return "Moves layers each frame by what they show: a sparse overlay toward you, a dense "
-               "playfield farther back. Sprites stay on what they stand on.";
+        return "Makes the layers thick instead of flat.";
+    case Id::DioramaAutoDepth: // draft
+        return "Sets each layer's depth from what it shows.";
     case Id::HudDepth:
-        return "Moves the 2D HUD nearer or farther, apart from the 3D scene.";
+        return "How far in front of the game the HUD sits.";
     case Id::Convergence:
-        return "Moves the zero-parallax point: the whole picture comes nearer or goes farther.";
+        return "Moves the whole 3D picture closer or farther.";
+    case Id::EyeTrackedConvergence:
+        return "Puts the 3D focus where you're looking.";
+    case Id::HoloWindow: // draft
+        return "Move your head sideways to see around objects, like through a window.";
+    case Id::EyeConvergenceSpeed:
+        return "How fast the focus follows your eyes.";
     case Id::StereoDebugTint:
-        return "Anaglyph tints the left eye cyan and the right eye red. Depth Heatmap colours "
-               "layers red when near, blue when far. Layer IDs gives each layer its own colour.";
+        return "Colours the 3D to check it. Leave it Off to play.";
     case Id::Synthetic3d:
-        return "Makes a second eye for 3DS games that show one picture to both eyes. Z-Buffer 3D "
-               "builds it from the picture and its depth buffer. Geometry 3D draws the scene "
-               "again for the right eye: sharper edges, more GPU time.";
-    case Id::CameraZoom: // draft
-        return "Widens the field of view of the game's 3D scenes; 2D and the HUD stay as they "
-               "are. High values can cut off scenery at the edges.";
+        return "Adds 3D to games that show both eyes the same picture.";
+    case Id::CameraZoom:
+        return "Shows more of the 3D world. 2D and the HUD stay the same.";
     case Id::Shader: // draft
-        return "Screen shader for this console: curated LCD/CRT presets or any RetroArch .slang "
-               "file.";
+        return "A filter over the screen, like an LCD grid or a CRT.";
     case Id::BrowseShader: // draft
-        return "Choose a Vulkan .slang or .slangp shader file from your Shaders folder.";
+        return "Picks a RetroArch .slang or .slangp shader file.";
     case Id::ShaderStrength: // draft
-        return "Controls how strongly the active LCD or CRT shader blends over the picture.";
+        return "How strongly the shader shows over the picture.";
     case Id::CrtCurvature: // draft
-        return "Curves the CRT glass and rounds the corners. 0% is flat.";
+        return "How curved the CRT screen looks.";
     case Id::ShaderSecondary: // draft
-        return "Applies the active shader to the secondary screen too. Turn off to keep companion "
-               "screens like PokeDaisy or touch screens crisp.";
-    case Id::DioramaShader: // draft
-        return "Runs the current shader on each Diorama layer.";
+        return "Runs the shader on the Secondary Screen too.";
+    case Id::SuperResolution: // draft
+        return "Sharpens or upscales the game's picture.";
+    case Id::SuperResolutionSharpness:
+        return "How strongly edges are sharpened.";
+    case Id::OptimizePreset:
+        return "Measures 10 seconds of play, then sets Internal Resolution and Dynamic "
+               "Resolution."; // draft
+    case Id::MetaSuperResolution:
+        return "The Quest's own upscaling and sharpening, done by the headset at almost no GPU "
+               "cost.";
+    case Id::FrameGen: // draft
+        return "Adds frames with Lossless Scaling Frame Generation (LSFG, Performance mode), "
+               "from your own Lossless.dll.";
+    case Id::FrameGenFlow: // draft
+        return "How finely LSFG tracks motion; lower uses less GPU.";
+    case Id::ImportLosslessDll: // draft
+        return "Copies Lossless.dll from your Lossless Scaling install so Frame Generation can use it.";
+    case Id::DioramaShader:
+        return "Runs the screen shader on each layer.";
     case Id::ColorCorrection: // draft
-        return "Matches the warmer, lower-saturation colours of original handheld LCD panels.";
+        return "Makes the colours look like the original handheld's screen.";
     case Id::GbPalette: // draft
         return "Colour palette for classic monochrome Game Boy games.";
     case Id::GbaMapSplit: // draft
-        return "Merged keeps a gen-3 Pokemon map on one plane. Split All gives each background "
-               "layer its own depth.";
+        return "How the map's layers get depth.";
     case Id::FaceButtons:
         return "How A, B, X and Y map to the 3DS.";
     case Id::PcFaceButtons: // AzaharVR (owner-approved 2026-12-01)
@@ -2901,10 +3174,10 @@ std::string ExplainFor(Id id) {
         return "How sharp the game is drawn. Higher needs more of the GPU.";
     case Id::DynamicResolution:
         return "Lowers the resolution a step while the GPU cannot keep up.";
-    case Id::TextureFilter:
-        return "Smooths the game's textures. Some filters cost frames.";
-    case Id::AsyncShaders:
-        return "Fewer stutters while new effects load.";
+    case Id::TextureFilter: // draft
+        return "Upscales the game's textures with a filter.";
+    case Id::AsyncShaders: // draft: the change needs a restart (its toast says so)
+        return "Builds new effects in the background to cut stutter, from the next time the game starts.";
     case Id::AccurateImageCopies: // AzaharFrame accxfer
         return "Fixes flickering, shimmering or glow glitches in some games.";
     case Id::FastForwardSpeed:
@@ -2915,7 +3188,8 @@ std::string ExplainFor(Id id) {
     case Id::FastForwardAudio:
         return "How the sound plays while fast forwarding. Normal Pitch keeps the pitch. Normal Speed (Experimental) plays at real speed.";
     case Id::ImmersiveMode:
-        return "Draws a wider view of the game around you.";
+        return "Wide draws a wider view that stays in the room: turn your head to look around "
+               "it. Full also moves the game camera with your head.";
     case Id::MarginX: // AzaharFrame fovaxis
         return ::FrameXr::Immersive::Names::kRenderMarginHorizontalTip;
     case Id::MarginY:
@@ -2925,10 +3199,9 @@ std::string ExplainFor(Id id) {
     case Id::GameFov:
         return "The game camera's vertical field of view.";
     case Id::CameraPullback: // draft
-        return "Moves the Full (6DoF) camera back or forward, in centimetres. The screen keeps "
-               "its size.";
-    case Id::MatchCamera: // AzaharFrame fovonce
-        return "Reads the game's field of view so the world lines up with your head.";
+        return "Moves the camera closer or farther in Full (6DoF).";
+    case Id::MatchCamera: // approved by the owner 2026-12-08
+        return "Lines the game's view up with your head.";
     case Id::ScaleX:
         return ::FrameXr::Immersive::Names::kHorizontalScaleTip;
     case Id::ScaleY:
@@ -3070,8 +3343,8 @@ std::string ExplainFor(Id id) {
         return "How many autosaves the game keeps. The oldest go.";
     case Id::GbaSolarLevel:
         return "Simulated sunlight level for games with a solar sensor.";
-    case Id::DsConsoleMode:
-        return "Automatic picks DS or DSi to suit the game.";
+    case Id::DsConsoleMode: // draft: the change needs a restart (its toast says so)
+        return "Automatic picks DS or DSi to suit the game, from the next time it starts.";
     case Id::SecondScreen:
         return "What the Secondary Screen shows.";
     case Id::GamesSearch: // AzaharVR: the Games tab
@@ -3098,8 +3371,8 @@ std::string ExplainFor(Id id) {
         return "Walk and you run.";
     case Id::RunIndoors:
         return "Run inside buildings too.";
-    case Id::WildEncounters:
-        return "Off, no wild Pokémon appear.";
+    case Id::WildEncounters: // draft
+        return "Lets wild Pokémon appear.";
     case Id::ReusableTms:
         return "A TM stays in the bag after it is used.";
     case Id::InstantText:
@@ -3122,16 +3395,16 @@ std::string ExplainFor(Id id) {
         return "The shape of PokeDaisy's quick menu.";
     case Id::DsTouchEnabled:
         return "Point at the Secondary Screen to touch it.";
-    case Id::DsMicBlow:
-        return "Simulate blowing into the DS microphone.";
-    case Id::DsLidToggle:
-        return "Close or open the DS lid (puts supported games into sleep mode).";
-    case Id::DsScreenRotation:
-        return "Rotate the DS screens for Book Mode games.";
+    case Id::DsMicBlow: // draft
+        return "Blows into the DS microphone.";
+    case Id::DsLidToggle: // draft
+        return "Closes the DS lid; games that support it go to sleep.";
+    case Id::DsScreenRotation: // draft
+        return "Turns the DS screens for games you hold like a book.";
     case Id::DsPrimaryScreen: // AzaharVR ds-follow3d, approved by the owner 2026-12-01
         return "Which DS screen is the Primary Screen.";
-    case Id::ImportSave:
-        return "Import an existing save file for this game.";
+    case Id::ImportSave: // draft
+        return "Uses a save file you already have for this game.";
     default:
         return {};
     }
@@ -3204,7 +3477,17 @@ SliderRange SliderFor(Id id) {
     if (id == Id::CameraPullback) {
         return {-100.0f, 300.0f, 5.0f};
     }
-    if (id == Id::Depth3d || id == Id::ShaderStrength || id == Id::CrtCurvature) {
+    if (id == Id::EyeConvergenceSpeed) {
+        return {5.0f, 100.0f, 5.0f};
+    }
+    if (id == Id::GazeDimAmount) { // 0 to 100 %, steps of 10, 70 the default (owner 2026-12-08)
+        return {0.0f, 100.0f, 10.0f};
+    }
+    if (id == Id::FrameGenFlow) {
+        return {25.0f, 100.0f, 5.0f};
+    }
+    if (id == Id::Depth3d || id == Id::ShaderStrength || id == Id::CrtCurvature ||
+        id == Id::SuperResolutionSharpness) {
         return {0.0f, 100.0f, 5.0f};
     }
     if (id == Id::ScaleX || id == Id::ScaleY) { // AzaharFrame kiu, fov100: -100 to +100 %
@@ -3288,8 +3571,11 @@ SliderRange SliderFor(Id id) {
     if (id == Id::KiuWristAngle || id == Id::WristScreenAngle) { // AzaharFrame kiu140
         return {0.0f, 360.0f, 5.0f};
     }
-    if (id == Id::KiuWristAlong || id == Id::WristScreenAlong) { // AzaharFrame kiu140
+    if (id == Id::KiuWristAlong) { // AzaharFrame kiu140
         return {-12.0f, 25.0f, 1.0f};
+    }
+    if (id == Id::WristScreenAlong) { // AzaharVR: Arm Position (vis/wrist_screen.h)
+        return {-12.0f, 12.0f, 1.0f};
     }
     if (id == Id::KiuHudSize) { // AzaharFrame kiu140
         return {40.0f, 200.0f, 10.0f};
@@ -3735,35 +4021,73 @@ void TabMenu::DrawStats(Kit& kit, const MenuModel& model, const MenuView& view, 
     choice_row(Id::WristSide, at_row, std::clamp(model.wrist_side, 0, 1));
     kit.Line(c.x0, at_row.y1 + 8.0f, c.x1, at_row.y1 + 8.0f, 1.0f, Tok::kOutlineVariant);
 
+    // AzaharVR statsorder: the stats panel's groups in its order (stats_rows.h), down the left
+    // column and on down the right, a thin rule between two groups; Version last. The rows are as
+    // tall as fits (kStatRowH at most).
+    constexpr float kGroupGap = 12.0f;
     const float col_gap = 40.0f;
     const float cw = (c.W() - col_gap) * 0.5f;
-    const auto group = [&](float x, float& y, const char* title,
-                           const std::vector<std::pair<std::string, std::string>>& rows) {
-        if (rows.empty()) {
-            return;
-        }
-        kit.TextMid(x, y + 16.0f, Type::Label, Tok::kPrimary, title);
-        y += 36.0f;
-        for (const auto& [label, value] : rows) {
-            const float cy = y + kStatRowH * 0.5f;
-            kit.TextMid(x, cy, Type::Body, Tok::kOnSurfaceVariant, label);
-            kit.TextMid(x + cw, cy, Type::Value, Tok::kOnSurface, value, 2);
-            y += kStatRowH;
-        }
-        y += 12.0f;
-    };
-    float yl = at_row.y1 + 16.0f, yr = yl;
-    if (model.stats_game.empty() && model.stats_vr.empty()) {
-        kit.TextMid(c.x0, yl + 16.0f, Type::Body, Tok::kOnSurfaceVariant, "No Stats Yet");
-    }
-    group(c.x0, yl, "Game", model.stats_game);
-    group(c.x0 + cw + col_gap, yr, "VR App", model.stats_vr);
-    group(c.x0 + cw + col_gap, yr, "System", model.stats_system);
+    std::vector<std::pair<std::string, std::string>> version_rows;
     if (!model.version.empty()) {
-        const float cy = c.y1 - kStatRowH * 0.5f;
-        kit.TextMid(c.x0, cy, Type::Body, Tok::kOnSurfaceVariant, "Version");
-        kit.TextMid(c.x0 + cw, cy, Type::Value, Tok::kOnSurface, model.version, 2);
+        version_rows.emplace_back("Version", model.version);
     }
+    std::vector<const std::vector<std::pair<std::string, std::string>>*> groups;
+    std::size_t total = 0;
+    for (const auto& g : model.stats) {
+        if (!g.empty()) {
+            groups.push_back(&g);
+            total += g.size();
+        }
+    }
+    const float top = at_row.y1 + 16.0f;
+    const bool none = groups.empty();
+    if (none) {
+        kit.TextMid(c.x0, top + 16.0f, Type::Body, Tok::kOnSurfaceVariant, "No Stats Yet");
+    }
+    if (!version_rows.empty()) {
+        groups.push_back(&version_rows);
+        total += version_rows.size();
+    }
+    // The left column takes whole groups until it has half the rows.
+    std::size_t split = 0, left_rows = 0;
+    while (!none && split < groups.size() && 2 * left_rows < total) {
+        left_rows += groups[split]->size();
+        split++;
+    }
+    const auto column_rows = [&](std::size_t from, std::size_t to) {
+        std::size_t n = 0;
+        for (std::size_t i = from; i < to; i++) {
+            n += groups[i]->size();
+        }
+        return n;
+    };
+    float row_h = kStatRowH;
+    for (const auto& [from, to] :
+         {std::pair{std::size_t{0}, split}, std::pair{split, groups.size()}}) {
+        const std::size_t n = column_rows(from, to);
+        if (n > 0) {
+            const float gaps = kGroupGap * static_cast<float>(to - from - 1);
+            row_h = std::min(row_h, (c.y1 - top - gaps) / static_cast<float>(n));
+        }
+    }
+    const auto column = [&](float x, std::size_t from, std::size_t to) {
+        float y = top;
+        for (std::size_t i = from; i < to; i++) {
+            if (i > from) {
+                kit.Line(x, y + kGroupGap * 0.5f, x + cw, y + kGroupGap * 0.5f, 1.0f,
+                         Tok::kOutlineVariant);
+                y += kGroupGap;
+            }
+            for (const auto& [label, value] : *groups[i]) {
+                const float cy = y + row_h * 0.5f;
+                kit.TextMid(x, cy, Type::Body, Tok::kOnSurfaceVariant, label);
+                kit.TextMid(x + cw, cy, Type::Value, Tok::kOnSurface, value, 2);
+                y += row_h;
+            }
+        }
+    };
+    column(c.x0, 0, split);
+    column(c.x0 + cw + col_gap, split, groups.size());
 }
 
 // AzaharFrame padsui: Edit Controls. The title, Touchpad Touch for a device with a pointer, and
@@ -4454,12 +4778,15 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         }
         kit.TextMid(c.x0, row.Cy(), Type::Body, Tok::kOnSurface, LabelFor(id), 0,
                     enabled ? 1.0f : kDisabledContent);
-        const auto& opts = OptionsFor(id);
-        // AzaharFrame input2: up to 0.64 of the width (the reticle's four choices need it).
+        const std::vector<std::string> own_opts =
+            id == Id::BottomScreenReticle ? BottomScreenReticleOptions(model.gaze_available)
+                                          : std::vector<std::string>();
+        const auto& opts = id == Id::BottomScreenReticle ? own_opts : OptionsFor(id);
+        // AzaharFrame input2: up to 0.64 of the width (the reticle's choices need it).
         // AzaharVR: the rows moved here have what their labels leave, as in Settings.
         const bool wide = id == Id::FaceButtons || id == Id::PcFaceButtons ||
-                          id == Id::ControllersInFront ||
-                          id == Id::MotionControls;
+                          id == Id::ControllersInFront || id == Id::MotionControls ||
+                          (id == Id::BottomScreenReticle && model.gaze_available);
         const float room = shared || wide ? right - c.x0 - kit.TextWidth(Type::Body, LabelFor(id)) - 16.0f
                                   : c.W() * 0.64f;
         const float tw = kit.SegmentedWidth(opts, room);
@@ -4736,7 +5063,9 @@ void TabMenu::DrawScopeMenu(Kit& kit, const MenuModel& model, const MenuView& vi
 
 void TabMenu::DrawRows(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& pane) {
     if (view.tab == Tab::Settings && view.section == SettingsSection::Graphics &&
-        model.mods.zip.open && model.mods.zip.target == ZipTarget::Shaders) {
+        model.mods.zip.open &&
+        (model.mods.zip.target == ZipTarget::Shaders ||
+         model.mods.zip.target == ZipTarget::LosslessDll)) { // AzaharVR
         DrawZip(kit, model.mods.zip, view, pane, pane.y1 - 8.0f);
         return;
     }
@@ -4940,6 +5269,8 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
         case RowKind::Segmented: {
             const std::vector<std::string> own_opts =
                 r.id == Id::RefreshRate       ? RefreshRateOptions(model.refresh_rates)
+                : r.id == Id::BottomScreenReticle
+                    ? BottomScreenReticleOptions(model.gaze_available)
                 : r.id == Id::SecondScreen    ? SecondScreenOptions(model.core)
                 : r.id == Id::TextureFilter   ? TextureFilterOptions(model.core)
                 : r.id == Id::ColorCorrection ? ColorCorrectionOptions(model.core)
@@ -4947,7 +5278,9 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
                     ? BackgroundOptions(model.passthrough_ok)
                     : std::vector<std::string>();
             const auto& opts = r.id == Id::SecondScreen || r.id == Id::Background ||
-                                       r.id == Id::RefreshRate || r.id == Id::TextureFilter ||
+                                       r.id == Id::RefreshRate ||
+                                       r.id == Id::BottomScreenReticle ||
+                                       r.id == Id::TextureFilter ||
                                        r.id == Id::ColorCorrection
                                    ? own_opts
                                : r.id == Id::DepthOn ? DepthOnOptions(model.depth_by_slot)
@@ -5058,7 +5391,9 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
             }
             // AzaharFrame kiuaim: the Angel's Aim page is in the menu, as its rows' chevrons say
             kit.Icon(c.x1 - 12.0f, cy, 24.0f,
-                     (r.id == Id::AngelsAimLink || r.id == Id::BrowseShader) ? Sym::kChevronRight
+                     (r.id == Id::AngelsAimLink || r.id == Id::BrowseShader ||
+                      r.id == Id::ImportLosslessDll)
+                         ? Sym::kChevronRight
                                                                              : Sym::kOpenInNew,
                      false, Tok::kOnSurfaceVariant);
             break;

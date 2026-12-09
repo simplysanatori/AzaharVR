@@ -80,8 +80,11 @@ public:
     void SetNotifier(std::function<void(const std::string&)> notifier);
     /// Custom Vulkan .slang / .slangp shader selected from the VR shader browser.
     void SetShaderSelectedCallback(std::function<void(const std::string&, bool)> cb);
+    /// The Graphics section's browser is open (Custom Shader, or AzaharVR's Import Lossless.dll):
+    /// the app's own, never an alternative core's.
     bool IsShaderZipOpen() const {
-        return zip.open && zip.target == FrameXr::Menu::ZipTarget::Shaders;
+        return zip.open && (zip.target == FrameXr::Menu::ZipTarget::Shaders ||
+                            zip.target == FrameXr::Menu::ZipTarget::LosslessDll);
     }
     /// AzaharFrame compat: the running game's region and version (GUI thread; the CRC is added
     /// from the source above), for the entries made for another version of it.
@@ -119,6 +122,7 @@ private:
     std::function<bool()> textures_enabler;              // AzaharFrame catalog3
     std::function<void(const std::string&)> notifier;    // AzaharFrame catalog3
     std::function<void(const std::string&, bool)> shader_selected_cb;
+    bool lossless_importing = false; ///< AzaharVR: Import Lossless.dll's copy is under way
     bool zip_per_game = false;
     std::map<std::string, u64> mod_sizes; ///< AzaharFrame catalog3: bytes a mod still has to download (0 unknown or here already)
     std::optional<u32> game_crc;
@@ -238,6 +242,7 @@ private:
     void ZipHandFound(const std::string& path); ///< AzaharFrame kiu140: the zip RefreshAngelsAim found
     void ZipHand(const std::string& path);   ///< AzaharFrame kiu140: a hand model's zip
     void ZipShader(const std::string& path); ///< Custom Vulkan .slang / .slangp shader picker
+    void ZipLosslessDll(const std::string& path); ///< AzaharVR: Import Lossless.dll
     void ZipCheats(const std::string& path); ///< AzaharFrame ui2: a cheat file, or a zip of one
     void ZipCloseJob();
     void PublishZip();

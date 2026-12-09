@@ -119,6 +119,13 @@ constexpr float NearestOf(const Range& samples, float tolerance) {
     return best;
 }
 
+/// Converts the Eye Convergence Speed slider (5..100 %) into a per-frame exponential easing
+/// factor: slow/gentle at low values (smooth human-like accommodation) up to snappy at 100%.
+constexpr float EyeConvergenceEase(uint32_t speed_pct) {
+    const float t = static_cast<float>(std::clamp(speed_pct, 5u, 100u)) / 100.0f;
+    return 0.01f + t * t * 0.24f;
+}
+
 /// The convergence over frames: eased, so a cut moves the 3D over a few frames; after
 /// kEmptyFrames with nothing in the middle (all sky or layers) it lets go (0: all far) instead
 /// of keeping the last scene's.
@@ -129,7 +136,7 @@ struct ConvergenceEase {
     int empty = 0;
 
     /// One probe's result: `q` its convergence depth, `found` false when it had none.
-    constexpr float Add(float q, bool found) {
+    constexpr float Add(float q, bool found, float ease = kEase) {
         if (!found || !(q > 0.0f)) {
             if (++empty >= kEmptyFrames) {
                 value = 0.0f;
@@ -137,7 +144,8 @@ struct ConvergenceEase {
             return value;
         }
         empty = 0;
-        value = value > 0.0f ? value * (1.0f - kEase) + q * kEase : q;
+        const float k = std::clamp(ease, 0.005f, 0.5f);
+        value = value > 0.0f ? value * (1.0f - k) + q * k : q;
         return value;
     }
 };
@@ -153,6 +161,34 @@ inline std::atomic<bool> g_top_mono{true};
 /// of the top screen's last display transfer along the screen's width (a game that draws upside
 /// down flips it). True 3D's and HUD Depth's vertex shifts take it.
 inline std::atomic<float> g_top_axis_sign{1.0f};
+/// AzaharVR holo (Window Parallax): the head's sideways move from its rest, in half eye distances
+/// (-1..1, the XR thread's), added to both eyes' Depth Shift. 0: off or not the floating screen.
+inline std::atomic<float> g_holo_x{0.0f};
+/// g_holo_x taken once a game frame, at the top screen's display transfer (DepthShift::PublishAxis,
+/// the emulation thread): every draw of the next frame and its Depth Shift use the same move.
+inline std::atomic<float> g_holo_frame{0.0f};
+
+/// Window Parallax's smoothing: the rest follows the head slowly (sitting off centre leaves no
+/// lasting shift), the offset quickly; the result is clamped to one eye's shift.
+struct HoloFollow {
+    float rest = 0.0f;
+    float value = 0.0f;
+    bool started = false;
+    float Step(float dx_m, float half_ipd_m) {
+        if (!started) {
+            rest = dx_m;
+            started = true;
+        }
+        rest += (dx_m - rest) * 0.006f;
+        const float raw = half_ipd_m > 0.001f ? (dx_m - rest) / half_ipd_m : 0.0f;
+        value += (std::clamp(raw, -1.0f, 1.0f) - value) * 0.35f;
+        return value;
+    }
+    void Reset() {
+        started = false;
+        value = 0.0f;
+    }
+};
 /// The top screen's eye pictures' addresses (both buffers of each eye), from the last present: a
 /// transfer into one says which eye the buffer it reads is (HUD Depth).
 inline std::atomic<uint32_t> g_top_left1{0}, g_top_left2{0}, g_top_right1{0}, g_top_right2{0};

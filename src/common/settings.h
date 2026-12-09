@@ -894,6 +894,12 @@ struct Values {
     SwitchableSetting<s32, true> vr_hud_depth{0, -50, 50, "vr_hud_depth"};
     // Next-gen 3D: 3D Convergence (-50 nearer .. +50 farther), the whole picture per eye
     SwitchableSetting<s32, true> vr_convergence{0, -100, 100, "vr_convergence"};
+    // Eye-tracked auto-convergence: probes 3D / Synthetic True 3D convergence around live eye gaze
+    SwitchableSetting<bool> vr_eye_tracked_convergence{false, "vr_eye_tracked_convergence"};
+    // AzaharVR holo: Z-Buffer 3D on the floating screen follows the head sideways (a window)
+    SwitchableSetting<bool> vr_holo_window{false, "vr_holo_window"};
+    // Eye-tracked auto-convergence smoothing speed (5% = slow gentle glide .. 100% = snappy)
+    SwitchableSetting<u32, true> vr_eye_convergence_speed{25, 5, 100, "vr_eye_convergence_speed"};
     SwitchableSetting<u32, true> vr_stereo_debug_tint{0, 0, 3, "vr_stereo_debug_tint"};
     // Experimental universal 3DS 3D world zoom-out (100 = Off/1.00x .. 160 = 1.60x), leaves 2D HUD
     // untouched.
@@ -937,6 +943,12 @@ struct Values {
     // AzaharFrame: show only the top screen in VR (the bottom one comes back with the bumper
     // chord, see frame_xr/immersive.h). Read when a game starts.
     SwitchableSetting<bool> vr_hide_bottom_screen{false, "vr_hide_bottom_screen"};
+    // Gaze-aware secondary screen / PokeDaisy peek: dims secondary screen while eyes are on main
+    // screen and brightens automatically on glance down.
+    SwitchableSetting<bool> vr_gaze_dim_secondary{false, "vr_gaze_dim_secondary"};
+    // How much Gaze-Dim Secondary Screen dims it, 10 to 90 %, step 5 (70: brightness 0.30, the
+    // amount it always dimmed by before the slider)
+    SwitchableSetting<u32, true> vr_gaze_dim_amount{70, 0, 100, "vr_gaze_dim_amount"};
     // AzaharFrame: the shape of the top screen in VR (0 = 3DS 5:3, 1 = Widescreen 16:9,
     // 2 = Ultrawide 21:9, 3 = 4:3, 4 = 3:2, 5 = 16:10) for games and mods that render widescreen into the 400x240 frame.
     // Read when a game starts (frame_xr/immersive.h). AzaharFrame fixes7: 6 = Automatic, the shape
@@ -1022,10 +1034,11 @@ struct Values {
     // 0 = 1x1, 1 = 1x2, 2 = 2x2, 3 = 2x4, 4 = 4x4
     SwitchableSetting<u32, true> vr_foveation_middle_rate{2, 0, 4, "vr_foveation_middle_rate"};
     SwitchableSetting<u32, true> vr_foveation_outer_rate{4, 0, 4, "vr_foveation_outer_rate"};
-    // AzaharVR: standalone headsets, the display's rate in Hz (per game and global): the highest the
-    // headset offers up to it (frame_xr/refresh_rate.h). 90: even pictures at 30 FPS, and room for the
-    // game's graphics.
-    SwitchableSetting<u32, true> vr_refresh_rate{90, 60, 144, "vr_refresh_rate"};
+    // AzaharVR: display refresh rate in Hz (per game and global): 0 = Off (keep system rate),
+    // 1 = Auto (matches game FPS: 120 Hz for 60 FPS / Motion Clarity, 90 or 120 Hz for 30 FPS),
+    // or a fixed Hz (72 / 90 / 120 / 144). Defaults to Off on Steam Frame and 90 Hz on Quest.
+    SwitchableSetting<u32, true> vr_refresh_rate{
+        Common::FrameProduct::kQuest ? 90u : 0u, 0, 144, "vr_refresh_rate"};
     // AzaharFrame hudmove: HUD Spacing (experimental; Full modes only, per game and global, read
     // every frame): the game's flat 2D drawing on the Primary screen (its HUD) at this percent of
     // its own distance from the middle, across (x) and up and down (y), 0 to 150; 100 (the
@@ -1059,6 +1072,8 @@ struct Values {
     SwitchableSetting<bool> vr_use_all_cpu_cores{true, "vr_use_all_cpu_cores"};
     // AzaharVR: the in-game menu pauses the game (global); off: it plays on under the menu
     SwitchableSetting<bool> vr_menu_pauses_game{true, "vr_menu_pauses_game"};
+    // Subtle navigation sound cues in the VR menu (global, toggleable)
+    SwitchableSetting<bool> vr_menu_sounds{true, "vr_menu_sounds"};
     // AzaharVR passthrough: Chroma Key's colour (global only): 0 = Green, 1 = Blue, 2 = Magenta
     // (video_core/vr_see_through.h KeyColor).
     SwitchableSetting<u32, true> vr_chroma_key_color{0, 0, 2, "vr_chroma_key_color"};
@@ -1106,7 +1121,11 @@ struct Values {
     SwitchableSetting<u32, true> vr_wrist_screen_size{160, 50, 200, "vr_wrist_screen_size"};
     SwitchableSetting<u32, true> vr_wrist_screen_opacity{100, 20, 100, "vr_wrist_screen_opacity"};
     SwitchableSetting<u32, true> vr_wrist_screen_angle{100, 0, 360, "vr_wrist_screen_angle"};
-    SwitchableSetting<s32, true> vr_wrist_screen_along{0, -12, 25, "vr_wrist_screen_along"};
+    // Arm Position, -12 to 12 cm: 0 is 12 cm from the wrist toward the hand, above 0 toward the
+    // hand, below 0 toward the elbow (frame_xr/vis/wrist_screen.h WristAlongFromArm). Was
+    // vr_wrist_screen_along (-12 to 25, above 0 toward the elbow), read once into this
+    // (FrameConfig::MigratedArmPosition).
+    SwitchableSetting<s32, true> vr_wrist_screen_arm{0, -12, 12, "vr_wrist_screen_arm"};
     // AzaharVR: Screen Gap, per game too: about how many degrees the linked Secondary Screen is
     // from the main one, down or to the right: 4 the layout's own place, more further away about
     // you, 0 in the main one's plane or cylinder, edge to edge. Read every frame
@@ -1132,7 +1151,7 @@ struct Values {
     // 3 Headset (AzaharFrame input2). That controller (or the head) aims a point on the bottom
     // screen; its trigger (with Headset: either trigger) touches there. AzaharFrame reticle: a
     // global value and, for a game, its own (Per-Game), as the Controls tab's other rows.
-    SwitchableSetting<u32, true> vr_bottom_screen_reticle{0, 0, 3, "vr_bottom_screen_reticle"};
+    SwitchableSetting<u32, true> vr_bottom_screen_reticle{0, 0, 4, "vr_bottom_screen_reticle"};
     // AzaharFrame mouse: the reticle's At Edge: 0 Follow (the edges drift), 1 Snap to Middle
     // (past an edge it re-zeroes; a held touch lifts and touches again at the middle). Per game
     // too (AzaharFrame reticle).
@@ -1402,6 +1421,7 @@ struct Values {
     SwitchableSetting<u32, true> ds_dominant_eye{0, 0, 2, "ds_dominant_eye"};
     SwitchableSetting<u32, true> ds_diorama_volume{3, 0, 3, "ds_diorama_volume"};
     SwitchableSetting<u32, true> ds_diorama_auto_depth{0, 0, 2, "ds_diorama_auto_depth"};
+    SwitchableSetting<u32, true> ds_diorama_shadows{0, 0, 2, "ds_diorama_shadows"};
     SwitchableSetting<s32, true> ds_hud_depth{0, -50, 50, "ds_hud_depth"};
     SwitchableSetting<s32, true> ds_convergence{0, -100, 100, "ds_convergence"};
     SwitchableSetting<u32, true> ds_stereo_debug_tint{0, 0, 3, "ds_stereo_debug_tint"};
@@ -1430,6 +1450,23 @@ struct Values {
                                                               "n3ds_color_correction_unused"};
     SwitchableSetting<u32, true> gb_palette{0, 0, 9, "gb_palette"};
     SwitchableSetting<bool> gba_map_layer_split{false, "gba_map_layer_split"};
+    // Super Resolution: 0 Off, 1 AMD FidelityFX CAS, 2 Qualcomm SGSR 1.0, 3 Qualcomm SGSR 2
+    SwitchableSetting<u32, true> vr_super_resolution{0, 0, 3, "vr_super_resolution"};
+    SwitchableSetting<u32, true> vr_super_resolution_sharpness{75, 0, 100,
+                                                               "vr_super_resolution_sharpness"};
+    SwitchableSetting<u32, true> ds_super_resolution{0, 0, 3, "ds_super_resolution"};
+    SwitchableSetting<u32, true> ds_super_resolution_sharpness{75, 0, 100,
+                                                               "ds_super_resolution_sharpness"};
+    SwitchableSetting<u32, true> gba_super_resolution{0, 0, 3, "gba_super_resolution"};
+    SwitchableSetting<u32, true> gba_super_resolution_sharpness{75, 0, 100,
+                                                                "gba_super_resolution_sharpness"};
+    // Meta Quest Super Resolution (XR_FB_composition_layer_settings): 0 Off, 1 Normal, 2 Quality
+    SwitchableSetting<u32, true> vr_meta_super_resolution{0, 0, 2, "vr_meta_super_resolution"};
+    // Lossless Scaling Frame Generation (LSFG, runtime user Lossless.dll):
+    // 0 Off, 1 2x, 2 3x, 3 Target 60 FPS, 4 Target 90 FPS, 5 Target 120 FPS
+    SwitchableSetting<u32, true> vr_frame_gen{0, 0, 5, "vr_frame_gen"};
+    // LSFG optical-flow scale percentage (50, 75, 100; clamped 25..100)
+    SwitchableSetting<u32, true> vr_frame_gen_flow{75, 25, 100, "vr_frame_gen_flow"};
     SwitchableSetting<u32, true> gba_resolution_factor{kGbaResolutionDefault, 0, 18,
                                                        "gba_resolution_factor"};
     SwitchableSetting<TextureFilter> gba_texture_filter{TextureFilter::NoFilter,
@@ -1442,6 +1479,9 @@ struct Values {
     SwitchableSetting<u32, true> gba_dominant_eye{0, 0, 2, "gba_dominant_eye"};
     SwitchableSetting<u32, true> gba_diorama_volume{3, 0, 3, "gba_diorama_volume"};
     SwitchableSetting<u32, true> gba_diorama_auto_depth{0, 0, 2, "gba_diorama_auto_depth"};
+    SwitchableSetting<u32, true> gba_diorama_shadows{0, 0, 2, "gba_diorama_shadows"};
+    SwitchableSetting<u32, true> n3ds_diorama_shadows_unused{0, 0, 2,
+                                                             "n3ds_diorama_shadows_unused"};
     // Unused placeholders for ConsoleGraphics uniformity
     SwitchableSetting<u32, true> n3ds_stereo_style_unused{0, 0, 1, "n3ds_stereo_style_unused"};
     SwitchableSetting<u32, true> n3ds_dominant_eye_unused{0, 0, 2, "n3ds_dominant_eye_unused"};
@@ -1506,6 +1546,9 @@ struct ConsoleGraphics {
     SwitchableSetting<bool>& shader_secondary;     ///< Apply shader to secondary screen too
     SwitchableSetting<bool>& diorama_shader;       ///< Apply shader inside Depth Layers
     SwitchableSetting<u32, true>& color_correction; ///< 0 Off, 1 On / DS Lite, 2 DS Phat
+    SwitchableSetting<u32, true>& super_resolution; ///< 0 Off, 1 AMD CAS, 2 SGSR 1.0
+    SwitchableSetting<u32, true>& super_resolution_sharpness; ///< 0..100% sharpness
+    SwitchableSetting<u32, true>& diorama_shadows; ///< 3D Diorama: 0 Off, 1 Soft, 2 Strong
 };
 
 ConsoleGraphics Graphics(ConsoleGroup group);
@@ -1556,6 +1599,7 @@ void ForEachConsoleSetting(F&& f) {
     f(v.ds_dominant_eye);
     f(v.ds_diorama_volume);
     f(v.ds_diorama_auto_depth);
+    f(v.ds_diorama_shadows);
     f(v.ds_hud_depth);
     f(v.ds_stereo_debug_tint);
     f(v.ds_convergence);
@@ -1564,6 +1608,7 @@ void ForEachConsoleSetting(F&& f) {
     f(v.gba_dominant_eye);
     f(v.gba_diorama_volume);
     f(v.gba_diorama_auto_depth);
+    f(v.gba_diorama_shadows);
     f(v.vr_shader);
     f(v.vr_custom_shader);
     f(v.vr_shader_strength);
@@ -1585,6 +1630,15 @@ void ForEachConsoleSetting(F&& f) {
     f(v.gba_color_correction);
     f(v.gb_palette);
     f(v.gba_map_layer_split);
+    f(v.vr_super_resolution);
+    f(v.vr_super_resolution_sharpness);
+    f(v.ds_super_resolution);
+    f(v.ds_super_resolution_sharpness);
+    f(v.gba_super_resolution);
+    f(v.gba_super_resolution_sharpness);
+    f(v.vr_meta_super_resolution);
+    f(v.vr_frame_gen);
+    f(v.vr_frame_gen_flow);
 }
 
 bool IsConfiguringGlobal();

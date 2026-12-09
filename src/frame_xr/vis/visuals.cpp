@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -25,13 +26,16 @@
 #include "frame_xr/vis/controls_picture.h"
 #include "frame_xr/vis/async_overlay.h"
 #include "frame_xr/vis/controller_models.h"
+#include "frame_xr/vis/frame_gen_logic.h"
 #include "frame_xr/vis/help_content.h"
 #include "frame_xr/vis/layer_plan.h" // AzaharFrame vis
 #include "frame_xr/vis/panels.h"
 #include "frame_xr/vis/stats_place.h"
+#include "frame_xr/vis/thermal_stats.h"
 #include "frame_xr/vis/visuals.h"
 #include "frame_xr/layer_slots.h" // AzaharVR: LayerLimitFor
 #include "frame_xr/xr_loader.h"
+#include "video_core/vr_dynamic_resolution.h" // AzaharVR statsorder: the factor drawn
 
 namespace FrameXr::Vis {
 
@@ -150,6 +154,88 @@ int GpuClockMhz() {
     uint64_t hz = 0;
     return f >> hz ? static_cast<int>(hz / 1'000'000) : -1;
 }
+
+// Fallback sysfs GPU utilization % (Adreno KGSL on Quest/Android), or -1.
+float GpuBusySysfsPct() {
+    std::ifstream f("/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage");
+    float pct = -1.0f;
+    if (f >> pct && pct >= 0.0f && pct <= 100.0f) {
+        return pct;
+    }
+    return -1.0f;
+}
+
+// Asynchronous sysfs poller for CPU/GPU thermals and devfreq clock so the OpenXR render thread
+// never blocks on 2-3 ms of /sys/class/thermal reads during 120 Hz frames.
+class SysStatsPoller {
+public:
+    struct Snapshot {
+        ThermalReading thermal{};
+        int gpu_clock_mhz = -1;
+        float gpu_busy_sysfs_pct = -1.0f;
+    };
+
+    ~SysStatsPoller() {
+        Stop();
+    }
+
+    Snapshot Sample() {
+        StartIfNeeded();
+        std::scoped_lock lock{mutex};
+        return latest;
+    }
+
+    void Stop() {
+        {
+            std::scoped_lock lock{mutex};
+            if (!started) {
+                return;
+            }
+            stopping = true;
+        }
+        cv.notify_all();
+        if (worker.joinable()) {
+            worker.join();
+        }
+        started = false;
+        stopping = false;
+    }
+
+private:
+    void StartIfNeeded() {
+        if (started) {
+            return;
+        }
+        started = true;
+        stopping = false;
+        worker = std::thread([this] { Run(); });
+    }
+
+    void Run() {
+        ThermalSampler thermal;
+        for (;;) {
+            Snapshot next;
+            next.thermal = thermal.Sample();
+            next.gpu_clock_mhz = GpuClockMhz();
+            next.gpu_busy_sysfs_pct = GpuBusySysfsPct();
+            {
+                std::unique_lock lock{mutex};
+                latest = next;
+                if (cv.wait_for(lock, std::chrono::milliseconds(1500),
+                                [this] { return stopping; })) {
+                    return;
+                }
+            }
+        }
+    }
+
+    std::mutex mutex;
+    std::condition_variable cv;
+    Snapshot latest{};
+    std::thread worker;
+    bool started = false;
+    bool stopping = false;
+};
 
 bool HandUsed(const Input::InputFrame& in, int h) {
     const Input::HandInput& hand = in.hand[static_cast<std::size_t>(h)];
@@ -352,6 +438,17 @@ struct Visuals::Impl {
     Input::PanelQuad FrontQuad() const {
         return {front_pose, FrontWidth(), FrontWidth() * kStatsAspect, front_shown};
     }
+    // AzaharVR statsmenu: beside the in-game menu (last frame), where and how wide.
+    bool front_beside = false;
+    bool beside_logged = false;
+    Posef beside_pose{};
+    float beside_w = 0.0f;
+    /// As shown last frame: beside the menu, else in front.
+    Input::PanelQuad ShownQuad() const {
+        return front_beside
+                   ? Input::PanelQuad{beside_pose, beside_w, beside_w * kStatsAspect, front_shown}
+                   : FrontQuad();
+    }
     void EndGrab(const char* why);
     CpuSampler cpu;
     std::mutex hook_mutex;
@@ -387,6 +484,7 @@ struct Visuals::Impl {
     void LoadSeen();
     void ToggleStats();
     std::vector<StatsRow> StatsRows();
+    SysStatsPoller sys_stats;
 };
 
 Visuals::Visuals() : impl(std::make_unique<Impl>()) {}
@@ -496,6 +594,7 @@ void Visuals::Create(Runtime& rt) {
 
 void Visuals::DestroyXr() {
     Impl& m = *impl;
+    m.sys_stats.Stop();
     m.models.DestroyXr();
     m.atlas.Destroy();
     m.stats_chain.Destroy();
@@ -520,7 +619,7 @@ void Visuals::Impl::EndGrab(const char* why) {
 }
 
 Input::PanelQuad Visuals::StatsOccluder() const {
-    return impl->FrontQuad();
+    return impl->ShownQuad();
 }
 
 bool Visuals::StatsOnWrist() const { // AzaharFrame kiuwrist
@@ -560,7 +659,8 @@ void Visuals::TakeInput(const FrameInfo& info, Where where, Input::InputFrame& i
         m.stats_grip_down[h] = grip;
         const Input::Ray ray = Input::RayFromPose(hand.aim);
         if (m.grab_hand == h) {
-            if (!grip || !have_input || !hand.active || !m.front_shown || !view.valid) {
+            if (!grip || !have_input || !hand.active || !m.front_shown || m.front_beside ||
+                where == Where::Menu || !view.valid) {
                 m.EndGrab(grip ? "lost" : "let go");
                 continue;
             }
@@ -589,7 +689,8 @@ void Visuals::TakeInput(const FrameInfo& info, Where where, Input::InputFrame& i
             hand.grip = 0.0f;
             hand.stick = {};
         } else if (m.grab_hand < 0 && grip_edge && have_input && hand.active && !hand.reticle &&
-                   m.front_shown && view.valid) { // AzaharFrame polish: its grip re-zeroes
+                   m.front_shown && !m.front_beside && where != Where::Menu &&
+                   view.valid) { // AzaharFrame polish: its grip re-zeroes
             const auto hit = Input::IntersectQuad(ray, m.FrontQuad());
             if (hit.in_bounds) {
                 m.grab_hand = h;
@@ -686,21 +787,40 @@ std::vector<StatsRow> Visuals::Impl::StatsRows() {
         e = g_shared.emu;
         x = g_shared.xr;
     }
-    std::vector<StatsRow> rows;
-    rows.push_back({"App FPS", fmt::format("{:.0f}", e.game_fps)});
-    rows.push_back({"Speed", fmt::format("{:.0f}%", e.emulation_speed * 100.0)});
-    rows.push_back({"Frame Time", fmt::format("{:.2f} ms", e.frame_ms)});
-    rows.push_back({"Peak Frame Time", fmt::format("{:.2f} ms", e.frame_peak_ms)});
-    rows.push_back({"Slow Frames", fmt::format("{}", e.slow_frames)});
-    rows.push_back({"Display", x.seconds > 0.0
-                                   ? fmt::format("{:.0f} Hz", x.display_frames / x.seconds)
-                                   : std::string{"-"}});
-    rows.push_back({"Late Frames", fmt::format("{}", x.late)});
-    const float load = cpu.Sample();
-    rows.push_back({"CPU", load >= 0.0f ? fmt::format("{:.0f}%", load) : std::string{"-"}});
-    const int mhz = GpuClockMhz();
-    rows.push_back({"GPU Clock", mhz >= 0 ? fmt::format("{} MHz", mhz) : std::string{"-"}});
-    return rows;
+    // AzaharVR statsorder: the numbers here, the rows and their order in stats_rows.h.
+    StatsInput in;
+    in.game_fps = e.game_fps;
+    in.emulation_speed = e.emulation_speed;
+    in.frame_ms = e.frame_ms;
+    in.frame_peak_ms = e.frame_peak_ms;
+    in.slow_frames = e.slow_frames;
+    in.display_hz = x.seconds > 0.0 ? x.display_frames / x.seconds : -1.0;
+    in.late_frames = x.late;
+    in.factor = VideoCore::DynamicResolution::g_drawn.load(std::memory_order_relaxed);
+    in.dynamic = Settings::values.vr_dynamic_resolution.GetValue() &&
+                 GetCoreCapabilities().has_dynamic_resolution;
+    in.super_res = Settings::RunningGraphics().super_resolution.GetValue();
+    in.meta_super_res = HasExtension("XR_FB_composition_layer_settings")
+                            ? Settings::values.vr_meta_super_resolution.GetValue()
+                            : 0u;
+    in.frame_gen_mode = Settings::values.vr_frame_gen.GetValue();
+    in.frame_gen_state = GetFrameGenState();
+    in.frame_gen_fps = GetFrameGenLiveStats();
+    in.cpu_pct = cpu.Sample();
+    const SysStatsPoller::Snapshot sys = sys_stats.Sample();
+    in.gpu_pct = x.gpu_busy_pct >= 0.0f ? x.gpu_busy_pct : sys.gpu_busy_sysfs_pct;
+    in.gpu_mhz = sys.gpu_clock_mhz;
+    in.heat = sys.thermal;
+    in.limit = ClassifyLimitingFactor(BottleneckInput{
+        .cpu_pct = in.cpu_pct,
+        .gpu_pct = in.gpu_pct,
+        .thermal = in.heat,
+        .emulation_speed = e.emulation_speed,
+        .game_fps = e.game_fps,
+        .slow_frames = e.slow_frames,
+        .late_frames = x.late,
+    });
+    return BuildStatsRows(in);
 }
 
 void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Window& window,
@@ -893,9 +1013,26 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     }
     const bool stats_live = m.stats_on && where != Where::Home && info.screens_live &&
                             m.stats_chain.Valid() && view.valid;
-    // In Front: in a game only (the in-game menu has a Stats tab and would be covered).
-    const bool front = stats_live && position == 0 && where == Where::Game;
-    if (front && m.front_pending) {
+    // In Front: in a game where they were placed; AzaharVR statsmenu: while the in-game menu (or
+    // Azahar's window as the menu) shows, beside it, placed each frame (it can be moved), their
+    // place in the game kept for when it closes. Not with the game's keyboard or Move Screens
+    // (no menu panel).
+    const bool beside = stats_live && position == 0 && where == Where::Menu && window.menu.shown &&
+                        window.menu.width > 0.0f && window.menu.height > 0.0f;
+    const bool front = stats_live && position == 0 && (where == Where::Game || beside);
+    if (beside) {
+        m.EndGrab("in-game menu");
+        m.beside_w = StatsBesideWidth(window.menu.width, window.menu.height, m.front_scale,
+                                      kStatsAspect);
+        m.beside_pose = StatsBesidePose(ToInput(window.menu.pose), window.menu.width,
+                                        window.menu.height, m.beside_w,
+                                        m.beside_w * kStatsAspect, head.position);
+    }
+    if (beside != m.beside_logged) {
+        m.beside_logged = beside;
+        LOG_INFO(Frontend, "xr: stats {}", beside ? "beside the in-game menu" : "back in place");
+    }
+    if (front && !beside && m.front_pending) {
         const Vec3f dir = StatsFrontDirection(head);
         m.front_scale = 1.0f;
         m.front_wanted = StatsClearDistance(head.position, dir, kStatsFrontDistance,
@@ -942,6 +1079,7 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         m.stats_shown = m.stats_queued;
     }
     m.front_shown = false;
+    m.front_beside = beside;
     if (mode >= 0) {
         uint64_t seq;
         {
@@ -980,14 +1118,15 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         }
         if (m.stats_chain.HasImage() && info.should_render && m.stats_shown.mode == mode &&
             m.stats_shown.level > 0) {
-            const float w = mode == 0 ? m.FrontWidth() : kWristWidth;
+            const float w = mode == 0 ? (beside ? m.beside_w : m.FrontWidth()) : kWristWidth;
             Quad q;
             q.swapchain = m.stats_chain.Handle();
             q.image_rect = {{0, 0}, {kStatsWidth, kStatsHeight}};
-            q.pose = ToXr(mode == 0 ? m.front_pose : wrist_pose);
+            q.pose = ToXr(mode == 0 ? (beside ? m.beside_pose : m.front_pose) : wrist_pose);
             q.size = {w, w * kStatsAspect};
             q.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-            layers.push_back(q); // after the screens and the menu: drawn over them
+            // After the screens and the menu: drawn over them (beside the menu, over none of it).
+            layers.push_back(q);
             m.front_shown = mode == 0;
         }
     }
@@ -1023,7 +1162,7 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         }
         // AzaharFrame statspos: the stats in front (also in a game: what a grip there holds).
         if (m.front_shown) {
-            const auto hit = Input::IntersectQuad(ray, m.FrontQuad());
+            const auto hit = Input::IntersectQuad(ray, m.ShownQuad());
             if ((hit.in_bounds || (m.grab_hand == h && hit.on_plane)) && hit.t < best) {
                 best = hit.t;
                 beam_end[h] = hit.point_world;
@@ -1238,6 +1377,9 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     // AzaharFrame ctrlfront: "Controllers in Front of Screen", read every frame (model_plane.h).
     const ControllersInFront choice =
         ControllersInFrontFrom(Settings::values.vr_controllers_in_front.GetValue());
+    if (info.display_period > 0) {
+        m.models.SetDisplayHz(1.0e9f / static_cast<float>(info.display_period));
+    }
     m.models.Frame(rt, view, hands, choice, m.occluders);
     m.models_layer = m.models.Layer();
     m.model_quads_ready = m.models.EyeQuads(m.model_quads);
@@ -1386,10 +1528,14 @@ ProjLayer Visuals::ProjectionScreens(Runtime& rt, const ProjScreens& screens) {
 
 namespace FrameXr {
 
-std::vector<std::pair<std::string, std::string>> Vis::Visuals::MenuStats() {
-    std::vector<std::pair<std::string, std::string>> out;
-    for (const StatsRow& r : impl->StatsRows()) {
-        out.emplace_back(r.label, r.value);
+std::vector<std::vector<std::pair<std::string, std::string>>> Vis::Visuals::MenuStats() {
+    std::vector<std::vector<std::pair<std::string, std::string>>> out;
+    const std::vector<StatsRow> rows = impl->StatsRows();
+    for (std::size_t i = 0; i < rows.size(); i++) {
+        if (i == 0 || rows[i].group != rows[i - 1].group) {
+            out.emplace_back();
+        }
+        out.back().emplace_back(rows[i].label, rows[i].value);
     }
     return out;
 }

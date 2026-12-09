@@ -20,6 +20,8 @@
 #include "common/common_types.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 
+VK_DEFINE_HANDLE(VmaAllocation)
+
 namespace Vulkan {
 
 class DescriptorHeap;
@@ -45,6 +47,13 @@ enum class ColorCorrectionMode : u32 {
     Gbc = 2,
     DsLite = 3,
     DsPhat = 4,
+};
+
+enum class SuperResMode : u32 {
+    Off = 0,
+    AmdCas = 1,
+    Sgsr1 = 2,
+    Sgsr2 = 3,
 };
 
 struct SlangPassSpec {
@@ -81,6 +90,20 @@ SlangSplitResult SplitSlangSource(std::string_view source,
 std::pair<u32, u32> PostProcessOutputSize(u32 base_w, u32 base_h, u32 src_w, u32 src_h,
                                           PostShaderId shader);
 
+/// Computes the integer VR output scale multiplier for a given internal resolution factor
+/// (e.g. 1x->2x, 2x->4x, 3x->5x, 4x->6x, 5x->6x, 6x+->same) when Super Resolution is active.
+u32 SuperResScale(u32 res_scale, SuperResMode mode);
+
+/// Computes the Super Resolution output target size for (`src_w` x `src_h`) with native console
+/// size (`base_w` x `base_h`). Upscales low internal resolutions (e.g. 2x -> 4x, 3x -> 5x) while
+/// capping the target at 2400x1440 (orientation-independent) and never downscaling.
+std::pair<u32, u32> SuperResOutputSize(u32 base_w, u32 base_h, u32 src_w, u32 src_h,
+                                       SuperResMode mode);
+
+/// Pure CPU helper returning the GLSL fragment source for a built-in shader or Super Resolution
+/// pass (unit-tested with glslang).
+std::string SuperResFragSource(SuperResMode mode);
+
 class PostProcess {
 public:
     PostProcess(const Instance& instance, Scheduler& scheduler,
@@ -105,16 +128,42 @@ public:
               std::array<float, 4> uv_rect = {0.0f, 0.0f, 1.0f, 1.0f},
               bool preserve_alpha = false);
 
+    /// Draws Super Resolution (AMD FidelityFX CAS, Qualcomm SGSR 1.0, or Qualcomm SGSR 2
+    /// temporal reconstruction), optionally combined with handheld Colour Correction. When
+    /// `mode == SuperResMode::Sgsr2` and `target_image` is valid, maintains a per-slot
+    /// high-resolution temporal history buffer (`history_slot` in 0..3). Leaves `target` in
+    /// `eShaderReadOnlyOptimal`.
+    bool DrawSuperRes(SuperResMode mode, ColorCorrectionMode cc, vk::ImageView source,
+                      vk::Framebuffer target, u32 src_w, u32 src_h, u32 base_w, u32 base_h,
+                      u32 dst_w, u32 dst_h,
+                      vk::ImageLayout src_layout = vk::ImageLayout::eShaderReadOnlyOptimal,
+                      float sharpness = 0.75f,
+                      std::array<float, 4> uv_rect = {0.0f, 0.0f, 1.0f, 1.0f},
+                      bool preserve_alpha = false, vk::Image target_image = VK_NULL_HANDLE,
+                      u32 history_slot = 0);
+
 private:
     struct CustomPass;
     struct CustomChain;
+    struct Sgsr2History {
+        vk::Image image{};
+        VmaAllocation alloc{};
+        vk::ImageView view{};
+        u32 width = 0;
+        u32 height = 0;
+        bool valid = false;
+    };
 
     vk::Pipeline BuiltinPipeline(u32 index);
+    vk::Pipeline Sgsr2Pipeline();
+    Sgsr2History& EnsureSgsr2History(u32 slot, u32 width, u32 height);
+    void DestroySgsr2History();
     bool LoadCustomChain(std::string_view path);
     bool DrawCustom(vk::ImageView source, vk::Framebuffer target, u32 src_w, u32 src_h,
                     u32 dst_w, u32 dst_h, u32 frame_count, vk::ImageLayout src_layout);
 
-    static constexpr std::size_t kBuiltinCount = 8; // 0 = CC-only, 1..6 + 7 (CrtGeom) curated shaders
+    static constexpr std::size_t kBuiltinCount = 10; // 0 CC, 1..7 curated shaders, 8 AMD CAS, 9 SGSR 1.0
+    static constexpr std::size_t kSgsr2Slots = 4;    // 0 left, 1 right, 2 bottom/sec L, 3 sec R
 
     const Instance& instance;
     Scheduler& scheduler;
@@ -129,6 +178,14 @@ private:
     std::array<vk::UniqueShaderModule, kBuiltinCount> builtin_frags;
     std::array<vk::UniquePipeline, kBuiltinCount> builtin_pipelines;
     std::array<bool, kBuiltinCount> builtin_failed{};
+
+    // SGSR 2 temporal Super Resolution pipeline & per-eye ping-pong history buffers
+    std::unique_ptr<DescriptorHeap> sgsr2_heap;
+    vk::UniquePipelineLayout sgsr2_layout;
+    vk::UniqueShaderModule sgsr2_frag;
+    vk::UniquePipeline sgsr2_pipeline;
+    bool sgsr2_failed = false;
+    std::array<Sgsr2History, kSgsr2Slots> sgsr2_history{};
 
     // RetroArch .slang / .slangp runtime chain
     std::string loaded_custom_path;

@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <vector>
 
+#include "common/frame_product.h" // AzaharVR pcpt
 #include "common/logging/log.h"
 #include "frame_xr/platform.h" // AzaharVR: dlopen or LoadLibrary
 #include "frame_xr/xr_loader.h"
@@ -65,6 +66,15 @@ bool LoadLoader() {
             XR_NULL_HANDLE, "xrInitializeLoaderKHR",
             reinterpret_cast<PFN_xrVoidFunction*>(&g_functions.xrInitializeLoaderKHR)))) {
         g_functions.xrInitializeLoaderKHR = nullptr;
+    }
+    // AzaharVR pcpt: the API layers between us and the runtime, for the log (optional, PC only).
+    if constexpr (Common::FrameProduct::kPc) {
+        if (XR_FAILED(g_functions.xrGetInstanceProcAddr(
+                XR_NULL_HANDLE, "xrEnumerateApiLayerProperties",
+                reinterpret_cast<PFN_xrVoidFunction*>(
+                    &g_functions.xrEnumerateApiLayerProperties)))) {
+            g_functions.xrEnumerateApiLayerProperties = nullptr;
+        }
     }
     return true;
 }

@@ -24,6 +24,12 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::HideBottomScreen:
         f(Settings::RunningGraphics().hide_bottom_screen);
         return true;
+    case Id::GazeDimSecondary:
+        f(v.vr_gaze_dim_secondary);
+        return true;
+    case Id::GazeDimAmount:
+        f(v.vr_gaze_dim_amount);
+        return true;
     case Id::ScreenShape:
         f(v.vr_top_aspect);
         return true;
@@ -209,6 +215,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::DioramaVolume:
         f(Settings::RunningGraphics().diorama_volume);
         return true;
+    case Id::DioramaShadows:
+        f(Settings::RunningGraphics().diorama_shadows);
+        return true;
     case Id::DioramaAutoDepth:
         f(Settings::RunningGraphics().diorama_auto_depth);
         return true;
@@ -217,6 +226,15 @@ bool WithSetting(Menu::Id id, F&& f) {
         return true;
     case Id::Convergence:
         f(Settings::RunningGraphics().convergence);
+        return true;
+    case Id::EyeTrackedConvergence:
+        f(v.vr_eye_tracked_convergence);
+        return true;
+    case Id::HoloWindow:
+        f(v.vr_holo_window);
+        return true;
+    case Id::EyeConvergenceSpeed:
+        f(v.vr_eye_convergence_speed);
         return true;
     case Id::StereoDebugTint:
         f(Settings::RunningGraphics().stereo_debug_tint);
@@ -239,6 +257,21 @@ bool WithSetting(Menu::Id id, F&& f) {
         return true;
     case Id::ShaderSecondary:
         f(Settings::RunningGraphics().shader_secondary);
+        return true;
+    case Id::SuperResolution:
+        f(Settings::RunningGraphics().super_resolution);
+        return true;
+    case Id::SuperResolutionSharpness:
+        f(Settings::RunningGraphics().super_resolution_sharpness);
+        return true;
+    case Id::MetaSuperResolution:
+        f(v.vr_meta_super_resolution);
+        return true;
+    case Id::FrameGen:
+        f(v.vr_frame_gen);
+        return true;
+    case Id::FrameGenFlow:
+        f(v.vr_frame_gen_flow);
         return true;
     case Id::DioramaShader:
         f(Settings::RunningGraphics().diorama_shader);
@@ -367,7 +400,7 @@ bool WithSetting(Menu::Id id, F&& f) {
         f(v.vr_kiu_wrist_angle);
         return true;
     case Id::WristScreenAlong: // AzaharVR
-        f(v.vr_wrist_screen_along);
+        f(v.vr_wrist_screen_arm);
         return true;
     case Id::KiuWristAlong: // AzaharFrame kiu140
         f(v.vr_kiu_wrist_along);

@@ -187,6 +187,88 @@ The readers of Nintendo's darc archives and NW4C CGFX (`.bcres`) models (`src/co
 
 - The weapon models are the game's own. They are made on your machine from your copy of the game (`azahar --frame-weapon-models`, or when the game starts), kept in your user folder, and are not part of this repository or of the release.
 
+## Frame Generation (Lossless Scaling Frame Generation)
+
+The frame generation code (`src/frame_xr/vis/lsfg/`, `src/frame_xr/vis/frame_gen.cpp`) is adapted
+from the Eden emulator and Peanuts Native, which adapted it from lsfg-vk. Copyright 2025 lsfg-vk, copyright 2026 Eden
+Emulator Project. GNU GPL version 3 or later (`LICENSE.txt`).
+
+- Lossless Scaling's own frame generation shaders are not part of Azahar VR. They are read at run
+  time from your own copy of Lossless Scaling's `Lossless.dll`, which you import yourself.
+
+## Upscaling and sharpening
+
+The Super Resolution shaders (`src/video_core/renderer_vulkan/vk_post_process.cpp`) are ports of:
+
+- AMD FidelityFX Contrast Adaptive Sharpening (CAS), https://github.com/GPUOpen-Effects/FidelityFX-CAS.
+  Copyright (c) 2020 Advanced Micro Devices, Inc. All rights reserved. MIT licence (below).
+- AMD FidelityFX Super Resolution 1's RCAS sharpening, https://github.com/GPUOpen-Effects/FidelityFX-FSR.
+  Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved. MIT licence (below).
+- Qualcomm Snapdragon Game Super Resolution 1 (SGSR 1), https://github.com/SnapdragonStudios/snapdragon-gsr.
+  Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved. BSD-3-Clause (below).
+- The SGSR 2 choice is written for this project after Qualcomm's published SGSR 2 design. Its
+  Lanczos filter follows SGSR 1 and its sharpening follows RCAS, under the licences above. It is
+  not Qualcomm's SGSR 2 code.
+
+MIT licence (AMD FidelityFX CAS and FSR 1):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+BSD-3-Clause (Qualcomm Snapdragon Game Super Resolution):
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions
+   and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of
+   conditions and the following disclaimer in the documentation and/or other materials provided
+   with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific prior written
+   permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## Screen shaders
+
+The LCD and CRT shaders (`src/video_core/renderer_vulkan/vk_post_process.cpp`, `steam-frame/shaders/`)
+are ported from, or based on, libretro's slang-shaders (https://github.com/libretro/slang-shaders):
+
+- Dot Matrix (`handheld/shaders/dot.slang`) by Themaister, and LCD (`lcd3x.slang`) by Gigaherz: public domain.
+- LCD Grid (`zfast_lcd`) and Fast CRT (`zfast_crt`), copyright (C) 2017 Greg Hogan (SoltanGris42).
+- SimpleTex LCD (`simpletex_lcd`) by jdgleaver, with code from zfast_lcd.
+- CRT (`crt-pi`), copyright (C) 2015-2016 davej.
+- CRT Geom (`crt-geom`), copyright (C) 2010-2012 cgwg, Themaister and DOLLS.
+
+These are under the GNU GPL version 2 or (at your option) any later version, used here under
+version 3 (`LICENSE.txt`).
+
+## Menu sound
+
+The in-game menu's click is Steam's own navigation sound, read at run time from your Steam install
+(`steamui/sounds/deck_ui_navigation.wav`). It is not part of Azahar VR.
+
 ## SDL
 
 SDL (https://www.libsdl.org) reads game controllers and, in the Azahar build,

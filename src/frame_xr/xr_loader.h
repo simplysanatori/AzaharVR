@@ -92,6 +92,8 @@ namespace FrameXr {
 struct XrFunctions {
     PFN_xrGetInstanceProcAddr xrGetInstanceProcAddr = nullptr;
     PFN_xrInitializeLoaderKHR xrInitializeLoaderKHR = nullptr;
+    /// AzaharVR pcpt: optional (the loader's), for the log's list of API layers.
+    PFN_xrEnumerateApiLayerProperties xrEnumerateApiLayerProperties = nullptr;
 #define FRAME_XR_DECLARE(name) PFN_##name name = nullptr;
     FRAME_XR_GLOBAL_FUNCTIONS(FRAME_XR_DECLARE)
     FRAME_XR_INSTANCE_FUNCTIONS(FRAME_XR_DECLARE)

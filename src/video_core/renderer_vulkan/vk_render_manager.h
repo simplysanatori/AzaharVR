@@ -33,6 +33,8 @@ struct RenderPass {
     vk::Rect2D render_area;
     vk::ClearValue clear;
     u32 do_clear;
+    bool density_offset = false;      ///< AzaharVR foveation: end with FDM offset via RP2
+    std::array<u32, 4> density_rect{}; ///< active picture rect for FDM gaze offset
 
     bool operator==(const RenderPass& other) const noexcept {
         return std::tie(framebuffer, render_pass, render_area, do_clear) ==
@@ -126,6 +128,9 @@ public:
 
     /// AzaharVR foveation: the density map the framebuffer's passes use now, or none.
     [[nodiscard]] vk::ImageView Density(const Framebuffer* framebuffer) const;
+    [[nodiscard]] vk::ImageView DensityFor(const Framebuffer* framebuffer,
+                                           std::array<u32, 4>& rect_out) const;
+    [[nodiscard]] vk::Offset2D ComputePassDensityOffset(const std::array<u32, 4>& rect) const;
 
     /// AzaharVR foveation: the rate image for a width x height picture (made once, kept).
     vk::ImageView GetShadingRateView(u32 width, u32 height);

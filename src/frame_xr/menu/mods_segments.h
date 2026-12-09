@@ -368,7 +368,9 @@ struct TexturesModel {
 /// the questions. The Qt side (citra_qt/frame_mods.cpp) fills it.
 /// AzaharFrame ui2: Cheats: a cheat file (.txt, or a zip holding one), from the Cheats segment.
 /// AzaharFrame kiu140: Hand: a hand model for Pit's arm (Angel's Aim's page).
-enum class ZipTarget : uint8_t { Textures, Mods, Cheats, Hand, Shaders };
+/// AzaharVR: LosslessDll: the player's Lossless.dll for Frame Generation (Graphics, Import
+/// Lossless.dll), copied into the user folder (frame_xr/vis/frame_gen_logic.h ImportLosslessDll).
+enum class ZipTarget : uint8_t { Textures, Mods, Cheats, Hand, Shaders, LosslessDll };
 
 struct ZipEntry {
     std::string name;

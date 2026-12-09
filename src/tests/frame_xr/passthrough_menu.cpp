@@ -72,7 +72,7 @@ TEST_CASE("Passthrough: the rows, their words and locks", "[passthrough]") {
 
 TEST_CASE("Menu Pauses Game: a global switch in General", "[frame_xr]") {
     CHECK(LabelFor(Id::MenuPausesGame) == "Menu Pauses Game");
-    CHECK(ExplainFor(Id::MenuPausesGame).starts_with("Off: the game keeps running"));
+    CHECK(ExplainFor(Id::MenuPausesGame) == "Pauses the game while this menu is open.");
     CHECK_FALSE(PerGameSetting(Id::MenuPausesGame));
     CHECK(SectionOf(Id::MenuPausesGame) == SettingsSection::General);
 }

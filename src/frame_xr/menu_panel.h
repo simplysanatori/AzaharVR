@@ -35,6 +35,7 @@
 #include <utility>
 #include <vector>
 
+#include "frame_xr/optimize_probe.h"
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/input/default_bindings.h"
 #include "frame_xr/input/input_frame.h"
@@ -85,15 +86,20 @@ public:
     /// (slot 0 is the quick save) and whether it can have settings of its own (a title id).
     void SetInfo(const std::string& title, const std::vector<MenuSaveSlot>& slots, bool per_game);
 
-    /// XR thread: the menu opens here, this wide (metres); `stats` are the Stats tab's rows.
+    /// XR thread: the menu opens here, this wide (metres); `stats` are the Stats tab's rows, a
+    /// list per group (AzaharVR statsorder).
     void Open(const XrPosef& pose, float width_m,
-              std::vector<std::pair<std::string, std::string>> stats);
+              std::vector<std::vector<std::pair<std::string, std::string>>> stats);
     /// XR thread, after Open: on the Settings tab.
     void ShowSettings();
     /// XR thread: the menu closed (or shows Azahar's window instead).
     void Close();
     /// XR thread: back from Azahar's window, on the tab it was on.
     void Resume();
+    /// XR thread: AzaharVR Optimize's result (optimize_probe.h): the game's remembered level,
+    /// Dynamic Resolution on where the core has it, then Internal Resolution; at the scope the
+    /// menu was on.
+    void ApplyOptimize(const Optimize::Plan& plan, Host& host);
     bool IsOpen() const {
         return open;
     }
@@ -162,7 +168,7 @@ private:
     Menu::MenuModel model;
     Menu::MenuView view;
     Menu::MenuLayout layout; ///< as last drawn
-    std::vector<std::pair<std::string, std::string>> stats;
+    std::vector<std::vector<std::pair<std::string, std::string>>> stats;
     int scope = 0;
     int controls_page = 0;
     /// AzaharVR pchelp: the Controls tab's text rows (MenuModel::controls_text_rows), and the
@@ -204,6 +210,7 @@ private:
     int turned_off_seen = 0; ///< AzaharFrame compat: ModsListModel::turned_off_serial last shown
     float rest_s = 0.0f;
     XrTime last_time = 0;
+    int64_t last_hover_sound_ns = 0;
     uint64_t posted = 0;   ///< redraws asked for
     uint64_t uploaded = 0; ///< the newest drawn pixels uploaded
     bool posted_any = false;

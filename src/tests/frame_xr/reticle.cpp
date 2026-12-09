@@ -75,7 +75,9 @@ TEST_CASE("Reticle: angle to point", "[frame_xr]") {
     CHECK(ReticleHandIndex(ReticleHandFrom(2)) == HandIndex(Hand::Right));
     CHECK(ReticleHandFrom(3) == ReticleHand::Headset);
     CHECK(ReticleHandIndex(ReticleHand::Headset) == -1);
-    CHECK(ReticleHandFrom(4) == ReticleHand::Off);
+    CHECK(ReticleHandFrom(4) == ReticleHand::EyeGaze);
+    CHECK(ReticleHandIndex(ReticleHand::EyeGaze) == -1);
+    CHECK(ReticleHandFrom(5) == ReticleHand::Off);
 }
 
 TEST_CASE("Reticle: absolute aim from where it starts, with edge drift", "[frame_xr]") {

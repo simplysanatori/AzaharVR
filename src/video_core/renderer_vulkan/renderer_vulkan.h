@@ -177,6 +177,7 @@ private:
         u32 height = 0;
     };
     std::unique_ptr<PostProcess> post_process;
+    std::array<PostTarget, 3> sr_targets{};
     std::array<PostTarget, 3> post_targets{};
     u32 post_frame_count = 0;
     PresentUniformData draw_info{};

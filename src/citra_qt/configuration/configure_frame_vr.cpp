@@ -316,9 +316,9 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     shape_combo->addItem(tr("16:10"));
     shape_combo->addItem(tr("Automatic")); // AzaharFrame fixes7: 6, frame_xr/auto_shape.h
     shape_row = MakeRow(
-        this, QStringLiteral("frame_vr_shape_row"), tr("Screen Shape"),
-        tr("The shape of the Primary Screen in VR, for games or mods that change the aspect. "
-           "Automatic follows the shape the game's camera draws with."),
+        this, QStringLiteral("frame_vr_shape_row"), tr("Aspect Ratio"), // draft: was Screen Shape
+        tr("The Primary Screen's aspect ratio in VR, for games or mods that change it. "
+           "Automatic follows the game's camera."), // draft
         {shape_combo});
     layout->addWidget(shape_row);
 
@@ -340,10 +340,10 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     mode_row = MakeRow(
         this, QStringLiteral("frame_vr_mode_row"), tr("Immersive Mode"),
         pc_controls // AzaharVR
-            ? tr("Draws a wider view of the game around you. Full also turns the game camera "
+            ? tr("Wide draws a wider view that stays in the room. Full also moves the game camera "
                  "with your head. Many games show graphical glitches. A tap of the left stick "
                  "click shows the Secondary Screen.")
-            : tr("Draws a wider view of the game around you. Full also turns the game camera "
+            : tr("Wide draws a wider view that stays in the room. Full also moves the game camera "
                  "with your head. Many games show graphical glitches. Press Left Bumper + Right "
                  "Bumper + View to show the Secondary Screen."),
         {mode_combo});
@@ -387,8 +387,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     match_camera_combo->addItem(tr("Always"));
     match_camera_row = MakeRow(this, QStringLiteral("frame_vr_match_camera_row"),
                                tr("Detect Game FOV"),
-                               tr("Reads the game's field of view so the world lines up with "
-                                  "your head."),
+                               tr("Lines the game's view up with your head."), // approved
                                {match_camera_combo});
     layout->addWidget(match_camera_row);
 

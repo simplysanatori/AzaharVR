@@ -40,6 +40,8 @@ namespace Core::Covers {
 constexpr std::size_t kMaxBytes = 2 * 1024 * 1024; ///< a bigger reply is no cover
 constexpr std::size_t kMaxOwnBytes = 8 * 1024 * 1024; ///< nor is a bigger image of the player's
 constexpr std::time_t kRetryMissing = 30 * 24 * 3600; ///< a cover not found is asked for again
+constexpr std::size_t kMaxIndexBytes = 24 * 1024 * 1024; ///< a system's name list (about 3 MB)
+constexpr std::time_t kIndexAge = 14 * 24 * 3600;       ///< the name list is asked for again
 
 /// The pictures the source has of a game. Box is the cover shown unless the player chose another.
 enum class Art { Box, Title, Snap };
@@ -75,6 +77,21 @@ std::optional<Source> SourceFor(Common::GameSystem system, std::string_view file
                                 Art art = Art::Box);
 
 enum class Image { None, Png, Jpeg };
+/// A name as the name list's lookup compares it: lower case letters and digits of the title, the
+/// tags in () and [], a leading "1234 - " release number and the article "The" left out.
+std::string TitleKey(std::string_view name);
+/// Whether a file of `system` named `file_stem` could have a cover (by its exact name or the list).
+bool Askable(Common::GameSystem system, std::string_view file_stem);
+/// The source's best name for `file_stem` among `names` (libretro spellings, without ".png"): the
+/// same title, the file's own region tag first, else USA, World, Europe, Japan; no demo, beta,
+/// prototype or kiosk copy unless the file is one. None when no title matches.
+std::optional<std::string> BestMatch(const std::vector<std::string>& names,
+                                     std::string_view file_stem);
+/// The Named_Boxarts names (without ".png") in a GitHub git tree listing.
+std::vector<std::string> NamesInTree(std::string_view json);
+/// The picture of the source's `name` (a libretro spelling, as BestMatch gives it).
+std::optional<Source> SourceForName(Common::GameSystem system, std::string_view name, Art art);
+
 /// What the bytes are, by their signature.
 Image ImageOf(std::string_view bytes);
 
@@ -115,6 +132,9 @@ public:
     /// source can have, and not missing there lately.
     bool Wanted(const Game& game, std::time_t now) const;
     bool KnownMissing(const Game& game, Art art, std::time_t now) const;
+    /// The source's names of `system`'s box art: the copy kept, asked for again after kIndexAge
+    /// (one GitHub API request). Empty when it cannot be had.
+    std::vector<std::string> Names(const Get& get, Common::GameSystem system, std::time_t now);
     bool Store(const Game& game, Art art, const std::string& bytes);
     void MarkMissing(const Game& game, Art art, std::time_t now);
 
@@ -135,6 +155,7 @@ private:
     std::map<std::string, std::time_t> missing; ///< by Source::path, when
     std::set<std::string> known; ///< Game::Id
     bool has_known = false;
+    std::map<Common::GameSystem, std::vector<std::string>> names; ///< this run's name lists
 };
 
 /// What came of one Download.

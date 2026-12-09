@@ -91,6 +91,33 @@ constexpr bool DioramaSkipLayer(const Common::Diorama::OwnedLayer& layer,
     return cfg.see_through_sky && layer.is_backdrop;
 }
 
+/// Shadows: the layers that cast onto layer `i` (bit j: layer j), the drawn ones in front of it
+/// (smaller depth_norm), no backdrop or HUD; none onto a HUD layer.
+inline uint32_t DioramaShadowCasters(const Common::Diorama::OwnedStack& stack, uint32_t count,
+                                     uint32_t i, const Common::Diorama::Config& cfg) {
+    if (cfg.shadow_mode == 0 || i >= count || stack.layers[i].is_hud ||
+        DioramaSkipLayer(stack.layers[i], cfg)) {
+        return 0;
+    }
+    uint32_t mask = 0;
+    for (uint32_t j = 0; j < count && j < Common::Diorama::kMaxLayers; ++j) {
+        const auto& c = stack.layers[j];
+        if (j != i && !c.is_hud && !c.is_backdrop && !DioramaSkipLayer(c, cfg) &&
+            c.depth_norm < stack.layers[i].depth_norm - 0.01f) {
+            mask |= 1u << j;
+        }
+    }
+    return mask;
+}
+
+/// pc.flags.x: debug tint bits 0-3, colour correction 4-6, shader 7-10, shadow casters 11-18,
+/// shadow mode 19-20 (all below 2^24, exact in a float).
+constexpr uint32_t PackDioramaFlags(uint32_t debug_tint, uint32_t color_correction,
+                                    uint32_t shader_bits, uint32_t casters, uint32_t shadow_mode) {
+    return (debug_tint & 15u) | ((color_correction & 7u) << 4) | ((shader_bits & 15u) << 7) |
+           ((casters & 255u) << 11) | ((shadow_mode & 3u) << 19);
+}
+
 /// Builds single-batch silhouette extrusion side-wall quads (6 vertices per opaque-to-transparent
 /// pixel boundary edge) for `layer` in screen local coordinates.
 /// Pure CPU helper, unit-tested without Vulkan.
@@ -329,8 +356,37 @@ void main() {
     int dbg = flags_bits & 15;
     int cc_mode = (flags_bits >> 4) & 7;
     int sh_id = (flags_bits >> 7) & 15;
+    int casters = (flags_bits >> 11) & 255;
+    int shadow_mode = (flags_bits >> 19) & 3;
     vec3 rgb = ApplyHandheldColorCorrection(c.rgb, cc_mode);
     rgb = ApplyDioramaShader(rgb, v_uv, sh_id, pc.volume.w) * v_slice_shade;
+
+    // Shadows: the layers in front, offset away from a light at the top left. Soft: one tap per
+    // caster; Strong: four taps (a softer, wider edge) and darker.
+    if (shadow_mode > 0 && casters != 0) {
+        vec2 texel = 1.0 / max(vec2(textureSize(u_layers, 0).xy), vec2(1.0));
+        float tex_scale = max(pc.volume.z, 1.0);
+        vec2 off = vec2(2.0, 3.0) * tex_scale * texel; // native pixels, at any upscale
+        float shadow = 0.0;
+        for (int j = 0; j < 8; j++) {
+            if ((casters & (1 << j)) == 0) {
+                continue;
+            }
+            vec2 uv = v_uv - off;
+            float a;
+            if (shadow_mode == 1) {
+                a = texture(u_layers, vec3(uv, float(j))).a;
+            } else {
+                vec2 d = 1.5 * tex_scale * texel;
+                a = 0.25 * (texture(u_layers, vec3(uv + vec2(-d.x, -d.y), float(j))).a +
+                            texture(u_layers, vec3(uv + vec2(d.x, -d.y), float(j))).a +
+                            texture(u_layers, vec3(uv + vec2(-d.x, d.y), float(j))).a +
+                            texture(u_layers, vec3(uv + vec2(d.x, d.y), float(j))).a);
+            }
+            shadow = max(shadow, a);
+        }
+        rgb *= 1.0 - shadow * (shadow_mode == 1 ? 0.30 : 0.45);
+    }
 
     // Debug tint modes (Phase 4): 1 Cyan/Red, 2 Depth Heat, 3 Layer ID
     if (dbg == 1) {

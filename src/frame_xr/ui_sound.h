@@ -18,10 +18,25 @@
 
 namespace FrameXr::UiSound {
 
-/// Loads the click and opens the audio device ahead of the first PlayClick. Any thread; returns
+/// Subtle VR menu navigation sound cues (Decky-style synthesized cues, with Steam's
+/// deck_ui_navigation.wav used for Click when present).
+enum class Cue : uint8_t {
+    Click = 0,
+    Hover = 1,
+    ToggleOn = 2,
+    ToggleOff = 3,
+    Tab = 4,
+    Back = 5,
+    Count = 6,
+};
+
+/// Loads the click and opens the audio device ahead of the first Play. Any thread; returns
 /// at once.
 void Prepare();
-/// Plays the click (a click still playing is cut). Any thread; returns at once.
+/// Plays a VR menu cue when `vr_menu_sounds` is enabled (cutting any cue still playing).
+/// Any thread; never blocks the OpenXR render thread.
+void Play(Cue cue);
+/// Plays the click cue (shortcut for Play(Cue::Click)). Any thread; returns at once.
 void PlayClick();
 /// Stops the thread and closes the device (at shutdown).
 void Shutdown();
@@ -31,6 +46,9 @@ struct Clip {
     int rate = 0;
     std::vector<int16_t> samples;
 };
+
+/// Generates a soft, short stereo 16-bit PCM UI cue at `rate` Hz (pure, unit-tested).
+Clip SynthesizeCue(Cue cue, int rate = 48000);
 
 /// A RIFF/WAVE file of 16-bit PCM (mono or stereo) as a Clip: cut to `max_ms` with a linear fade
 /// over its last `fade_ms`, every sample times `gain`. Nothing for any other file.

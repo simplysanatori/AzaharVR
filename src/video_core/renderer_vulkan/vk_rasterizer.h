@@ -163,6 +163,10 @@ private:
     /// Next-gen 3D: True 3D (vk_true_stereo.h). After a draw: the same draw into the right eyes of
     /// its framebuffer when it draws into a target, else the right eyes it wrote past are stale.
     void DrawRightEye(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect);
+    /// Before a draw: Window Parallax with True 3D. A draw that gets a right eye moves its left
+    /// (the game's own) by the head's sideways move too (vr_depth_shift.h g_holo_frame, in eyes' shifts),
+    /// through the same vertex shift as the right eye's (glsl_shader_gen.cpp EyeShift); 0 otherwise.
+    void SyncLeftEyeShift(const Framebuffer* framebuffer);
     /// Before a draw: when the draws into a source (vk_true_stereo.h MarkSource) end, its depth
     /// gives the convergence (DepthShift::ProbeScene).
     void EyeSceneProbe(const Framebuffer* framebuffer, const Common::Rectangle<u32>& draw_rect,
@@ -306,6 +310,7 @@ private:
         bool copy = false;
     };
     std::array<EyeUnitBound, 4> eye_units{}; ///< SyncTextureUnits's, units 0-3
+    float parallax_holo = 0.0f; ///< SyncLeftEyeShift's Window Parallax, for this draw's right eye
     bool eye_units_ok = true;                ///< false: a cube unit (not bound again)
     VideoCore::KiuSky::Ages kiu_sky_ages;
     static constexpr u32 kKiuSkyLayers = 6; ///< the sky and up to five layers

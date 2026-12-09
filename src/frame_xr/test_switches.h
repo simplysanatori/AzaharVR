@@ -46,6 +46,7 @@ inline Apply ApplyFor(std::string_view name) {
         "AZAHARFRAME_XR_FOVEATION_FLIP", // AzaharVR foveation (video_core/vr_gaze.h)
         "AZAHARFRAME_XR_PACE_REALIGN", // AzaharFrame cheaprender (pacing.cpp, xr_pacer.h Realign)
         "AZAHARFRAME_XR_FRAME_ENDS", // AzaharFrame frameblack (frame_ends.h)
+        "AZAHARFRAME_XR_PASSTHROUGH_ALPHA", // AzaharVR pcpt (kPassthroughAlphaSwitch)
     };
     // AzaharFrame imglag: replaced by AZAHARFRAME_XR_IMAGE_LAG.
     constexpr std::string_view kRetired[] = {"AZAHARFRAME_IMMERSIVE_ANCHOR_LAG"};
@@ -155,6 +156,19 @@ inline bool OnFrom(const std::optional<std::string>& v) {
 inline constexpr const char* kCStickEdgeSwitch = "AZAHARFRAME_CSTICK_EDGE";
 inline bool CStickEdgeOn(const std::optional<std::string>& test_switch, bool setting) {
     return setting && OnFrom(test_switch);
+}
+
+/// AzaharVR pcpt: AZAHARFRAME_XR_PASSTHROUGH_ALPHA=1 (live, PC only): where the runtime has neither
+/// the alpha blend mode nor a passthrough extension it can start (SteamVR with a streamed headset:
+/// ALVR, VIVE Streaming, Virtual Desktop's SteamVR mode), Background Passthrough is offered all
+/// the same and sends the transparent projection layer under the opaque blend mode, so the
+/// picture's alpha is 0 round the screens, for a streamer that shows the room by the picture's
+/// alpha (VIVE Business Streaming's mixed reality mode). Elsewhere the room stays black.
+inline constexpr const char* kPassthroughAlphaSwitch = "AZAHARFRAME_XR_PASSTHROUGH_ALPHA";
+/// Whether Background Passthrough goes by the picture's alpha under the opaque blend mode.
+inline bool OpaqueAlphaPassthroughOn(bool pc, bool alpha_blend, bool extension,
+                                     const std::optional<std::string>& test_switch) {
+    return pc && !alpha_blend && !extension && OnFrom(test_switch);
 }
 
 /// AzaharFrame flash: AZAHARFRAME_XR_FLASH_BACKING (live): "0" leaves the top screen's layer out

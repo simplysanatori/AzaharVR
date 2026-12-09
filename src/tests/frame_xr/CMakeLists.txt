@@ -19,6 +19,8 @@ add_executable(frame_xr_picker_tests
     core_rows.cpp # AzaharVR: each console's rows
     games_tab.cpp # AzaharVR: the Games tab
     passthrough_menu.cpp # AzaharVR passthrough
+    ../../frame_xr/vis/stats_rows.cpp # AzaharVR statsorder: the stats panel names choices as the menu
 )
 target_link_libraries(frame_xr_picker_tests PRIVATE frame_xr_picker_core frame_xr_menu catch2)
+target_link_libraries(frame_xr_picker_tests PRIVATE fmt) # AzaharVR statsorder: stats_rows.cpp
 add_test(NAME frame_xr_picker_tests COMMAND frame_xr_picker_tests)

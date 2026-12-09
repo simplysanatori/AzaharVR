@@ -24,6 +24,7 @@
 #include "citra_qt/citra_qt.h"
 #include "citra_qt/game_list.h"
 #include "citra_qt/uisettings.h"
+#include "common/file_util.h"
 #include "common/logging/log.h"
 #include "common/settings.h"
 #include "core/frontend/alt_screens.h"
@@ -406,11 +407,16 @@ void GMainWindow::AltCaptureScreenshot() {
 
     QString title = game_title;
     title.remove(QRegularExpression(QStringLiteral("[\\/:?\"<>|]")));
+    std::string folder = UISettings::values.screenshot_path.GetValue();
+    if (folder.empty()) { // AzaharVR: none set ("/" before)
+        folder = FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "screenshots";
+    }
     const QString path =
-        QString::fromStdString(UISettings::values.screenshot_path.GetValue()) +
+        QString::fromStdString(folder) +
         QStringLiteral("/%1_%2.png")
             .arg(title,
                  QDateTime::currentDateTime().toString(QStringLiteral("dd.MM.yy_hh.mm.ss.z")));
+    FileUtil::CreateFullPath(path.toStdString()); // AzaharVR: its folder, as the 3DS side does
     if (image.save(path)) {
         LOG_INFO(Frontend, "Screenshot saved to \"{}\"", path.toStdString());
     } else {

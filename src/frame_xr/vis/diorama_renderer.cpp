@@ -1109,9 +1109,10 @@ void DioramaRenderer::Record(vk::CommandBuffer cmd, const std::array<float, 16>&
         const float vol_relief = is_relief ? relief_scaled : 0.0f;
         pc.volume = {vol_mode, vol_relief, impl->uploaded_tex_scale, cfg.shader_strength};
         const uint32_t sh_bits = (!l.is_hud && cfg.shader_id <= 8u) ? cfg.shader_id : 0u;
+        const uint32_t casters = DioramaShadowCasters(stack, layer_count, i, cfg);
         const uint32_t flags_packed =
-            (static_cast<uint32_t>(cfg.debug_tint) & 15u) | ((cfg.color_correction & 7u) << 4) |
-            ((sh_bits & 15u) << 7);
+            PackDioramaFlags(static_cast<uint32_t>(cfg.debug_tint), cfg.color_correction,
+                             sh_bits, casters, casters != 0 ? cfg.shadow_mode : 0u);
         pc.flags = {static_cast<float>(flags_packed), static_cast<float>(eye_index),
                     l.depth_norm, 0.0f};
 

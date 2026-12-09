@@ -12,6 +12,9 @@ add_executable(tests
     frame_xr/qt_pad_nav.cpp # AzaharFrame qtfit
     frame_xr/mouse.cpp # AzaharFrame padsui
     frame_xr/reticle.cpp # AzaharFrame mouse
+    frame_xr/steam_frame_features.cpp # Steam Frame eye-tracking, FDM offset & refresh-rate tests
+    ../frame_xr/vis/lsfg_import.cpp # AzaharVR: Import Lossless.dll
+    ../frame_xr/vis/lsfg/lsfg_dll.c
     frame_xr/keyboard_layout.cpp # AzaharFrame
     frame_xr/presets.cpp # AzaharFrame vrqol
     frame_xr/shader_notice.cpp # AzaharFrame stall
@@ -88,6 +91,7 @@ add_executable(tests
     ../frame_xr/vis/help_layout.cpp # AzaharFrame screenswap
     ../frame_xr/vis/model_file.cpp # AzaharFrame vrvis
     ../frame_xr/vis/stats_place.cpp # AzaharFrame statspos
+    ../frame_xr/vis/stats_rows.cpp # AzaharVR statsorder
     ../frame_xr/vis/power_menu.cpp # AzaharFrame kiupowers
     ../frame_xr/vis/wrist_screen.cpp # AzaharFrame kiuwrist
     frame_xr/kiu_wrist_screen.cpp # AzaharFrame kiuwrist
@@ -97,6 +101,7 @@ add_executable(tests
     frame_xr/kiu_powers.cpp # AzaharFrame kiupowers
     frame_xr/kiu_talk.cpp # AzaharFrame kiutalk
     frame_xr/kiu_hud2.cpp # AzaharFrame kiuhud2
+    frame_xr/optimize_probe.cpp # AzaharVR Optimize
     frame_xr/kiu_ui.cpp # AzaharFrame kiu1s
     frame_xr/kiu_camera_tap.cpp # AzaharFrame kiucam
     frame_xr/kiu_sheets.cpp # AzaharFrame kiu140
@@ -119,6 +124,7 @@ add_executable(tests
     ../frame_xr/swkbd_config.cpp # AzaharFrame kbd
     frame_xr/dynamic_resolution.cpp # AzaharFrame menuux
     ../frame_xr/dynamic_resolution.cpp # AzaharFrame menuux
+    ../frame_xr/optimize_probe.cpp # AzaharVR Optimize
     frame_xr/ui_sound.cpp # AzaharFrame menuux
     ../frame_xr/ui_sound_wav.cpp # AzaharFrame menuux
     frame_xr/toast_fit.cpp # AzaharFrame menuux
@@ -223,6 +229,7 @@ add_executable(tests
     video_core/custom_texture_filter.cpp # AzaharFrame texfilt
     video_core/custom_texture_astc_decode.cpp
     video_core/foveation_low_rings.cpp # AzaharVR: ASTC decoded for GPUs without it
+    video_core/super_resolution.cpp # AzaharVR: AMD CAS and Qualcomm SGSR 1.0 super resolution
     video_core/vr_content_repeat.cpp # AzaharFrame bfikit
     video_core/gpu_merge.cpp # AzaharFrame gpumerge
     video_core/surface_sync.cpp # AzaharFrame eyeshaders
@@ -304,7 +311,8 @@ endif()
 
 
 if (CITRA_USE_PRECOMPILED_HEADERS)
-    target_precompile_headers(tests PRIVATE precompiled_headers.h)
+    # C++ only: lsfg_dll.c (Import Lossless.dll's check) is C
+    target_precompile_headers(tests PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/precompiled_headers.h>)
 endif()
 
 if (MSVC)

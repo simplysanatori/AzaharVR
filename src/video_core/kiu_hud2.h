@@ -33,8 +33,9 @@ inline constexpr std::array<const char*, kPieces> kNames{"hearts", "item", "powe
 inline constexpr uint32_t kScreenWide = 320, kScreenHigh = 240;
 /// The part in the XR image: as wide as the image, this high a step, under a gap.
 inline constexpr uint32_t kHigh = 160, kGapPx = 8;
-/// No part in an image that would be higher.
-inline constexpr uint32_t kMostHigh = 4096;
+/// No part in an image that would be higher (stays under SteamVR on the Frame's 3458 px layer
+/// downsample limit so 5x bottom swapchains do not hit 3624 px and crash vrcompositor).
+inline constexpr uint32_t kMostHigh = 3456;
 constexpr uint32_t ExtraHeight(uint32_t scale) {
     return kGapPx + kHigh * scale;
 }

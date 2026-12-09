@@ -1085,6 +1085,31 @@ void Reset() {
     g_controller.HoldSymptoms(); // AzaharFrame bfidr: the new factor's own burst
 }
 
+void SetGameLevel(int factor) { // AzaharVR: Optimize
+    std::scoped_lock lock{g_mutex};
+    const uint64_t title = Title();
+    if (title == 0) {
+        return;
+    }
+    LoadLevels();
+    bool changed = false;
+    for (auto it = g_levels.begin(); it != g_levels.end();) {
+        if (it->first.first == title) {
+            it = g_levels.erase(it);
+            changed = true;
+        } else {
+            ++it;
+        }
+    }
+    if (factor > 0) {
+        g_levels[{title, LevelModeNow()}] = factor;
+        changed = true;
+    }
+    if (changed && Store().save) {
+        Store().save({g_levels.begin(), g_levels.end()});
+    }
+}
+
 void SetEnabled(bool on) {
     std::scoped_lock lock{g_mutex};
     if (g_installed) {

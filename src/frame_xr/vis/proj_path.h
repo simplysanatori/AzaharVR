@@ -57,6 +57,8 @@ struct PathInputs {
     /// 3D Diorama active on a 2D console (GB/GBC, GBA, DS): draws multi-plane 3D geometry inside
     /// the existing projection layer pass (0 extra OpenXR layers).
     bool diorama = false;
+    /// Lossless Scaling Frame Generation (LSFG) active: routes top screen through projection pass.
+    bool frame_gen = false;
     int64_t now_ns = 0;
 };
 
@@ -68,6 +70,7 @@ enum class PathWhy : uint8_t {
     Panel,      ///< a Full mode, "Primary Screen as Panel": the quads
     NotFull,    ///< the normal or the wide view: the quads
     Diorama,    ///< 3D Diorama active: multi-plane 3D inside the projection layer (0 extra layers)
+    FrameGen,   ///< Lossless Scaling Frame Generation active inside the projection layer
     Held,       ///< no game on view: the last choice, for a while
     NoGame,     ///< no game on view for kNoGameHoldNs: the quads
 };
@@ -88,6 +91,8 @@ inline const char* PathWhyText(PathWhy w) {
         return "not a Full mode";
     case PathWhy::Diorama:
         return "3D Diorama active";
+    case PathWhy::FrameGen:
+        return "Frame Generation active";
     case PathWhy::Held:
         return "no game on view, kept";
     case PathWhy::NoGame:
@@ -109,6 +114,8 @@ public:
             off_since_ = -1;
             if (in.diorama) {
                 Set(true, PathWhy::Diorama);
+            } else if (in.frame_gen && !in.clarity) {
+                Set(true, PathWhy::FrameGen);
             } else if (!in.full_mode) {
                 Set(false, PathWhy::NotFull);
             } else if (in.clarity) {

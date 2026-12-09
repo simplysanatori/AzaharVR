@@ -239,3 +239,32 @@ TEST_CASE("Diorama window box: every layer fills the screen's frame from the mid
     // No distance yet: unscaled.
     CHECK(DioramaWindowScale(-0.3f, 0.0f) == Catch::Approx(1.0f));
 }
+
+TEST_CASE("Diorama shadows: casters and flag bits", "[diorama]") {
+    Common::Diorama::OwnedStack stack{};
+    // 0 backdrop (far), 1 and 2 scenery, 3 HUD
+    stack.layers[0].depth_norm = 1.0f;
+    stack.layers[0].is_backdrop = true;
+    stack.layers[1].depth_norm = 0.6f;
+    stack.layers[2].depth_norm = 0.2f;
+    stack.layers[3].depth_norm = 0.0f;
+    stack.layers[3].is_hud = true;
+    Common::Diorama::Config cfg{};
+    CHECK(FrameXr::Vis::DioramaShadowCasters(stack, 4, 0, cfg) == 0u); // Off
+    cfg.shadow_mode = 1;
+    CHECK(FrameXr::Vis::DioramaShadowCasters(stack, 4, 0, cfg) == 0b0110u); // scenery onto the sky
+    CHECK(FrameXr::Vis::DioramaShadowCasters(stack, 4, 1, cfg) == 0b0100u);
+    CHECK(FrameXr::Vis::DioramaShadowCasters(stack, 4, 2, cfg) == 0u);      // nothing in front
+    CHECK(FrameXr::Vis::DioramaShadowCasters(stack, 4, 3, cfg) == 0u);      // the HUD gets none
+    cfg.see_through_sky = true;
+    CHECK(FrameXr::Vis::DioramaShadowCasters(stack, 4, 0, cfg) == 0u); // a skipped backdrop
+
+    const uint32_t f = FrameXr::Vis::PackDioramaFlags(3, 5, 8, 0b10100101u, 2);
+    CHECK((f & 15u) == 3u);
+    CHECK(((f >> 4) & 7u) == 5u);
+    CHECK(((f >> 7) & 15u) == 8u);
+    CHECK(((f >> 11) & 255u) == 0b10100101u);
+    CHECK(((f >> 19) & 3u) == 2u);
+    CHECK(f < (1u << 24)); // exact in the float it travels in
+    CHECK(static_cast<uint32_t>(static_cast<float>(f)) == f);
+}

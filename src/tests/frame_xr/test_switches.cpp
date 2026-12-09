@@ -143,6 +143,17 @@ TEST_CASE("Test switches: the values of the A/B switches", "[frame_xr][test_swit
     CHECK_FALSE(TS::CStickEdgeOn(std::string("1"), false));
     CHECK(TS::ApplyFor(TS::kCStickEdgeSwitch) == TS::Apply::Live);
 
+    // AzaharVR pcpt: Passthrough by the picture's alpha under the opaque blend mode: PC only,
+    // with the switch, and only where neither alpha blending nor an extension shows the room.
+    const std::optional<std::string> on = std::string("1");
+    CHECK(TS::OpaqueAlphaPassthroughOn(true, false, false, on));
+    CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(true, false, false, std::nullopt));
+    CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(true, false, false, std::string("0")));
+    CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(false, false, false, on)); // the Frame, standalone
+    CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(true, true, false, on));   // SteamVR on the Frame
+    CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(true, false, true, on));   // a working extension
+    CHECK(TS::ApplyFor(TS::kPassthroughAlphaSwitch) == TS::Apply::Live);
+
     // AzaharFrame heldquad: HOLD is warp unless it says rigid.
     CHECK(TS::HoldWarpFrom(std::nullopt));
     CHECK(TS::HoldWarpFrom(std::string("warp")));

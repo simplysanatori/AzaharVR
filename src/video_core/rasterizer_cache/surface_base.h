@@ -97,6 +97,10 @@ public:
     /// (linear depth) vs Z-buffering (hyperbolic depth), reset on depth clear.
     u32 depth_draws_w = 0;
     u32 depth_draws_z = 0;
+    /// Next-gen 3D: a display transfer has used this depth since its last 3D draw or clear, so
+    /// it is the frame already shown; a snapshot of it (TrueStereo::KeepDepth, at the next
+    /// frame's clear) would be a frame late and outline everything that moves.
+    bool depth_shown = false;
 
     [[nodiscard]] bool IsWBuffered() const noexcept {
         return depth_draws_w > depth_draws_z;

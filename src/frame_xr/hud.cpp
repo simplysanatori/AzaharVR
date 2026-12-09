@@ -417,7 +417,8 @@ bool Hud::PassthroughActive(const Runtime& rt) {
     if (rt.ExtensionPassthroughAvailable()) {
         return false; // handled via XR_FB_passthrough / XR_HTC_passthrough layer
     }
-    if (!rt.alpha_blend_supported || !toast_chain.HasImage()) {
+    // AzaharVR pcpt: or, with the test switch, under the opaque blend mode (the picture's alpha).
+    if (!(rt.alpha_blend_supported || rt.OpaqueAlphaPassthrough()) || !toast_chain.HasImage()) {
         if (!logged_unsupported && !rt.PassthroughSupported()) {
             logged_unsupported = true;
             LOG_WARNING(Frontend,

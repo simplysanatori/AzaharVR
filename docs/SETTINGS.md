@@ -63,7 +63,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Screen Curve](#screen-curve) | **Off**, **15°**, **30°**, **45°**, **60°**, **75°**, **90°** | Off | global | at once |
 | [3D Depth](#3d-depth) | 0% to 100%, in 5% steps | 50% (Full modes: 100%) | global and per game | at once |
 | [Dynamic Resolution](#dynamic-resolution) | on or off | off | global | at once |
-| [Screen Shape](#screen-shape) | **3DS (5:3)**, **Widescreen (16:9)**, **Ultrawide (21:9)**, **Standard (4:3)**, **3:2**, **16:10**, **Automatic** | Automatic | global and per game | at once |
+| [Aspect Ratio](#aspect-ratio) | **3DS (5:3)**, **Widescreen (16:9)**, **Ultrawide (21:9)**, **Standard (4:3)**, **3:2**, **16:10**, **Automatic** | Automatic | global and per game | at once |
 | [Immersive Mode](#immersive-mode) | **Off**, **Wide (3DoF)**, **Full (6DoF): Ocarina of Time, Majora's Mask**, **Full (6DoF): Other Games** | Off | global and per game | — |
 | [Immersive Offset](#immersive-offset) | up to 10° each way, in 0.5° steps | centred | global | at once |
 | [Immersive Game FOV](#immersive-game-fov) | 30° to 110° | 60° | global and per game | at once |
@@ -196,9 +196,9 @@ For the mouse in **Secondary Screen** mode and for touchpads. A drag that runs i
 
 Bends the Primary Screen toward you, like a curved monitor. After a swap, that is the screen in the main place. The Secondary Screen stays flat. The picture keeps its size and shape. Immersive mode stays flat. In VR, hold the screens with a grip and press D-pad up or down. A label shows the new value, for example **Screen Curve: 45°**, and it is kept. The steps are **Off** (flat) and 15° to 90° in 15° steps: the angle the screen's width spans. In the menu's **Position** tab, pick it from the list.
 
-## Screen Shape
+## Aspect Ratio
 
-The shape of the Primary Screen in VR, and of the screen in immersive mode. The screen keeps its height and its width follows the shape. The Secondary Screen stays as it is.
+Called Screen Shape in earlier versions. The aspect ratio of the Primary Screen in VR, and of the screen in immersive mode. The screen keeps its height and its width follows the shape. The Secondary Screen stays as it is.
 
 - **3DS (5:3)**: the 3DS's own shape. Right for almost every game.
 - **Widescreen (16:9)** and **Ultrawide (21:9)**: for mods that draw a widescreen picture.
@@ -247,7 +247,7 @@ The game camera's vertical field of view, in degrees. In the Full modes with Det
 
 ## Detect Game FOV
 
-Called Match Game Camera in earlier versions. Full modes only. **Always** reads the game camera's angle and shape from the game while it runs. A new angle is followed once it has held for half a second, and the view eases into it a little at a time, so a camera cut never makes it jump. **Once** measures the game's camera once while you play, for about 15 seconds, leaving out cuts and cutscenes, and sets that game's Immersive Game FOV to match. A message shows the value. From then on that value is used as if you had set it, and you can change it. Choose Once again to measure again. If no steady angle is found within a minute, the value stays as it was and a message says so. **Off** uses Immersive Game FOV as set and reads no angle from the game. With **Screen Shape** on **Automatic**, the shape is still read from the game. Settings from earlier versions keep their choice: on is Always, off is Off.
+Called Match Game Camera in earlier versions. Full modes only. **Always** reads the game camera's angle and shape from the game while it runs. A new angle is followed once it has held for half a second, and the view eases into it a little at a time, so a camera cut never makes it jump. **Once** measures the game's camera once while you play, for about 15 seconds, leaving out cuts and cutscenes, and sets that game's Immersive Game FOV to match. A message shows the value. From then on that value is used as if you had set it, and you can change it. Choose Once again to measure again. If no steady angle is found within a minute, the value stays as it was and a message says so. **Off** uses Immersive Game FOV as set and reads no angle from the game. With **Aspect Ratio** on **Automatic**, the shape is still read from the game. Settings from earlier versions keep their choice: on is Always, off is Off.
 
 ## Render Margin
 

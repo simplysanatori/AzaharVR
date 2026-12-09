@@ -24,11 +24,11 @@ inline constexpr const char* kRenderMargin = "Render Margin";
 /// hides them; Layout::MarginFactor).
 inline constexpr const char* kRenderMarginHorizontal = "Render Margin: Horizontal";
 inline constexpr const char* kRenderMarginHorizontalTip =
-    "Draws more of the game left and right of the 3DS screen, up to 1.6 times its view, and the "
+    "Draws more of the game left and right of the 3DS screen, up to 1.4 times its view, and the "
     "screen grows with it. Off adds nothing.";
 inline constexpr const char* kRenderMarginVertical = "Render Margin: Vertical";
 inline constexpr const char* kRenderMarginVerticalTip =
-    "Draws more of the game above and below the 3DS screen, up to 1.6 times its view, and the "
+    "Draws more of the game above and below the 3DS screen, up to 1.4 times its view, and the "
     "screen grows with it. Off adds nothing.";
 /// Settings::values.vr_immersive_scale_x and _y (were Narrow Screen and Narrow Height).
 /// AzaharFrame fovaxis: in Field of View a narrower screen crops; Stretch squeezes.
@@ -66,11 +66,10 @@ inline constexpr const char* kScaleFieldOfViewTip =
 /// the four ring controls shown under it while on.
 inline constexpr const char* kRefreshRate = "Refresh Rate";
 inline constexpr const char* kRefreshRateTip =
-    "Lower rates leave more power for the GPU. 30 FPS games look smoothest at 90 or 120 Hz, 60 FPS "
-    "games at 120 Hz.";
+    "Off keeps the headset rate. Auto picks 120 Hz for 60 FPS and 90 or 120 Hz for 30 FPS.";
 inline constexpr const char* kFoveatedRendering = "Foveated Rendering";
 inline constexpr const char* kFoveatedRenderingTip =
-    "Lowers resolution outside where you look in Immersive Mode to save GPU time.";
+    "Lowers resolution outside where you look to save GPU time.";
 inline constexpr const char* kFoveationOff = "Off";
 inline constexpr const char* kFoveationLow = "Low";
 inline constexpr const char* kFoveationMedium = "Medium";
@@ -103,8 +102,7 @@ inline constexpr const char* kFillViewTip =
 /// The 3D Depth row (VR menu, Graphics): the 3DS slider in Normal and Wide, a share of the
 /// natural 3D in the Full modes (vr_immersive_depth).
 inline constexpr const char* kDepth3d = "3D Depth";
-inline constexpr const char* kDepth3dTip =
-    "How deep the 3D looks. In the Full modes, 100% puts the farthest scenery at infinity.";
+inline constexpr const char* kDepth3dTip = "How strong the 3D is."; // approved 2026-12-08
 /// Azahar's window, VR group: the Full modes' 3D Depth.
 inline constexpr const char* kImmersiveDepth = "Immersive 3D Depth";
 inline constexpr const char* kImmersiveDepthTip =

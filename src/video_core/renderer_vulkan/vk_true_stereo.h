@@ -169,6 +169,7 @@ private:
     std::vector<Before> befores;
     std::vector<KeptDepth> kept_depths;
     int logged_keep_depth = 0;
+    int logged_shown_skip = 0;
     struct EyeRange {
         u32 addr = 0, end = 0;
         int eye = -1;

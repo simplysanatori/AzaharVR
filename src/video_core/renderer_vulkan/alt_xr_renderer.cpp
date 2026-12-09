@@ -122,6 +122,8 @@ struct AltXrRenderer::Impl {
     u32 presented_shader_strength = 100;
     u32 presented_crt_curvature = 50;
     bool presented_shader_secondary = true;
+    u32 presented_super_res = 0;
+    u32 presented_super_res_sharpness = 75;
     vk::UniquePipelineLayout present_pipeline_layout;
     vk::ShaderModule present_vertex_shader{};
     std::array<vk::Sampler, 2> samplers{};
@@ -682,6 +684,11 @@ struct AltXrRenderer::Impl {
         const auto raw_shader_id = static_cast<PostShaderId>(g.shader.GetValue());
         const auto shader_id =
             (is_secondary && !shader_secondary) ? PostShaderId::Off : raw_shader_id;
+        const auto raw_sr_mode = static_cast<SuperResMode>(g.super_resolution.GetValue());
+        const auto sr_mode = (is_secondary && Settings::ActiveConsole() == Settings::ConsoleGroup::GBA)
+                                 ? SuperResMode::Off
+                                 : raw_sr_mode;
+        const u32 sr_sharp_pct = g.super_resolution_sharpness.GetValue();
         const ColorCorrectionMode cc =
             (is_secondary && Settings::ActiveConsole() == Settings::ConsoleGroup::GBA)
                 ? ColorCorrectionMode::Off
@@ -698,9 +705,12 @@ struct AltXrRenderer::Impl {
         presented_shader_strength = strength_pct;
         presented_crt_curvature = curv_pct;
         presented_shader_secondary = shader_secondary;
+        presented_super_res = static_cast<u32>(raw_sr_mode);
+        presented_super_res_sharpness = sr_sharp_pct;
 
         const vk::ImageView input_view = tex.scaled.image ? tex.scaled.view : tex.picture.view;
-        if (shader_id == PostShaderId::Off && cc == ColorCorrectionMode::Off) {
+        if (shader_id == PostShaderId::Off && sr_mode == SuperResMode::Off &&
+            cc == ColorCorrectionMode::Off) {
             tex.view = input_view;
             return;
         }
@@ -716,8 +726,10 @@ struct AltXrRenderer::Impl {
                 base_w = 256;
                 base_h = 192;
             }
+            const bool use_sr = (shader_id == PostShaderId::Off && sr_mode != SuperResMode::Off);
             const auto [dst_w, dst_h] =
-                PostProcessOutputSize(base_w, base_h, in_w, in_h, shader_id);
+                use_sr ? SuperResOutputSize(base_w, base_h, in_w, in_h, sr_mode)
+                       : PostProcessOutputSize(base_w, base_h, in_w, in_h, shader_id);
             if (!tex.post.image || tex.post_w != dst_w || tex.post_h != dst_h) {
                 if (tex.post.image && scheduler) {
                     scheduler->Finish();
@@ -729,15 +741,28 @@ struct AltXrRenderer::Impl {
                     tex.post_h = dst_h;
                 }
             }
-            if (tex.post.framebuffer &&
-                post_process->Draw(shader_id, cc, custom_path, input_view, tex.post.framebuffer,
-                                   in_w, in_h, base_w, base_h, dst_w, dst_h, post_frame_count,
-                                   vk::ImageLayout::eShaderReadOnlyOptimal,
-                                   static_cast<float>(strength_pct) / 100.0f,
-                                   static_cast<float>(curv_pct) / 100.0f,
-                                   {0.0f, 0.0f, 1.0f, 1.0f}, tex.keyed)) {
-                tex.view = tex.post.view;
-                return;
+            if (tex.post.framebuffer) {
+                const u32 sr_slot = (&tex == &primary_tex)     ? 0u
+                                    : (&tex == &right_tex)     ? 1u
+                                    : (&tex == &secondary_tex) ? 2u
+                                                               : 3u;
+                const bool drawn =
+                    use_sr ? post_process->DrawSuperRes(
+                                 sr_mode, cc, input_view, tex.post.framebuffer, in_w, in_h, base_w,
+                                 base_h, dst_w, dst_h, vk::ImageLayout::eShaderReadOnlyOptimal,
+                                 static_cast<float>(sr_sharp_pct) / 100.0f,
+                                 {0.0f, 0.0f, 1.0f, 1.0f}, tex.keyed, tex.post.image, sr_slot)
+                           : post_process->Draw(
+                                 shader_id, cc, custom_path, input_view, tex.post.framebuffer, in_w,
+                                 in_h, base_w, base_h, dst_w, dst_h, post_frame_count,
+                                 vk::ImageLayout::eShaderReadOnlyOptimal,
+                                 static_cast<float>(strength_pct) / 100.0f,
+                                 static_cast<float>(curv_pct) / 100.0f, {0.0f, 0.0f, 1.0f, 1.0f},
+                                 tex.keyed);
+                if (drawn) {
+                    tex.view = tex.post.view;
+                    return;
+                }
             }
         } catch (const std::exception& e) {
             LOG_ERROR(Render_Vulkan, "alt_xr: post-process shader failed: {}", e.what());
@@ -1150,7 +1175,9 @@ bool AltXrRenderer::NeedsPresent() const {
         impl->presented_cc != g.color_correction.GetValue() ||
         impl->presented_shader_strength != g.shader_strength.GetValue() ||
         impl->presented_crt_curvature != g.crt_curvature.GetValue() ||
-        impl->presented_shader_secondary != g.shader_secondary.GetValue()) {
+        impl->presented_shader_secondary != g.shader_secondary.GetValue() ||
+        impl->presented_super_res != g.super_resolution.GetValue() ||
+        impl->presented_super_res_sharpness != g.super_resolution_sharpness.GetValue()) {
         return true;
     }
     return vr != impl->presented_vr ||

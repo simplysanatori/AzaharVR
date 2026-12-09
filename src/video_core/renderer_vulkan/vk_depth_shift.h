@@ -7,8 +7,13 @@
 // pair See-Through Sky keeps) and writes that eye's picture, the size of the transfer's output.
 // The present pass shows them in place of the transferred picture.
 //
-// Cost: two full-screen triangles per transfer; per pixel nine depth fetches for the
-// convergence, four for the shift and one colour fetch; nothing while Depth Shift is off.
+// Cost: three full-screen triangles per transfer: the shift map at the source's pixels (up to 25
+// depth fetches a pixel, doubled for 2x vertical AA, plus the layer test's colour fetches: 2 to 10,
+// and for a pixel that is not a layer 2 per probe of up to 24 around it, most stopping at the
+// first side without one), then
+// per eye one map fetch per search step (12-28 steps, a few more at an edge) and one colour fetch;
+// nothing while Depth Shift is off. AZAHARVR_DEPTH_SHIFT_MAP=0 goes back to the single pass per
+// eye without the map (no edge spread; the depth read at every step).
 
 #pragma once
 
@@ -79,6 +84,7 @@ private:
         vk::ImageView view;
         vk::Framebuffer framebuffer;
         u32 width = 0, height = 0;
+        bool shift_map = false; ///< the shift map's format and render pass
     };
     struct Entry {
         u32 surface_id = 0;
@@ -97,7 +103,7 @@ private:
         std::array<float, 4> layer{}; ///< x: before_tex on, y: diff tol, z: hud shift, w: W-buffer
     };
 
-    Image MakeImage(u32 width, u32 height);
+    Image MakeImage(u32 width, u32 height, bool shift_map = false);
     Entry* Prepare(u32 dst_id, u32 dst_width, u32 dst_height);
     static Push Wide(const Push& push);
 
@@ -108,8 +114,10 @@ private:
     void Retire(Image& image);
     void Collect();
     void Build();
+    /// `map`: the shift map in place of the depth (the eye passes over it).
     void Pass(vk::Pipeline pass_pipeline, Surface& color, Surface& depth, const Image& image,
-              const vk::Rect2D& area, const Push& push, Surface* before = nullptr);
+              const vk::Rect2D& area, const Push& push, Surface* before = nullptr,
+              const Image* map = nullptr);
 
     const Instance& instance;
     Scheduler& scheduler;
@@ -121,6 +129,11 @@ private:
     vk::Pipeline pipeline;
     vk::Pipeline probe_pipeline; ///< the convergence probe: one pixel, q_c in two bytes
     vk::ShaderModule vertex, fragment, probe_fragment;
+    vk::RenderPass map_render_pass;  ///< the shift map's (R16G16 float)
+    vk::Pipeline map_pipeline;       ///< the shift map (MAP_FRAG)
+    vk::Pipeline mapped_pipeline;    ///< an eye's picture over the shift map (MAPPED_FRAG)
+    vk::ShaderModule map_fragment, mapped_fragment;
+    Image shift_map; ///< the size of the source; made again when that changes
     vk::Sampler linear, nearest;
 
     std::vector<Entry> entries;

@@ -54,6 +54,14 @@ public:
     /// headsets: with the GPU busy a repeat is not released (the next picture replaces it), and a 30 fps
     /// game looked like 60.
     void NoteEmuFrame(uint64_t game_swaps);
+    /// Lock-free latest game swap count (for Auto Refresh-Rate Matching).
+    [[nodiscard]] uint64_t GameSwaps() const {
+        return latest_game_swaps.load(std::memory_order_relaxed);
+    }
+    /// Unique game picture sequence for a released frame serial (0 if unknown).
+    /// Unlike release serial, this stays constant across duplicate VBlank repeats on 30-in-60
+    /// games so optical-flow frame generation sees true 30 FPS intervals instead of 60 swaps/sec.
+    [[nodiscard]] uint64_t PictureSerial(uint64_t release_serial) const;
 
 private:
     bool GateActive(int64_t now_ns) const; ///< under `mutex`
@@ -71,7 +79,8 @@ private:
     bool pictures_switch = true; ///< AZAHARFRAME_XR_PACE_PICTURES (0: by release, as before)
     bool trace = false; ///< a log line per game frame (testing)
 
-    std::atomic<int64_t> latch_lock_ns{0}; ///< NoteLatchTime
+    std::atomic<int64_t> latch_lock_ns{0};     ///< NoteLatchTime
+    std::atomic<uint64_t> latest_game_swaps{0}; ///< Auto Refresh-Rate Matching
 
     mutable std::mutex mutex;
     std::condition_variable cv;

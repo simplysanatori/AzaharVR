@@ -456,7 +456,8 @@ TEST_CASE("FrameXr kiu140: the wrist screen's place round the wrist and up the a
     REQUIRE(Input::Dot(at(0, 10).position - at(0, 0).position, toward_hand) == Approx(-0.10f));
     REQUIRE(Input::Dot(at(0, -5).position - at(0, 0).position, toward_hand) == Approx(0.05f));
     REQUIRE(Vis::WristAtFor(999, 99).angle_deg == 360.0f);
-    REQUIRE(Vis::WristAtFor(-3, -99).up_arm_m == Approx(-0.12f));
+    // AzaharVR: down to -24 cm, for Arm Position (WristAlongFromArm) on the Wrist layout
+    REQUIRE(Vis::WristAtFor(-3, -99).up_arm_m == Approx(-0.24f));
     // Round a drawn arm's own line: clear of it at every angle and tilt, reading along it, upright
     // the way it was, and the mirror image on the right.
     for (const Vec3f& dir : {Vec3f{0.0f, -0.6f, 0.8f}, Vec3f{0.3f, -0.7f, 0.6f}, Vec3f{-0.3f, -0.4f, 0.9f},

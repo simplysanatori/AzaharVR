@@ -11,6 +11,9 @@
 #include "core/cheats/cheat_base.h"
 
 namespace Cheats {
+/// The number of writes (type 0, 1, 2 lines) that changed memory since the last call.
+u64 TakeChangedWrites();
+
 class GatewayCheat final : public CheatBase {
 public:
     enum class CheatType {

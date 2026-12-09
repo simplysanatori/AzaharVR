@@ -121,6 +121,7 @@ RawReply HttpsRequestRaw(const std::string& host, const std::string& path, const
 struct DownloadResult {
     int developer_added = 0;
     int sharkive_added = 0;
+    int updated = 0;           // catalogue cheats replaced in place because their code changed
     int mismatched = 0;        // of the added ones: for another version / revision
     bool by_revision = false;  // the ROM gave a cartridge revision, not a version
     bool found_any = false;    // at least one source had a file for the title
@@ -154,7 +155,8 @@ Fetch FetchCheats(u64 title_id, const std::string& game_path);
 Fetch FetchCheatsWith(const HttpGet& get, u64 title_id, const std::string& game_path);
 
 /// Merges a fetch by name into the engine's list (user cheats and enabled states untouched, new
-/// ones disabled) and saves the cheat file. Nothing is touched, and the result says `stale`, when
+/// ones disabled; a cheat the catalogue sent before is replaced in its place, still on or off, when
+/// its code changed) and saves the cheat file. Nothing is touched, and the result says `stale`, when
 /// `running_title_id` (the game running now) or the title the engine holds is not the fetch's.
 DownloadResult ApplyFetch(CheatEngine& engine, const Fetch& fetch, u64 running_title_id);
 

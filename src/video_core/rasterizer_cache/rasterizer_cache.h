@@ -604,6 +604,7 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                         runtime.GetTrueStereo().LayersUsed(color);
                         if (live_depth) {
                             runtime.GetTrueStereo().DepthUsed(*live_depth);
+                            live_depth->depth_shown = true;
                         } else {
                             runtime.GetTrueStereo().DepthUsedForAddr(pair->depth_addr);
                         }
@@ -670,6 +671,7 @@ void RasterizerCache<T>::MakeSkyMask(const SurfaceParams& src_params, SurfaceId 
                             dst.GetScaledWidth(), dst.GetScaledHeight(), blit.dst_rect);
                         if (live_depth) {
                             stereo.DepthUsed(*live_depth);
+                            live_depth->depth_shown = true;
                         } else {
                             stereo.DepthUsedForAddr(pair->depth_addr);
                         }
@@ -829,6 +831,7 @@ void RasterizerCache<T>::CopySurface(Surface& src_surface, Surface& dst_surface,
             dst_surface.sky_clear_depth = clear.value.depth;
             dst_surface.depth_draws_w = 0;
             dst_surface.depth_draws_z = 0;
+            dst_surface.depth_shown = false;
         }
         runtime.ClearTexture(dst_surface, clear);
         return;

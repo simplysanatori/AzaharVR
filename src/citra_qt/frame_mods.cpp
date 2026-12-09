@@ -55,6 +55,7 @@
 #include "frame_xr/menu/cheat_entry.h" // AzaharFrame ui2
 #include "frame_xr/menu/ctgp7_tab.h"   // AzaharFrame ctgp7
 #include "frame_xr/vis/hand_import.h" // AzaharFrame kiu140
+#include "frame_xr/vis/frame_gen_logic.h" // AzaharVR: Import Lossless.dll
 
 namespace Menu = FrameXr::Menu;
 
@@ -2072,8 +2073,32 @@ bool IsShaderFileName(const std::string& name) {
     return EndsWithNoCase(name, ".slang") || EndsWithNoCase(name, ".slangp");
 }
 
+/// AzaharVR: Import Lossless.dll lists DLLs only.
+bool IsDllFileName(const std::string& name) {
+    return EndsWithNoCase(name, ".dll");
+}
+
+/// AzaharVR: Lossless Scaling's folder in a Steam library where there is one (Import Lossless.dll's
+/// first chip and start).
+QString LosslessScalingFolder() {
+    const QString home = QDir::homePath();
+    const QStringList tries{
+        home + QStringLiteral("/.local/share/Steam/steamapps/common/Lossless Scaling"),
+        home + QStringLiteral("/.steam/steam/steamapps/common/Lossless Scaling"),
+        home + QStringLiteral("/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/"
+                              "common/Lossless Scaling"),
+        QStringLiteral("C:/Program Files (x86)/Steam/steamapps/common/Lossless Scaling"),
+    };
+    for (const QString& t : tries) {
+        if (QFileInfo(t).isDir()) {
+            return QDir::cleanPath(t);
+        }
+    }
+    return {};
+}
+
 Listing ListFolder(const std::string& folder, bool cheat_files, bool zip_only,
-                   bool shader_files = false) {
+                   bool shader_files = false, bool dll_files = false) {
     namespace fs = std::filesystem;
     constexpr std::size_t kMax = 1000;
     Listing out;
@@ -2094,8 +2119,8 @@ Listing ListFolder(const std::string& folder, bool cheat_files, bool zip_only,
         if (it->is_directory(e2)) {
             folders.push_back({name, true, {}});
         } else if (it->is_regular_file(e2) &&
-                   (shader_files
-                        ? IsShaderFileName(name)
+                   (dll_files      ? IsDllFileName(name)
+                    : shader_files ? IsShaderFileName(name)
                         : ((zip_only ? EndsWithNoCase(name, ".zip") : IsArchiveName(name)) ||
                            (cheat_files && IsCheatFileName(name))))) {
             const auto size = it->file_size(e2);
@@ -2131,7 +2156,7 @@ void FrameMods::ZipCloseJob() {
 }
 
 void FrameMods::ZipStart(int target) {
-    if (zip.working || target < 0 || target > 4) { // 2 Cheats, 3 Hand, 4 Shaders
+    if (zip.working || target < 0 || target > 5) { // 2 Cheats, 3 Hand, 4 Shaders, 5 LosslessDll
         return;
     }
     ZipCloseJob();
@@ -2160,6 +2185,13 @@ void FrameMods::ZipStart(int target) {
             start = sdir;
         }
     }
+    if (zip.target == Menu::ZipTarget::LosslessDll) { // AzaharVR: Steam's Lossless Scaling first
+        const QString lossless = LosslessScalingFolder();
+        if (!lossless.isEmpty()) {
+            zip.chips.insert(zip.chips.begin(), {"Lossless Scaling", lossless.toStdString()});
+            start = lossless.toStdString();
+        }
+    }
     if (start.empty() || !QFileInfo(QString::fromStdString(start)).isDir()) {
         start = zip.chips.empty() ? HomeDir() : zip.chips.front().path; // Downloads
     }
@@ -2186,14 +2218,17 @@ void FrameMods::ZipStart(int target) {
         const bool cheats = guard->zip.target == Menu::ZipTarget::Cheats; // AzaharFrame ui2
         const bool hand = guard->zip.target == Menu::ZipTarget::Hand;     // AzaharFrame kiu140
         const bool shaders = guard->zip.target == Menu::ZipTarget::Shaders;
+        const bool dll = guard->zip.target == Menu::ZipTarget::LosslessDll; // AzaharVR
         const QString path = QFileDialog::getOpenFileName(
             owner,
-            shaders  ? QStringLiteral("Select Vulkan Shader")
-            : cheats ? QStringLiteral("Install from File")
-                     : QStringLiteral("Install from Zip"),
+            dll       ? QStringLiteral("Import Lossless.dll") // draft
+            : shaders ? QStringLiteral("Select Vulkan Shader")
+            : cheats  ? QStringLiteral("Install from File")
+                      : QStringLiteral("Install from Zip"),
             QString::fromStdString(start),
-            shaders  ? QStringLiteral("Vulkan Shader (*.slang *.slangp *.SLANG *.SLANGP)")
-            : cheats ? QStringLiteral("Cheat File or Zip (*.txt *.zip *.7z *.TXT *.ZIP *.7Z)")
+            dll       ? QStringLiteral("Lossless.dll (*.dll *.DLL)")
+            : shaders ? QStringLiteral("Vulkan Shader (*.slang *.slangp *.SLANG *.SLANGP)")
+            : cheats  ? QStringLiteral("Cheat File or Zip (*.txt *.zip *.7z *.TXT *.ZIP *.7Z)")
             : hand   ? QStringLiteral("Zip (*.zip *.ZIP)")
                      : QStringLiteral("Zip or 7z (*.zip *.7z *.ZIP *.7Z)"),
             nullptr, QFileDialog::DontUseNativeDialog);
@@ -2224,8 +2259,9 @@ void FrameMods::ZipBrowse(const std::string& folder_in) {
         this,
         [folder, cheats = zip.target == Menu::ZipTarget::Cheats,
          hand = zip.target == Menu::ZipTarget::Hand,
-         shaders = zip.target == Menu::ZipTarget::Shaders] {
-            return ListFolder(folder, cheats, hand, shaders);
+         shaders = zip.target == Menu::ZipTarget::Shaders,
+         dll = zip.target == Menu::ZipTarget::LosslessDll] {
+            return ListFolder(folder, cheats, hand, shaders, dll);
         },
         [this, folder](const Listing& listing) {
             if (zip.folder != folder) {
@@ -2254,6 +2290,9 @@ void FrameMods::ZipPick(const std::string& path) {
     }
     if (zip.target == Menu::ZipTarget::Shaders) {
         return ZipShader(path);
+    }
+    if (zip.target == Menu::ZipTarget::LosslessDll) { // AzaharVR
+        return ZipLosslessDll(path);
     }
     ZipCloseJob();
     zip.working = true;
@@ -2510,6 +2549,37 @@ void FrameMods::ZipShader(const std::string& path) {
     const std::string fname = std::filesystem::path(path).filename().string();
     LOG_INFO(Frontend, "xr: custom shader selected: {}", path);
     FrameXr::ShowToastText("Shader: " + fname, FrameXr::ToastTime::Short);
+}
+
+// AzaharVR: Import Lossless.dll: checked and copied off the GUI thread (a few MB: no progress
+// shown), then the page closes and a toast says how it went.
+void FrameMods::ZipLosslessDll(const std::string& path) {
+    if (lossless_importing) {
+        return;
+    }
+    lossless_importing = true;
+    LOG_INFO(Frontend, "xr: zip: Lossless.dll picked");
+    OffThread(
+        this,
+        [path] {
+            return FrameXr::Vis::ImportLosslessDll(
+                path, FileUtil::GetUserPath(FileUtil::UserPath::UserDir));
+        },
+        [this, path](const FrameXr::Vis::LosslessImport& result) {
+            lossless_importing = false;
+            const bool ok = result == FrameXr::Vis::LosslessImport::Imported;
+            if (ok) {
+                zip.open = false;
+                zip.file.clear();
+                zip.error.clear();
+            } else { // the page stays, saying why (Flat shows only this)
+                zip.file = std::filesystem::path(path).filename().string();
+                zip.error = FrameXr::Vis::LosslessImportToast(result);
+            }
+            PublishZip();
+            FrameXr::ShowToastText(FrameXr::Vis::LosslessImportToast(result),
+                                   ok ? FrameXr::ToastTime::Short : FrameXr::ToastTime::Long);
+        });
 }
 
 // AzaharFrame ui2: Install from File in the Cheats segment. A .txt is read as it is; an archive is

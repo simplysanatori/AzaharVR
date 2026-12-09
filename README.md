@@ -50,7 +50,7 @@ Hold **Menu** for 1 second to open the VR menu. It supports global and per-game 
 
 - **Main**: save states, autosaves, screenshots, restart and **Switch to Flat**
 - **Games**: your games list, with system filters, search, sorting and favourites
-- **Position**: **Screen Layout**, **Screen Gap**, **Detach Screens**, **Screen Shape** and **Screen Curve**
+- **Position**: **Screen Layout**, **Screen Gap**, **Detach Screens**, **Aspect Ratio** and **Screen Curve**
 - **Controls**: controller diagram, **Edit Controls**, pointing and motion options
 - **Mods**: cheats, mods and texture packs downloaded in the app
 - **Homebrew**: install, update and launch homebrew, starting with Emerald 3DS

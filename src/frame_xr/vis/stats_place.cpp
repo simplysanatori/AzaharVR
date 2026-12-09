@@ -59,6 +59,30 @@ Posef StatsPoseAt(const Vec3f& eye, const Vec3f& dir, float distance) {
     return {StatsFacing(centre, eye), centre};
 }
 
+float StatsBesideWidth(float menu_w, float menu_h, float scale, float aspect) {
+    const float w = menu_w * kStatsBesideOfMenu * scale;
+    return aspect > 0.0f ? std::min(w, menu_h / aspect) : w;
+}
+
+Posef StatsBesidePose(const Posef& menu, float menu_w, float menu_h, float w, float h,
+                      const Vec3f& eye) {
+    // In the menu's space: +X its right, +Y its up, +Z toward you.
+    const Vec3f e = Input::Transform(Input::Inverse(menu), eye);
+    const Vec3f hinge{menu_w * (0.5f + kStatsBesideGap), menu_h * 0.5f - h * 0.5f, 0.0f};
+    // Turned by `a` about +Y its right is (cos a, 0, -sin a), its front (sin a, 0, cos a): the
+    // front at the eye from its middle, which moves with the turn (three steps settle it).
+    float a = 0.0f;
+    Vec3f centre = hinge + Vec3f{w * 0.5f, 0.0f, 0.0f};
+    for (int i = 0; i < 3; i++) {
+        const Vec3f to = e - centre;
+        a = to.z > 1e-4f ? std::clamp(std::atan2(to.x, to.z), -70.0f * kDeg, 0.0f) : 0.0f;
+        centre = hinge + Vec3f{std::cos(a), 0.0f, -std::sin(a)} * (w * 0.5f);
+    }
+    const Quatf turn{0.0f, std::sin(a * 0.5f), 0.0f, std::cos(a * 0.5f)};
+    return {Input::Normalized(Input::Multiply(menu.orientation, turn)),
+            Input::Transform(menu, centre)};
+}
+
 float StatsClearDistance(const Vec3f& eye, const Vec3f& dir, float wanted, float w, float h,
                          const std::vector<Input::PanelQuad>& obstacles) {
     float limit = std::clamp(wanted, kStatsMinDistance, kStatsMaxDistance);

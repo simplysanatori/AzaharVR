@@ -152,6 +152,11 @@ public:
     /// (app.cpp, under the screens lock): draws the top screen and then the models (depth tested)
     /// for this refresh's views and gives the layer, which shows the image released last at the
     /// eyes it was drawn for. Null while screens mode is off or the pass is not ready.
+    /// Live OpenXR panel refresh rate (Hz) used to cap LSFG frame generation cleanly to the panel.
+    void SetDisplayHz(float hz) {
+        display_hz = hz;
+    }
+
     ProjLayer FrameScreens(Runtime& rt, const ProjScreens& screens);
     /// XR thread, before the session ends: everything on the GPU (the files stay read).
     void DestroyXr();
@@ -189,6 +194,7 @@ private:
     void MakeSecond(Runtime& rt);
     void DrawBlankSecond();
     bool pair_no_room = false;
+    float display_hz = 0.0f;
     /// AzaharFrame fixc: at the top of Frame, the refresh before: counted when it had no layer of
     /// the controllers' (LayerGapFor), and the line logged each second there were any.
     void NoteLayerGap(int64_t now_ns);

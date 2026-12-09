@@ -14,6 +14,7 @@
 #include <QTemporaryDir>
 #include <catch2/catch_test_macros.hpp>
 #include "citra_qt/configuration/frame_per_game_ini.h"
+#include "frame_xr/vis/wrist_screen.h"
 
 TEST_CASE("Use Global Value: the key goes from the game's file", "[frame_xr][useglobal]") {
     QTemporaryDir dir;
@@ -219,4 +220,65 @@ TEST_CASE("Narrow Screen and Narrow Height convert to the scales", "[frame_xr][k
         CHECK(FrameConfig::MigratedScale(ini, false, old_x, now_x) == -30);
         CHECK(FrameConfig::MigratedScale(ini, false, old_y, now_y) == -15);
     }
+}
+
+// AzaharVR: Arm Position (vr_wrist_screen_arm) counts from 12 cm toward the hand, higher toward the
+// hand; a file's old vr_wrist_screen_along keeps its place once.
+TEST_CASE("Arm Position: the old count carried over once", "[frame_xr][wrist]") {
+    using namespace FrameXr::Vis;
+    // The same place: WristAtFor's centimetres before and after
+    for (int old = -12; old <= 0; old++) {
+        CHECK(WristAlongFromArm(ArmFromWristAlong(old)) == old);
+    }
+    CHECK(ArmFromWristAlong(-12) == 0);
+    CHECK(ArmFromWristAlong(0) == -12);
+    CHECK(ArmFromWristAlong(25) == -12); // past the wrist toward the elbow: the wrist
+    CHECK(WristAlongFromArm(0) == -12);
+    CHECK(WristAlongFromArm(12) == -24);
+    CHECK(WristAtFor(0, WristAlongFromArm(12)).up_arm_m < -0.2399f); // not clamped at -0.12
+
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const auto migrated = [&dir](const QString& name, bool global,
+                                 const std::initializer_list<std::pair<const char*, QVariant>>&
+                                     values) {
+        const QString path = dir.filePath(name);
+        {
+            QSettings ini(path, QSettings::IniFormat);
+            ini.beginGroup(QStringLiteral("VR"));
+            for (const auto& [key, value] : values) {
+                ini.setValue(QString::fromLatin1(key), value);
+            }
+            ini.endGroup();
+            ini.sync();
+        }
+        QSettings ini(path, QSettings::IniFormat);
+        ini.beginGroup(QStringLiteral("VR"));
+        return FrameConfig::MigratedArmPosition(ini, global);
+    };
+    // A game's own value at the old hand-side end: the new 0
+    CHECK(migrated(QStringLiteral("0004000000055D00.ini"), false,
+                   {{"vr_wrist_screen_along/use_global", false}, {"vr_wrist_screen_along", -12}}) ==
+          0);
+    CHECK(migrated(QStringLiteral("0004000000054000.ini"), false,
+                   {{"vr_wrist_screen_along/use_global", false}, {"vr_wrist_screen_along", -5}}) ==
+          -7);
+    CHECK(migrated(QStringLiteral("0004000000030800.ini"), false,
+                   {{"vr_wrist_screen_along/use_global", false}, {"vr_wrist_screen_along", 18}}) ==
+          -12);
+    // The global file: a changed value carries, the default does not
+    CHECK(migrated(QStringLiteral("global.ini"), true,
+                   {{"vr_wrist_screen_along/default", false}, {"vr_wrist_screen_along", 0}}) ==
+          -12);
+    CHECK(!migrated(QStringLiteral("global2.ini"), true,
+                    {{"vr_wrist_screen_along/default", true}, {"vr_wrist_screen_along", 0}}));
+    // Following the global value, or carried already: nothing
+    CHECK(!migrated(QStringLiteral("0004000000086300.ini"), false,
+                    {{"vr_wrist_screen_along/use_global", true}}));
+    CHECK(!migrated(QStringLiteral("0004000000086400.ini"), false,
+                    {{"vr_wrist_screen_along/use_global", false},
+                     {"vr_wrist_screen_along", -12},
+                     {"vr_wrist_screen_arm/use_global", false},
+                     {"vr_wrist_screen_arm", 3}}));
+    CHECK(!migrated(QStringLiteral("0004000000086500.ini"), false, {}));
 }

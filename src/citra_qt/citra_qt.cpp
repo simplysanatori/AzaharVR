@@ -66,6 +66,7 @@
 #include "citra_qt/bootmanager.h"
 #include "citra_qt/frame_preload_confirm.h" // AzaharFrame memguard
 #include "citra_qt/frame_memwarn.h"         // AzaharFrame memwarn
+#include "video_core/vr_dynamic_resolution.h" // AzaharFrame hangwatch
 #include "video_core/custom_textures/preload_budget.h" // AzaharFrame memguard
 #include "video_core/custom_textures/custom_tex_manager.h" // AzaharFrame savemem
 #include "citra_qt/camera/qt_multimedia_camera.h"
@@ -2864,6 +2865,31 @@ GMainWindow::GMainWindow(Core::System& system_)
                 }
             }
 
+            // Test driver (AzaharFrame hangwatch): AZAHARFRAME_TEST_FACTOR_CAPS="0:2,75:3,140:4"
+            // caps the drawn factor at that many times from that many seconds after start
+            // (VideoCore::DynamicResolution::g_test_factor; 0 lifts the cap). Unlike
+            // AZAHARFRAME_TEST_RESOLUTIONS no setting changes, so nothing is saved. The ramp of the
+            // headset hang test.
+            for (const QString& step : FrameTestEnv("AZAHARFRAME_TEST_FACTOR_CAPS")
+                                           .split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                const auto parts = step.split(QLatin1Char(':'));
+                if (parts.size() != 2) {
+                    continue;
+                }
+                const u32 factor = parts[1].trimmed().toUInt();
+                const auto apply = [factor] {
+                    LOG_INFO(Frontend, "xr test: resolution cap {}x", factor);
+                    VideoCore::DynamicResolution::g_test_factor.store(factor,
+                                                                      std::memory_order_relaxed);
+                };
+                if (parts[0].toDouble() <= 0.0) {
+                    apply(); // before the game's first frame
+                } else {
+                    QTimer::singleShot(static_cast<int>(parts[0].toDouble() * 1000.0), this,
+                                       apply);
+                }
+            }
+
             // Test driver (AzaharFrame memguard): AZAHARFRAME_TEST_STATES="12:save0,16:load0,..."
             // saves (saveN) or loads (loadN) state slot N (0: the quick save) that many seconds
             // after start, and logs the custom texture uploads so far (they go on after a load
@@ -2875,6 +2901,17 @@ GMainWindow::GMainWindow(Core::System& system_)
                     continue;
                 }
                 const QString what = parts[1].trimmed();
+                // AzaharFrame hangwatch: "quit" stops the game and closes Azahar (an unattended
+                // run's launch ends by itself).
+                if (what == QStringLiteral("quit")) {
+                    QTimer::singleShot(static_cast<int>(parts[0].toDouble() * 1000.0), this,
+                                       [this] {
+                                           LOG_INFO(Frontend, "xr test: quit");
+                                           ShutdownGame();
+                                           QTimer::singleShot(2000, this, &QWidget::close);
+                                       });
+                    continue;
+                }
                 // AzaharFrame fovscale: "hold" turns frame advancing on (the game stops at the end
                 // of its frame), "step" lets one frame through, "go" turns it off. Held before a
                 // load, the game stops at the first frame after it, the same in every run: two
@@ -4494,6 +4531,7 @@ bool GMainWindow::BootAltGame(const QString& filename) {
         Settings::RunningGraphics().stereo_style.GetValue());
     Common::Diorama::Get().volume = static_cast<Common::Diorama::VolumeMode>(
         Settings::RunningGraphics().diorama_volume.GetValue());
+    Common::Diorama::Get().shadow_mode = Settings::RunningGraphics().diorama_shadows.GetValue();
     Common::Diorama::Get().auto_depth = static_cast<Common::Diorama::AutoDepthMode>(
         Settings::RunningGraphics().diorama_auto_depth.GetValue());
     Common::Diorama::Get().debug_tint = static_cast<Common::Diorama::DebugTint>(
@@ -4665,6 +4703,8 @@ void GMainWindow::ApplyAltSettings() {
             Settings::RunningGraphics().stereo_style.GetValue());
         Common::Diorama::Get().volume = static_cast<Common::Diorama::VolumeMode>(
             Settings::RunningGraphics().diorama_volume.GetValue());
+        Common::Diorama::Get().shadow_mode =
+            Settings::RunningGraphics().diorama_shadows.GetValue();
         Common::Diorama::Get().auto_depth = static_cast<Common::Diorama::AutoDepthMode>(
             Settings::RunningGraphics().diorama_auto_depth.GetValue());
         Common::Diorama::Get().debug_tint = static_cast<Common::Diorama::DebugTint>(
@@ -6776,9 +6816,10 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case C::RemoveOriginalPack:
 #ifdef ENABLE_ALT_CORES
         if (AltGameRunning()) {
-            const bool shader_zip =
+            const bool shader_zip = // AzaharVR: and Import Lossless.dll's
                 (r.command == C::InstallFromZip &&
-                 r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders)) ||
+                 (r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders) ||
+                  r.value == static_cast<int>(FrameXr::Menu::ZipTarget::LosslessDll))) ||
                 ((r.command == C::ZipBrowse || r.command == C::ZipPick ||
                   r.command == C::ZipClose || r.command == C::ZipDialog) &&
                  g_frame_mods && g_frame_mods->IsShaderZipOpen());
@@ -6790,9 +6831,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
             }
         }
 #endif
-        if (!g_frame_mods &&
-            r.command == C::InstallFromZip &&
-            r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders)) {
+        if (!g_frame_mods && r.command == C::InstallFromZip &&
+            (r.value == static_cast<int>(FrameXr::Menu::ZipTarget::Shaders) ||
+             r.value == static_cast<int>(FrameXr::Menu::ZipTarget::LosslessDll))) {
             g_frame_mods = new FrameMods(this);
             g_frame_mods->SetShaderSelectedCallback(
                 [this](const std::string& path, bool per_game) {
@@ -6876,6 +6917,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::MenuPausesGame: // AzaharVR
         set(v.vr_menu_pauses_game, r.value != 0);
+        break;
+    case S::MenuSounds:
+        set(v.vr_menu_sounds, r.value != 0);
         break;
     case S::UseAllCpuCores: // AzaharVR cpuwide
         set(v.vr_use_all_cpu_cores, r.value != 0);
@@ -6968,8 +7012,8 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::ScaleMode: // AzaharFrame fovscale: Stretch, Field of View
         set(v.vr_immersive_scale_mode, r.value == 0 ? 0u : 1u);
         break;
-    case S::RefreshRate: // AzaharVR: Hz
-        set(v.vr_refresh_rate, static_cast<u32>(std::clamp(r.value, 60, 144)));
+    case S::RefreshRate: // AzaharVR: 0 Off, 1 Auto, or fixed Hz
+        set(v.vr_refresh_rate, static_cast<u32>(std::clamp(r.value, 0, 144)));
         break;
     case S::FoveatedRendering: // AzaharVR foveation: 0 Off, 1 Low, 2 Medium, 3 High
         set(v.vr_foveated_rendering, static_cast<u32>(std::clamp(r.value, 0, 3)));
@@ -7074,7 +7118,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(v.turbo_limit, static_cast<double>(std::clamp<u32>(u, 100, 1000)));
         break;
     case S::BottomScreenReticle: // AzaharFrame mouse
-        set(v.vr_bottom_screen_reticle, std::min<u32>(u, 3)); // AzaharFrame input2: 3 Headset
+        set(v.vr_bottom_screen_reticle, std::min<u32>(u, 4)); // 3 Headset, 4 Eye Gaze
         break;
     case S::ReticleAtEdge: // AzaharFrame mouse
         set(v.vr_reticle_at_edge, std::min<u32>(u, 1));
@@ -7180,7 +7224,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(v.vr_wrist_screen_angle, std::clamp<u32>(u, 0, 360));
         break;
     case S::WristScreenAlong: // AzaharVR
-        set(v.vr_wrist_screen_along, std::clamp(r.value, -12, 25));
+        set(v.vr_wrist_screen_arm, std::clamp(r.value, -12, 12));
         break;
     case S::KiuBottomSize:
         set(v.vr_kiu_bottom_size, std::clamp<u32>(u, 50, 200));
@@ -7426,6 +7470,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::DioramaVolume:
         set(Settings::RunningGraphics().diorama_volume, std::min<u32>(u, 3u));
         break;
+    case S::DioramaShadows:
+        set(Settings::RunningGraphics().diorama_shadows, std::min<u32>(u, 2u));
+        break;
     case S::DioramaAutoDepth:
         set(Settings::RunningGraphics().diorama_auto_depth, std::min<u32>(u, 1u)); // Off, By Role
         break;
@@ -7465,6 +7512,36 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::ShaderSecondary:
         set(Settings::RunningGraphics().shader_secondary, r.value != 0);
+        break;
+    case S::SuperResolution:
+        set(Settings::RunningGraphics().super_resolution, std::min<u32>(u, 3u));
+        break;
+    case S::SuperResolutionSharpness:
+        set(Settings::RunningGraphics().super_resolution_sharpness, std::min<u32>(u, 100u));
+        break;
+    case S::MetaSuperResolution:
+        set(v.vr_meta_super_resolution, std::min<u32>(u, 2u));
+        break;
+    case S::FrameGen:
+        set(v.vr_frame_gen, std::min<u32>(u, 5u));
+        break;
+    case S::FrameGenFlow:
+        set(v.vr_frame_gen_flow, std::clamp(u, 25u, 100u));
+        break;
+    case S::EyeTrackedConvergence:
+        set(v.vr_eye_tracked_convergence, r.value != 0);
+        break;
+    case S::HoloWindow:
+        set(v.vr_holo_window, r.value != 0);
+        break;
+    case S::EyeConvergenceSpeed:
+        set(v.vr_eye_convergence_speed, std::clamp(u, 5u, 100u));
+        break;
+    case S::GazeDimSecondary:
+        set(v.vr_gaze_dim_secondary, r.value != 0);
+        break;
+    case S::GazeDimAmount:
+        set(v.vr_gaze_dim_amount, std::clamp(u, 0u, 100u));
         break;
     case S::DioramaShader:
         set(Settings::RunningGraphics().diorama_shader, r.value != 0);
@@ -9072,6 +9149,9 @@ void GMainWindow::OnCaptureScreenshot() {
             OnPauseGame();
         }
         std::string path = UISettings::values.screenshot_path.GetValue();
+        if (path.empty()) { // AzaharVR: none set ("/" before, the standalone headsets' default)
+            path = FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "screenshots";
+        }
         if (!FileUtil::IsDirectory(path)) {
             if (!FileUtil::CreateFullPath(path)) {
                 QMessageBox::information(

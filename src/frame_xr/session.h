@@ -34,6 +34,7 @@
 #include "frame_xr/instance_policy.h" // AzaharFrame flat2
 #include "frame_xr/pacing.h" // AzaharFrame pacing
 #include "frame_xr/perf_line.h" // AzaharFrame bfidr
+#include "frame_xr/refresh_rate.h"
 #include "frame_xr/screens_state.h"
 #include "frame_xr/vulkan_bridge.h"
 
@@ -199,8 +200,12 @@ public:
                !(Common::FrameProduct::kPc && alpha_blend_supported);
     }
     bool PassthroughSupported() const {
-        return alpha_blend_supported || ExtensionPassthroughAvailable();
+        return alpha_blend_supported || ExtensionPassthroughAvailable() ||
+               OpaqueAlphaPassthrough();
     }
+    /// AzaharVR pcpt: Background Passthrough by the picture's alpha under the opaque blend mode
+    /// (test_switches.h kPassthroughAlphaSwitch; PC only, off unless the switch is set).
+    bool OpaqueAlphaPassthrough() const;
     bool HtcPassthroughActive() const {
         return htc_passthrough != XR_NULL_HANDLE;
     }
@@ -211,8 +216,8 @@ public:
     /// for that refresh rate (XR_FB_display_refresh_rate), or, unset, for the one the session
     /// started with. XR thread, with a session.
     void RequestRefreshRate();
-    /// AzaharVR: standalone headsets: Refresh Rate as it is now (per game, live). XR thread, each frame.
-    void FollowRefreshRate();
+    /// AzaharVR: Refresh Rate as it is now (Off / Auto / fixed Hz, per game, live). XR thread.
+    void FollowRefreshRate(bool game_live, bool motion_clarity_on, double dt_sec);
 
     // XrScreenSink (emu thread / renderer release thread)
     bool IsActive() const override;
@@ -379,8 +384,10 @@ public:
     /// AzaharFrame bfidr: the "xr: perf" line's seconds and when it is written (XR thread).
     PerfLine::Window perf_window;
     Common::FrameLog::ChangeGate perf_gate;
-    float start_refresh_hz = 0.0f; ///< AzaharFrame integ9: the session's rate at its start
-    int chosen_hz = 0;             ///< AzaharVR: Refresh Rate, as asked for last
+    float start_refresh_hz = 0.0f;  ///< AzaharFrame integ9: current target refresh rate
+    float native_refresh_hz = 0.0f; ///< Startup refresh rate (restored when Refresh Rate = Off)
+    int chosen_hz = 0;              ///< AzaharVR: Refresh Rate, as asked for last
+    RefreshRate::AutoSelector auto_refresh;
 
     // Session state (XR thread writes, others read).
     std::atomic<XrSessionState> state{XR_SESSION_STATE_UNKNOWN};

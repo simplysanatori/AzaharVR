@@ -121,6 +121,7 @@ struct OwnedStack {
 struct Config {
     StereoStyle style = StereoStyle::FlatStereo;
     VolumeMode volume = VolumeMode::Flat;
+    uint32_t shadow_mode = 0; ///< Shadows: 0 Off, 1 Soft, 2 Strong (front layers onto the ones behind)
     AutoDepthMode auto_depth = AutoDepthMode::Off;
     DebugTint debug_tint = DebugTint::Off;
     uint32_t depth_level = 0; ///< 0 = off, 1..6 = increasing physical depth span
@@ -243,12 +244,12 @@ public:
         left.resize(w);
         right.resize(w);
         for (uint32_t i = 0; i < st.count; ++i) {
-            OwnedLayer& far = st.layers[i];
-            if (far.is_hud || far.is_sprite || far.pixels.size() < std::size_t{w} * h) {
+            OwnedLayer& back = st.layers[i];
+            if (back.is_hud || back.is_sprite || back.pixels.size() < std::size_t{w} * h) {
                 continue;
             }
             for (uint32_t y = 0; y < h; ++y) {
-                uint32_t* row = far.pixels.data() + std::size_t{y} * w;
+                uint32_t* row = back.pixels.data() + std::size_t{y} * w;
                 // the nearest opaque pixel of this layer to each side
                 int32_t last = -1;
                 for (uint32_t x = 0; x < w; ++x) {
@@ -270,10 +271,10 @@ public:
                     }
                     bool covered = false; // by a nearer layer
                     for (uint32_t j = 0; j < st.count && !covered; ++j) {
-                        const OwnedLayer& near = st.layers[j];
-                        covered = j != i && near.depth_norm < far.depth_norm &&
-                                  near.pixels.size() >= std::size_t{w} * h &&
-                                  opaque(near.pixels[std::size_t{y} * w + x]);
+                        const OwnedLayer& front = st.layers[j];
+                        covered = j != i && front.depth_norm < back.depth_norm &&
+                                  front.pixels.size() >= std::size_t{w} * h &&
+                                  opaque(front.pixels[std::size_t{y} * w + x]);
                     }
                     if (!covered) {
                         continue;
@@ -389,6 +390,7 @@ private:
 struct Shared {
     std::atomic<StereoStyle> style{StereoStyle::FlatStereo};
     std::atomic<VolumeMode> volume{VolumeMode::Flat};
+    std::atomic<uint32_t> shadow_mode{0}; ///< 0 Off, 1 Soft, 2 Strong
     std::atomic<AutoDepthMode> auto_depth{AutoDepthMode::Off};
     std::atomic<DebugTint> debug_tint{DebugTint::Off};
     std::atomic<uint32_t> depth_level{0};
@@ -408,6 +410,7 @@ struct Shared {
         Config c{};
         c.style = style.load(std::memory_order_relaxed);
         c.volume = volume.load(std::memory_order_relaxed);
+        c.shadow_mode = shadow_mode.load(std::memory_order_relaxed);
         c.auto_depth = auto_depth.load(std::memory_order_relaxed);
         c.debug_tint = debug_tint.load(std::memory_order_relaxed);
         c.depth_level = depth_level.load(std::memory_order_relaxed);

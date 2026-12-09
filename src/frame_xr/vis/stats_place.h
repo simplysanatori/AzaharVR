@@ -28,7 +28,7 @@ constexpr float kStatsFrontDistance = 1.0f;
 constexpr float kStatsFrontBelowDeg = 12.0f;
 /// The look's pitch counts only up to this far up or down (lying back, looking at the floor).
 constexpr float kStatsFrontMaxPitchDeg = 25.0f;
-/// Its width at size 1 (the height follows the art, 512 x 320).
+/// Its width at size 1 (the height follows the art, kStatsWidth x kStatsHeight in panels.h).
 constexpr float kStatsFrontWidth = 0.30f;
 constexpr float kStatsMinScale = 0.5f, kStatsMaxScale = 2.0f;
 /// Stick up / down moves it this fast; sideways scales it by e^(rate x s), as the screens.
@@ -72,6 +72,27 @@ private:
 float YawOf(const Input::Vec3f& dir);
 float PitchOf(const Input::Vec3f& dir);
 Input::Vec3f DirectionFrom(float yaw, float pitch);
+
+// ---- In Front, while the in-game menu shows (AzaharVR statsmenu) -------------------------------
+//
+// Beside the menu's right edge (the controls help goes on the left of Azahar's window), top edges
+// level, turned about the menu's vertical to face you. Hinged at its inner edge, it only turns
+// toward you: never behind the menu's plane (nor the dim quad 2 cm behind it), and as seen from
+// the eye it covers no part of the menu. Placed again each frame (a grip moves the menu); where
+// it is in a game (StatsPoseAt) is not touched.
+
+/// Its width beside a menu `menu_w` wide, at size 1: what it is in front at 1 m next to a menu
+/// 0.8 m wide a metre away (controls.cpp kMenuWidthPerMetre).
+constexpr float kStatsBesideOfMenu = kStatsFrontWidth / 0.8f;
+/// The gap between the menu's edge and it, of the menu's width.
+constexpr float kStatsBesideGap = 0.03f;
+
+/// Its width beside the menu at size `scale`, no taller than the menu (`aspect`: height / width).
+float StatsBesideWidth(float menu_w, float menu_h, float scale, float aspect);
+
+/// Its pose beside the menu (`menu`, `menu_w` x `menu_h`), `w` x `h`, for the eye at `eye`.
+Input::Posef StatsBesidePose(const Input::Posef& menu, float menu_w, float menu_h, float w,
+                             float h, const Input::Vec3f& eye);
 
 // ---- On Wrist --------------------------------------------------------------------------------
 

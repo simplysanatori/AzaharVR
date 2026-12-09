@@ -334,6 +334,9 @@ private:
     Input::KeyboardFrame keyboard_frame; // AzaharFrame keys
     Input::MousePointer mouse_pointer;
     Input::BottomScreenReticle reticle; ///< AzaharFrame mouse: Bottom Screen Reticle
+    bool eye_reticle_down = false;      ///< Eye-gaze reticle trigger/trackpad hysteresis
+    Input::Vec2f eye_reticle_pt{0.5f, 0.5f};
+    int64_t eye_reticle_seen_ns = 0;    ///< Last display time gaze hit the bottom screen
     void SaveVrSettingSoon();           ///< AzaharFrame mouse
     int reticle_hand_logged = -2;
     Input::GripClutch gyro_clutch; ///< AzaharFrame kiugyro: Gyro Aim's grip

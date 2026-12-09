@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <fmt/format.h>
 #include "common/file_util.h"
+#include "core/cheats/cheat_base.h"
 #include "core/cheats/cheats.h"
 #include "core/cheats/online.h"
 #include "core/core.h"
@@ -308,4 +309,88 @@ TEST_CASE("Online: a download for another title is dropped", "[cheats_online]") 
     REQUIRE(result.error == "offline");
     FileUtil::DeleteDirRecursively(cheats_dir);
     FileUtil::DeleteDirRecursively("/tmp/azf_cheats_test_stale/");
+}
+
+// Cheat updates: a catalogue cheat whose code changed is replaced where it stands, still on or off;
+// a cheat of the user's with the same name, and one whose code did not change, are left alone.
+TEST_CASE("Online: a changed catalogue cheat is updated in place", "[cheats_online]") {
+    // the cheats folder is whatever the first test set (it is set once); only this test's own
+    // file is touched, and it is a title of its own
+    constexpr u64 kTitle = 0x0004000000173702ULL;
+    FileUtil::SetUserPath("/tmp/azf_cheats_test_update/");
+    const std::string cheats_dir = FileUtil::GetUserPath(FileUtil::UserPath::CheatsDir);
+    FileUtil::CreateFullPath(cheats_dir + "x");
+    const std::string path = fmt::format("{}{:016X}.txt", cheats_dir, kTitle);
+    FileUtil::Delete(path);
+    auto& system = Core::System::GetInstance();
+    CheatEngine engine(system);
+
+    std::string tree = kTree;
+    for (std::size_t at; (at = tree.find("0004000000173700")) != std::string::npos;) {
+        tree.replace(at, 16, "0004000000173702");
+    }
+    std::string developer = kDev;
+    const HttpGet get = [&](const std::string& host, const std::string& url) {
+        HttpResult r;
+        r.status = 200;
+        if (host == "https://api.github.com") {
+            r.body = tree;
+        } else if (url.find("Sharkive") != std::string::npos) {
+            r.body = kSharkive;
+        } else {
+            r.body = developer;
+        }
+        return r;
+    };
+    REQUIRE(DownloadCheatsWith(get, engine, kTitle, "").developer_added == 2);
+    // a cheat of the user's own, with no source line
+    {
+        FileUtil::IOFile file(path, "a");
+        file.WriteString("[My Cheat]\n*citra_enabled\n00000000 000000AA\n\n");
+    }
+    CheatEngine reloaded(system);
+    REQUIRE(SetCheatEnabled(reloaded, kTitle, 0, true)); // No Bloom (USA) on
+    auto list = ListCheats(reloaded, kTitle);
+    REQUIRE(list.size() == 5);
+    REQUIRE(list[0].name == "No Bloom (USA)");
+    REQUIRE(list[4].name == "My Cheat");
+    REQUIRE(list[4].source == Source::User);
+
+    // the Developer file changes the code of "No Bloom (USA)"
+    developer = "[No Bloom (USA)]\n*Zeroes the bloom\n50109558 ED8DBA02\n00109558 EDCDBA03\n\n"
+                "[Shared Name]\n00000000 00000001\n";
+    auto result = DownloadCheatsWith(get, reloaded, kTitle, "");
+    REQUIRE(result.error.empty());
+    REQUIRE(result.updated == 1);
+    REQUIRE(result.developer_added + result.sharkive_added == 0);
+    REQUIRE(StatusText(result) == "1 cheat updated");
+
+    CheatEngine fresh(system);
+    list = ListCheats(fresh, kTitle);
+    REQUIRE(list.size() == 5);
+    REQUIRE(list[0].name == "No Bloom (USA)"); // same place
+    REQUIRE(list[4].enabled);                  // the user's cheat untouched
+    REQUIRE(list[0].enabled);                  // same state
+    REQUIRE(list[0].source == Source::Developer);
+    const auto cheats = fresh.GetCheats();
+    REQUIRE(cheats[0]->GetCode().find("EDCDBA03") != std::string::npos);
+    REQUIRE(cheats[0]->GetCode().find("EDCDBA02") == std::string::npos);
+    REQUIRE_FALSE(list[1].enabled);
+
+    // a second download changes nothing
+    result = DownloadCheatsWith(get, fresh, kTitle, "");
+    REQUIRE(result.updated == 0);
+    REQUIRE(StatusText(result) == "No new cheats");
+
+    // a cheat of the user's with the catalogue's name is never replaced
+    {
+        FileUtil::IOFile file(path, "w");
+        file.WriteString("[No Bloom (USA)]\n*citra_enabled\n00000000 000000BB\n\n");
+    }
+    CheatEngine mine(system);
+    result = DownloadCheatsWith(get, mine, kTitle, "");
+    REQUIRE(result.updated == 0);
+    REQUIRE(mine.GetCheats()[0]->GetCode().find("000000BB") != std::string::npos);
+    REQUIRE(mine.GetCheats()[0]->IsEnabled());
+    FileUtil::Delete(path);
 }

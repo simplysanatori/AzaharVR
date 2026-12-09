@@ -31,6 +31,7 @@
 #include "frame_xr/passthrough_guard.h" // AzaharVR ptguard
 #include "frame_xr/pokedaisy_3ds.h"
 #include "frame_xr/session.h"
+#include "frame_xr/test_switches.h" // AzaharVR pcpt
 #include "frame_xr/xr_loader.h"
 #include "video_core/renderer_vulkan/vk_common.h" // projb: the queue idle before a swapchain goes
 #include "video_core/vr_gaze.h"                   // AzaharVR foveation
@@ -124,6 +125,46 @@ void ReturnHeldImage(ScreenChain& chain, QueueLock& queue_lock) {
     }
 }
 
+// AzaharVR pcpt: the API layers the loader puts between us and the runtime, with what each adds:
+// an extension in the runtime's list may come from one (the tester's Virtual Desktop log listed
+// XR_HTC_passthrough, which VDXR's public source doesn't have, and its create failed).
+void LogApiLayers() {
+    auto& xr = Xr();
+    uint32_t n = 0;
+    if (!xr.xrEnumerateApiLayerProperties ||
+        XR_FAILED(xr.xrEnumerateApiLayerProperties(0, &n, nullptr))) {
+        return;
+    }
+    std::vector<XrApiLayerProperties> layers(n, {XR_TYPE_API_LAYER_PROPERTIES});
+    if (n > 0 && XR_FAILED(xr.xrEnumerateApiLayerProperties(n, &n, layers.data()))) {
+        return;
+    }
+    layers.resize(n);
+    if (layers.empty()) {
+        LOG_INFO(Frontend, "xr: API layers: none");
+        return;
+    }
+    for (const auto& layer : layers) {
+        std::string exts;
+        uint32_t m = 0;
+        if (XR_SUCCEEDED(xr.xrEnumerateInstanceExtensionProperties(layer.layerName, 0, &m,
+                                                                   nullptr)) &&
+            m > 0) {
+            std::vector<XrExtensionProperties> props(m, {XR_TYPE_EXTENSION_PROPERTIES});
+            if (XR_SUCCEEDED(xr.xrEnumerateInstanceExtensionProperties(layer.layerName, m, &m,
+                                                                       props.data()))) {
+                props.resize(m);
+                for (const auto& p : props) {
+                    exts += ' ';
+                    exts += p.extensionName;
+                }
+            }
+        }
+        LOG_INFO(Frontend, "xr: API layer {}, extensions:{}", layer.layerName,
+                 exts.empty() ? " none" : exts);
+    }
+}
+
 } // namespace
 
 Runtime::Runtime() {
@@ -153,6 +194,15 @@ Runtime::~Runtime() {
 bool Runtime::HasExtension(const char* name) const {
     return std::find(enabled_extensions.begin(), enabled_extensions.end(), name) !=
            enabled_extensions.end();
+}
+
+bool Runtime::OpaqueAlphaPassthrough() const { // AzaharVR pcpt
+    if constexpr (!Common::FrameProduct::kPc) {
+        return false; // not even the switch's lookup on the Frame or standalone
+    }
+    return TestSwitches::OpaqueAlphaPassthroughOn(
+        Common::FrameProduct::kPc, alpha_blend_supported, ExtensionPassthroughAvailable(),
+        Common::FrameTestSwitches::Value(TestSwitches::kPassthroughAlphaSwitch));
 }
 
 bool Runtime::SyncExtensionPassthrough(bool want) {
@@ -230,6 +280,17 @@ bool Runtime::SyncExtensionPassthrough(bool want) {
                 if (XR_FAILED(r)) {
                     LOG_ERROR(Frontend, "xr: xrCreatePassthroughHTC: {}", ResultName(r));
                     htc_passthrough_supported = false;
+                    if constexpr (Common::FrameProduct::kPc) {
+                        // AzaharVR pcpt: Virtual Desktop's runtime lists XR_HTC_passthrough with
+                        // the XR Elite but answers XR_ERROR_FUNCTION_UNSUPPORTED, and the handle
+                        // came back set anyway (destroyed at the session's end, and the menu's
+                        // dim taken as off for passthrough): there is no passthrough to keep.
+                        htc_passthrough = XR_NULL_HANDLE;
+                        LOG_WARNING(Frontend,
+                                    "xr: the runtime lists XR_HTC_passthrough but cannot start "
+                                    "it: Background Passthrough is not offered; try Chroma Key "
+                                    "with the streaming app's own chroma key");
+                    }
                     return false;
                 }
                 LOG_INFO(Frontend, "xr: XR_HTC_passthrough started");
@@ -264,17 +325,34 @@ void Runtime::RequestRefreshRate() {
              want && !want->empty() ? " (AZAHARFRAME_XR_REFRESH_RATE)" : " (the start's)", ResultName(rr));
 }
 
-void Runtime::FollowRefreshRate() {
-#ifdef AZAHARVR_QUEST
-    const int want = RefreshRate::Wanted(
-        RefreshRate::g_offered.load(std::memory_order_relaxed),
-        static_cast<int>(Settings::values.vr_refresh_rate.GetValue()));
-    if (want > 0 && want != chosen_hz) { // another choice, or another game's
+void Runtime::FollowRefreshRate(bool game_live, bool motion_clarity_on, double dt_sec) {
+    const unsigned offered = RefreshRate::g_offered.load(std::memory_order_relaxed);
+    if (offered == 0) {
+        return;
+    }
+    const int setting = static_cast<int>(Settings::values.vr_refresh_rate.GetValue());
+    int want = RefreshRate::Wanted(offered, setting);
+    if (want == RefreshRate::kOffSetting) {
+        auto_refresh.Reset();
+        const int native = static_cast<int>(std::lround(native_refresh_hz));
+        if (chosen_hz != 0 && native > 0) {
+            chosen_hz = 0;
+            start_refresh_hz = native_refresh_hz;
+            RequestRefreshRate();
+        }
+        return;
+    }
+    if (want == RefreshRate::kAutoSetting) {
+        want = auto_refresh.Update(offered, pacing.GameSwaps(), game_live, motion_clarity_on,
+                                   dt_sec);
+    } else {
+        auto_refresh.Reset();
+    }
+    if (want > 0 && want != chosen_hz) { // another choice, Auto step, or another game's
         chosen_hz = want;
         start_refresh_hz = static_cast<float>(want);
         RequestRefreshRate();
     }
-#endif
 }
 
 bool Runtime::CreateInstance(const StartOptions& options) {
@@ -363,6 +441,11 @@ bool Runtime::CreateXrInstance(bool renew) {
     }
     std::vector<XrExtensionProperties> offered(count, {XR_TYPE_EXTENSION_PROPERTIES});
     xr.xrEnumerateInstanceExtensionProperties(nullptr, count, &count, offered.data());
+    if constexpr (Common::FrameProduct::kPc) {
+        if (!renew) {
+            LogApiLayers(); // AzaharVR pcpt
+        }
+    }
     const auto offers = [&](const std::string& name) {
         return std::any_of(offered.begin(), offered.end(),
                            [&](const auto& p) { return name == p.extensionName; });
@@ -657,20 +740,20 @@ bool Runtime::CreateSession() {
         LOG_INFO(Frontend, "xr: display refresh rates offered: {} Hz (now {:.1f} Hz)",
                  list.empty() ? "none listed" : list, now);
         start_refresh_hz = now;
-#ifdef AZAHARVR_QUEST
-        // Refresh Rate, by default 90 Hz: 30 FPS games' pictures are up for whole refreshes (at 72 Hz
-        // for two or three in turn). 60 FPS games and Black Frame Insertion need 120 Hz.
+        native_refresh_hz = now;
+        chosen_hz = 0;
+        auto_refresh.Reset();
         RefreshRate::g_offered = RefreshRate::Mask(rates);
-        chosen_hz = RefreshRate::Wanted(RefreshRate::g_offered,
-                                        static_cast<int>(Settings::values.vr_refresh_rate.GetValue()));
-        if (chosen_hz > 0) {
+        const int initial_want = RefreshRate::Wanted(
+            RefreshRate::g_offered,
+            static_cast<int>(Settings::values.vr_refresh_rate.GetValue()));
+        if (initial_want >= 2) {
+            chosen_hz = initial_want;
             start_refresh_hz = static_cast<float>(chosen_hz);
-        }
-        if (start_refresh_hz != now) {
-            RequestRefreshRate();
-        } else
-#endif
-        if (Common::FrameTestSwitches::Value("AZAHARFRAME_XR_REFRESH_RATE")) {
+            if (std::abs(start_refresh_hz - now) > 0.5f) {
+                RequestRefreshRate();
+            }
+        } else if (Common::FrameTestSwitches::Value("AZAHARFRAME_XR_REFRESH_RATE")) {
             RequestRefreshRate();
         }
     }

@@ -860,6 +860,12 @@ Surface::Surface(TextureRuntime& runtime_, const VideoCore::SurfaceParams& param
         // shadow-source texture that will get used in the utility descriptor-set
         usage |= vk::ImageUsageFlagBits::eStorage;
     }
+    if (instance.IsFragmentDensityMapOffsetSupported() &&
+        texture_type != VideoCore::TextureType::CubeMap && levels == 1 &&
+        (usage & (vk::ImageUsageFlagBits::eColorAttachment |
+                  vk::ImageUsageFlagBits::eDepthStencilAttachment))) {
+        flags |= vk::ImageCreateFlagBits::eFragmentDensityMapOffsetQCOM;
+    }
 
     const bool need_format_list = is_mutable && instance.IsImageFormatListSupported();
     handles[Type::Base].Create(width, height, levels, texture_type, format, usage, flags,
@@ -1035,7 +1041,9 @@ void Surface::Upload(const VideoCore::BufferTextureCopy& upload,
 }
 
 void Surface::UploadCustom(const VideoCore::Material* material, u32 level) {
-    runtime.renderpass_cache.Expect(VideoCore::GpuPasses::Why::Upload); // AzaharFrame gpupasses
+    // End any open render pass or merged eye-pass run before recording copyBufferToImage,
+    // including mip-level or repeat custom uploads that do not recreate the surface.
+    runtime.renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Upload); // AzaharFrame gpupasses
     // AzaharFrame: the base material uploads every level of its stored mip chain the image
     // has (one copy region each, one staging allocation). A material for a later level (a
     // pack with one file per level) writes that level only, if the image has it.
@@ -1241,6 +1249,12 @@ void Surface::ScaleUp(u32 new_scale) {
     // As in the constructor: a texture filter draws into it (Adreno's driver crashes without it)
     if (traits.aspect & vk::ImageAspectFlagBits::eColor) {
         usage |= vk::ImageUsageFlagBits::eColorAttachment;
+    }
+    if (instance.IsFragmentDensityMapOffsetSupported() &&
+        texture_type != VideoCore::TextureType::CubeMap && levels == 1 &&
+        (usage & (vk::ImageUsageFlagBits::eColorAttachment |
+                  vk::ImageUsageFlagBits::eDepthStencilAttachment))) {
+        flags |= vk::ImageCreateFlagBits::eFragmentDensityMapOffsetQCOM;
     }
 
     handles[Type::Scaled].Create(GetScaledWidth(), GetScaledHeight(), levels, texture_type,
@@ -1584,8 +1598,11 @@ void Surface::BlitScale(const VideoCore::TextureBlit& blit, bool up_scale) {
             vk::ImageMemoryBarrier{
                 .srcAccessMask = vk::AccessFlagBits::eShaderRead |
                                  vk::AccessFlagBits::eDepthStencilAttachmentRead |
+                                 vk::AccessFlagBits::eDepthStencilAttachmentWrite |
                                  vk::AccessFlagBits::eColorAttachmentRead |
-                                 vk::AccessFlagBits::eTransferRead,
+                                 vk::AccessFlagBits::eColorAttachmentWrite |
+                                 vk::AccessFlagBits::eTransferRead |
+                                 vk::AccessFlagBits::eTransferWrite,
                 .dstAccessMask = vk::AccessFlagBits::eTransferWrite,
                 .oldLayout = vk::ImageLayout::eGeneral,
                 .newLayout = vk::ImageLayout::eTransferDstOptimal,
@@ -1678,6 +1695,9 @@ Framebuffer::Framebuffer(TextureRuntime& runtime, const VideoCore::FramebufferPa
         // gain what the map costs.
         density_picture =
             instance.IsFragmentDensityMapSupported() && color && depth && color_level == 0 &&
+            color->levels == 1 && depth->levels == 1 &&
+            color->texture_type != VideoCore::TextureType::CubeMap &&
+            depth->texture_type != VideoCore::TextureType::CubeMap &&
             VideoCore::Immersive::g_xr_active.load(std::memory_order_relaxed) &&
             VideoCore::Foveation::IsEyePicture(width, height, res_scale); // AzaharVR foveation
         // AzaharVR foveation: with the extension supported every pass has a rate image (the

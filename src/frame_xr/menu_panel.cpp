@@ -13,6 +13,7 @@
 
 #include <fmt/format.h>
 #include "common/cpu_affinity.h" // AzaharVR cpuwide // AzaharVR pchelp
+#include "common/file_util.h"
 #include "common/frame_product.h"
 #include "common/diorama_layers.h"
 #include "common/layer_depth.h"
@@ -40,9 +41,11 @@
 #include "frame_xr/menu/md3.h"
 #include "frame_xr/menu_panel.h"
 #include "frame_xr/motion_clarity.h" // AzaharFrame bfidr: UnevenHz
+#include "frame_xr/optimize_probe.h" // AzaharVR: Optimize
 #include "frame_xr/per_game.h" // AzaharFrame useglobal
 #include "frame_xr/render_margin.h" // AzaharFrame fovaxis
 #include "frame_xr/session.h"
+#include "frame_xr/vis/frame_gen_logic.h"
 #include "frame_xr/swkbd.h" // AzaharVR: the Games tab's search
 #include "frame_xr/ui_sound.h" // AzaharFrame menuux: Edit Controls' click
 #include "frame_xr/vis/controller_models.h"
@@ -51,6 +54,7 @@
 #include "frame_xr/vis/controls_picture.h" // AzaharVR ctlpng
 #include "frame_xr/vis/menu_diagram.h"
 #include "frame_xr/vis/visuals.h"
+#include "frame_xr/vis/wrist_screen.h" // Arm Position's range
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiu131: Bottom Screen
 #include "frame_xr/kiu_hooks.h" // AzaharFrame kiuhs3a
 #include "input_common/frame_xr.h" // AzaharFrame pads: the mouse for the Pointer Test
@@ -261,6 +265,10 @@ MenuSetting SettingOf(Id id) {
     switch (id) {
     case Id::HideBottomScreen:
         return MenuSetting::HideBottomScreen;
+    case Id::GazeDimSecondary:
+        return MenuSetting::GazeDimSecondary;
+    case Id::GazeDimAmount:
+        return MenuSetting::GazeDimAmount;
     case Id::ScreenShape:
         return MenuSetting::ScreenShape;
     case Id::ScreenGap:
@@ -315,6 +323,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::MotionClarityNormal;
     case Id::MenuPausesGame: // AzaharVR
         return MenuSetting::MenuPausesGame;
+    case Id::MenuSounds:
+        return MenuSetting::MenuSounds;
     case Id::MatchBottom: // AzaharFrame fixa
     case Id::MatchBottomNormal:
         return MenuSetting::MatchBottom;
@@ -544,12 +554,20 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::DominantEye;
     case Id::DioramaVolume:
         return MenuSetting::DioramaVolume;
+    case Id::DioramaShadows:
+        return MenuSetting::DioramaShadows;
     case Id::DioramaAutoDepth:
         return MenuSetting::DioramaAutoDepth;
     case Id::HudDepth:
         return MenuSetting::HudDepth;
     case Id::Convergence:
         return MenuSetting::Convergence;
+    case Id::EyeTrackedConvergence:
+        return MenuSetting::EyeTrackedConvergence;
+    case Id::HoloWindow:
+        return MenuSetting::HoloWindow;
+    case Id::EyeConvergenceSpeed:
+        return MenuSetting::EyeConvergenceSpeed;
     case Id::StereoDebugTint:
         return MenuSetting::StereoDebugTint;
     case Id::Synthetic3d:
@@ -564,6 +582,16 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::CrtCurvature;
     case Id::ShaderSecondary:
         return MenuSetting::ShaderSecondary;
+    case Id::SuperResolution:
+        return MenuSetting::SuperResolution;
+    case Id::SuperResolutionSharpness:
+        return MenuSetting::SuperResolutionSharpness;
+    case Id::MetaSuperResolution:
+        return MenuSetting::MetaSuperResolution;
+    case Id::FrameGen:
+        return MenuSetting::FrameGen;
+    case Id::FrameGenFlow:
+        return MenuSetting::FrameGenFlow;
     case Id::DioramaShader:
         return MenuSetting::DioramaShader;
     case Id::ColorCorrection:
@@ -584,7 +612,8 @@ bool ZipShown(const Menu::MenuModel& model, const Menu::MenuView& view) {
     if (!zip.open) {
         return false;
     }
-    if (zip.target == Menu::ZipTarget::Shaders) {
+    if (zip.target == Menu::ZipTarget::Shaders ||
+        zip.target == Menu::ZipTarget::LosslessDll) { // AzaharVR
         return view.tab == Menu::Tab::Settings && view.section == Menu::SettingsSection::Graphics;
     }
     if (view.tab != Menu::Tab::Mods) {
@@ -796,7 +825,8 @@ void MenuPanel::SetInfo(const std::string& title, const std::vector<MenuSaveSlot
     shared->per_game = per_game;
 }
 
-void MenuPanel::Open(const XrPosef& at, float width, std::vector<std::pair<std::string, std::string>> rows) {
+void MenuPanel::Open(const XrPosef& at, float width,
+                     std::vector<std::vector<std::pair<std::string, std::string>>> rows) {
     pose = at;
     width_m = width;
     stats = std::move(rows);
@@ -811,6 +841,7 @@ void MenuPanel::Open(const XrPosef& at, float width, std::vector<std::pair<std::
     view.open_menu = view.tooltip = view.dragging = Id::None;
     view.tooltip_index = -1;
     Resume();
+    UiSound::Prepare();
     // AzaharFrame flash3: the driver pipeline cache is saved now (queued off the emulation
     // thread, at most every 30 s, only when it grew), so a crash later keeps what was built.
     VideoCore::PipelineCacheSave::Request("the VR menu opened");
@@ -1230,6 +1261,13 @@ void MenuPanel::BuildModel(const Host& host) {
     const Settings::ConsoleGraphics position = Settings::Graphics(
         Common::AltCore::GroupOf(GetCoreCapabilities().kind));
     m.hide_bottom_screen = position.hide_bottom_screen.GetValue();
+    m.gaze_available = VideoCore::Gaze::g_available.load(std::memory_order_relaxed);
+    m.gaze_dim_secondary = v.vr_gaze_dim_secondary.GetValue();
+    m.gaze_dim_amount = static_cast<int>(std::clamp<u32>(v.vr_gaze_dim_amount.GetValue(), 0, 100));
+    m.eye_tracked_convergence = v.vr_eye_tracked_convergence.GetValue();
+    m.holo_window = v.vr_holo_window.GetValue();
+    m.eye_convergence_speed =
+        static_cast<int>(std::clamp<u32>(v.vr_eye_convergence_speed.GetValue(), 5, 100));
     m.screen_shape = static_cast<int>(std::min<u32>(v.vr_top_aspect.GetValue(), 6)); // fixes7
     m.screen_curve = NearestStep(kCurveSteps, position.screen_curve.GetValue());
     m.screen_layout = static_cast<int>(std::min<u32>(position.screen_layout.GetValue(), 2));
@@ -1244,8 +1282,9 @@ void MenuPanel::BuildModel(const Host& host) {
     m.pc_scheme = scheme != Input::ControllerScheme::Frame; // AzaharVR: Move Screens
     m.move_screens = static_cast<int>(std::min<u32>(v.vr_move_screens.GetValue(), 2)); // menu
     m.touchpad_touch = v.vr_touchpad_touch.GetValue() == 2 ? 1 : 0; // AzaharFrame menuux
-    m.bottom_screen_reticle = // AzaharFrame mouse
-        static_cast<int>(std::min<u32>(v.vr_bottom_screen_reticle.GetValue(), 3)); // input2
+    m.bottom_screen_reticle = // AzaharFrame mouse (4 = Eye Gaze when gaze available)
+        static_cast<int>(std::min<u32>(v.vr_bottom_screen_reticle.GetValue(),
+                                       m.gaze_available ? 4u : 3u));
     m.reticle_at_edge = static_cast<int>(std::min<u32>(v.vr_reticle_at_edge.GetValue(), 1));
     m.reticle_speed = static_cast<int>(std::lround( // AzaharFrame reticle: tenths
         Input::ClampReticleSpeed(v.vr_reticle_speed.GetValue()) * 10.0f));
@@ -1356,15 +1395,14 @@ void MenuPanel::BuildModel(const Host& host) {
     m.immersive_offset_set = std::fabs(ox) >= 0.05f || std::fabs(oy) >= 0.05f;
     m.show_stats = v.vr_show_stats.GetValue();
     m.stats_position = static_cast<int>(std::min<u32>(v.vr_stats_position.GetValue(), 1));
-    // The rows of the stats panel: the game's five, the VR app's two, the system's.
-    for (std::size_t i = 0; i < stats.size(); i++) {
-        (i < 5 ? m.stats_game : i < 7 ? m.stats_vr : m.stats_system).push_back(stats[i]);
-    }
+    // The rows of the stats panel, in their groups (AzaharVR statsorder: stats_rows.h).
+    m.stats = stats;
     m.version = model.version;
     m.controls_page = controls_page;
     m.scope = scope;
     m.background = static_cast<int>(std::min<u32>(v.vr_background.GetValue(), 2));
     m.menu_pauses_game = v.vr_menu_pauses_game.GetValue(); // AzaharVR
+    m.menu_sounds = v.vr_menu_sounds.GetValue();
     m.passthrough_ok = host.passthrough_ok;                    // AzaharVR passthrough
     m.key_color = static_cast<int>(std::min<u32>(v.vr_chroma_key_color.GetValue(), 2));
     m.see_through_sky = v.vr_see_through_sky.GetValue();
@@ -1454,7 +1492,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.wrist_screen_size = static_cast<int>(v.vr_wrist_screen_size.GetValue()); // AzaharVR
     m.wrist_screen_opacity = static_cast<int>(v.vr_wrist_screen_opacity.GetValue()); // AzaharVR
     m.wrist_screen_angle = static_cast<int>(v.vr_wrist_screen_angle.GetValue()); // AzaharVR
-    m.wrist_screen_along = static_cast<int>(v.vr_wrist_screen_along.GetValue()); // AzaharVR
+    m.wrist_screen_along = static_cast<int>(v.vr_wrist_screen_arm.GetValue()); // AzaharVR
     m.kiu_bottom_size = static_cast<int>(std::clamp<u32>(v.vr_kiu_bottom_size.GetValue(), 50, 200));
     m.kiu_bottom_opacity =
         static_cast<int>(std::clamp<u32>(v.vr_kiu_bottom_opacity.GetValue(), 20, 100));
@@ -1764,6 +1802,7 @@ void MenuPanel::BuildModel(const Host& host) {
         m.stereo_style = static_cast<int>(own.stereo_style.GetValue());
         m.dominant_eye = static_cast<int>(own.dominant_eye.GetValue());
         m.diorama_volume = static_cast<int>(own.diorama_volume.GetValue());
+        m.diorama_shadows = static_cast<int>(own.diorama_shadows.GetValue());
         m.diorama_auto_depth = static_cast<int>(own.diorama_auto_depth.GetValue());
         m.hud_depth = own.hud_depth.GetValue();
         m.convergence = own.convergence.GetValue();
@@ -1774,6 +1813,14 @@ void MenuPanel::BuildModel(const Host& host) {
         m.shader_strength = static_cast<int>(own.shader_strength.GetValue());
         m.crt_curvature = static_cast<int>(own.crt_curvature.GetValue());
         m.shader_secondary = own.shader_secondary.GetValue();
+        m.super_resolution = static_cast<int>(own.super_resolution.GetValue());
+        m.super_resolution_sharpness =
+            static_cast<int>(own.super_resolution_sharpness.GetValue());
+        m.meta_super_resolution = static_cast<int>(v.vr_meta_super_resolution.GetValue());
+        m.has_meta_super_resolution = FrameXr::HasExtension("XR_FB_composition_layer_settings");
+        m.frame_gen = static_cast<int>(v.vr_frame_gen.GetValue());
+        m.frame_gen_flow = static_cast<int>(v.vr_frame_gen_flow.GetValue());
+        m.frame_gen_state = static_cast<int>(Vis::GetFrameGenState());
         m.diorama_shader = own.diorama_shader.GetValue();
         {
             const std::string p = own.custom_shader.GetValue();
@@ -1804,6 +1851,20 @@ void MenuPanel::BuildModel(const Host& host) {
     // AzaharFrame kiuaim: the page's open group only while it can show (last: it reads the rows)
     Menu::AimPageKeep(m, view);
     model = std::move(m);
+}
+
+void MenuPanel::ApplyOptimize(const Optimize::Plan& plan, Host& host) { // AzaharVR
+    const bool dynamic = GetCoreCapabilities().has_dynamic_resolution;
+    if (dynamic) {
+        // Before it comes on (its start reads the level) and before the new setting (which starts
+        // it from the ceiling, the factor itself where it can be).
+        DynamicResolution::SetGameLevel(plan.seed ? plan.factor : 0);
+        if (!Settings::values.vr_dynamic_resolution.GetValue()) {
+            SetSetting(Id::DynamicResolution, 1, host);
+        }
+    }
+    SetSetting(Id::InternalResolution, std::max(0, plan.setting - 1), host);
+    ShowToastText(Optimize::ResultToast(plan, dynamic), ToastTime::Long);
 }
 
 void MenuPanel::SetSetting(Id id, int value, Host& host) {
@@ -1848,6 +1909,15 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).hide_bottom_screen, value != 0, per_game);
         r.setting = MenuSetting::HideBottomScreen;
         ShowToastText("Hide Secondary Screen: Restart Game to Apply", ToastTime::Long);
+        break;
+    case Id::GazeDimSecondary:
+        Apply(v.vr_gaze_dim_secondary, value != 0, per_game);
+        r.setting = MenuSetting::GazeDimSecondary;
+        break;
+    case Id::GazeDimAmount:
+        r.value = std::clamp(value, 10, 90);
+        Apply(v.vr_gaze_dim_amount, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::GazeDimAmount;
         break;
     case Id::ScreenShape:
         Apply(v.vr_top_aspect, std::min<u32>(u, 6), per_game); // AzaharFrame fixes7: 6 Automatic
@@ -1964,11 +2034,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
                  Menu::OptionsFor(id)[std::min<u32>(u, 1)]);
         break;
     case Id::BottomScreenReticle: // AzaharFrame mouse; reticle: per game
-        // AzaharFrame input2: 3 Headset
-        Apply(v.vr_bottom_screen_reticle, std::min<u32>(u, 3), per_game);
+        // 3 Headset, 4 Eye Gaze
+        Apply(v.vr_bottom_screen_reticle, std::min<u32>(u, 4), per_game);
         r.setting = MenuSetting::BottomScreenReticle;
         LOG_INFO(Frontend, "xr: in-game menu: Bottom Screen Reticle = {}",
-                 Menu::OptionsFor(id)[std::min<u32>(u, 3)]);
+                 Menu::BottomScreenReticleOptions(true)[std::min<u32>(u, 4)]);
         break;
     case Id::ReticleSpeed: { // AzaharFrame reticle: tenths of 1x from the slider
         r.value = std::clamp(value, 5, 40);
@@ -2183,9 +2253,9 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(v.vr_wrist_screen_angle, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::WristScreenAngle;
         break;
-    case Id::WristScreenAlong: // AzaharVR
-        r.value = std::clamp(value, -12, 25);
-        Apply(v.vr_wrist_screen_along, r.value, per_game);
+    case Id::WristScreenAlong: // AzaharVR: Arm Position
+        r.value = std::clamp(value, Vis::kArmPositionMin, Vis::kArmPositionMax);
+        Apply(v.vr_wrist_screen_arm, r.value, per_game);
         r.setting = MenuSetting::WristScreenAlong;
         break;
     case Id::KiuBottomSize:
@@ -2546,6 +2616,13 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(v.vr_menu_pauses_game, value != 0, false);
         r.setting = MenuSetting::MenuPausesGame;
         break;
+    case Id::MenuSounds:
+        Apply(v.vr_menu_sounds, value != 0, false);
+        if (value != 0) {
+            UiSound::Play(UiSound::Cue::ToggleOn);
+        }
+        r.setting = MenuSetting::MenuSounds;
+        break;
     case Id::MotionClarityNormal: // AzaharFrame fixa: the Off and Wide modes', live
         if (value != 0 && !v.vr_motion_clarity_normal.GetValue()) {
             ShowToastText(Immersive::Names::kMotionClarityImmersiveToast, ToastTime::Long);
@@ -2747,6 +2824,15 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
                                             std::memory_order_relaxed);
         r.setting = MenuSetting::DioramaVolume;
         break;
+    case Id::DioramaShadows:
+        r.value = std::clamp(value, 0, 2);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind))
+                  .diorama_shadows,
+              static_cast<u32>(r.value), per_game);
+        Common::Diorama::Get().shadow_mode.store(static_cast<uint32_t>(r.value),
+                                                 std::memory_order_relaxed);
+        r.setting = MenuSetting::DioramaShadows;
+        break;
     case Id::DioramaAutoDepth:
         r.value = std::clamp(value, 0, 2);
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind))
@@ -2767,6 +2853,19 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(Settings::Graphics(Common::AltCore::GroupOf(GetCoreCapabilities().kind)).convergence,
               static_cast<s32>(r.value), per_game);
         r.setting = MenuSetting::Convergence;
+        break;
+    case Id::EyeTrackedConvergence:
+        Apply(v.vr_eye_tracked_convergence, value != 0, per_game);
+        r.setting = MenuSetting::EyeTrackedConvergence;
+        break;
+    case Id::HoloWindow:
+        Apply(v.vr_holo_window, value != 0, per_game);
+        r.setting = MenuSetting::HoloWindow;
+        break;
+    case Id::EyeConvergenceSpeed:
+        r.value = std::clamp(value, 5, 100);
+        Apply(v.vr_eye_convergence_speed, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::EyeConvergenceSpeed;
         break;
     case Id::StereoDebugTint:
         r.value = std::clamp(value, 0, 3);
@@ -2864,6 +2963,40 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::ShaderSecondary;
         break;
     }
+    case Id::SuperResolution: {
+        const auto caps = GetCoreCapabilities();
+        r.value = std::clamp(value, 0, 3);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).super_resolution,
+              static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::SuperResolution;
+        break;
+    }
+    case Id::SuperResolutionSharpness: {
+        const auto caps = GetCoreCapabilities();
+        r.value = std::clamp(value, 0, 100);
+        Apply(Settings::Graphics(Common::AltCore::GroupOf(caps.kind)).super_resolution_sharpness,
+              static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::SuperResolutionSharpness;
+        break;
+    }
+    case Id::MetaSuperResolution: {
+        r.value = std::clamp(value, 0, 2);
+        Apply(Settings::values.vr_meta_super_resolution, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::MetaSuperResolution;
+        break;
+    }
+    case Id::FrameGen: {
+        r.value = std::clamp(value, 0, 5);
+        Apply(Settings::values.vr_frame_gen, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::FrameGen;
+        break;
+    }
+    case Id::FrameGenFlow: {
+        r.value = std::clamp(value, 25, 100);
+        Apply(Settings::values.vr_frame_gen_flow, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::FrameGenFlow;
+        break;
+    }
     case Id::DioramaShader: {
         const auto caps = GetCoreCapabilities();
         r.value = value ? 1 : 0;
@@ -2926,7 +3059,8 @@ void MenuPanel::UseGlobal(Id id, Host& host) {
     } else if (id == Id::SecondaryScreenSize && host.second_free && host.set_secondary_size) {
         host.set_secondary_size(
             static_cast<int>(std::clamp(v.vr_secondary_screen_scale.GetValue(), 25u, 1000u)));
-    } else if (id == Id::StereoStyle || id == Id::DioramaVolume || id == Id::DioramaAutoDepth ||
+    } else if (id == Id::StereoStyle || id == Id::DioramaVolume || id == Id::DioramaShadows ||
+               id == Id::DioramaAutoDepth ||
                id == Id::StereoDebugTint || id == Id::LayerDepth || id == Id::InvertDepth ||
                id == Id::DepthEdges || id == Id::DominantEye) {
         Common::LayerDepth::Get().inverted.store(own.invert_depth.GetValue(),
@@ -2943,6 +3077,8 @@ void MenuPanel::UseGlobal(Id id, Host& host) {
         Common::Diorama::Get().volume.store(
             static_cast<Common::Diorama::VolumeMode>(own.diorama_volume.GetValue()),
             std::memory_order_relaxed);
+        Common::Diorama::Get().shadow_mode.store(own.diorama_shadows.GetValue(),
+                                                 std::memory_order_relaxed);
         Common::Diorama::Get().auto_depth.store(
             static_cast<Common::Diorama::AutoDepthMode>(own.diorama_auto_depth.GetValue()),
             std::memory_order_relaxed);
@@ -3028,6 +3164,14 @@ void MenuPanel::Click(Target t, Host& host) {
     } else {
         LOG_INFO(Frontend, "xr: in-game menu: {}{}", Menu::LabelFor(t.id),
                  t.index >= 0 ? fmt::format(" ({})", t.index) : std::string{});
+    }
+    if (t.id == Id::TabButton || t.id == Id::SettingsSection || t.id == Id::ModsSegment ||
+        t.id == Id::ControlsSection) {
+        UiSound::Play(UiSound::Cue::Tab);
+    } else if (t.id == Id::SlotsBack || t.id == Id::Continue) {
+        UiSound::Play(UiSound::Cue::Back);
+    } else if (t.id != Id::MenuSounds) {
+        UiSound::Play(UiSound::Cue::Click);
     }
     if (GamesClick(t, host)) { // AzaharVR: the Games tab
         return;
@@ -3640,6 +3784,15 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::HideBottomScreen:
         SetSetting(t.id, model.hide_bottom_screen ? 0 : 1, host);
         break;
+    case Id::GazeDimSecondary:
+        SetSetting(t.id, model.gaze_dim_secondary ? 0 : 1, host);
+        break;
+    case Id::EyeTrackedConvergence:
+        SetSetting(t.id, model.eye_tracked_convergence ? 0 : 1, host);
+        break;
+    case Id::HoloWindow:
+        SetSetting(t.id, model.holo_window ? 0 : 1, host);
+        break;
     case Id::FreeScreenPosition:
         SetSetting(t.id, model.free_screen_position ? 0 : 1, host);
         break;
@@ -3731,6 +3884,9 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::MenuPausesGame: // AzaharVR
         SetSetting(t.id, model.menu_pauses_game ? 0 : 1, host);
         break;
+    case Id::MenuSounds:
+        SetSetting(t.id, model.menu_sounds ? 0 : 1, host);
+        break;
     case Id::MatchBottom: // AzaharFrame fixa
     case Id::MatchBottomNormal:
         SetSetting(t.id, model.match_bottom ? 0 : 1, host);
@@ -3756,11 +3912,13 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::ControllerType:     // AzaharVR pchelp
         view.open_menu = t.id; // a menu button: its menu
         break;
-    case Id::BrowseShader: {
+    case Id::BrowseShader:
+    case Id::ImportLosslessDll: { // AzaharVR: the same browser, for Lossless.dll
         view.scroll[static_cast<std::size_t>(view.tab)] = 0.0f;
         MenuRequest browse;
         browse.command = MenuCommand::InstallFromZip;
-        browse.value = static_cast<int>(Menu::ZipTarget::Shaders);
+        browse.value = static_cast<int>(t.id == Id::ImportLosslessDll ? Menu::ZipTarget::LosslessDll
+                                                                       : Menu::ZipTarget::Shaders);
         browse.per_game = scope != 0;
         if (host.request) {
             host.request(browse);
@@ -3850,11 +4008,15 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::StereoStyle:
     case Id::DominantEye:
     case Id::DioramaVolume:
+    case Id::DioramaShadows:
     case Id::DioramaAutoDepth:
     case Id::StereoDebugTint:
     case Id::Synthetic3d: // Next-gen 3D: Off | Depth Shift | True 3D
     case Id::ColorCorrection:
     case Id::GbaMapSplit:
+    case Id::SuperResolution:
+    case Id::MetaSuperResolution:
+    case Id::FrameGen:
         if (t.index >= 0) {
             // AzaharFrame kiuweap2: Aiming turned on in Kid Icarus: "Angel's Aim Is On", once
             // (a plain new key remembers it).
@@ -3905,6 +4067,10 @@ void MenuPanel::Click(Target t, Host& host) {
     }
     case Id::ImportSave:
         ask(MenuCommand::ImportSave);
+        break;
+    case Id::OptimizePreset: // AzaharVR: measures the game, then applies (ApplyOptimize)
+        Optimize::Ask();
+        ask(MenuCommand::Continue);
         break;
     default:
         // AzaharVR: the rows whose state the Secondary Screen's driver has
@@ -4298,6 +4464,15 @@ void MenuPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool h
         hover = {Id::Scrollbar}; // AzaharFrame scroll: held, it stays wide wherever the beam is
     } else if (list_drag.Dragging()) {
         hover = {}; // no row lights up under a dragging beam
+    }
+    if (hover != view.hover && hover.id != Id::None && hover.id != Id::Scrollbar) {
+        const int64_t now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                   std::chrono::steady_clock::now().time_since_epoch())
+                                   .count();
+        if (now_ns - last_hover_sound_ns >= 65'000'000LL) {
+            last_hover_sound_ns = now_ns;
+            UiSound::Play(UiSound::Cue::Hover);
+        }
     }
     view.hover = hover;
 

@@ -151,7 +151,7 @@ TEST_CASE("Covers: downloads are kept and not asked for again", "[covers]") {
         server.reply = Reply(404);
         CHECK(Download(server.Getter(), library, b, Art::Box, 1000, AnyImage) == Outcome::NotThere);
         CHECK(Download(server.Getter(), library, b, Art::Box, 1001, AnyImage) == Outcome::NotThere);
-        CHECK(server.asked.size() == 2); // known to be missing
+        CHECK(server.asked.size() == 3); // its name, the name list once, then known missing
     }
     Library again(folder.Path()); // the next start
     CHECK(!again.Shown(kA).empty());
@@ -170,12 +170,18 @@ TEST_CASE("Covers: no name of the source's, no key, no network, no image", "[cov
     server.reply = Reply(200, kPng);
     const Game hack{GameSystem::GBA, 0x1111, "Pokemon Lazarus"};
     const Game keyless{GameSystem::N3DS, 0, "Game A (USA)"};
-    for (const Game& g : {hack, keyless}) {
-        CHECK_FALSE(library.Wanted(g, 1000));
-        CHECK(Download(server.Getter(), library, g, Art::Box, 1000, AnyImage) == Outcome::NotThere);
-        CHECK(library.Shown(g).empty());
-    }
+    CHECK_FALSE(library.Wanted(keyless, 1000));
+    CHECK(Download(server.Getter(), library, keyless, Art::Box, 1000, AnyImage) ==
+          Outcome::NotThere);
     CHECK(server.asked.empty());
+    // a name with no tags: only the source's own name list is asked for, never the file's name
+    CHECK(library.Wanted(hack, 1000));
+    CHECK(Download(server.Getter(), library, hack, Art::Box, 1000, AnyImage) == Outcome::NotThere);
+    CHECK(library.Shown(hack).empty());
+    REQUIRE(server.asked.size() == 1);
+    CHECK(server.asked[0] == "https://api.github.com/repos/libretro-thumbnails/"
+                             "Nintendo_-_Game_Boy_Advance/git/trees/master?recursive=1");
+    server.asked.clear();
 
     server.reply = Reply(0, {}, "Could not establish connection");
     CHECK(Download(server.Getter(), library, kA, Art::Box, 1000, AnyImage) == Outcome::Stop);
@@ -248,7 +254,7 @@ TEST_CASE("Covers: Download Thumbnails? once for a scan's new files", "[covers]"
     const Listed old{"/a/Game B (Japan).gb", {GameSystem::GB, 0x2222, "Game B (Japan)"}};
     const Listed fresh{"/a/Game A (USA).gba", kA};
     const Listed more{"/b/Game C (USA).gba", {GameSystem::GBA, 0x5555, "Game C (USA)"}};
-    const Listed hack{"/b/Hack.gba", {GameSystem::GBA, 0x4444, "Hack"}}; // can have no cover
+    const Listed hack{"/b/Hack.gba", {GameSystem::GBA, 0x4444, "Hack"}}; // the name list may
     std::vector<Listed> list{old};
     {
         Library library(folder.Path());
@@ -262,9 +268,10 @@ TEST_CASE("Covers: Download Thumbnails? once for a scan's new files", "[covers]"
         list = {old, fresh, more, hack};
         games.Scanned(list, library, 1000); // two folders' new files: one offer
         const auto offer = games.Take(library, now);
-        REQUIRE(offer.size() == 2);
+        REQUIRE(offer.size() == 3);
         CHECK(offer[0].path == fresh.path);
         CHECK(offer[1].path == more.path);
+        CHECK(offer[2].path == hack.path);
         CHECK(games.Take(library, now).empty());
         CHECK(scan(now) == 0); // Not Now: nothing was downloaded, and it is not asked again
         CHECK(library.Wanted(kA, 1000));
@@ -333,4 +340,88 @@ TEST_CASE("Covers: image types", "[covers]") {
     CHECK(ImageOf(kJpeg) == Image::Jpeg);
     CHECK(ImageOf("GIF89a") == Image::None);
     CHECK(ImageOf("") == Image::None);
+}
+
+TEST_CASE("Covers: titles as the name list compares them", "[covers]") {
+    CHECK(TitleKey("Kid Icarus Uprising") == TitleKey("Kid Icarus - Uprising (USA) (En,Fr,Es)"));
+    CHECK(TitleKey("The Legend of Zelda - Ocarina of Time 3D") ==
+          TitleKey("Legend of Zelda, The - Ocarina of Time 3D (USA) (En,Fr,Es)"));
+    CHECK(TitleKey("5400 - Ni no Kuni - Shikkoku no Madoushi (Japan) [patched]") ==
+          TitleKey("Ni no Kuni - Shikkoku no Madoushi (Japan)"));
+    CHECK(TitleKey("Pok\xC3\xA9mon X") == TitleKey("Pokemon X (USA)"));
+    CHECK(TitleKey("Mario & Luigi") == TitleKey("Mario and Luigi"));
+    CHECK(TitleKey("Game & Watch Gallery (USA) (Rev 1)") == TitleKey("Game _ Watch Gallery (USA)"));
+    CHECK(TitleKey("Wizard of Oz The - Beyond the Yellow Brick Road (USA)") ==
+          TitleKey("Wizard of Oz, The - Beyond the Yellow Brick Road (USA)"));
+    CHECK(TitleKey("1942 (USA)") == "1942"); // a title that is a number stays
+    CHECK_FALSE(Askable(GameSystem::DS, "!!"));
+    CHECK(Askable(GameSystem::DS, "Dragon Quest IX - Sentinels of the Starry Skies"));
+}
+
+TEST_CASE("Covers: the best name in the list", "[covers]") {
+    const std::vector<std::string> names{
+        "Dragon Quest IX - Sentinels of the Starry Skies (Europe) (En,Fr,De,Es,It)",
+        "Dragon Quest IX - Sentinels of the Starry Skies (USA) (En,Fr,Es)",
+        "Dragon Quest IX - Sentinels of the Starry Skies (USA) (Demo) (Kiosk)",
+        "Mario Kart 7 (USA) (En,Fr,Es)",
+        "Mario Kart 7 (Europe) (En,Fr,De,Es,It,Nl,Pt,Ru)",
+        "Pokemon - Crystal Version (USA, Europe) (Rev 1)",
+    };
+    CHECK(BestMatch(names, "Dragon Quest IX - Sentinels of the Starry Skies") ==
+          "Dragon Quest IX - Sentinels of the Starry Skies (USA) (En,Fr,Es)");
+    CHECK(BestMatch(names, "Mario Kart 7 (USA) (En,Fr,Es) (Rev 1)") ==
+          "Mario Kart 7 (USA) (En,Fr,Es)");
+    CHECK(BestMatch(names, "Mario Kart 7 (Europe)") ==
+          "Mario Kart 7 (Europe) (En,Fr,De,Es,It,Nl,Pt,Ru)");
+    CHECK_FALSE(BestMatch(names, "Pokemon - Polished Crystal"));
+    CHECK_FALSE(BestMatch(names, "Mario Kart"));
+}
+
+TEST_CASE("Covers: a git tree's box art names", "[covers]") {
+    const std::string json =
+        R"({"tree":[{"path":"Named_Boxarts","type":"tree"},)"
+        R"({"path":"Named_Boxarts/Game A (USA).png","mode":"100644"},)"
+        R"({"path":"Named_Snaps/Game A (USA).png","mode":"100644"},)"
+        R"({"path":"Named_Boxarts/Game B (Japan).png","mode":"120000"}],"truncated":false})";
+    CHECK(NamesInTree(json) == std::vector<std::string>{"Game A (USA)", "Game B (Japan)"});
+    CHECK(NamesInTree(R"({"tree":[{"path":"Named_Boxarts/Game A (USA).png"}],"truncated": true})")
+              .empty());
+}
+
+TEST_CASE("Covers: a link in the source and a name from the list", "[covers]") {
+    Folder folder;
+    Library library(folder.Path());
+    std::vector<std::string> asked;
+    const std::string tree = R"({"tree":[{"path":"Named_Boxarts/Game C (USA).png"}]})";
+    const Get get = [&](const std::string& host, const std::string& path, std::size_t) {
+        asked.push_back(host + path);
+        if (host == "https://api.github.com") {
+            return Reply(200, tree);
+        }
+        if (path.ends_with("Game%20A%20%28USA%29%20%28Rev%201%29.png")) {
+            return Reply(200, "Game A (USA).png"); // a git link
+        }
+        if (path.ends_with("Game%20A%20%28USA%29.png") || path.ends_with("Game%20C%20%28USA%29.png")) {
+            return Reply(200, kPng);
+        }
+        return Reply(404);
+    };
+    const Game linked{GameSystem::GB, 0x21, "Game A (USA) (Rev 1)"};
+    CHECK(Download(get, library, linked, Art::Box, 1000, AnyImage) == Outcome::Got);
+    CHECK(asked.size() == 2);
+
+    asked.clear();
+    const Game plain{GameSystem::GB, 0x22, "Game C"};
+    CHECK(Download(get, library, plain, Art::Box, 1000, AnyImage) == Outcome::Got);
+    CHECK(asked.size() == 2); // the list, then the picture
+    const Game other{GameSystem::GB, 0x23, "Game C (Europe) (Beta)"};
+    asked.clear();
+    CHECK(Download(get, library, other, Art::Box, 1000, AnyImage) == Outcome::Got);
+    CHECK(asked.size() == 2); // its own name, then the list's (kept this run): the same title
+
+    Library next(folder.Path()); // the next start reads the list it kept
+    asked.clear();
+    const Game again{GameSystem::GB, 0x24, "Game C [h1]"};
+    CHECK(Download(get, next, again, Art::Box, 2000, AnyImage) == Outcome::Got);
+    CHECK(asked.size() == 1);
 }

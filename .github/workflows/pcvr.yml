@@ -57,7 +57,7 @@ jobs:
         run: |
           mkdir -p artifacts/azahar-vr
           cp build/bin/Release/azahar artifacts/azahar-vr/
-          cp LICENSE.txt artifacts/azahar-vr/
+          cp LICENSE.txt THIRD_PARTY_NOTICES.md artifacts/azahar-vr/
           mkdir -p artifacts/azahar-vr/art artifacts/azahar-vr/shaders
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* artifacts/azahar-vr/art/
           cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp artifacts/azahar-vr/shaders/
@@ -166,6 +166,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           cp "$(find D:/a/_temp/openxr -path '*/x64/bin/*' -name openxr_loader.dll | head -1)" build/bundle/
           mkdir -p build/bundle/art artifacts
+          cp LICENSE.txt THIRD_PARTY_NOTICES.md build/bundle/
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* build/bundle/art/
           mkdir -p build/bundle/certs build/bundle/shaders
           cp dist/pcvr/certs/cacert.pem build/bundle/certs/
