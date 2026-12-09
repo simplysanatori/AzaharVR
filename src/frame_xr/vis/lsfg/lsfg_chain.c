@@ -315,7 +315,8 @@ typedef struct {
     uint32_t pad[3];
 } lconst;
 
-_Static_assert(sizeof(lconst) == 48, "LsfgConstants");
+/* The size check without C11's _Static_assert (MSVC's default C mode): a negative array size fails. */
+typedef char lsfg_lconst_is_48_bytes[(sizeof(lconst) == 48) ? 1 : -1];
 
 static VkDeviceSize ubo_get(lsfg_chain* c, float flow_scale, float ts, int fi, int fis) {
     for (int i = 0; i < c->nubo; i++) {

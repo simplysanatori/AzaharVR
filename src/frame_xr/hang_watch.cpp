@@ -4,11 +4,13 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
-#include <time.h>
-#include <unistd.h>
+#ifndef _WIN32
+#include <unistd.h> // fdatasync
+#endif
 
 #include "common/logging/log.h"
 #include "common/test_hooks.h"
@@ -29,10 +31,10 @@ double g_wait_max = 0.0;
 double g_end_max = 0.0;
 double g_views_max = 0.0;
 
+// steady_clock is CLOCK_MONOTONIC on Linux (the sampler's clock), and builds on Windows too.
 double NowMs() {
-    timespec ts{};
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return static_cast<double>(ts.tv_sec) * 1000.0 + static_cast<double>(ts.tv_nsec) / 1e6;
+    using namespace std::chrono;
+    return duration<double, std::milli>(steady_clock::now().time_since_epoch()).count();
 }
 
 unsigned DrawnFactor() {
@@ -48,9 +50,13 @@ unsigned DrawnFactor() {
 void Write(const char* line, bool sync) {
     std::fputs(line, g_file);
     std::fflush(g_file);
+#ifndef _WIN32 // the Frame's freeze case; Windows only flushes
     if (sync) {
         fdatasync(fileno(g_file));
     }
+#else
+    (void)sync;
+#endif
 }
 
 } // namespace
