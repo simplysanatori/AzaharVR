@@ -230,6 +230,7 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/diorama_renderer.cpp
     vis/diorama_renderer.h
     vis/frame_gen_logic.h
+    vis/frame_gen_place.h
     vis/frame_gen.cpp
     vis/frame_gen.h
     vis/lsfg/lsfg.h

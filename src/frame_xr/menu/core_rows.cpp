@@ -45,6 +45,8 @@ enum class Need {
     DepthPerScreen,
     HudDepth3D, ///< 3DS or DS (systems with 3D geometry + HUD depth / debug tint)
     AnyDepth,   ///< 3DS, or a core with Layer Depth (3D Convergence)
+    PdCompanion, ///< 3DS or DS: PokeDaisy's Companion (its segment shows only for its games)
+    PdCompanionFlat, ///< DS only so far: the Companion over the window's Secondary Screen
     GbOnly,     ///< Game Boy / Game Boy Color only (GB Palette)
     GbaOnly,    ///< Game Boy Advance only (Map Layer Split)
     ColorCorr,  ///< GB, GBA, or DS (LCD Colour Correction)
@@ -83,6 +85,9 @@ constexpr Rule kRules[] = {
     {Id::GbaDsHeader, Need::GbaDsGroup},
     {Id::PokeDaisyHeader, Need::PokeDaisyGroup},
     {Id::PokeHudUpscaling, Need::PokeDaisyGroup},
+    {Id::Pd3dsCompanion, Need::PdCompanion},
+    {Id::Pd3dsCompanionLocation, Need::PdCompanion},
+    {Id::PdCompanionFlat, Need::PdCompanionFlat},
     {Id::LayerDepth, Need::LayerDepth},
     {Id::Ds3dDepth, Need::DepthPerScreen},
     {Id::DepthOn, Need::DepthPerScreen},
@@ -169,7 +174,8 @@ constexpr Rule kRules[] = {
 };
 
 constexpr bool ForOthersOnly(Need need) {
-    return need >= Need::ConsoleGroup && need != Need::HudDepth3D && need != Need::AnyDepth;
+    return need >= Need::ConsoleGroup && need != Need::HudDepth3D && need != Need::AnyDepth &&
+           need != Need::PdCompanion;
 }
 
 bool Has(Need need, const CoreCaps& core) {
@@ -240,6 +246,9 @@ bool Has(Need need, const CoreCaps& core) {
         return core.kind == Common::AltCore::CoreKind::GBA;
     case Need::ColorCorr:
         return !Is3ds(core);
+    case Need::PdCompanion: // 3DS handled via !ForOthersOnly above
+    case Need::PdCompanionFlat:
+        return Common::AltCore::IsDs(core.kind);
     }
     return false;
 }

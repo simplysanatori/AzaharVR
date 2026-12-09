@@ -321,7 +321,7 @@ If you want to support this app or my other Steam Frame ports, such as PrimedFra
 - [melonDS](https://github.com/melonDS-emu/melonDS) by the melonDS team: DS and DSi
 - [mGBA](https://github.com/mgba-emu/mgba) by Vicki Pfau (endrift) and contributors: Game Boy Advance, Game Boy and Game Boy Color
 - [gba-ds](https://github.com/kyannon/gba-ds) by kyannon: the second screen of Game Boy Advance games
-- The second screen of Pokémon games: Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy (now at https://gitlab.com/pokedaisy/pokedaisy)
+- The second screen of Pokémon games: Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com (source: https://gitlab.com/pokedaisy/pokedaisy)
 - [TWiLight Menu++](https://github.com/DS-Homebrew/TWiLightMenu) by the DS-Homebrew team: the DS widescreen hacks, downloaded from their own source
 - [Qt](https://www.qt.io), [SDL](https://www.libsdl.org), [OpenXR](https://www.khronos.org/openxr/): window, gamepad, VR
 - [astcenc](https://github.com/ARM-software/astc-encoder) by Arm: the texture pack encoder

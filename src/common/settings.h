@@ -896,7 +896,7 @@ struct Values {
     SwitchableSetting<s32, true> vr_convergence{0, -100, 100, "vr_convergence"};
     // Eye-tracked auto-convergence: probes 3D / Synthetic True 3D convergence around live eye gaze
     SwitchableSetting<bool> vr_eye_tracked_convergence{false, "vr_eye_tracked_convergence"};
-    // AzaharVR holo: Z-Buffer 3D on the floating screen follows the head sideways (a window)
+    // AzaharVR holo: Window Parallax: 3D Conversion (Z-Buffer 3D or Geometry 3D) on the floating screen follows the head sideways (a window)
     SwitchableSetting<bool> vr_holo_window{false, "vr_holo_window"};
     // Eye-tracked auto-convergence smoothing speed (5% = slow gentle glide .. 100% = snappy)
     SwitchableSetting<u32, true> vr_eye_convergence_speed{25, 5, 100, "vr_eye_convergence_speed"};
@@ -1051,6 +1051,10 @@ struct Values {
     // (Frame A, at the bottom, is the 3DS B, ...), 1 = by label (A is A). Read every frame
     // (frame_xr/input/mapper.h).
     SwitchableSetting<u32, true> vr_face_buttons{0, 0, 1, "vr_face_buttons"};
+    // AzaharVR: Edit Controls' Share Buttons (global only): 0 = a Frame button pressed for a 3DS
+    // button swaps with the 3DS button that had it; 1 = it is added to the 3DS button and the
+    // others keep it, so one Frame button can drive several (frame_xr/menu/remap.h).
+    SwitchableSetting<u32, true> vr_share_buttons{0, 0, 1, "vr_share_buttons"};
     // AzaharVR: the same for Meta Quest, Vive XR Elite / Focus 3 and Valve Index controllers, per
     // game: 0 by label, 1 by position (A, at the bottom, is the 3DS B, ...), 2 alternate (B and Y
     // swapped: Y on the right controller). The Frame's controllers keep vr_face_buttons.
@@ -1356,14 +1360,18 @@ struct Values {
     SwitchableSetting<bool> vr_kiu_60fps{Common::FrameProduct::kPc, "vr_kiu_60fps"};
     // Optional PokeDaisy 3DS mod (off by default, per-game under Mods > PokeDaisy;
     // frame_xr/pokedaisy_3ds.h): Free Field Camera (right stick yaw/pitch + Gen 6 Circle Pad
-    // rotation), Field Camera Zoom (0: 1x, 1: 1.35x, 2: 1.75x), and Companion Location
-    // (0: Secondary Screen default, 1: Side Panel).
+    // rotation) and Field Camera Zoom (0: 1x, 1: 1.35x, 2: 1.75x). The Companion's three are
+    // the 3DS and DS games' both (common/pokedaisy_companion.h): on (read only, so on by
+    // default), Companion Location (0: Secondary Screen, 1: Side Panel, the default) and, out of
+    // VR, Show in Flat (over the Secondary Screen; DS games only so far).
     SwitchableSetting<bool> vr_pd3ds_camera{false, "vr_pd3ds_camera"};
     SwitchableSetting<u32, true> vr_pd3ds_zoom{0, 0, 2, "vr_pd3ds_zoom"};
     /// PokeDaisy (GBA/GB): how its HUD is drawn bigger: 0 MMPX, 1 xBRZ, 2 Same as Game, 3 Off
     SwitchableSetting<u32, true> vr_pokedaisy_hud_upscaling{0, 0, 3, "vr_pokedaisy_hud_upscaling"};
-    SwitchableSetting<bool> vr_pd3ds_companion{false, "vr_pd3ds_companion"};
-    SwitchableSetting<u32, true> vr_pd3ds_companion_location{0, 0, 1, "vr_pd3ds_companion_location"};
+    SwitchableSetting<bool> vr_pd3ds_companion{true, "vr_pd3ds_companion"};
+    SwitchableSetting<u32, true> vr_pd3ds_companion_location{1, 0, 1,
+                                                             "vr_pd3ds_companion_location"};
+    SwitchableSetting<bool> pd_companion_flat{false, "pd_companion_flat"};
     // AzaharFrame kiu: in a game's own file only: the Controls preset's values already decided
     // for this game (FrameXr::ControlsPresetField bits). A value the preset gave, or the game
     // already had, is never given again, so a later choice (Use Global Value too) stays.

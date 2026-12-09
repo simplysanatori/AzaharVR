@@ -333,6 +333,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_immersive_hud_spacing_x.SetGlobal(true); // AzaharFrame hudmove
     values.vr_immersive_hud_spacing_y.SetGlobal(true);
     values.vr_face_buttons.SetGlobal(true); // AzaharFrame
+    values.vr_share_buttons.SetGlobal(true); // AzaharVR
     values.vr_pc_face_buttons.SetGlobal(true); // AzaharVR
     values.vr_controller_type.SetGlobal(true); // AzaharVR pchelp
     values.vr_motion_controls.SetGlobal(true); // AzaharFrame
@@ -435,6 +436,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_pokedaisy_hud_upscaling.SetGlobal(true);
     values.vr_pd3ds_companion.SetGlobal(true);
     values.vr_pd3ds_companion_location.SetGlobal(true);
+    values.pd_companion_flat.SetGlobal(true);
     values.vr_dynamic_resolution.SetGlobal(true); // AzaharFrame menuux
     values.autosave_enabled.SetGlobal(true);      // AzaharFrame autosave
     values.autosave_every.SetGlobal(true);

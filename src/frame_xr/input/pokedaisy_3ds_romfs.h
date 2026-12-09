@@ -2,7 +2,7 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 // RomFS paths, GARC/LZ11/text/move/personal/type/zone/wild/icon decoders adapted from
 // PokeDaisy's N3dsLayout.kt, Gen6Text.kt, Gen6Icons.kt, and Gen5Lz.kt.
 //

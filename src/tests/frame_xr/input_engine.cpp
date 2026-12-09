@@ -349,3 +349,38 @@ TEST_CASE("FrameXr engine: Controls dialog names the button you press", "[frame_
     In::g_profile_seen.store(seen);
     In::g_active_scheme.store(scheme);
 }
+
+TEST_CASE("FrameXr engine: Share Buttons, one Frame button fires two 3DS buttons", "[frame_xr]") {
+    EngineScope scope;
+    // The Frame's B drives the 3DS's A (by position) and, shared, D-pad down (a drift trick).
+    std::array<std::string, Settings::NativeButton::NumButtons> buttons;
+    const auto bind = [&buttons](int ds_button, Control control) {
+        Common::ParamPackage p;
+        p.Set("engine", "frame_xr");
+        p.Set("button", static_cast<int>(control));
+        buttons[static_cast<std::size_t>(ds_button)] = p.Serialize();
+    };
+    bind(Settings::NativeButton::A, Control::B);
+    bind(Settings::NativeButton::Down, Control::B);
+    bind(Settings::NativeButton::B, Control::A);
+
+    // The profile as saved and read again keeps both on the one control.
+    const Fx::ProfileRoutes routes = Fx::RoutesOf(buttons, {});
+    REQUIRE(routes.buttons[Settings::NativeButton::A] == static_cast<int>(Control::B));
+    REQUIRE(routes.buttons[Settings::NativeButton::Down] == static_cast<int>(Control::B));
+
+    const auto a = Input::CreateDevice<Input::ButtonDevice>(buttons[Settings::NativeButton::A]);
+    const auto down = Input::CreateDevice<Input::ButtonDevice>(buttons[Settings::NativeButton::Down]);
+    const auto b = Input::CreateDevice<Input::ButtonDevice>(buttons[Settings::NativeButton::B]);
+    REQUIRE_FALSE(a->GetStatus());
+    REQUIRE_FALSE(down->GetStatus());
+    ControlState state;
+    state.Set(Control::B, true);
+    Fx::GetPad().SetControls(state);
+    REQUIRE(a->GetStatus()); // one press, both controls
+    REQUIRE(down->GetStatus());
+    REQUIRE_FALSE(b->GetStatus()); // the Frame's A is not pressed
+    Fx::GetPad().ReleaseAll();
+    REQUIRE_FALSE(a->GetStatus());
+    REQUIRE_FALSE(down->GetStatus());
+}

@@ -39,10 +39,12 @@
 #include "common/diorama_layers.h"
 #include "common/ds_three_d_screen.h"
 #include "common/logging/log.h"
+#include "common/pokedaisy_companion.h"
 #include "common/settings.h"
 #include "frame_cores/cheat_merge.h"
 #include "frame_cores/nds_resolution.h"
 #include "frame_cores/nds_stereo_renderer.h"
+#include "frame_cores/pokedaisy_nds.h"
 #include "frame_cores/rom_info.h"
 #include "frame_cores/utf8_path.h"
 #include "frame_cores/widescreen.h"
@@ -265,6 +267,20 @@ struct NdsCore::Impl {
     const Widescreen::Entry* wide = nullptr; ///< the game's widescreen mod; null: it has none
     /// Its codes are in the engine, after the player's own cheats and in no list of them.
     bool wide_on = false;
+
+#ifdef HAVE_POKEDAISY_DS
+    /// PokeDaisy's companion, read only (DS mode only; pokedaisy_nds.h)
+    std::unique_ptr<PokeDaisyNds> pokedaisy;
+    /// Out of VR with Show in Flat on: its picture in the Secondary Screen's place
+    std::vector<uint32_t> pokedaisy_flat;
+    uint64_t pokedaisy_flat_gen = 0;
+    bool pokedaisy_touching = false;
+
+    bool PokeDaisyOnSecondary() const {
+        return pokedaisy && pokedaisy->Supported() && Common::PokeDaisyCompanion::ShowInFlat() &&
+               !pokedaisy->GameWantsTouch();
+    }
+#endif
 
     std::size_t PlayerCheats() const {
         return nds->AREngine.Cheats.size() - (wide_on ? 1 : 0);
@@ -726,6 +742,13 @@ bool NdsCore::Load(const std::string& rom_path, const CorePaths& paths,
     impl->LoadCheatsFromDisk();
     impl->StartWide();
     impl->ForgetThreeDScreen();
+#ifdef HAVE_POKEDAISY_DS
+    impl->pokedaisy.reset();
+    if (!use_dsi) { // PokeDaisy's tables are the DS mode's
+        impl->pokedaisy = std::make_unique<PokeDaisyNds>(paths.data_dir);
+        impl->pokedaisy->StartCart(std::move(rom_bytes));
+    }
+#endif
     impl->loaded = true;
 
     LOG_INFO(Core, "NdsCore: booted {} in {} mode (JIT={}, threaded3D={})", rom_path,
@@ -748,6 +771,9 @@ void NdsCore::Unload() {
     impl->microphone.Close();
     impl->ar_file.reset();
     impl->ForgetThreeDScreen();
+#ifdef HAVE_POKEDAISY_DS
+    impl->pokedaisy.reset();
+#endif
     Common::Diorama::Get().mailbox.Clear();
     impl->loaded = false;
     impl->audio_scratch.clear();
@@ -767,6 +793,11 @@ void NdsCore::Reset() {
     impl->nds->Start();
     impl->StartWide();
     impl->rumble_until_ms.store(0, std::memory_order_relaxed);
+#ifdef HAVE_POKEDAISY_DS
+    if (impl->pokedaisy) {
+        impl->pokedaisy->Forget();
+    }
+#endif
 }
 
 void NdsCore::SetInput(const Common::AltCore::InputState& input) {
@@ -820,7 +851,19 @@ void NdsCore::RunFrame(FrameOutput& out) {
         }
         was_touching = impl->input.touching;
     }
-    if (impl->touch_enabled && impl->input.touching) {
+    bool pd_secondary = false;
+#ifdef HAVE_POKEDAISY_DS
+    // Show in Flat: the companion has the Secondary Screen, and its touches.
+    pd_secondary = impl->PokeDaisyOnSecondary();
+    if (pd_secondary && impl->input.touching != impl->pokedaisy_touching) {
+        impl->pokedaisy_touching = impl->input.touching;
+        if (impl->input.touching) {
+            impl->pokedaisy->Tap(static_cast<float>(impl->input.touch_x) / kDsWidth,
+                                 static_cast<float>(impl->input.touch_y) / kDsHeight);
+        }
+    }
+#endif
+    if (impl->touch_enabled && impl->input.touching && !pd_secondary) {
         const auto tx = static_cast<melonDS::u16>(std::min<uint16_t>(impl->input.touch_x, kDsWidth - 1));
         const auto ty = static_cast<melonDS::u16>(std::min<uint16_t>(impl->input.touch_y, kDsHeight - 1));
         impl->nds->TouchScreen(tx, ty);
@@ -907,6 +950,29 @@ void NdsCore::RunFrame(FrameOutput& out) {
     eyes_pictures(0, out.primary, out.primary_left, out.primary_right, out.layer_shift);
     eyes_pictures(1, out.secondary, out.secondary_left, out.secondary_right, out.secondary_shift);
 
+#ifdef HAVE_POKEDAISY_DS
+    if (impl->pokedaisy) {
+        impl->pokedaisy->AfterFrame(impl->nds->MainRAM, impl->nds->MainRAMMask + 1);
+        if (impl->PokeDaisyOnSecondary()) {
+            auto& px = impl->pokedaisy_flat;
+            const uint64_t gen = impl->pokedaisy->Generation();
+            if (px.empty() || gen != impl->pokedaisy_flat_gen) {
+                px.resize(std::size_t{PokeDaisyNds::kCanvasWidth} * PokeDaisyNds::kCanvasHeight);
+                impl->pokedaisy->RenderCanvas(px.data());
+                impl->pokedaisy_flat_gen = gen;
+            }
+            out.secondary = {};
+            out.secondary.pixels = px.data();
+            out.secondary.width = PokeDaisyNds::kCanvasWidth;
+            out.secondary.height = PokeDaisyNds::kCanvasHeight;
+            out.secondary.stride_pixels = PokeDaisyNds::kCanvasWidth;
+            out.secondary_left = {};
+            out.secondary_right = {};
+            out.secondary_shift = 0.0f;
+        }
+    }
+#endif
+
     const int max_frames = static_cast<int>(impl->audio_scratch.size() / 2u);
     const int got = impl->nds->SPU.ReadOutput(impl->audio_scratch.data(), max_frames);
     if (got > 0) {
@@ -971,6 +1037,11 @@ bool NdsCore::LoadStateFromMemory(const uint8_t* data, std::size_t size) {
         impl->nds_save_dirty = false;
         impl->gba_save_dirty = false;
     }
+#ifdef HAVE_POKEDAISY_DS
+    if (impl->pokedaisy) {
+        impl->pokedaisy->Forget();
+    }
+#endif
     return ok;
 }
 

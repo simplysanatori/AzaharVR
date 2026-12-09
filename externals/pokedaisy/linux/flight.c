@@ -161,7 +161,7 @@ bool flight_here(struct mCore *core, const struct pd_config *cfg, struct flight_
 }
 
 // The sections FLY could ever offer: the table's filled entries, then the ones past it (Fly.kt's flySections).
-static int fly_sections(const struct pd_config *cfg, const uint8_t *rom, size_t len, int out[FLY_MAX_TOWNS + 4]) {
+static int fly_sections(const struct pd_config *cfg, const uint8_t *rom, size_t len, int out[FLY_MAX_TOWNS + PD_FLY_EXTRA]) {
   const uint8_t *t = rom_at(rom, len, cfg->flyDestinations, (size_t)cfg->flyCount * 3);
   int n = 0;
   if (!t)
@@ -169,7 +169,7 @@ static int fly_sections(const struct pd_config *cfg, const uint8_t *rom, size_t 
   for (int i = 0; i < cfg->flyCount && n < FLY_MAX_TOWNS; i++)
     if (t[i * 3] | t[i * 3 + 1] | t[i * 3 + 2])
       out[n++] = cfg->flyFirstMapsec + i;
-  for (int i = 0; i < 4 && cfg->flyExtra[i]; i++)
+  for (int i = 0; i < PD_FLY_EXTRA && cfg->flyExtra[i]; i++)
     out[n++] = cfg->flyExtra[i];
   return n;
 }
@@ -389,7 +389,7 @@ void flight_area_seed(struct flight_area *a, struct mCore *core, const struct pd
   memset(town, 0, sizeof town);
   memset(visited, 0, sizeof visited);
   memset(out, 0, sizeof out);
-  int secs[FLY_MAX_TOWNS + 4], ns = fly_sections(cfg, rom, len, secs);
+  int secs[FLY_MAX_TOWNS + PD_FLY_EXTRA], ns = fly_sections(cfg, rom, len, secs);
   for (int i = 0; i < ns; i++) {
     struct flight_spot d;
     if (!flight_destination(core, cfg, rom, len, secs[i], &d))

@@ -6,6 +6,8 @@
 #include <array>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
+#include "common/frame_test_switches.h"
 #include <cstring>
 #include <functional>
 #include <map>
@@ -66,7 +68,39 @@ struct Buf {
     VkBuffer snap_buffer = VK_NULL_HANDLE;
     VkDeviceSize snap_offset = 0;
     void* mapped_for = nullptr;
+    // The copy with each vertex on a 4 byte step (PaddedSnapshot), for vertex data `pad_from`
+    // bytes apart.
+    u32 pad_from = 0;
+    u64 pad_version = 0;
+    u64 pad_batch = 0;
+    VkBuffer pad_buffer = VK_NULL_HANDLE;
+    VkDeviceSize pad_offset = 0;
 };
+
+} // namespace
+
+u32 PaddedStride(u32 stride) {
+    return (stride + 3u) & ~3u;
+}
+
+size_t PaddedSize(size_t bytes, u32 stride) {
+    return stride == 0 ? 0 : (bytes + stride - 1) / stride * PaddedStride(stride);
+}
+
+void PadVertices(const u8* from, size_t bytes, u32 stride, u8* to) {
+    if (stride == 0) {
+        return;
+    }
+    const u32 padded = PaddedStride(stride);
+    const size_t n = (bytes + stride - 1) / stride;
+    std::memset(to, 0, n * padded);
+    for (size_t v = 0; v < n; v++) {
+        const size_t at = v * stride;
+        std::memcpy(to + v * padded, from + at, std::min<size_t>(stride, bytes - at));
+    }
+}
+
+namespace {
 
 struct Tex {
     GLenum target = 0;
@@ -363,6 +397,7 @@ public:
     bool healthy = true;
     VkPhysicalDeviceMemoryProperties memprops{};
     VkPhysicalDeviceProperties props{};
+    bool pad_vertices = true; ///< vertex data off 4 byte steps copied onto them (PaddedStride)
     VkCommandPool pool = VK_NULL_HANDLE;
     VkFormat ds_format = VK_FORMAT_D24_UNORM_S8_UINT;
 
@@ -429,6 +464,17 @@ public:
     bool Init(std::string& why) {
         VKD.vkGetPhysicalDeviceMemoryProperties(d.physical, &memprops);
         VKD.vkGetPhysicalDeviceProperties(d.physical, &props);
+        {
+            // A test switch (test-switches.txt too), read again at each DS game's start.
+            const auto sw = Common::FrameTestSwitches::Value("AZAHARFRAME_DS_GL_PAD_VERTICES");
+            pad_vertices = !(sw && !sw->empty() && (*sw)[0] == '0');
+            const u32 dv = props.driverVersion;
+            Log(1, "device %s, Vulkan %u.%u.%u, driver 0x%08x (%u.%u.%u); vertices on 4 byte "
+                   "steps: %s",
+                props.deviceName, VK_API_VERSION_MAJOR(props.apiVersion),
+                VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_PATCH(props.apiVersion), dv,
+                dv >> 22, (dv >> 12) & 0x3FF, dv & 0xFFF, pad_vertices ? "on" : "off");
+        }
         VkPhysicalDeviceFeatures feats{};
         VKD.vkGetPhysicalDeviceFeatures(d.physical, &feats);
         if (!feats.independentBlend) {
@@ -682,6 +728,24 @@ public:
         }
         b.snap_version = b.version;
         b.snap_batch = batch_serial;
+    }
+
+    /// Vertex data `stride` bytes apart, copied for the GPU with each vertex PaddedStride(stride)
+    /// bytes apart (the gap zeroed).
+    void PaddedSnapshot(Buf& b, u32 stride) {
+        if (b.pad_from == stride && b.pad_version == b.version && b.pad_batch == batch_serial) {
+            return;
+        }
+        const size_t need = PaddedSize(b.data.size(), stride);
+        const VkDeviceSize size = std::max<VkDeviceSize>(need, 16);
+        u8* p = Stream(size, b.pad_buffer, b.pad_offset);
+        if (healthy) {
+            std::memset(p, 0, size);
+            PadVertices(b.data.data(), b.data.size(), stride, p);
+        }
+        b.pad_from = stride;
+        b.pad_version = b.version;
+        b.pad_batch = batch_serial;
     }
 
     void Later(std::function<void()> f) {
@@ -1721,6 +1785,7 @@ public:
         VkBuffer vbufs[kAttrs];
         VkDeviceSize voffs[kAttrs];
         bool vhas[kAttrs] = {};
+        Vao drawn = vao; // as the GPU reads it: vertex steps of 4 bytes
         for (u32 i = 0; i < kAttrs; i++) {
             if (!p.input_kind[i] || !vao.attr[i].enabled) {
                 continue;
@@ -1729,9 +1794,17 @@ public:
             if (bi == bufs.end()) {
                 return;
             }
-            Snapshot(bi->second);
-            vbufs[i] = bi->second.snap_buffer;
-            voffs[i] = bi->second.snap_offset;
+            const u32 stride = vao.attr[i].stride;
+            if (stride % 4 != 0 && pad_vertices) {
+                PaddedSnapshot(bi->second, stride);
+                drawn.attr[i].stride = PaddedStride(stride);
+                vbufs[i] = bi->second.pad_buffer;
+                voffs[i] = bi->second.pad_offset;
+            } else {
+                Snapshot(bi->second);
+                vbufs[i] = bi->second.snap_buffer;
+                voffs[i] = bi->second.snap_offset;
+            }
             vhas[i] = true;
         }
         Buf* ibuf = nullptr;
@@ -1746,7 +1819,7 @@ public:
         if (!healthy || !BeginPass(t)) {
             return;
         }
-        const VkPipeline pipeline = PipelineFor(p, vao, t, mode, depth_on, stencil_on);
+        const VkPipeline pipeline = PipelineFor(p, drawn, t, mode, depth_on, stencil_on);
         const VkDescriptorSet set = AllocSet(p.set_layout);
         if (!pipeline || !set || !healthy) {
             return;

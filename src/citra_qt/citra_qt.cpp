@@ -6934,6 +6934,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::FaceButtons:
         set(v.vr_face_buttons, u);
         break;
+    case S::ShareButtons: // AzaharVR: Edit Controls, global
+        set(v.vr_share_buttons, std::min<u32>(u, 1));
+        break;
     case S::PcFaceButtons: // AzaharVR: per game
         set(v.vr_pc_face_buttons, std::min<u32>(u, 2));
         break;
@@ -7318,6 +7321,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::Pd3dsCompanionLocation:
         set(v.vr_pd3ds_companion_location, std::min<u32>(u, 1));
+        break;
+    case S::PdCompanionFlat:
+        set(v.pd_companion_flat, r.value != 0);
         break;
     case S::KiuHideOffHand: // AzaharFrame kiuhands
         set(v.vr_kiu_hide_off_hand, r.value != 0);

@@ -191,6 +191,7 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_pokedaisy_hud_upscaling);
     f(v.vr_pd3ds_companion);
     f(v.vr_pd3ds_companion_location);
+    f(v.pd_companion_flat);
     f(v.vr_controls_preset_done);
     // Mode 3's two registers, which a game's preset sets at boot (presets.cpp) and no row
     // writes: the read put them back to Auto, so the first change made in the menu took Mario

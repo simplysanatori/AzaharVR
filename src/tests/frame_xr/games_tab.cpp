@@ -141,16 +141,16 @@ TEST_CASE("Games list: chips and what they show", "[frame_xr][games]") {
     CHECK(GamesShown(nullptr, F::All, GamesSort::Title, {}).empty());
     CHECK(GameChip(list, F::GB) == F::GB);
     CHECK(GameChip(list, F::DS) == F::All); // its chip went with a new list
-    CHECK(std::string(ChipName(F::GB)) == "Game Boy / Color");
+    CHECK(std::string(ChipName(F::GB)) == "GB/GBC");
 }
 
 TEST_CASE("Games list: the small line", "[frame_xr][games]") {
     using Lines = std::vector<std::string>;
     GameEntry g = Game("A", GameSystem::GBC);
-    CHECK(GameLines(g, false) == Lines{"Game Boy Color"});
-    CHECK(GameLines(g, true) == Lines{"Game Boy Color · Running", "Running"});
+    CHECK(GameLines(g, false) == Lines{"GBC"});
+    CHECK(GameLines(g, true) == Lines{"GBC · Running", "Running"});
     g.region = "Europe";
-    CHECK(GameLines(g, false) == Lines{"Game Boy Color · Europe", "Game Boy Color"});
+    CHECK(GameLines(g, false) == Lines{"GBC · Europe", "GBC"});
     g.missing = true;
     CHECK(GameLines(g, false) == Lines{"File Not Found"});
     CHECK(GameLines(g, true) == Lines{"File Not Found"});
@@ -415,7 +415,7 @@ TEST_CASE("Games tab: the texts fit", "[frame_xr][games]") {
     }
     CHECK(d.Says("Two Screens"));
     CHECK(d.Says("File Not Found"));
-    CHECK(d.Says("Running")); // "Game Boy Color · Running" does not fit
+    CHECK(d.Says("GBC · Running")); // short enough to fit whole
     CHECK(d.Says("4 Games · Recently Played") == kGamesCountLine);
     for (const auto& t : d.text) { // the small line is at one height on every tile
         if (t.box.y0 < kGamesY0) {

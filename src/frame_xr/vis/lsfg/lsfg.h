@@ -51,8 +51,10 @@ const lsfg_module* lsfg_module_get(const lsfg_modules* m, uint32_t id);
 const char* lsfg_status_name(int status);
 
 #ifdef VK_VERSION_1_0
+// Placed frames (frame_gen_place.h, from PSXR's frame gen; the pacer stops at 3): up to 5
+// between two game frames, so a 25 fps game can fill 120 Hz.
 enum {
-    LSFG_MAX_GENERATIONS = 3,
+    LSFG_MAX_GENERATIONS = 5,
     LSFG_GENERATION_SLOTS = LSFG_MAX_GENERATIONS * (LSFG_MAX_GENERATIONS + 1) / 2,
 };
 
@@ -80,6 +82,11 @@ VkImage lsfg_chain_input(lsfg_chain* c, uint64_t count);
 void lsfg_chain_shared(lsfg_chain* c, VkCommandBuffer cb, uint64_t count);
 void lsfg_chain_generate(lsfg_chain* c, VkCommandBuffer cb, uint64_t count, size_t ngen,
                          size_t gen);
+// Placed frames (from PSXR's frame gen): the time (0..1 between the two game frames) frame `gen`
+// of `ngen` is made for, instead of the default (gen + 1) / (ngen + 1). Each slot has its own
+// constant blocks, so this changes no other slot. Only between a submit's completion and the next
+// recording (the blocks are read by the GPU when it runs).
+void lsfg_chain_set_timestamp(lsfg_chain* c, size_t ngen, size_t gen, float ts);
 #endif
 
 #ifdef __cplusplus

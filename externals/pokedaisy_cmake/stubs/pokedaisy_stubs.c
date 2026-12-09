@@ -11,6 +11,7 @@
 bool pd_armgba_is(const struct mCore* c) { (void) c; return false; }
 bool pd_gpsp_is(const struct mCore* c) { (void) c; return false; }
 bool pd_armgba_fast_flash_saves(long* a, long* b) { (void) a; (void) b; return false; }
+bool pd_armgba_fast_adapter_check(long* at) { (void) at; return false; }
 void pd_armgba_skip_video(bool s) { (void) s; }
 bool pd_armgba_write(uint32_t a, const void* d, size_t n) { (void) a; (void) d; (void) n; return false; }
 bool pd_armgba_rom_write(uint32_t a, const void* d, size_t n) { (void) a; (void) d; (void) n; return false; }

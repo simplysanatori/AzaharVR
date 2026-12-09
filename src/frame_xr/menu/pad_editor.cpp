@@ -118,7 +118,8 @@ std::string PadEditor::Name(int target) const {
 }
 
 Remap::Event PadEditor::Changed(Remap::Event e) {
-    if (e == Remap::Event::Moved || e == Remap::Event::Swapped) {
+    if (e == Remap::Event::Moved || e == Remap::Event::Swapped || e == Remap::Event::Added ||
+        e == Remap::Event::Removed) {
         save_failed = !backend.Save(selected, remap.Table(), remap.Sticks());
     } else if (e == Remap::Event::Reset) {
         save_failed = !backend.Reset(selected);

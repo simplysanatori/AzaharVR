@@ -33,7 +33,7 @@ inline std::string AskBody(std::size_t games, bool found) {
 inline constexpr const char* kSettingTip =
     "Covers of the games in your list for the VR menu's Games tab, downloaded from "
     "libretro-thumbnails on GitHub.";
-inline constexpr const char* kDownloadTip = "For the games the Games tab shows";
+inline constexpr const char* kDownloadTip = "Downloads covers for the games the Games tab shows.";
 inline constexpr const char* kBoxArt = "Box Art"; ///< Choose Another Cover's items
 inline constexpr const char* kTitleScreen = "Title Screen";
 inline constexpr const char* kScreenshot = "Screenshot";

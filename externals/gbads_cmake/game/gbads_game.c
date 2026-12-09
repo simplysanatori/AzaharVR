@@ -194,7 +194,7 @@ static void gds_record_pictures(void) {
 
     /* Primary Screen (wide picture when a GBA DS widescreen patch is active). */
     const bool wide = emu_wide_active();
-    H.rec[0].pixels = wide ? emu_wide_compose(sec.emu->fb) : sec.emu->fb;
+    H.rec[0].pixels = wide ? emu_wide_compose(emu_fb(sec.emu)) : emu_fb(sec.emu);
     H.rec[0].width = wide ? emu_wide_w() : GBA_W;
     H.rec[0].height = wide ? emu_wide_h() : GBA_H;
     if (hud.hudProf && hud.hudOn && hud.hudAlt && hud.hudProf->hud.alt.dimGame) {

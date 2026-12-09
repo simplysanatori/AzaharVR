@@ -11,7 +11,55 @@ set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
 
 find_package(Threads REQUIRED)
 
-set(MGBA_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../mgba")
+# AzaharVR: mGBA with gba-ds's own patches on it (externals/gba-ds/third_party/mgba-patches: speed,
+# the CPU speed a game's profile asks for, a sound DMA state fix), as gba-ds builds it. They are
+# applied to a copy of externals/mgba in the build folder, so the submodule stays untouched, and
+# everything (gbads_core, frame_cores, PokeDaisy) sees the same patched headers: cpu-speed.patch
+# changes ARMCore's layout. gba-audio-fast.patch is left out: it no longer applies to mGBA after
+# 3dedfcd51 (its audio buffer change) and only saves time, the samples are the same.
+set(MGBA_STOCK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../mgba")
+set(GBADS_MGBA_PATCH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../gba-ds/third_party/mgba-patches")
+set(GBADS_MGBA_SKIP_PATCHES gba-audio-fast.patch)
+set(MGBA_SRC_DIR "${CMAKE_CURRENT_BINARY_DIR}/mgba-src")
+find_package(Git REQUIRED)
+file(STRINGS "${GBADS_MGBA_PATCH_DIR}/series" _gbads_series)
+list(REMOVE_ITEM _gbads_series ${GBADS_MGBA_SKIP_PATCHES})
+execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD WORKING_DIRECTORY "${MGBA_STOCK_DIR}"
+    OUTPUT_VARIABLE _gbads_mgba_head OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE _gbads_rev)
+if (NOT _gbads_rev EQUAL 0)
+    file(SHA256 "${MGBA_STOCK_DIR}/CMakeLists.txt" _gbads_mgba_head) # a source tree without git
+endif()
+set(_gbads_stamp "${_gbads_mgba_head}")
+foreach(_p IN LISTS _gbads_series)
+    file(SHA256 "${GBADS_MGBA_PATCH_DIR}/${_p}" _h)
+    string(APPEND _gbads_stamp " ${_p}=${_h}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${GBADS_MGBA_PATCH_DIR}/${_p}")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${GBADS_MGBA_PATCH_DIR}/series")
+set(_gbads_stamp_file "${MGBA_SRC_DIR}/azaharvr-patches.txt")
+set(_gbads_have "")
+if (EXISTS "${_gbads_stamp_file}")
+    file(READ "${_gbads_stamp_file}" _gbads_have)
+endif()
+if (NOT _gbads_have STREQUAL _gbads_stamp)
+    file(REMOVE_RECURSE "${MGBA_SRC_DIR}")
+    file(COPY "${MGBA_STOCK_DIR}/" DESTINATION "${MGBA_SRC_DIR}" PATTERN ".git" EXCLUDE)
+    # A repository of its own, so git apply takes the patches' paths from here (the build folder
+    # may sit inside this checkout)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" init -q WORKING_DIRECTORY "${MGBA_SRC_DIR}")
+    foreach(_p IN LISTS _gbads_series)
+        execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-whitespace
+                "${GBADS_MGBA_PATCH_DIR}/${_p}"
+            WORKING_DIRECTORY "${MGBA_SRC_DIR}" RESULT_VARIABLE _r ERROR_VARIABLE _e)
+        if (NOT _r EQUAL 0)
+            message(FATAL_ERROR "gba-ds's ${_p} does not apply to externals/mgba: ${_e}")
+        endif()
+    endforeach()
+    file(WRITE "${_gbads_stamp_file}" "${_gbads_stamp}")
+    list(LENGTH _gbads_series _n)
+    message(STATUS "mGBA: ${_n} of gba-ds's patches applied (${MGBA_SRC_DIR})")
+endif()
+set(GBADS_MGBA_INCLUDE_DIR "${MGBA_SRC_DIR}/include" CACHE INTERNAL "mGBA's patched headers")
 set(GBADS_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../gba-ds/src")
 set(GBADS_RZSTD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../gba-ds/third_party/rzstd")
 

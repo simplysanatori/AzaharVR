@@ -34,7 +34,9 @@ ModsSegment ShownSegment(const ModsTabModel& m, ModsSegment chosen) {
 
 void TabMenu::DrawMods(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& pane) {
     const bool other_console = !Is3ds(model.core);
-    if (other_console && !model.core.has_mods) {
+    // A DS game PokeDaisy knows: its segment after Cheats and Mods.
+    const bool other_pokedaisy = other_console && model.mods.pokedaisy.shown;
+    if (other_console && !model.core.has_mods && !other_pokedaisy) {
         if (model.core.has_alt_cheats) {
             DrawCheats(kit, model, view, pane);
         }
@@ -53,9 +55,13 @@ void TabMenu::DrawMods(Kit& kit, const MenuModel& model, const MenuView& view, c
     if (model.mods.pokedaisy.shown) {
         opts.emplace_back(kPokeDaisySegment);
     }
-    if (other_console) { // Cheats and Mods, as they come first
-        segments.resize(2);
-        opts.resize(2);
+    if (other_console) { // Cheats and Mods, as they come first, and PokeDaisy
+        segments.resize(model.core.has_mods ? 2 : 1);
+        opts.resize(segments.size());
+        if (other_pokedaisy) {
+            segments.push_back(ModsSegment::PokeDaisy);
+            opts.emplace_back(kPokeDaisySegment);
+        }
     }
     const auto place = [&](int value) {
         for (std::size_t i = 0; i < segments.size(); i++) {
@@ -69,7 +75,7 @@ void TabMenu::DrawMods(Kit& kit, const MenuModel& model, const MenuView& view, c
     const int hover = view.hover.id == Id::ModsSegment ? place(view.hover.index) : -1;
     const int pressed = view.pressed.id == Id::ModsSegment ? place(view.pressed.index) : -1;
     ModsSegment segment = ShownSegment(model.mods, view.mods_segment);
-    if (other_console && segment != ModsSegment::Mods) {
+    if (other_console && std::find(segments.begin(), segments.end(), segment) == segments.end()) {
         segment = ModsSegment::Cheats;
     }
     const int selected = place(static_cast<int>(segment));

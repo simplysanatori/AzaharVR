@@ -285,6 +285,7 @@ void ConfigureFrameGamepads::SelectDevice(int index) {
 }
 
 void ConfigureFrameGamepads::Choose(int target) {
+    editor->SetShare(Settings::values.vr_share_buttons.GetValue() != 0); // Share Buttons
     editor->Choose(target);
     if (editor->Listening() >= 0) {
         since_tick.restart();
@@ -296,10 +297,12 @@ void ConfigureFrameGamepads::Choose(int target) {
 void ConfigureFrameGamepads::Tick() {
     const float seconds = static_cast<float>(since_tick.restart()) / 1000.0f;
     const Menu::Remap::Event e = editor->Update(seconds);
-    if (e == Menu::Remap::Event::Moved || e == Menu::Remap::Event::Swapped) {
+    using Event = Menu::Remap::Event;
+    if (e == Event::Moved || e == Event::Swapped || e == Event::Added || e == Event::Removed) {
         revision = In::Devices::Revision(); // our own change: no refresh for it
         LOG_INFO(Frontend, "Configure: Gamepads: {} {}", editor->Selected(),
-                 e == Menu::Remap::Event::Swapped ? "swapped" : "moved");
+                 e == Event::Swapped ? "swapped" : e == Event::Added ? "added"
+                 : e == Event::Removed ? "removed" : "moved");
     }
     if (editor->Listening() < 0) {
         listen_timer->stop();

@@ -3,15 +3,23 @@
 #include "pd_gb.h"
 #include "pd_style.h"
 
-static const struct pd_party_palette pp_0 = { { 0x4A4A63, 0x84C6DE, 0x3994DE, 0x297BB5, 0x84C6DE, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xADEFFF, 0x7BD6EF, 0x4AADCE, 0xADEFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xE7EF8C, 0xCED67B, 0x635A00, 0xE7EF8C, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_palette pp_0 = { { 0x4A4A63, 0x84C6DE, 0x3994DE, 0x297BB5, 0x84C6DE, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xADEFFF, 0x7BD6EF, 0x4AADCE, 0xADEFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
 static const struct pd_bag_palette bp_1 = { { { 0x335170, 2 }, { 0x2C3941, 1 }, { 0x636372, 1 }, { 0xFBE898, 2 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xFFFFD3, 0, 0x000000, 0xD6D6CF, 0x000000, 0xB89D63, 0xEC5F2A, 0xFFFFFF, 0x000000, 0xD6D6CF, false, true, 0xC871F7, 0x5882F7 };
 
 static const struct pd_bag_palette bp_2 = { { { 0x1F2327, 2 }, { 0x1D2021, 1 }, { 0x262628, 1 }, { 0x40352B, 2 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x463F2E, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x454137, 0xEC5F2A, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x573870, 0x2B3E70 };
 
-static const struct pd_party_backdrop pb_3[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xCED67B, 0xB5B55A, 0x8C9C29 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xCED67B, 0xB5B55A, 0x8C9C29 } } };
+static const unsigned char gw_3[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_palette pp_4 = { { 0x4A4A63, 0x84C6DE, 0x3994DE, 0x297BB5, 0x84C6DE, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xADEFFF, 0x7BD6EF, 0x4AADCE, 0xADEFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_style ps_4 = {
+    PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_FONT_SMALL, false, 10, 7,
+    gw_3, 52, 119,
+    0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
+    80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
+    false, true, true, false, false,
+    false, 0, 0, 0, 0, 0, 0, 0,
+    "EGG",
+};
 
 static const struct pd_party_backdrop pb_5[1] = { { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
@@ -23,15 +31,71 @@ static const uint16_t ppa_8[2] = { 36, 37 };
 
 static const uint16_t mail_9[12] = { 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132 };
 
-static const uint32_t uf_10[4] = { 135259892u, 135259976u, 135260004u, 135260428u };
+static const uint32_t uf_10[4] = { 135272256u, 135272340u, 135272368u, 135272796u };
 
 static const struct pd_party_fns pf_11 = {
-    134651992u, 134653812u, 0u, 134657992u, 135094592u, 33702288u, 33702285u, 33816560u,
-    377, 40u, { 196047112u, 1533312066u, 3940206281u, 571690047u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_10, 4,
+    134656508u, 134658484u, 0u, 134662728u, 135110844u, 33703148u, 33703145u, 33816560u,
+    377, 40u, { 2689164866u, 3367276411u, 3940206281u, 890288260u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_10, 4,
     63, 303, 0,
 };
 
 static const struct pd_config patch_0 = {
+    .flyFlagGet = 134867964,
+    .flySetUp = 136028616,
+    .flyGetMapsecType = 135427564,
+    .flyFade = 134926616,
+    .flyLock = 134849008,
+    .flyUnlock = 134849020,
+    .flyWarp = 0,
+    .flyBadgeFlag = 2252,
+    .flyPartySlot = 33804793,
+    .flyDestinations = 140330736,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 3170466803, 650150951, 1264737220, 4187328518, 3120268711, 2956445871, 3814009281, 790436042, 1078208201 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 58 },
+    .flyHealTo = 134765940,
+    .flyMapWarp = 134765776,
+    .flyReturn = 134972684,
+    .flySaveBlock2Ptr = 50356080,
+    .flyGenderMapsec = 0,
+    .flyMaleHeal = 12,
+    .flyFemaleHeal = 13,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 134867712,
+    .fieldVarSet = 134867740,
+    .fieldCheckBag = 135110328,
+    .fieldRemoveBag = 135111224,
+    .fieldLocked = 134849032,
+    .fieldCrcs = { 2098005942, 1369192896, 1605647845, 1704003660, 624075783 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 140206608,
+    .itemNameLen = 14,
+    .pcSetupScript = 134849172,
+    .pcSpecial = 63,
+    .pcSpecials = 136188264,
+    .pcFn = 135048353,
+    .pcCrcs = { 4013332666, 1005036292 },
+    .pcScript = 33816564,
+    .partyFns = &pf_11,
+};
+
+static const struct pd_party_palette pp_12 = { { 0x4A4A63, 0x84C6DE, 0x3994DE, 0x297BB5, 0x84C6DE, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xADEFFF, 0x7BD6EF, 0x4AADCE, 0xADEFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xE7EF8C, 0xCED67B, 0x635A00, 0xE7EF8C, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+
+static const struct pd_party_backdrop pb_13[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xCED67B, 0xB5B55A, 0x8C9C29 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xCED67B, 0xB5B55A, 0x8C9C29 } } };
+
+static const uint32_t uf_14[4] = { 135259892u, 135259976u, 135260004u, 135260428u };
+
+static const struct pd_party_fns pf_15 = {
+    134651992u, 134653812u, 0u, 134657992u, 135094592u, 33702288u, 33702285u, 33816560u,
+    377, 40u, { 196047112u, 1533312066u, 3940206281u, 571690047u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_14, 4,
+    63, 303, 0,
+};
+
+static const struct pd_config patch_1 = {
     .flyFlagGet = 134860904,
     .flySetUp = 136008996,
     .flyGetMapsecType = 135413092,
@@ -72,24 +136,26 @@ static const struct pd_config patch_0 = {
     .pcFn = 135032325,
     .pcCrcs = { 4013332666, 2801120061 },
     .pcScript = 33816564,
-    .partyFns = &pf_11,
+    .partyFns = &pf_15,
 };
 
-static const struct pd_bag_palette bp_12 = { { { 0x686868, 2 }, { 0xE8E0A8, 1 }, { 0xF0C870, 2 }, { 0xD0B050, 2 } }, { { 0x005070, 2 }, { 0x10A8D8, 1 } }, 4, 2, 2, 0xF8F8C8, 0xE8E0A8, 0x606060, 0xD0D0C8, 0xF8F8F8, 0x606060, 0xD88848, 0x0078C0, 0xF8F8F8, 0x606060, true, false, 0, 0 };
+static const struct pd_box_swap bs_16 = { 134646596u, 134669244u, 134652340u, 50354932u, { 1356058009u, 3282146128u, 87955921u } };
 
-static const struct pd_bag_palette bp_13 = { { { 0x272727, 2 }, { 0x3B362E, 1 }, { 0x3D3625, 2 }, { 0x322C27, 2 } }, { { 0x162329, 2 }, { 0x1E2E33, 1 } }, 4, 2, 2, 0x423C2F, 0x4F483E, 0xD8D8D8, 0x494846, 0xB7B7B7, 0x373737, 0xD88848, 0x1A2831, 0xB7B7B7, 0x373737, true, false, 0, 0 };
+static const struct pd_bag_palette bp_17 = { { { 0x686868, 2 }, { 0xE8E0A8, 1 }, { 0xF0C870, 2 }, { 0xD0B050, 2 } }, { { 0x005070, 2 }, { 0x10A8D8, 1 } }, 4, 2, 2, 0xF8F8C8, 0xE8E0A8, 0x606060, 0xD0D0C8, 0xF8F8F8, 0x606060, 0xD88848, 0x0078C0, 0xF8F8F8, 0x606060, true, false, 0, 0 };
 
-static const struct pd_party_backdrop pb_14[1] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_bag_palette bp_18 = { { { 0x272727, 2 }, { 0x3B362E, 1 }, { 0x3D3625, 2 }, { 0x322C27, 2 } }, { { 0x162329, 2 }, { 0x1E2E33, 1 } }, 4, 2, 2, 0x423C2F, 0x4F483E, 0xD8D8D8, 0x494846, 0xB7B7B7, 0x373737, 0xD88848, 0x1A2831, 0xB7B7B7, 0x373737, true, false, 0, 0 };
 
-static const uint32_t uf_15[4] = { 134883628u, 134883656u, 134883684u, 134884312u };
+static const struct pd_party_backdrop pb_19[1] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_party_fns pf_16 = {
+static const uint32_t uf_20[4] = { 134883628u, 134883656u, 134883684u, 134884312u };
+
+static const struct pd_party_fns pf_21 = {
     134476480u, 134478300u, 134486640u, 134482460u, 134846980u, 33702372u, 33701769u, 33816560u,
-    375, 20u, { 1628747480u, 1462052708u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_15, 4,
+    375, 20u, { 1628747480u, 1462052708u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_20, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_1 = {
+static const struct pd_config patch_2 = {
     .flyFlagGet = 134667836,
     .flySetUp = 135418688,
     .flyGetMapsecType = 135022620,
@@ -121,18 +187,20 @@ static const struct pd_config patch_1 = {
     .pcFn = 134791285,
     .pcCrcs = { 2864712006, 2886726837 },
     .pcScript = 33816564,
-    .partyFns = &pf_16,
+    .partyFns = &pf_21,
 };
 
-static const uint32_t uf_17[4] = { 134883764u, 134883792u, 134883820u, 134884448u };
+static const struct pd_box_swap bs_22 = { 134471244u, 134494472u, 134476828u, 50352048u, { 2093668223u, 3551873455u, 87955921u } };
 
-static const struct pd_party_fns pf_18 = {
+static const uint32_t uf_23[4] = { 134883764u, 134883792u, 134883820u, 134884448u };
+
+static const struct pd_party_fns pf_24 = {
     134476628u, 134478448u, 134486788u, 134482608u, 134847116u, 33702372u, 33701769u, 33816560u,
-    375, 20u, { 1391766044u, 613667206u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_17, 4,
+    375, 20u, { 1391766044u, 613667206u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_23, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_2 = {
+static const struct pd_config patch_3 = {
     .flyFlagGet = 134667972,
     .flySetUp = 135418864,
     .flyGetMapsecType = 135022528,
@@ -164,18 +232,20 @@ static const struct pd_config patch_2 = {
     .pcFn = 134791397,
     .pcCrcs = { 2864712006, 1152707501 },
     .pcScript = 33816564,
-    .partyFns = &pf_18,
+    .partyFns = &pf_24,
 };
 
-static const uint32_t uf_19[4] = { 134883584u, 134883612u, 134883640u, 134884268u };
+static const struct pd_box_swap bs_25 = { 134471392u, 134494508u, 134476976u, 50352208u, { 2292075241u, 2233329473u, 87955921u } };
 
-static const struct pd_party_fns pf_20 = {
+static const uint32_t uf_26[4] = { 134883584u, 134883612u, 134883640u, 134884268u };
+
+static const struct pd_party_fns pf_27 = {
     134476480u, 134478300u, 134486640u, 134482460u, 134846936u, 33702372u, 33701769u, 33816560u,
-    375, 20u, { 1628747480u, 1462052708u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_19, 4,
+    375, 20u, { 1628747480u, 1462052708u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_26, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_3 = {
+static const struct pd_config patch_4 = {
     .flyFlagGet = 134667836,
     .flySetUp = 135418648,
     .flyGetMapsecType = 135022576,
@@ -207,18 +277,20 @@ static const struct pd_config patch_3 = {
     .pcFn = 134791241,
     .pcCrcs = { 2864712006, 646219075 },
     .pcScript = 33816564,
-    .partyFns = &pf_20,
+    .partyFns = &pf_27,
 };
 
-static const uint32_t uf_21[4] = { 134883720u, 134883748u, 134883776u, 134884404u };
+static const struct pd_box_swap bs_28 = { 134471244u, 134494472u, 134476828u, 50352048u, { 2378882969u, 3551873455u, 87955921u } };
 
-static const struct pd_party_fns pf_22 = {
+static const uint32_t uf_29[4] = { 134883720u, 134883748u, 134883776u, 134884404u };
+
+static const struct pd_party_fns pf_30 = {
     134476628u, 134478448u, 134486788u, 134482608u, 134847072u, 33702372u, 33701769u, 33816560u,
-    375, 20u, { 1391766044u, 613667206u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_21, 4,
+    375, 20u, { 1391766044u, 613667206u, 2022356295u, 3940206281u, 3526735525u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_29, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_4 = {
+static const struct pd_config patch_5 = {
     .flyFlagGet = 134667972,
     .flySetUp = 135418824,
     .flyGetMapsecType = 135022484,
@@ -250,18 +322,20 @@ static const struct pd_config patch_4 = {
     .pcFn = 134791353,
     .pcCrcs = { 2864712006, 820601889 },
     .pcScript = 33816564,
-    .partyFns = &pf_22,
+    .partyFns = &pf_30,
 };
 
-static const uint32_t uf_23[4] = { 135023932u, 135024072u, 135024100u, 135024540u };
+static const struct pd_box_swap bs_31 = { 134471392u, 134494508u, 134476976u, 50352208u, { 1241380351u, 2233329473u, 87955921u } };
 
-static const struct pd_party_fns pf_24 = {
+static const uint32_t uf_32[4] = { 135023932u, 135024072u, 135024100u, 135024540u };
+
+static const struct pd_party_fns pf_33 = {
     134455076u, 134456696u, 0u, 134460676u, 134893256u, 50348688u, 50348672u, 33816560u,
-    349, 40u, { 798214672u, 1197919533u, 3940206281u, 3365867173u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_23, 4,
+    349, 40u, { 798214672u, 1197919533u, 3940206281u, 3365867173u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_32, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_5 = {
+static const struct pd_config patch_6 = {
     .flyFlagGet = 134637196,
     .flySetUp = 134550680,
     .flyGetMapsecType = 135227072,
@@ -302,10 +376,12 @@ static const struct pd_config patch_5 = {
     .pcFn = 134818889,
     .pcCrcs = { 3157673868, 3919629731 },
     .pcScript = 33816564,
-    .partyFns = &pf_24,
+    .partyFns = &pf_33,
 };
 
-static const struct pd_config patch_6 = {
+static const struct pd_box_swap bs_34 = { 134449272u, 134471300u, 134455232u, 33750460u, { 3385737288u, 2326790468u, 87955921u } };
+
+static const struct pd_config patch_7 = {
     .flyFlagGet = 134637200,
     .flySetUp = 134550684,
     .flyGetMapsecType = 135227072,
@@ -346,14 +422,16 @@ static const struct pd_config patch_6 = {
     .pcFn = 134818889,
     .pcCrcs = { 3157673868, 815464876 },
     .pcScript = 33816564,
-    .partyFns = &pf_24,
+    .partyFns = &pf_33,
 };
 
-static const unsigned char gw_25[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
+static const struct pd_box_swap bs_35 = { 134449272u, 134471300u, 134455232u, 33750460u, { 2474509146u, 2326790468u, 87955921u } };
 
-static const struct pd_party_style ps_26 = {
+static const unsigned char gw_36[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
+
+static const struct pd_party_style ps_37 = {
     PD_FR_DE_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_SLOT_MAIN, PD_FR_SLOT_NO_HP, -1, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_FR_DE_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_DE_FONT_SMALL, true, 10, 7,
-    gw_25, 261, 0,
+    gw_36, 261, 0,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 36, 24, 35, 48, -8, 0, 0, -4, -8, -6, 32, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -361,17 +439,17 @@ static const struct pd_party_style ps_26 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_27[1] = { { PD_FR_DE_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_38[1] = { { PD_FR_DE_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_28[4] = { 134879136u, 134879164u, 134879192u, 134879832u };
+static const uint32_t uf_39[4] = { 134879136u, 134879164u, 134879192u, 134879832u };
 
-static const struct pd_party_fns pf_29 = {
+static const struct pd_party_fns pf_40 = {
     134478568u, 134480508u, 134488852u, 134484672u, 134848828u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2098128000u, 2597575313u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_28, 4,
+    375, 20u, { 2098128000u, 2597575313u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_39, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_7 = {
+static const struct pd_config patch_8 = {
     .flyFlagGet = 134669876,
     .flySetUp = 135416500,
     .flyGetMapsecType = 135018344,
@@ -403,16 +481,16 @@ static const struct pd_config patch_7 = {
     .pcFn = 134793109,
     .pcCrcs = { 2864712006, 2942152181 },
     .pcScript = 33816564,
-    .partyFns = &pf_29,
+    .partyFns = &pf_40,
 };
 
-static const struct pd_box_swap bs_30 = { 134473332u, 134496740u, 134478916u, 50351968u, { 2950903620u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_41 = { 134473332u, 134496740u, 134478916u, 50351968u, { 2950903620u, 100268994u, 4091802845u } };
 
-static const unsigned char gw_31[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const unsigned char gw_42[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_style ps_32 = {
+static const struct pd_party_style ps_43 = {
     PD_EM_ES_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_ES_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_ES_FONT_SMALL, false, 10, 7,
-    gw_31, 52, 119,
+    gw_42, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -420,17 +498,17 @@ static const struct pd_party_style ps_32 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_33[1] = { { PD_EM_ES_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_44[1] = { { PD_EM_ES_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_34[4] = { 135256760u, 135256844u, 135256872u, 135257300u };
+static const uint32_t uf_45[4] = { 135256760u, 135256844u, 135256872u, 135257300u };
 
-static const struct pd_party_fns pf_35 = {
+static const struct pd_party_fns pf_46 = {
     134653208u, 134655148u, 0u, 134659332u, 135095680u, 33703148u, 33703145u, 33816560u,
-    377, 40u, { 2523982814u, 2371182584u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_34, 4,
+    377, 40u, { 2523982814u, 2371182584u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_45, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_8 = {
+static const struct pd_config patch_9 = {
     .flyFlagGet = 134862756,
     .flySetUp = 136008868,
     .flyGetMapsecType = 135412080,
@@ -471,16 +549,16 @@ static const struct pd_config patch_8 = {
     .pcFn = 135033293,
     .pcCrcs = { 4013332666, 1649297872 },
     .pcScript = 33816564,
-    .partyFns = &pf_35,
+    .partyFns = &pf_46,
 };
 
-static const struct pd_box_swap bs_36 = { 134647812u, 134670640u, 134653556u, 50355604u, { 3464200523u, 80632504u, 4091802845u } };
+static const struct pd_box_swap bs_47 = { 134647812u, 134670640u, 134653556u, 50355604u, { 3464200523u, 80632504u, 4091802845u } };
 
-static const unsigned char gw_37[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
+static const unsigned char gw_48[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
 
-static const struct pd_party_style ps_38 = {
+static const struct pd_party_style ps_49 = {
     PD_FR_ES_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_SLOT_MAIN, PD_FR_SLOT_NO_HP, -1, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_FR_ES_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_ES_FONT_SMALL, true, 10, 7,
-    gw_37, 261, 0,
+    gw_48, 261, 0,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 36, 24, 35, 48, -8, 0, 0, -4, -8, -6, 32, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -488,17 +566,17 @@ static const struct pd_party_style ps_38 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_39[1] = { { PD_FR_ES_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_50[1] = { { PD_FR_ES_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_40[4] = { 134879380u, 134879408u, 134879436u, 134880076u };
+static const uint32_t uf_51[4] = { 134879380u, 134879408u, 134879436u, 134880076u };
 
-static const struct pd_party_fns pf_41 = {
+static const struct pd_party_fns pf_52 = {
     134478548u, 134480488u, 134488832u, 134484652u, 134849084u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_40, 4,
+    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_51, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_9 = {
+static const struct pd_config patch_10 = {
     .flyFlagGet = 134670088,
     .flySetUp = 135416840,
     .flyGetMapsecType = 135018588,
@@ -530,20 +608,20 @@ static const struct pd_config patch_9 = {
     .pcFn = 134793365,
     .pcCrcs = { 2864712006, 1522377534 },
     .pcScript = 33816564,
-    .partyFns = &pf_41,
+    .partyFns = &pf_52,
 };
 
-static const struct pd_box_swap bs_42 = { 134473312u, 134496720u, 134478896u, 50351968u, { 774397664u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_53 = { 134473312u, 134496720u, 134478896u, 50351968u, { 774397664u, 100268994u, 4091802845u } };
 
-static const uint32_t uf_43[4] = { 135045564u, 135045704u, 135045732u, 135046176u };
+static const uint32_t uf_54[4] = { 135045564u, 135045704u, 135045732u, 135046176u };
 
-static const struct pd_party_fns pf_44 = {
+static const struct pd_party_fns pf_55 = {
     134466860u, 134468552u, 0u, 134472536u, 134911600u, 50348912u, 50348896u, 33816560u,
-    349, 40u, { 2997464213u, 401146450u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_43, 4,
+    349, 40u, { 2997464213u, 401146450u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_54, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_10 = {
+static const struct pd_config patch_11 = {
     .flyFlagGet = 134649724,
     .flySetUp = 134563424,
     .flyGetMapsecType = 135248872,
@@ -584,18 +662,20 @@ static const struct pd_config patch_10 = {
     .pcFn = 134832945,
     .pcCrcs = { 3157673868, 1214579921 },
     .pcScript = 33816564,
-    .partyFns = &pf_44,
+    .partyFns = &pf_55,
 };
 
-static const uint32_t uf_45[4] = { 134879336u, 134879364u, 134879392u, 134880032u };
+static const struct pd_box_swap bs_56 = { 134461056u, 134483220u, 134467016u, 33751200u, { 2263759980u, 3540416809u, 4227624696u } };
 
-static const struct pd_party_fns pf_46 = {
+static const uint32_t uf_57[4] = { 134879336u, 134879364u, 134879392u, 134880032u };
+
+static const struct pd_party_fns pf_58 = {
     134478548u, 134480488u, 134488832u, 134484652u, 134849040u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_45, 4,
+    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_57, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_11 = {
+static const struct pd_config patch_12 = {
     .flyFlagGet = 134670088,
     .flySetUp = 135416800,
     .flyGetMapsecType = 135018544,
@@ -627,12 +707,12 @@ static const struct pd_config patch_11 = {
     .pcFn = 134793321,
     .pcCrcs = { 2864712006, 2942152181 },
     .pcScript = 33816564,
-    .partyFns = &pf_46,
+    .partyFns = &pf_58,
 };
 
-static const struct pd_box_swap bs_47 = { 134473312u, 134496720u, 134478896u, 50351968u, { 3864609163u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_59 = { 134473312u, 134496720u, 134478896u, 50351968u, { 3864609163u, 100268994u, 4091802845u } };
 
-static const struct pd_config patch_12 = {
+static const struct pd_config patch_13 = {
     .flyFlagGet = 134649728,
     .flySetUp = 134563428,
     .flyGetMapsecType = 135248872,
@@ -673,30 +753,20 @@ static const struct pd_config patch_12 = {
     .pcFn = 134832945,
     .pcCrcs = { 3157673868, 2438908126 },
     .pcScript = 33816564,
-    .partyFns = &pf_44,
+    .partyFns = &pf_55,
 };
 
-static const unsigned char gw_48[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const struct pd_box_swap bs_60 = { 134461056u, 134483220u, 134467016u, 33751200u, { 2496363670u, 3540416809u, 4227624696u } };
 
-static const struct pd_party_style ps_49 = {
-    PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_FONT_SMALL, false, 10, 7,
-    gw_48, 52, 119,
-    0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
-    80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
-    false, true, true, false, false,
-    false, 0, 0, 0, 0, 0, 0, 0,
-    "EGG",
-};
+static const uint32_t uf_61[4] = { 135257760u, 135257844u, 135257872u, 135258300u };
 
-static const uint32_t uf_50[4] = { 135257760u, 135257844u, 135257872u, 135258300u };
-
-static const struct pd_party_fns pf_51 = {
+static const struct pd_party_fns pf_62 = {
     134653208u, 134655148u, 0u, 134659332u, 135096616u, 33703148u, 33703145u, 33816560u,
-    377, 40u, { 2523982814u, 2371182584u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_50, 4,
+    377, 40u, { 2523982814u, 2371182584u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_61, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_13 = {
+static const struct pd_config patch_14 = {
     .flyFlagGet = 134862736,
     .flySetUp = 136009860,
     .flyGetMapsecType = 135413080,
@@ -737,20 +807,20 @@ static const struct pd_config patch_13 = {
     .pcFn = 135034233,
     .pcCrcs = { 4013332666, 2165866824 },
     .pcScript = 33816564,
-    .partyFns = &pf_51,
+    .partyFns = &pf_62,
 };
 
-static const struct pd_box_swap bs_52 = { 134647812u, 134670640u, 134653556u, 50355604u, { 3591637731u, 80632504u, 4091802845u } };
+static const struct pd_box_swap bs_63 = { 134647812u, 134670640u, 134653556u, 50355604u, { 3591637731u, 80632504u, 4091802845u } };
 
-static const uint32_t uf_53[4] = { 134879180u, 134879208u, 134879236u, 134879876u };
+static const uint32_t uf_64[4] = { 134879180u, 134879208u, 134879236u, 134879876u };
 
-static const struct pd_party_fns pf_54 = {
+static const struct pd_party_fns pf_65 = {
     134478568u, 134480508u, 134488852u, 134484672u, 134848872u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2098128000u, 2597575313u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_53, 4,
+    375, 20u, { 2098128000u, 2597575313u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_64, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_14 = {
+static const struct pd_config patch_15 = {
     .flyFlagGet = 134669876,
     .flySetUp = 135416540,
     .flyGetMapsecType = 135018388,
@@ -782,16 +852,16 @@ static const struct pd_config patch_14 = {
     .pcFn = 134793153,
     .pcCrcs = { 2864712006, 1522377534 },
     .pcScript = 33816564,
-    .partyFns = &pf_54,
+    .partyFns = &pf_65,
 };
 
-static const struct pd_box_swap bs_55 = { 134473332u, 134496740u, 134478916u, 50351968u, { 1475452895u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_66 = { 134473332u, 134496740u, 134478916u, 50351968u, { 1475452895u, 100268994u, 4091802845u } };
 
-static const unsigned char gw_56[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
+static const unsigned char gw_67[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
 
-static const struct pd_party_style ps_57 = {
+static const struct pd_party_style ps_68 = {
     PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_SLOT_MAIN, PD_FR_SLOT_NO_HP, -1, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_FR_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 10, 7,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 36, 24, 35, 48, -8, 0, 0, -4, -8, -6, 32, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -799,15 +869,15 @@ static const struct pd_party_style ps_57 = {
     "EGG",
 };
 
-static const uint32_t uf_58[4] = { 134878944u, 134878972u, 134879000u, 134879640u };
+static const uint32_t uf_69[4] = { 134878944u, 134878972u, 134879000u, 134879640u };
 
-static const struct pd_party_fns pf_59 = {
+static const struct pd_party_fns pf_70 = {
     134478824u, 134480764u, 134489108u, 134484928u, 134848644u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_58, 4,
+    375, 20u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_69, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_15 = {
+static const struct pd_config patch_16 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -839,20 +909,20 @@ static const struct pd_config patch_15 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_59,
+    .partyFns = &pf_70,
 };
 
-static const struct pd_box_swap bs_60 = { 134473588u, 134496996u, 134479172u, 50352144u, { 1947643535u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_71 = { 134473588u, 134496996u, 134479172u, 50352144u, { 1947643535u, 100268994u, 4091802845u } };
 
-static const uint32_t uf_61[4] = { 134878964u, 134878992u, 134879020u, 134879660u };
+static const uint32_t uf_72[4] = { 134878964u, 134878992u, 134879020u, 134879660u };
 
-static const struct pd_party_fns pf_62 = {
+static const struct pd_party_fns pf_73 = {
     134478844u, 134480784u, 134489128u, 134484948u, 134848664u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2805609165u, 1911922720u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_61, 4,
+    375, 20u, { 2805609165u, 1911922720u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_72, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_16 = {
+static const struct pd_config patch_17 = {
     .flyFlagGet = 134670052,
     .flySetUp = 135416580,
     .flyGetMapsecType = 135017968,
@@ -884,20 +954,20 @@ static const struct pd_config patch_16 = {
     .pcFn = 134792893,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_62,
+    .partyFns = &pf_73,
 };
 
-static const struct pd_box_swap bs_63 = { 134473608u, 134497016u, 134479192u, 50352144u, { 3297838588u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_74 = { 134473608u, 134497016u, 134479192u, 50352144u, { 3297838588u, 100268994u, 4091802845u } };
 
-static const uint32_t uf_64[4] = { 134878900u, 134878928u, 134878956u, 134879596u };
+static const uint32_t uf_75[4] = { 134878900u, 134878928u, 134878956u, 134879596u };
 
-static const struct pd_party_fns pf_65 = {
+static const struct pd_party_fns pf_76 = {
     134478824u, 134480764u, 134489108u, 134484928u, 134848600u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_64, 4,
+    375, 20u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_75, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_17 = {
+static const struct pd_config patch_18 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416420,
     .flyGetMapsecType = 135017904,
@@ -929,20 +999,20 @@ static const struct pd_config patch_17 = {
     .pcFn = 134792829,
     .pcCrcs = { 2864712006, 1395909950 },
     .pcScript = 33816564,
-    .partyFns = &pf_65,
+    .partyFns = &pf_76,
 };
 
-static const struct pd_box_swap bs_66 = { 134473588u, 134496996u, 134479172u, 50352144u, { 2486558188u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_77 = { 134473588u, 134496996u, 134479172u, 50352144u, { 2486558188u, 100268994u, 4091802845u } };
 
-static const uint32_t uf_67[4] = { 134878920u, 134878948u, 134878976u, 134879616u };
+static const uint32_t uf_78[4] = { 134878920u, 134878948u, 134878976u, 134879616u };
 
-static const struct pd_party_fns pf_68 = {
+static const struct pd_party_fns pf_79 = {
     134478844u, 134480784u, 134489128u, 134484948u, 134848620u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2805609165u, 1911922720u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_67, 4,
+    375, 20u, { 2805609165u, 1911922720u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_78, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_18 = {
+static const struct pd_config patch_19 = {
     .flyFlagGet = 134670052,
     .flySetUp = 135416540,
     .flyGetMapsecType = 135017924,
@@ -974,16 +1044,16 @@ static const struct pd_config patch_18 = {
     .pcFn = 134792849,
     .pcCrcs = { 2864712006, 1395909950 },
     .pcScript = 33816564,
-    .partyFns = &pf_68,
+    .partyFns = &pf_79,
 };
 
-static const struct pd_box_swap bs_69 = { 134473608u, 134497016u, 134479192u, 50352144u, { 1065719320u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_80 = { 134473608u, 134497016u, 134479192u, 50352144u, { 1065719320u, 100268994u, 4091802845u } };
 
-static const unsigned char gw_70[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const unsigned char gw_81[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_style ps_71 = {
+static const struct pd_party_style ps_82 = {
     PD_EM_DE_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_DE_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_DE_FONT_SMALL, false, 10, 7,
-    gw_70, 52, 119,
+    gw_81, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -991,17 +1061,17 @@ static const struct pd_party_style ps_71 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_72[1] = { { PD_EM_DE_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_83[1] = { { PD_EM_DE_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_73[4] = { 135045356u, 135045496u, 135045524u, 135045968u };
+static const uint32_t uf_84[4] = { 135045356u, 135045496u, 135045524u, 135045968u };
 
-static const struct pd_party_fns pf_74 = {
+static const struct pd_party_fns pf_85 = {
     134466868u, 134468560u, 0u, 134472544u, 134911348u, 50348912u, 50348896u, 33816560u,
-    349, 40u, { 3628314340u, 28848392u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_73, 4,
+    349, 40u, { 3628314340u, 28848392u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_84, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_19 = {
+static const struct pd_config patch_20 = {
     .flyFlagGet = 134649472,
     .flySetUp = 134563172,
     .flyGetMapsecType = 135248648,
@@ -1042,18 +1112,20 @@ static const struct pd_config patch_19 = {
     .pcFn = 134832721,
     .pcCrcs = { 3157673868, 224624507 },
     .pcScript = 33816564,
-    .partyFns = &pf_74,
+    .partyFns = &pf_85,
 };
 
-static const uint32_t uf_75[4] = { 135044560u, 135044700u, 135044728u, 135045172u };
+static const struct pd_box_swap bs_86 = { 134461064u, 134483228u, 134467024u, 33751200u, { 3351333092u, 3540416809u, 4227624696u } };
 
-static const struct pd_party_fns pf_76 = {
+static const uint32_t uf_87[4] = { 135044560u, 135044700u, 135044728u, 135045172u };
+
+static const struct pd_party_fns pf_88 = {
     134466400u, 134468092u, 0u, 134472076u, 134911044u, 50348896u, 50348880u, 33816560u,
-    349, 40u, { 2101712468u, 1505291428u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_75, 4,
+    349, 40u, { 2101712468u, 1505291428u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_87, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_20 = {
+static const struct pd_config patch_21 = {
     .flyFlagGet = 134648672,
     .flySetUp = 134562372,
     .flyGetMapsecType = 135247736,
@@ -1094,18 +1166,20 @@ static const struct pd_config patch_20 = {
     .pcFn = 134832417,
     .pcCrcs = { 3157673868, 1656837028 },
     .pcScript = 33816564,
-    .partyFns = &pf_76,
+    .partyFns = &pf_88,
 };
 
-static const uint32_t uf_77[4] = { 135044528u, 135044668u, 135044696u, 135045140u };
+static const struct pd_box_swap bs_89 = { 134460596u, 134482760u, 134466556u, 33751200u, { 13560256u, 3540416809u, 4227624696u } };
 
-static const struct pd_party_fns pf_78 = {
+static const uint32_t uf_90[4] = { 135044528u, 135044668u, 135044696u, 135045140u };
+
+static const struct pd_party_fns pf_91 = {
     134466400u, 134468092u, 0u, 134472076u, 134911012u, 50348896u, 50348880u, 33816560u,
-    349, 40u, { 2101712468u, 1505291428u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_77, 4,
+    349, 40u, { 2101712468u, 1505291428u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_90, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_21 = {
+static const struct pd_config patch_22 = {
     .flyFlagGet = 134648640,
     .flySetUp = 134562340,
     .flyGetMapsecType = 135247704,
@@ -1146,10 +1220,12 @@ static const struct pd_config patch_21 = {
     .pcFn = 134832385,
     .pcCrcs = { 3157673868, 1656837028 },
     .pcScript = 33816564,
-    .partyFns = &pf_78,
+    .partyFns = &pf_91,
 };
 
-static const struct pd_config patch_22 = {
+static const struct pd_box_swap bs_92 = { 134460596u, 134482728u, 134466556u, 33751200u, { 300782149u, 3743323349u, 4227624696u } };
+
+static const struct pd_config patch_23 = {
     .flyFlagGet = 134649476,
     .flySetUp = 134563176,
     .flyGetMapsecType = 135248648,
@@ -1190,10 +1266,12 @@ static const struct pd_config patch_22 = {
     .pcFn = 134832721,
     .pcCrcs = { 3157673868, 1867714965 },
     .pcScript = 33816564,
-    .partyFns = &pf_74,
+    .partyFns = &pf_85,
 };
 
-static const struct pd_config patch_23 = {
+static const struct pd_box_swap bs_93 = { 134461064u, 134483228u, 134467024u, 33751200u, { 496310133u, 3540416809u, 4227624696u } };
+
+static const struct pd_config patch_24 = {
     .flyFlagGet = 134648676,
     .flySetUp = 134562376,
     .flyGetMapsecType = 135247736,
@@ -1234,10 +1312,12 @@ static const struct pd_config patch_23 = {
     .pcFn = 134832417,
     .pcCrcs = { 3157673868, 2811250360 },
     .pcScript = 33816564,
-    .partyFns = &pf_76,
+    .partyFns = &pf_88,
 };
 
-static const struct pd_config patch_24 = {
+static const struct pd_box_swap bs_94 = { 134460596u, 134482760u, 134466556u, 33751200u, { 2548603118u, 3540416809u, 4227624696u } };
+
+static const struct pd_config patch_25 = {
     .flyFlagGet = 134648644,
     .flySetUp = 134562344,
     .flyGetMapsecType = 135247704,
@@ -1278,18 +1358,20 @@ static const struct pd_config patch_24 = {
     .pcFn = 134832385,
     .pcCrcs = { 3157673868, 2811250360 },
     .pcScript = 33816564,
-    .partyFns = &pf_78,
+    .partyFns = &pf_91,
 };
 
-static const uint32_t uf_79[4] = { 135256772u, 135256856u, 135256884u, 135257312u };
+static const struct pd_box_swap bs_95 = { 134460596u, 134482728u, 134466556u, 33751200u, { 2464339311u, 3743323349u, 4227624696u } };
 
-static const struct pd_party_fns pf_80 = {
+static const uint32_t uf_96[4] = { 135256772u, 135256856u, 135256884u, 135257312u };
+
+static const struct pd_party_fns pf_97 = {
     134653212u, 134655152u, 0u, 134659336u, 135095680u, 33703148u, 33703145u, 33816560u,
-    377, 40u, { 420641929u, 1137307322u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_79, 4,
+    377, 40u, { 420641929u, 1137307322u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_96, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_25 = {
+static const struct pd_config patch_26 = {
     .flyFlagGet = 134862764,
     .flySetUp = 136008620,
     .flyGetMapsecType = 135412092,
@@ -1330,16 +1412,16 @@ static const struct pd_config patch_25 = {
     .pcFn = 135033301,
     .pcCrcs = { 4013332666, 1649297872 },
     .pcScript = 33816564,
-    .partyFns = &pf_80,
+    .partyFns = &pf_97,
 };
 
-static const struct pd_box_swap bs_81 = { 134647816u, 134670644u, 134653560u, 50355604u, { 505524993u, 80632504u, 4091802845u } };
+static const struct pd_box_swap bs_98 = { 134647816u, 134670644u, 134653560u, 50355604u, { 505524993u, 80632504u, 4091802845u } };
 
-static const unsigned char gw_82[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 12, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const unsigned char gw_99[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 12, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_style ps_83 = {
+static const struct pd_party_style ps_100 = {
     PD_EM_FR_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_FR_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_FR_FONT_SMALL, false, 10, 7,
-    gw_82, 52, 119,
+    gw_99, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -1347,17 +1429,17 @@ static const struct pd_party_style ps_83 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_84[1] = { { PD_EM_FR_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_101[1] = { { PD_EM_FR_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_85[4] = { 135256804u, 135256888u, 135256916u, 135257344u };
+static const uint32_t uf_102[4] = { 135256804u, 135256888u, 135256916u, 135257344u };
 
-static const struct pd_party_fns pf_86 = {
+static const struct pd_party_fns pf_103 = {
     134653208u, 134655148u, 0u, 134659332u, 135095712u, 33703148u, 33703145u, 33816560u,
-    377, 40u, { 2523982814u, 2371182584u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_85, 4,
+    377, 40u, { 2523982814u, 2371182584u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_102, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_26 = {
+static const struct pd_config patch_27 = {
     .flyFlagGet = 134862752,
     .flySetUp = 136008896,
     .flyGetMapsecType = 135412124,
@@ -1398,16 +1480,16 @@ static const struct pd_config patch_26 = {
     .pcFn = 135033325,
     .pcCrcs = { 4013332666, 488978157 },
     .pcScript = 33816564,
-    .partyFns = &pf_86,
+    .partyFns = &pf_103,
 };
 
-static const struct pd_box_swap bs_87 = { 134647812u, 134670640u, 134653556u, 50355604u, { 2658005054u, 80632504u, 4091802845u } };
+static const struct pd_box_swap bs_104 = { 134647812u, 134670640u, 134653556u, 50355604u, { 2658005054u, 80632504u, 4091802845u } };
 
-static const unsigned char gw_88[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
+static const unsigned char gw_105[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 4, 4, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
 
-static const struct pd_party_style ps_89 = {
+static const struct pd_party_style ps_106 = {
     PD_FR_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_SLOT_MAIN, PD_FR_SLOT_NO_HP, -1, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_FR_FR_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FR_FONT_SMALL, true, 10, 7,
-    gw_88, 261, 0,
+    gw_105, 261, 0,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 36, 24, 35, 48, -8, 0, 0, -4, -8, -6, 32, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -1415,17 +1497,17 @@ static const struct pd_party_style ps_89 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_90[1] = { { PD_FR_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_107[1] = { { PD_FR_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_91[4] = { 134879372u, 134879400u, 134879428u, 134880068u };
+static const uint32_t uf_108[4] = { 134879372u, 134879400u, 134879428u, 134880068u };
 
-static const struct pd_party_fns pf_92 = {
+static const struct pd_party_fns pf_109 = {
     134478528u, 134480468u, 134488812u, 134484632u, 134849064u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 1862788960u, 2300097350u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_91, 4,
+    375, 20u, { 1862788960u, 2300097350u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_108, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_27 = {
+static const struct pd_config patch_28 = {
     .flyFlagGet = 134670068,
     .flySetUp = 135416728,
     .flyGetMapsecType = 135018580,
@@ -1457,20 +1539,20 @@ static const struct pd_config patch_27 = {
     .pcFn = 134793345,
     .pcCrcs = { 2864712006, 1522377534 },
     .pcScript = 33816564,
-    .partyFns = &pf_92,
+    .partyFns = &pf_109,
 };
 
-static const struct pd_box_swap bs_93 = { 134473292u, 134496700u, 134478876u, 50351968u, { 642400777u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_110 = { 134473292u, 134496700u, 134478876u, 50351968u, { 642400777u, 100268994u, 4091802845u } };
 
-static const uint32_t uf_94[4] = { 135045584u, 135045724u, 135045752u, 135046196u };
+static const uint32_t uf_111[4] = { 135045584u, 135045724u, 135045752u, 135046196u };
 
-static const struct pd_party_fns pf_95 = {
+static const struct pd_party_fns pf_112 = {
     134466868u, 134468560u, 0u, 134472544u, 134911584u, 50348912u, 50348896u, 33816560u,
-    349, 40u, { 3628314340u, 28848392u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_94, 4,
+    349, 40u, { 3628314340u, 28848392u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_111, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_28 = {
+static const struct pd_config patch_29 = {
     .flyFlagGet = 134649708,
     .flySetUp = 134563408,
     .flyGetMapsecType = 135248876,
@@ -1511,10 +1593,12 @@ static const struct pd_config patch_28 = {
     .pcFn = 134832953,
     .pcCrcs = { 3157673868, 3060325786 },
     .pcScript = 33816564,
-    .partyFns = &pf_95,
+    .partyFns = &pf_112,
 };
 
-static const struct pd_config patch_29 = {
+static const struct pd_box_swap bs_113 = { 134461064u, 134483228u, 134467024u, 33751200u, { 1128547049u, 3540416809u, 4227624696u } };
+
+static const struct pd_config patch_30 = {
     .flyFlagGet = 134649712,
     .flySetUp = 134563412,
     .flyGetMapsecType = 135248876,
@@ -1555,18 +1639,20 @@ static const struct pd_config patch_29 = {
     .pcFn = 134832953,
     .pcCrcs = { 3157673868, 106270666 },
     .pcScript = 33816564,
-    .partyFns = &pf_95,
+    .partyFns = &pf_112,
 };
 
-static const uint32_t uf_96[4] = { 134879328u, 134879356u, 134879384u, 134880024u };
+static const struct pd_box_swap bs_114 = { 134461064u, 134483228u, 134467024u, 33751200u, { 2148952058u, 3540416809u, 4227624696u } };
 
-static const struct pd_party_fns pf_97 = {
+static const uint32_t uf_115[4] = { 134879328u, 134879356u, 134879384u, 134880024u };
+
+static const struct pd_party_fns pf_116 = {
     134478528u, 134480468u, 134488812u, 134484632u, 134849020u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 1862788960u, 2300097350u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_96, 4,
+    375, 20u, { 1862788960u, 2300097350u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_115, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_30 = {
+static const struct pd_config patch_31 = {
     .flyFlagGet = 134670068,
     .flySetUp = 135416688,
     .flyGetMapsecType = 135018536,
@@ -1598,16 +1684,16 @@ static const struct pd_config patch_30 = {
     .pcFn = 134793301,
     .pcCrcs = { 2864712006, 2942152181 },
     .pcScript = 33816564,
-    .partyFns = &pf_97,
+    .partyFns = &pf_116,
 };
 
-static const struct pd_box_swap bs_98 = { 134473292u, 134496700u, 134478876u, 50351968u, { 3312388629u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_117 = { 134473292u, 134496700u, 134478876u, 50351968u, { 3312388629u, 100268994u, 4091802845u } };
 
-static const unsigned char gw_99[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 4, 7, 5, 5, 8, 8, 8, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
+static const unsigned char gw_118[512] = { 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 5, 5, 5, 5, 5, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 4, 7, 5, 5, 8, 8, 8, 8, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5 };
 
-static const struct pd_party_style ps_100 = {
+static const struct pd_party_style ps_119 = {
     PD_FR_IT_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_SLOT_MAIN, PD_FR_SLOT_NO_HP, -1, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_FR_IT_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_IT_FONT_SMALL, true, 10, 7,
-    gw_99, 261, 0,
+    gw_118, 261, 0,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 36, 24, 35, 48, -8, 0, 0, -4, -8, -6, 32, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -1615,17 +1701,17 @@ static const struct pd_party_style ps_100 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_101[1] = { { PD_FR_IT_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_120[1] = { { PD_FR_IT_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_102[4] = { 134879148u, 134879176u, 134879204u, 134879844u };
+static const uint32_t uf_121[4] = { 134879148u, 134879176u, 134879204u, 134879844u };
 
-static const struct pd_party_fns pf_103 = {
+static const struct pd_party_fns pf_122 = {
     134478548u, 134480488u, 134488832u, 134484652u, 134848852u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_102, 4,
+    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_121, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_31 = {
+static const struct pd_config patch_32 = {
     .flyFlagGet = 134669856,
     .flySetUp = 135416604,
     .flyGetMapsecType = 135018356,
@@ -1657,16 +1743,16 @@ static const struct pd_config patch_31 = {
     .pcFn = 134793133,
     .pcCrcs = { 2864712006, 1522377534 },
     .pcScript = 33816564,
-    .partyFns = &pf_103,
+    .partyFns = &pf_122,
 };
 
-static const struct pd_box_swap bs_104 = { 134473312u, 134496720u, 134478896u, 50351968u, { 1064383441u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_123 = { 134473312u, 134496720u, 134478896u, 50351968u, { 1064383441u, 100268994u, 4091802845u } };
 
-static const unsigned char gw_105[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 3, 3, 3, 4, 7, 5, 5, 8, 8, 8, 8, 8, 7, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const unsigned char gw_124[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 3, 3, 3, 4, 7, 5, 5, 8, 8, 8, 8, 8, 7, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_style ps_106 = {
+static const struct pd_party_style ps_125 = {
     PD_EM_IT_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_IT_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_IT_FONT_SMALL, false, 10, 7,
-    gw_105, 52, 119,
+    gw_124, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -1674,17 +1760,17 @@ static const struct pd_party_style ps_106 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_107[1] = { { PD_EM_IT_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_126[1] = { { PD_EM_IT_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const uint32_t uf_108[4] = { 135045320u, 135045460u, 135045488u, 135045932u };
+static const uint32_t uf_127[4] = { 135045320u, 135045460u, 135045488u, 135045932u };
 
-static const struct pd_party_fns pf_109 = {
+static const struct pd_party_fns pf_128 = {
     134466860u, 134468552u, 0u, 134472536u, 134911340u, 50348912u, 50348896u, 33816560u,
-    349, 40u, { 2997464213u, 401146450u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_108, 4,
+    349, 40u, { 2997464213u, 401146450u, 3940206281u, 2300458453u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_127, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_32 = {
+static const struct pd_config patch_33 = {
     .flyFlagGet = 134649492,
     .flySetUp = 134563192,
     .flyGetMapsecType = 135248612,
@@ -1725,18 +1811,20 @@ static const struct pd_config patch_32 = {
     .pcFn = 134832709,
     .pcCrcs = { 3157673868, 2438908126 },
     .pcScript = 33816564,
-    .partyFns = &pf_109,
+    .partyFns = &pf_128,
 };
 
-static const uint32_t uf_110[4] = { 135256752u, 135256836u, 135256864u, 135257292u };
+static const struct pd_box_swap bs_129 = { 134461056u, 134483220u, 134467016u, 33751200u, { 1175478072u, 3540416809u, 4227624696u } };
 
-static const struct pd_party_fns pf_111 = {
+static const uint32_t uf_130[4] = { 135256752u, 135256836u, 135256864u, 135257292u };
+
+static const struct pd_party_fns pf_131 = {
     134653212u, 134655152u, 0u, 134659336u, 135095672u, 33703148u, 33703145u, 33816560u,
-    377, 40u, { 420641929u, 1137307322u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_110, 4,
+    377, 40u, { 420641929u, 1137307322u, 3940206281u, 1975277936u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_130, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_33 = {
+static const struct pd_config patch_34 = {
     .flyFlagGet = 134862756,
     .flySetUp = 136008588,
     .flyGetMapsecType = 135412072,
@@ -1777,20 +1865,20 @@ static const struct pd_config patch_33 = {
     .pcFn = 135033293,
     .pcCrcs = { 4013332666, 1649297872 },
     .pcScript = 33816564,
-    .partyFns = &pf_111,
+    .partyFns = &pf_131,
 };
 
-static const struct pd_box_swap bs_112 = { 134647816u, 134670644u, 134653560u, 50355604u, { 1784358880u, 80632504u, 4091802845u } };
+static const struct pd_box_swap bs_132 = { 134647816u, 134670644u, 134653560u, 50355604u, { 1784358880u, 80632504u, 4091802845u } };
 
-static const uint32_t uf_113[4] = { 134879104u, 134879132u, 134879160u, 134879800u };
+static const uint32_t uf_133[4] = { 134879104u, 134879132u, 134879160u, 134879800u };
 
-static const struct pd_party_fns pf_114 = {
+static const struct pd_party_fns pf_134 = {
     134478548u, 134480488u, 134488832u, 134484652u, 134848808u, 33702532u, 33701929u, 33816560u,
-    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_113, 4,
+    375, 20u, { 2960926632u, 1168644697u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_133, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_34 = {
+static const struct pd_config patch_35 = {
     .flyFlagGet = 134669856,
     .flySetUp = 135416564,
     .flyGetMapsecType = 135018312,
@@ -1822,12 +1910,12 @@ static const struct pd_config patch_34 = {
     .pcFn = 134793089,
     .pcCrcs = { 2864712006, 2942152181 },
     .pcScript = 33816564,
-    .partyFns = &pf_114,
+    .partyFns = &pf_134,
 };
 
-static const struct pd_box_swap bs_115 = { 134473312u, 134496720u, 134478896u, 50351968u, { 3746709682u, 100268994u, 4091802845u } };
+static const struct pd_box_swap bs_135 = { 134473312u, 134496720u, 134478896u, 50351968u, { 3746709682u, 100268994u, 4091802845u } };
 
-static const struct pd_config patch_35 = {
+static const struct pd_config patch_36 = {
     .flyFlagGet = 134649496,
     .flySetUp = 134563196,
     .flyGetMapsecType = 135248612,
@@ -1868,16 +1956,18 @@ static const struct pd_config patch_35 = {
     .pcFn = 134832709,
     .pcCrcs = { 3157673868, 4084114992 },
     .pcScript = 33816564,
-    .partyFns = &pf_109,
+    .partyFns = &pf_128,
 };
 
-static const struct pd_bag_palette bp_116 = { { { 0x061937, 1 }, { 0x4C8AF7, 1 }, { 0x061937, 2 } }, { { 0x525252, 1 }, { 0x424242, 1 }, { 0x313131, 1 }, { 0x212121, 1 } }, 3, 2, 4, 0xBBD5FB, 0x4C8AF7, 0x636363, 0xD6D6CF, 0xFFFFFF, 0x636363, 0xEC5F2A, 0x080808, 0xFFFFFF, 0x636363, true, true, 0x19418F, 0x183877 };
+static const struct pd_box_swap bs_136 = { 134461056u, 134483220u, 134467016u, 33751200u, { 1412767682u, 3540416809u, 4227624696u } };
 
-static const struct pd_bag_palette bp_117 = { { { 0x151A22, 1 }, { 0x222C3C, 1 }, { 0x151A22, 2 } }, { { 0x232323, 1 }, { 0x212121, 1 }, { 0x1E1E1E, 1 }, { 0x1C1C1C, 1 } }, 3, 2, 4, 0x293547, 0x2F3C53, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xEC5F2A, 0x181818, 0xB5B5B5, 0x383838, true, true, 0x122447, 0x11203E };
+static const struct pd_bag_palette bp_137 = { { { 0x061937, 1 }, { 0x4C8AF7, 1 }, { 0x061937, 2 } }, { { 0x525252, 1 }, { 0x424242, 1 }, { 0x313131, 1 }, { 0x212121, 1 } }, 3, 2, 4, 0xBBD5FB, 0x4C8AF7, 0x636363, 0xD6D6CF, 0xFFFFFF, 0x636363, 0xEC5F2A, 0x080808, 0xFFFFFF, 0x636363, true, true, 0x19418F, 0x183877 };
 
-static const struct pd_party_style ps_118 = {
+static const struct pd_bag_palette bp_138 = { { { 0x151A22, 1 }, { 0x222C3C, 1 }, { 0x151A22, 2 } }, { { 0x232323, 1 }, { 0x212121, 1 }, { 0x1E1E1E, 1 }, { 0x1C1C1C, 1 } }, 3, 2, 4, 0x293547, 0x2F3C53, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xEC5F2A, 0x181818, 0xB5B5B5, 0x383838, true, true, 0x122447, 0x11203E };
+
+static const struct pd_party_style ps_139 = {
     PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, -1, -1, PD_AM_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -1885,15 +1975,15 @@ static const struct pd_party_style ps_118 = {
     "Egg",
 };
 
-static const struct pd_party_backdrop pb_119[1] = { { PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_140[1] = { { PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_party_fns pf_120 = {
+static const struct pd_party_fns pf_141 = {
     134478824u, 134480764u, 134489108u, 134484928u, 134848644u, 33702532u, 33701929u, 33816560u,
-    768, 20u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_58, 4,
+    768, 20u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_69, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_36 = {
+static const struct pd_config patch_37 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -1925,26 +2015,26 @@ static const struct pd_config patch_36 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_120,
+    .partyFns = &pf_141,
 };
 
-static const struct pd_party_palette pp_121 = { { 0x4AF7FF, 0xFFFFFF, 0x187BB5, 0x187BB5, 0xFFFFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xFFFFFF, 0x7BD6EF, 0x7BD6EF, 0xFFFFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x315A73, 0x101821, 0x101821, 0x101821, 0x101821, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_palette pp_142 = { { 0x4AF7FF, 0xFFFFFF, 0x187BB5, 0x187BB5, 0xFFFFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xFFFFFF, 0x7BD6EF, 0x7BD6EF, 0xFFFFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x315A73, 0x101821, 0x101821, 0x101821, 0x101821, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_blob_sig sg_122 = { true, 7680, 0x7CAF3395u, 0, 0xD2A34FFE544AB640ull, 0x5B92, 0, false };
+static const struct pd_blob_sig sg_143 = { true, 7680, 0x7CAF3395u, 0, 0xD2A34FFE544AB640ull, 0x5B92, 0, false };
 
-static const struct pd_blob_sig sg_123 = { false, 32, 0xED79C06Bu, 0, 0x42748AA4E97BFBD9ull, 0x7DE3, 0, false };
+static const struct pd_blob_sig sg_144 = { false, 32, 0xED79C06Bu, 0, 0x42748AA4E97BFBD9ull, 0x7DE3, 0, false };
 
-static const struct pd_blob_sig sg_124 = { true, 1280, 0x779A264Fu, 0, 0x704BF0447780B526ull, 0x5917, 0, false };
+static const struct pd_blob_sig sg_145 = { true, 1280, 0x779A264Fu, 0, 0x704BF0447780B526ull, 0x5917, 0, false };
 
-static const struct pd_region_page rp_125[1] = { { &sg_122, &sg_123, &sg_124, 0, 1, "DREAMSTONE", 0, 0 } };
+static const struct pd_region_page rp_146[1] = { { &sg_143, &sg_144, &sg_145, 0, 1, "DREAMSTONE", 0, 0 } };
 
-static const struct pd_party_backdrop pb_126[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x424242, 0x101821, 0x101821 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x424242, 0x101821, 0x101821 } } };
+static const struct pd_party_backdrop pb_147[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x424242, 0x101821, 0x101821 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x424242, 0x101821, 0x101821 } } };
 
-static const unsigned char ma_127[252][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 4 }, { 0, 8, 6, 1, 1 }, { 0, 7, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 12, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 10, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 19, 10, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 26, 10, 1, 1 }, { 0, 26, 7, 1, 1 }, { 0, 20, 4, 1, 1 }, { 0, 14, 4, 1, 1 }, { 0, 9, 10, 2, 1 }, { 0, 5, 9, 1, 1 }, { 0, 5, 4, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 20, 10, 1, 1 }, { 0, 21, 11, 1, 1 }, { 0, 23, 10, 3, 1 }, { 0, 26, 8, 1, 2 }, { 0, 26, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 4, 5, 1 }, { 0, 17, 4, 1, 1 }, { 0, 13, 4, 1, 2 }, { 0, 13, 6, 1, 5 }, { 0, 14, 10, 1, 1 }, { 0, 11, 10, 1, 1 }, { 0, 5, 6, 1, 3 }, { 0, 6, 4, 1, 1 }, { 0, 7, 4, 1, 3 }, { 0, 4, 2, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 21, 12, 1, 1 }, { 0, 22, 10, 1, 1 }, { 0, 24, 9, 1, 1 }, { 0, 13, 14, 1, 1 }, { 0, 9, 11, 1, 3 }, { 0, 26, 5, 1, 1 }, { 0, 17, 14, 1, 1 }, { 0, 7, 10, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 8, 10, 1, 1 } };
+static const unsigned char ma_148[252][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 4 }, { 0, 8, 6, 1, 1 }, { 0, 7, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 12, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 10, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 19, 10, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 26, 10, 1, 1 }, { 0, 26, 7, 1, 1 }, { 0, 20, 4, 1, 1 }, { 0, 14, 4, 1, 1 }, { 0, 9, 10, 2, 1 }, { 0, 5, 9, 1, 1 }, { 0, 5, 4, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 20, 10, 1, 1 }, { 0, 21, 11, 1, 1 }, { 0, 23, 10, 3, 1 }, { 0, 26, 8, 1, 2 }, { 0, 26, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 4, 5, 1 }, { 0, 17, 4, 1, 1 }, { 0, 13, 4, 1, 2 }, { 0, 13, 6, 1, 5 }, { 0, 14, 10, 1, 1 }, { 0, 11, 10, 1, 1 }, { 0, 5, 6, 1, 3 }, { 0, 6, 4, 1, 1 }, { 0, 7, 4, 1, 3 }, { 0, 4, 2, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 21, 12, 1, 1 }, { 0, 22, 10, 1, 1 }, { 0, 24, 9, 1, 1 }, { 0, 13, 14, 1, 1 }, { 0, 9, 11, 1, 3 }, { 0, 26, 5, 1, 1 }, { 0, 17, 14, 1, 1 }, { 0, 7, 10, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 8, 10, 1, 1 } };
 
-static const struct pd_party_style ps_128 = {
+static const struct pd_party_style ps_149 = {
     PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_EM_STATUS_GFX, PD_EM_STATUS_PAL, PD_EM_FONT_SMALL, false, 10, 7,
-    gw_48, 52, 119,
+    gw_3, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, false, false, false,
@@ -1952,24 +2042,24 @@ static const struct pd_party_style ps_128 = {
     "EGG",
 };
 
-static const uint8_t ip_129[440] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static const uint8_t ip_150[440] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
-static const struct pd_config patch_37 = {
-    .itemPockets = ip_129,
+static const struct pd_config patch_38 = {
+    .itemPockets = ip_150,
     .itemPocketCount = 440,
     .itemFlagsOff = 1034u,
     .itemFlagsCount = 440,
 };
 
-static const struct pd_blob_sig sg_130 = { true, 15360, 0x4684E937u, 0, 0x64581E8D9ABD0AE6ull, 0x6554, 0, false };
+static const struct pd_blob_sig sg_151 = { true, 15360, 0x4684E937u, 0, 0x64581E8D9ABD0AE6ull, 0x6554, 0, false };
 
-static const struct pd_blob_sig sg_131 = { false, 64, 0x50E6C3C5u, 0, 0x09283AC5D37F5DE8ull, 0x9706, 0, false };
+static const struct pd_blob_sig sg_152 = { false, 64, 0x50E6C3C5u, 0, 0x09283AC5D37F5DE8ull, 0x9706, 0, false };
 
-static const struct pd_blob_sig sg_132 = { true, 4096, 0x05EC520Bu, 0, 0xBB049B1882F29ABCull, 0xE63E, 0, false };
+static const struct pd_blob_sig sg_153 = { true, 4096, 0x05EC520Bu, 0, 0xBB049B1882F29ABCull, 0xE63E, 0, false };
 
-static const struct pd_region_page rp_133[1] = { { &sg_130, &sg_131, &sg_132, 112, 0, "IMPERIUM", 0, 0 } };
+static const struct pd_region_page rp_154[1] = { { &sg_151, &sg_152, &sg_153, 112, 0, "IMPERIUM", 0, 0 } };
 
-static const struct pd_config patch_38 = {
+static const struct pd_config patch_39 = {
     .flyFlagGet = 135360084,
     .flySetUp = 135871048,
     .flyGetMapsecType = 136259300,
@@ -2012,111 +2102,170 @@ static const struct pd_config patch_38 = {
     .pcScript = 33816564,
 };
 
-static const unsigned char ma_134[218][5] = { { 0, 5, 13, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 2, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 8, 2, 1 }, { 0, 1, 7, 1, 2 }, { 0, 13, 2, 1, 1 }, { 0, 19, 5, 2, 1 }, { 0, 25, 7, 2, 1 }, { 0, 22, 9, 1, 1 }, { 0, 28, 10, 1, 2 }, { 0, 5, 12, 1, 1 }, { 0, 3, 11, 2, 1 }, { 0, 5, 10, 4, 1 }, { 0, 1, 9, 1, 3 }, { 0, 1, 12, 1, 3 }, { 0, 1, 15, 2, 1 }, { 0, 4, 16, 3, 1 }, { 0, 7, 16, 2, 1 }, { 0, 9, 14, 1, 3 }, { 0, 9, 9, 1, 3 }, { 0, 9, 2, 1, 6 }, { 0, 7, 5, 2, 1 }, { 0, 5, 2, 4, 1 }, { 0, 2, 2, 2, 3 }, { 0, 1, 4, 1, 3 }, { 0, 2, 7, 4, 1 }, { 0, 6, 8, 3, 1 }, { 0, 11, 8, 2, 1 }, { 0, 12, 2, 1, 6 }, { 0, 14, 2, 1, 4 }, { 0, 15, 5, 4, 1 }, { 0, 17, 6, 1, 2 }, { 0, 13, 8, 5, 1 }, { 0, 21, 5, 4, 3 }, { 0, 25, 5, 2, 2 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 25, 12, 2, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 16, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 10, 12, 3, 1 }, { 0, 21, 5, 4, 3 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 17, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 4, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 }, { 0, 5, 10, 1, 1 }, { 0, 1, 4, 1, 1 }, { 0, 2, 2, 2, 3 }, { 0, 9, 13, 1, 1 }, { 0, 9, 9, 1, 1 } };
+static const unsigned char ma_155[218][5] = { { 0, 5, 13, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 2, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 8, 2, 1 }, { 0, 1, 7, 1, 2 }, { 0, 13, 2, 1, 1 }, { 0, 19, 5, 2, 1 }, { 0, 25, 7, 2, 1 }, { 0, 22, 9, 1, 1 }, { 0, 28, 10, 1, 2 }, { 0, 5, 12, 1, 1 }, { 0, 3, 11, 2, 1 }, { 0, 5, 10, 4, 1 }, { 0, 1, 9, 1, 3 }, { 0, 1, 12, 1, 3 }, { 0, 1, 15, 2, 1 }, { 0, 4, 16, 3, 1 }, { 0, 7, 16, 2, 1 }, { 0, 9, 14, 1, 3 }, { 0, 9, 9, 1, 3 }, { 0, 9, 2, 1, 6 }, { 0, 7, 5, 2, 1 }, { 0, 5, 2, 4, 1 }, { 0, 2, 2, 2, 3 }, { 0, 1, 4, 1, 3 }, { 0, 2, 7, 4, 1 }, { 0, 6, 8, 3, 1 }, { 0, 11, 8, 2, 1 }, { 0, 12, 2, 1, 6 }, { 0, 14, 2, 1, 4 }, { 0, 15, 5, 4, 1 }, { 0, 17, 6, 1, 2 }, { 0, 13, 8, 5, 1 }, { 0, 21, 5, 4, 3 }, { 0, 25, 5, 2, 2 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 25, 12, 2, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 16, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 10, 12, 3, 1 }, { 0, 21, 5, 4, 3 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 17, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 4, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 }, { 0, 5, 10, 1, 1 }, { 0, 1, 4, 1, 1 }, { 0, 2, 2, 2, 3 }, { 0, 9, 13, 1, 1 }, { 0, 9, 9, 1, 1 } };
 
-static const struct pd_config patch_39 = {
-    .fieldVarGet = 134862484,
-    .fieldVarSet = 134862512,
-    .fieldCheckBag = 135096100,
-    .fieldRemoveBag = 135096996,
-    .fieldLocked = 134844012,
-    .fieldCrcs = { 2098005942, 1369192896, 825189750, 933164866, 624075783 },
-    .repelVar = 16417,
-    .repelItems = { 86, 83, 84 },
-    .gItems = 139999648,
-    .itemNameLen = 14,
-    .pcSetupScript = 134844152,
-    .pcSpecial = 63,
-    .pcSpecials = 136165988,
-    .pcFn = 135034233,
-    .pcCrcs = { 4013332666, 2165866824 },
-    .pcScript = 33816564,
-    .partyFns = &pf_51,
-};
+static const struct pd_party_palette pp_156 = { { 0x4A4A63, 0x7B6BFF, 0x6352F7, 0x4A42C6, 0x7B6BFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0x7B6BFF, 0x6352F7, 0x635ACE, 0x7B6BFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const uint32_t uf_135[4] = { 135272256u, 135272340u, 135272368u, 135272796u };
+static const struct pd_bag_palette bp_157 = { { { 0x100042, 2 }, { 0x39315A, 1 }, { 0x636373, 1 }, { 0xEFB552, 2 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xEFDEBD, 0, 0x000000, 0xD6D6CE, 0x000000, 0xBD9C5A, 0xEC5F2A, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0x21087B, 0x100042 };
 
-static const struct pd_party_fns pf_136 = {
-    134656508u, 134658484u, 0u, 134662728u, 135110844u, 33703148u, 33703145u, 33816560u,
-    377, 40u, { 2689164866u, 3367276411u, 3940206281u, 890288260u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_135, 4,
-    63, 303, 0,
-};
+static const struct pd_bag_palette bp_158 = { { { 0x181424, 2 }, { 0x201E24, 1 }, { 0x262628, 1 }, { 0x3B3223, 2 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x413A2D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x464036, 0xEC5F2A, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x121240, 0x0B0B28 };
+
+static const struct pd_party_backdrop pb_159[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x080029, 0x100042, 0x080029 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x080029, 0x100042, 0x080029 } } };
+
+static const struct pd_party_palette pp_160 = { { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x4A4A63, PD_NO_SHADOW }, { 0x293131, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFF7331, PD_NO_SHADOW }, { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x4A4A63, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0x4A4A63, 0x4A4A63, 0x4A4A63, 0x4A4A63, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+
+static const struct pd_bag_palette bp_161 = { { { 0x293942, 1 }, { 0xFFFFFF, 1 } }, { { 0x293942, 1 } }, 2, 1, 1, 0xFFFFFF, 0, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0xEC5F2A, 0xFFFFFF, 0x000000, PD_NO_SHADOW, false, true, 0xFFFFCE, 0xFFFFCE };
+
+static const struct pd_bag_palette bp_162 = { { { 0x1D2021, 1 }, { 0x3D3D3D, 1 } }, { { 0x1D2021, 1 } }, 2, 1, 1, 0x3D3D3D, 0, 0xEDEDED, PD_NO_SHADOW, 0xEDEDED, PD_NO_SHADOW, 0xEC5F2A, 0x3D3D3D, 0xEDEDED, PD_NO_SHADOW, false, true, 0x6B6E61, 0x6B6E61 };
+
+static const struct pd_blob_sig sg_163 = { true, 14912, 0x6DAF8AE1u, 2, 0x35D6C79DC91B1120ull, 0x64F7, 0, false };
+
+static const struct pd_blob_sig sg_164 = { true, 4096, 0x584F6966u, 0, 0xBB049B1882F29ABCull, 0xE63E, 0, false };
+
+static const struct pd_region_page rp_165[1] = { { &sg_163, &sg_152, &sg_164, 112, 0, "SEAGLASS", 0, 0 } };
+
+static const struct pd_party_backdrop pb_166[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x4A4A63, 0x4A4A63, 0x4A4A63 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x4A4A63, 0x4A4A63, 0x4A4A63 } } };
 
 static const struct pd_config patch_40 = {
-    .flyFlagGet = 134867964,
-    .flySetUp = 136028616,
-    .flyGetMapsecType = 135427564,
-    .flyFade = 134926616,
-    .flyLock = 134849008,
-    .flyUnlock = 134849020,
+    .flyFlagGet = 135320412,
+    .flySetUp = 135809284,
+    .flyGetMapsecType = 136186924,
+    .flyFade = 135498352,
+    .flyLock = 136246500,
+    .flyUnlock = 136246512,
     .flyWarp = 0,
-    .flyBadgeFlag = 2252,
-    .flyPartySlot = 33804793,
-    .flyDestinations = 140330736,
+    .flyBadgeFlag = 2156,
+    .flyPartySlot = 33659245,
+    .flyDestinations = 144005192,
     .flyFirstMapsec = 0,
     .flyCount = 50,
-    .flyCrcs = { 3170466803, 650150951, 1264737220, 4187328518, 3120268711, 2956445871, 3814009281, 790436042, 1078208201 },
+    .flyCrcs = { 2982768725, 812379447, 3865646998, 2639709452, 3097490225, 124031631, 1626171230, 766045627, 2418626786 },
     .flyTypes = { 2, 4 },
     .flyExtra = { 58 },
-    .flyHealTo = 134765940,
-    .flyMapWarp = 134765776,
-    .flyReturn = 134972684,
-    .flySaveBlock2Ptr = 50356080,
+    .flyHealTo = 135759232,
+    .flyMapWarp = 135759112,
+    .flyReturn = 135420880,
+    .flySaveBlock2Ptr = 50352572,
     .flyGenderMapsec = 0,
     .flyMaleHeal = 12,
     .flyFemaleHeal = 13,
     .flySaveBlock2Static = false,
     .flyMapHeader = 0,
-    .fieldVarGet = 134867712,
-    .fieldVarSet = 134867740,
-    .fieldCheckBag = 135110328,
-    .fieldRemoveBag = 135111224,
-    .fieldLocked = 134849032,
-    .fieldCrcs = { 2098005942, 1369192896, 1605647845, 1704003660, 624075783 },
+    .fieldVarGet = 135319812,
+    .fieldVarSet = 135319960,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 136246524,
+    .fieldCrcs = { 2933588048, 3338426589, 1881929238 },
     .repelVar = 16417,
     .repelItems = { 86, 83, 84 },
-    .gItems = 140206608,
+    .gItems = 0,
     .itemNameLen = 14,
-    .pcSetupScript = 134849172,
+    .pcSetupScript = 136246680,
     .pcSpecial = 63,
-    .pcSpecials = 136188264,
-    .pcFn = 135048353,
-    .pcCrcs = { 4013332666, 1005036292 },
+    .pcSpecials = 136764776,
+    .pcFn = 136033249,
+    .pcCrcs = { 370283016, 2979299844 },
     .pcScript = 33816564,
-    .partyFns = &pf_136,
 };
 
-static const struct pd_party_palette pp_137 = { { 0x4A4A63, 0x7B6BFF, 0x6352F7, 0x4A42C6, 0x7B6BFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0x7B6BFF, 0x6352F7, 0x635ACE, 0x7B6BFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const unsigned char ma_167[213][5] = { { 0, 5, 13, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 2, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 8, 2, 1 }, { 0, 1, 7, 1, 2 }, { 0, 13, 2, 1, 1 }, { 0, 19, 5, 2, 1 }, { 0, 25, 7, 2, 1 }, { 0, 22, 9, 1, 1 }, { 0, 28, 10, 1, 2 }, { 0, 5, 12, 1, 1 }, { 0, 3, 11, 2, 1 }, { 0, 5, 10, 4, 1 }, { 0, 1, 9, 1, 3 }, { 0, 1, 12, 1, 3 }, { 0, 1, 15, 2, 1 }, { 0, 4, 16, 3, 1 }, { 0, 7, 16, 2, 1 }, { 0, 9, 14, 1, 3 }, { 0, 9, 9, 1, 3 }, { 0, 9, 2, 1, 6 }, { 0, 7, 5, 2, 1 }, { 0, 5, 2, 4, 1 }, { 0, 2, 2, 2, 3 }, { 0, 1, 4, 1, 3 }, { 0, 2, 7, 4, 1 }, { 0, 6, 8, 3, 1 }, { 0, 11, 8, 2, 1 }, { 0, 12, 2, 1, 6 }, { 0, 14, 2, 1, 4 }, { 0, 15, 5, 4, 1 }, { 0, 17, 6, 1, 2 }, { 0, 13, 8, 5, 1 }, { 0, 21, 5, 4, 3 }, { 0, 25, 5, 2, 2 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 25, 12, 2, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 16, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 10, 12, 3, 1 }, { 0, 21, 5, 4, 3 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 4, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
 
-static const struct pd_bag_palette bp_138 = { { { 0x100042, 2 }, { 0x39315A, 1 }, { 0x636373, 1 }, { 0xEFB552, 2 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xEFDEBD, 0, 0x000000, 0xD6D6CE, 0x000000, 0xBD9C5A, 0xEC5F2A, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0x21087B, 0x100042 };
+static const struct pd_party_backdrop pb_168[1] = { { PD_RE_PARTY_BG_GFX, PD_RE_PARTY_BG_PAL, PD_RE_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_bag_palette bp_139 = { { { 0x181424, 2 }, { 0x201E24, 1 }, { 0x262628, 1 }, { 0x3B3223, 2 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x413A2D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x464036, 0xEC5F2A, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x121240, 0x0B0B28 };
+static const struct pd_config patch_41 = {
+    .flyFlagGet = 143441496,
+    .flySetUp = 144781020,
+    .flyGetMapsecType = 144092372,
+    .flyFade = 143506828,
+    .flyLock = 143418748,
+    .flyUnlock = 143418760,
+    .flyWarp = 0,
+    .flyBadgeFlag = 2156,
+    .flyPartySlot = 33807941,
+    .flyDestinations = 151114608,
+    .flyFirstMapsec = 0,
+    .flyCount = 239,
+    .flyCrcs = { 3286956306, 1431732461, 1761244873, 3457059880, 3120268711, 2956445871, 1696729239, 790436042, 2228713793 },
+    .flyTypes = { 2, 3, 5 },
+    .flyExtra = { 58 },
+    .flyHealTo = 143310520,
+    .flyMapWarp = 143310356,
+    .flyReturn = 143557288,
+    .flySaveBlock2Ptr = 50349392,
+    .flyGenderMapsec = 0,
+    .flyMaleHeal = 12,
+    .flyFemaleHeal = 13,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 143441164,
+    .fieldVarSet = 143441220,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 143418772,
+    .fieldCrcs = { 756305961, 1418728564, 624075783 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 143418912,
+    .pcSpecial = 63,
+    .pcSpecials = 145004856,
+    .pcFn = 143654109,
+    .pcCrcs = { 2035203133, 1680635997 },
+    .pcScript = 33816564,
+};
 
-static const struct pd_party_backdrop pb_140[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x080029, 0x100042, 0x080029 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x080029, 0x100042, 0x080029 } } };
+static const struct pd_config patch_42 = {
+    .flyFlagGet = 143441592,
+    .flySetUp = 144781108,
+    .flyGetMapsecType = 144092500,
+    .flyFade = 143506924,
+    .flyLock = 143418820,
+    .flyUnlock = 143418832,
+    .flyWarp = 0,
+    .flyBadgeFlag = 2156,
+    .flyPartySlot = 33807941,
+    .flyDestinations = 151116764,
+    .flyFirstMapsec = 0,
+    .flyCount = 239,
+    .flyCrcs = { 3286956306, 1924903576, 1898783915, 3457059880, 3120268711, 2956445871, 420944978, 790436042, 1281775837 },
+    .flyTypes = { 2, 3, 5 },
+    .flyExtra = { 58 },
+    .flyHealTo = 143310540,
+    .flyMapWarp = 143310376,
+    .flyReturn = 143557348,
+    .flySaveBlock2Ptr = 50349392,
+    .flyGenderMapsec = 0,
+    .flyMaleHeal = 12,
+    .flyFemaleHeal = 13,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 143441260,
+    .fieldVarSet = 143441316,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 143418844,
+    .fieldCrcs = { 756305961, 1418728564, 624075783 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 143418984,
+    .pcSpecial = 63,
+    .pcSpecials = 145005720,
+    .pcFn = 143654149,
+    .pcCrcs = { 2035203133, 4093384824 },
+    .pcScript = 33816564,
+};
 
-static const struct pd_party_palette pp_141 = { { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x4A4A63, PD_NO_SHADOW }, { 0x293131, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFF7331, PD_NO_SHADOW }, { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x4A4A63, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0x4A4A63, 0x4A4A63, 0x4A4A63, 0x4A4A63, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_bag_palette bp_169 = { { { 0x292929, 1 }, { 0xB5B5B5, 1 }, { 0x292929, 1 }, { 0xC6CEDE, 1 } }, { { 0x29394A, 1 } }, 4, 3, 1, 0xC6CEDE, 0x292929, 0x636363, 0xD6D6CE, 0x636363, 0xD6D6CE, 0xFF5200, 0x001031, 0xFFFFFF, 0x636363, true, true, 0x08397B, 0x004AA5 };
 
-static const struct pd_bag_palette bp_142 = { { { 0x293942, 1 }, { 0xFFFFFF, 1 } }, { { 0x293942, 1 } }, 2, 1, 1, 0xFFFFFF, 0, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0xEC5F2A, 0xFFFFFF, 0x000000, PD_NO_SHADOW, false, true, 0xFFFFCE, 0xFFFFCE };
+static const struct pd_bag_palette bp_170 = { { { 0x1D1D1D, 1 }, { 0x323232, 1 }, { 0x1D1D1D, 1 }, { 0x32353B, 1 } }, { { 0x1D1F22, 1 } }, 4, 3, 1, 0x32353B, 0x2F2F2F, 0xD7D7D7, 0x4A4947, 0xD7D7D7, 0x4A4947, 0xFF5200, 0x131823, 0xB5B5B5, 0x383838, true, true, 0x0D203F, 0x0E2850 };
 
-static const struct pd_bag_palette bp_143 = { { { 0x1D2021, 1 }, { 0x3D3D3D, 1 } }, { { 0x1D2021, 1 } }, 2, 1, 1, 0x3D3D3D, 0, 0xEDEDED, PD_NO_SHADOW, 0xEDEDED, PD_NO_SHADOW, 0xEC5F2A, 0x3D3D3D, 0xEDEDED, PD_NO_SHADOW, false, true, 0x6B6E61, 0x6B6E61 };
-
-static const struct pd_blob_sig sg_144 = { true, 14912, 0x6DAF8AE1u, 2, 0x35D6C79DC91B1120ull, 0x64F7, 0, false };
-
-static const struct pd_blob_sig sg_145 = { true, 4096, 0x584F6966u, 0, 0xBB049B1882F29ABCull, 0xE63E, 0, false };
-
-static const struct pd_region_page rp_146[1] = { { &sg_144, &sg_131, &sg_145, 112, 0, "SEAGLASS", 0, 0 } };
-
-static const struct pd_party_backdrop pb_147[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x4A4A63, 0x4A4A63, 0x4A4A63 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x4A4A63, 0x4A4A63, 0x4A4A63 } } };
-
-static const unsigned char ma_148[213][5] = { { 0, 5, 13, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 2, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 8, 2, 1 }, { 0, 1, 7, 1, 2 }, { 0, 13, 2, 1, 1 }, { 0, 19, 5, 2, 1 }, { 0, 25, 7, 2, 1 }, { 0, 22, 9, 1, 1 }, { 0, 28, 10, 1, 2 }, { 0, 5, 12, 1, 1 }, { 0, 3, 11, 2, 1 }, { 0, 5, 10, 4, 1 }, { 0, 1, 9, 1, 3 }, { 0, 1, 12, 1, 3 }, { 0, 1, 15, 2, 1 }, { 0, 4, 16, 3, 1 }, { 0, 7, 16, 2, 1 }, { 0, 9, 14, 1, 3 }, { 0, 9, 9, 1, 3 }, { 0, 9, 2, 1, 6 }, { 0, 7, 5, 2, 1 }, { 0, 5, 2, 4, 1 }, { 0, 2, 2, 2, 3 }, { 0, 1, 4, 1, 3 }, { 0, 2, 7, 4, 1 }, { 0, 6, 8, 3, 1 }, { 0, 11, 8, 2, 1 }, { 0, 12, 2, 1, 6 }, { 0, 14, 2, 1, 4 }, { 0, 15, 5, 4, 1 }, { 0, 17, 6, 1, 2 }, { 0, 13, 8, 5, 1 }, { 0, 21, 5, 4, 3 }, { 0, 25, 5, 2, 2 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 25, 12, 2, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 16, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 10, 12, 3, 1 }, { 0, 21, 5, 4, 3 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 4, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
-
-static const struct pd_bag_palette bp_149 = { { { 0x292929, 1 }, { 0xB5B5B5, 1 }, { 0x292929, 1 }, { 0xC6CEDE, 1 } }, { { 0x29394A, 1 } }, 4, 3, 1, 0xC6CEDE, 0x292929, 0x636363, 0xD6D6CE, 0x636363, 0xD6D6CE, 0xFF5200, 0x001031, 0xFFFFFF, 0x636363, true, true, 0x08397B, 0x004AA5 };
-
-static const struct pd_bag_palette bp_150 = { { { 0x1D1D1D, 1 }, { 0x323232, 1 }, { 0x1D1D1D, 1 }, { 0x32353B, 1 } }, { { 0x1D1F22, 1 } }, 4, 3, 1, 0x32353B, 0x2F2F2F, 0xD7D7D7, 0x4A4947, 0xD7D7D7, 0x4A4947, 0xFF5200, 0x131823, 0xB5B5B5, 0x383838, true, true, 0x0D203F, 0x0E2850 };
-
-static const struct pd_party_style ps_151 = {
+static const struct pd_party_style ps_171 = {
     PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, -1, -1, PD_OD_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -2124,7 +2273,7 @@ static const struct pd_party_style ps_151 = {
     "Egg",
 };
 
-static const struct pd_config patch_41 = {
+static const struct pd_config patch_43 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -2156,14 +2305,14 @@ static const struct pd_config patch_41 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_120,
+    .partyFns = &pf_141,
 };
 
-static const struct pd_party_palette pp_152 = { { 0x4A4A63, 0xB5945A, 0x8C6B31, 0xB5945A, 0x8C6B31, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF2121, 0xE7C69C, 0xBD9C63, 0xE7C69C, 0xBD9C63, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xC6C6C6, 0x949494, 0xC6C6C6, 0x949494, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFDE00, 0xFFDE00, { 0x00A500, 0x18D621 }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_palette pp_172 = { { 0x4A4A63, 0xB5945A, 0x8C6B31, 0xB5945A, 0x8C6B31, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF2121, 0xE7C69C, 0xBD9C63, 0xE7C69C, 0xBD9C63, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4A63, 0xC6C6C6, 0x949494, 0xC6C6C6, 0x949494, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFDE00, 0xFFDE00, { 0x00A500, 0x18D621 }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_party_backdrop pb_153[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x63BD7B, 0x529C6B, 0x42845A } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x63BD7B, 0x529C6B, 0x42845A } } };
+static const struct pd_party_backdrop pb_173[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x63BD7B, 0x529C6B, 0x42845A } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x63BD7B, 0x529C6B, 0x42845A } } };
 
-static const struct pd_config patch_42 = {
+static const struct pd_config patch_44 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -2195,26 +2344,18 @@ static const struct pd_config patch_42 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_120,
+    .partyFns = &pf_141,
 };
 
-static const struct pd_party_palette pp_154 = { { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xADADAD, 0xADADAD, 0xADADAD, 0xADADAD, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x000000, 0x000000 }, { 0x000000, 0x000000 }, { 0x000000, 0x000000 }, { 0xFFFFFF, 0xFFFFFF }, { 0x525252, 0xADADAD, 0xADADAD, 0xFFFFFF }, 89 };
+static const struct pd_blob_sig sg_174 = { true, 9216, 0xA57F2F12u, 0, 0x2904380E9ECA3763ull, 0x8702, 0, false };
 
-static const struct pd_party_palette pp_155 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x525252, 0x525252, 0x525252, 0x525252, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0xE8E8E8, 0xE8E8E8 }, { 0xE8E8E8, 0xE8E8E8 }, { 0xE8E8E8, 0xE8E8E8 }, { 0x181818, 0x181818 }, { 0xADADAD, 0x525252, 0x525252, 0x181818 }, 89 };
+static const struct pd_blob_sig sg_175 = { false, 64, 0xFE924112u, 0, 0x51B90888E2D487A8ull, 0x3748, 0, false };
 
-static const struct pd_bag_palette bp_156 = { { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, 4, 3, 3, 0xFFFFFF, 0xADADAD, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0x000000, PD_NO_SHADOW, true, true, 0xFFFFFF, 0xFFFFFF };
+static const struct pd_blob_sig sg_176 = { true, 2048, 0x09386925u, 0, 0x5359D87FEB8038E2ull, 0x3925, 0, false };
 
-static const struct pd_bag_palette bp_157 = { { { 0x171717, 1 }, { 0x3D3D3D, 1 }, { 0x171717, 1 }, { 0x3D3D3D, 1 } }, { { 0x171717, 1 }, { 0x3D3D3D, 1 }, { 0x171717, 1 } }, 4, 3, 3, 0x3D3D3D, 0x434343, 0xEDEDED, PD_NO_SHADOW, 0xEDEDED, PD_NO_SHADOW, 0x000000, 0x3D3D3D, 0xEDEDED, PD_NO_SHADOW, true, true, 0x6C6E73, 0x6C6E73 };
+static const struct pd_region_page rp_177[1] = { { &sg_174, &sg_175, &sg_176, 112, 0, "GLAZED", 0, 0 } };
 
-static const struct pd_blob_sig sg_158 = { true, 9216, 0xA57F2F12u, 0, 0x2904380E9ECA3763ull, 0x8702, 0, false };
-
-static const struct pd_blob_sig sg_159 = { false, 64, 0xFE924112u, 0, 0x51B90888E2D487A8ull, 0x3748, 0, false };
-
-static const struct pd_blob_sig sg_160 = { true, 2048, 0x09386925u, 0, 0x5359D87FEB8038E2ull, 0x3925, 0, false };
-
-static const struct pd_region_page rp_161[1] = { { &sg_158, &sg_159, &sg_160, 112, 0, "GLAZED", 0, 0 } };
-
-static const struct pd_config patch_43 = {
+static const struct pd_config patch_45 = {
     .flyFlagGet = 134862736,
     .flySetUp = 136009860,
     .flyGetMapsecType = 135413080,
@@ -2255,26 +2396,26 @@ static const struct pd_config patch_43 = {
     .pcFn = 135034233,
     .pcCrcs = { 4013332666, 2165866824 },
     .pcScript = 33816564,
-    .partyFns = &pf_51,
+    .partyFns = &pf_62,
 };
 
-static const unsigned char ma_162[213][5] = { { 0, 9, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 16, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 5, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 11, 6, 1, 1 }, { 0, 9, 8, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 3, 6, 1, 2 }, { 0, 10, 3, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 8, 12, 1, 1 }, { 0, 4, 14, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 9, 7, 1, 1 }, { 0, 7, 4, 1, 2 }, { 0, 8, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 3, 1, 1 }, { 0, 5, 10, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 2, 7, 1, 3 }, { 0, 11, 9, 1, 3 }, { 0, 5, 5, 1, 1 }, { 0, 10, 12, 1, 1 }, { 0, 8, 13, 1, 2 }, { 0, 2, 2, 1, 1 }, { 0, 9, 7, 1, 1 }, { 0, 2, 14, 2, 1 }, { 0, 3, 5, 2, 1 }, { 0, 2, 12, 1, 2 }, { 0, 8, 8, 1, 2 }, { 0, 10, 8, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 10, 9, 1, 1 }, { 0, 5, 14, 3, 1 }, { 0, 9, 12, 1, 1 }, { 0, 28, 12, 1, 1 }, { 0, 25, 12, 1, 1 }, { 0, 23, 9, 1, 1 }, { 0, 24, 5, 1, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 28, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 4, 7, 2, 1 }, { 0, 21, 5, 4, 3 }, { 0, 28, 12, 1, 1 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 10, 9, 1, 1 }, { 0, 28, 15, 1, 1 }, { 0, 11, 4, 1, 2 }, { 0, 6, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 12, 15, 2, 2 }, { 0, 9, 13, 2, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 12, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 22, 7, 1, 1 }, { 0, 19, 9, 1, 1 }, { 0, 24, 7, 1, 1 }, { 0, 21, 11, 1, 1 }, { 0, 17, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 26, 12, 2, 1 }, { 255, 0, 0, 0, 0 }, { 0, 23, 10, 1, 3 }, { 0, 23, 13, 1, 1 }, { 0, 21, 12, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 22, 8, 1, 1 }, { 0, 20, 7, 2, 1 }, { 0, 19, 7, 1, 2 }, { 0, 18, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 23, 7, 1, 1 }, { 0, 24, 6, 1, 1 }, { 0, 25, 7, 1, 1 }, { 0, 27, 8, 1, 2 }, { 0, 27, 10, 1, 2 }, { 0, 16, 11, 2, 1 }, { 0, 25, 10, 1, 2 }, { 0, 24, 9, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 1, 1 }, { 0, 21, 13, 1, 1 }, { 0, 22, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 22, 10, 1, 1 }, { 0, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 16, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 9, 1, 2 }, { 0, 15, 12, 1, 1 }, { 0, 18, 4, 1, 1 }, { 0, 27, 7, 1, 1 }, { 0, 28, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 19, 5, 1, 2 }, { 0, 19, 4, 1, 1 }, { 0, 28, 13, 1, 2 }, { 0, 12, 15, 2, 2 }, { 255, 0, 0, 0, 0 }, { 0, 22, 7, 1, 1 }, { 0, 22, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 16, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 15, 4, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 13, 8, 1, 1 }, { 0, 13, 12, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 15, 16, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
+static const unsigned char ma_178[213][5] = { { 0, 9, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 16, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 5, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 11, 6, 1, 1 }, { 0, 9, 8, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 3, 6, 1, 2 }, { 0, 10, 3, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 8, 12, 1, 1 }, { 0, 4, 14, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 9, 7, 1, 1 }, { 0, 7, 4, 1, 2 }, { 0, 8, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 3, 1, 1 }, { 0, 5, 10, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 2, 7, 1, 3 }, { 0, 11, 9, 1, 3 }, { 0, 5, 5, 1, 1 }, { 0, 10, 12, 1, 1 }, { 0, 8, 13, 1, 2 }, { 0, 2, 2, 1, 1 }, { 0, 9, 7, 1, 1 }, { 0, 2, 14, 2, 1 }, { 0, 3, 5, 2, 1 }, { 0, 2, 12, 1, 2 }, { 0, 8, 8, 1, 2 }, { 0, 10, 8, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 10, 9, 1, 1 }, { 0, 5, 14, 3, 1 }, { 0, 9, 12, 1, 1 }, { 0, 28, 12, 1, 1 }, { 0, 25, 12, 1, 1 }, { 0, 23, 9, 1, 1 }, { 0, 24, 5, 1, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 28, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 4, 7, 2, 1 }, { 0, 21, 5, 4, 3 }, { 0, 28, 12, 1, 1 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 10, 9, 1, 1 }, { 0, 28, 15, 1, 1 }, { 0, 11, 4, 1, 2 }, { 0, 6, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 12, 15, 2, 2 }, { 0, 9, 13, 2, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 12, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 22, 7, 1, 1 }, { 0, 19, 9, 1, 1 }, { 0, 24, 7, 1, 1 }, { 0, 21, 11, 1, 1 }, { 0, 17, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 26, 12, 2, 1 }, { 255, 0, 0, 0, 0 }, { 0, 23, 10, 1, 3 }, { 0, 23, 13, 1, 1 }, { 0, 21, 12, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 22, 8, 1, 1 }, { 0, 20, 7, 2, 1 }, { 0, 19, 7, 1, 2 }, { 0, 18, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 23, 7, 1, 1 }, { 0, 24, 6, 1, 1 }, { 0, 25, 7, 1, 1 }, { 0, 27, 8, 1, 2 }, { 0, 27, 10, 1, 2 }, { 0, 16, 11, 2, 1 }, { 0, 25, 10, 1, 2 }, { 0, 24, 9, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 1, 1 }, { 0, 21, 13, 1, 1 }, { 0, 22, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 22, 10, 1, 1 }, { 0, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 16, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 9, 1, 2 }, { 0, 15, 12, 1, 1 }, { 0, 18, 4, 1, 1 }, { 0, 27, 7, 1, 1 }, { 0, 28, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 19, 5, 1, 2 }, { 0, 19, 4, 1, 1 }, { 0, 28, 13, 1, 2 }, { 0, 12, 15, 2, 2 }, { 255, 0, 0, 0, 0 }, { 0, 22, 7, 1, 1 }, { 0, 22, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 16, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 15, 4, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 13, 8, 1, 1 }, { 0, 13, 12, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 15, 16, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
 
-static const struct pd_bag_palette bp_163 = { { { 0x8C8C8C, 2 }, { 0x393139, 1 }, { 0x636373, 1 }, { 0xFFE78C, 2 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xFFFFCE, 0, 0x000000, 0xD6D6CE, 0x000000, 0xBD9C5A, 0xFF5200, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0xC6C6C6, 0xADADAD };
+static const struct pd_bag_palette bp_179 = { { { 0x8C8C8C, 2 }, { 0x393139, 1 }, { 0x636373, 1 }, { 0xFFE78C, 2 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xFFFFCE, 0, 0x000000, 0xD6D6CE, 0x000000, 0xBD9C5A, 0xFF5200, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0xC6C6C6, 0xADADAD };
 
-static const struct pd_bag_palette bp_164 = { { { 0x2C2C2C, 2 }, { 0x201E20, 1 }, { 0x262628, 1 }, { 0x40342A, 2 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x463E2D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x464036, 0xFF5200, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x56585D, 0x4C4E53 };
+static const struct pd_bag_palette bp_180 = { { { 0x2C2C2C, 2 }, { 0x201E20, 1 }, { 0x262628, 1 }, { 0x40342A, 2 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x463E2D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x464036, 0xFF5200, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x56585D, 0x4C4E53 };
 
-static const struct pd_blob_sig sg_165 = { false, 16384, 0x1C9AF214u, 0, 0x2B6295F6545D699Bull, 0x1747, 0, true };
+static const struct pd_blob_sig sg_181 = { false, 16384, 0x1C9AF214u, 0, 0x2B6295F6545D699Bull, 0x1747, 0, true };
 
-static const struct pd_blob_sig sg_166 = { false, 4096, 0xC3BF9010u, 0, 0x0702C0DA78F172CEull, 0xA328, 0, true };
+static const struct pd_blob_sig sg_182 = { false, 4096, 0xC3BF9010u, 0, 0x0702C0DA78F172CEull, 0xA328, 0, true };
 
-static const struct pd_region_page rp_167[1] = { { &sg_165, &sg_131, &sg_166, 112, 0, "HNS", 0, 0 } };
+static const struct pd_region_page rp_183[1] = { { &sg_181, &sg_152, &sg_182, 112, 0, "HNS", 0, 0 } };
 
-static const unsigned char gw_168[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 9, 3, 3, 3, 8, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const unsigned char gw_184[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 3, 3, 3, 3, 8, 8, 7, 3, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 9, 3, 3, 3, 8, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_style ps_169 = {
+static const struct pd_party_style ps_185 = {
     PD_HNS_PARTY_BG_GFX, PD_HNS_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_HNS_BALL_GFX, PD_HNS_BALL_PAL, PD_HNS_STATUS_GFX, PD_HNS_STATUS_PAL, PD_HNS_FONT_SMALL, false, 10, 7,
-    gw_168, 52, 119,
+    gw_184, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -2282,9 +2423,25 @@ static const struct pd_party_style ps_169 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_170[1] = { { PD_HNS_PARTY_BG_GFX, PD_HNS_PARTY_BG_PAL, PD_HNS_PARTY_BG_MAP, 2, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_186[1] = { { PD_HNS_PARTY_BG_GFX, PD_HNS_PARTY_BG_PAL, PD_HNS_PARTY_BG_MAP, 2, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_config patch_44 = {
+static const uint16_t med_187[62] = { 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 53, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 73, 74, 75, 76, 77, 78, 514, 515, 516, 517, 518, 520, 522, 523, 806, 807, 808, 809, 810, 811, 816, 817, 818, 819 };
+
+static const uint16_t pp1_188[5] = { 49, 50, 71, 72, 519 };
+
+static const uint16_t ppa_189[2] = { 51, 52 };
+
+static const uint16_t mail_190[12] = { 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210 };
+
+static const uint32_t uf_191[4] = { 135716648u, 135716844u, 135716872u, 135716956u };
+
+static const struct pd_party_fns pf_192 = {
+    136046584u, 136050760u, 0u, 136080136u, 135688192u, 33769316u, 33768100u, 33816560u,
+    901, 40u, { 1525385051u, 404526527u, 1153848619u, 639029588u }, med_187, 62, pp1_188, 5, ppa_189, 2, mail_190, 12, uf_191, 4,
+    65, 292, 7,
+};
+
+static const struct pd_config patch_46 = {
     .flyFlagGet = 135529048,
     .flySetUp = 135946296,
     .flyGetMapsecType = 136277592,
@@ -2315,32 +2472,36 @@ static const struct pd_config patch_44 = {
     .fieldLocked = 136347640,
     .fieldCrcs = { 2933588048, 3338426589, 1254884486, 3787167027, 4216292896 },
     .repelVar = 16417,
-    .repelItems = { 86, 83, 84 },
+    .repelItems = { 114, 115, 116 },
     .gItems = 142143424,
     .itemNameLen = 14,
+    .itemParamOffset = 29,
     .pcSetupScript = 136347796,
     .pcSpecial = 63,
     .pcSpecials = 136921128,
     .pcFn = 136161485,
     .pcCrcs = { 2568486665, 890890470 },
     .pcScript = 33816564,
+    .partyFns = &pf_192,
 };
 
-static const unsigned char ma_171[125][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 13, 16, 1, 1 }, { 0, 10, 16, 1, 1 }, { 0, 10, 16, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 1, 8, 1, 1 }, { 0, 10, 16, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 27, 15, 1, 1 }, { 0, 28, 14, 1, 1 }, { 0, 28, 15, 1, 1 }, { 0, 26, 15, 1, 1 }, { 0, 26, 14, 1, 1 }, { 0, 28, 16, 1, 1 }, { 0, 28, 13, 1, 1 }, { 0, 26, 16, 1, 1 }, { 0, 27, 16, 1, 1 }, { 0, 27, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 13, 1, 1 }, { 0, 20, 9, 1, 1 }, { 0, 20, 4, 1, 1 }, { 0, 25, 4, 1, 1 }, { 0, 28, 7, 1, 1 }, { 0, 25, 9, 1, 1 }, { 0, 23, 7, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 20, 15, 1, 1 }, { 0, 17, 4, 1, 2 }, { 0, 25, 7, 1, 1 }, { 0, 20, 10, 1, 3 }, { 0, 20, 5, 1, 4 }, { 0, 21, 4, 2, 1 }, { 0, 22, 4, 1, 1 }, { 0, 25, 5, 1, 2 }, { 0, 25, 8, 1, 1 }, { 0, 24, 7, 1, 1 }, { 0, 26, 7, 2, 1 }, { 0, 26, 4, 3, 1 }, { 0, 28, 5, 1, 1 }, { 0, 26, 9, 2, 1 }, { 0, 28, 8, 1, 4 }, { 0, 27, 12, 2, 1 }, { 0, 27, 13, 1, 1 }, { 0, 26, 13, 1, 1 }, { 0, 22, 7, 1, 1 }, { 0, 22, 8, 1, 6 }, { 0, 23, 13, 2, 1 }, { 0, 23, 14, 3, 2 }, { 0, 21, 15, 2, 1 }, { 0, 20, 14, 1, 1 }, { 0, 18, 9, 2, 1 }, { 0, 25, 2, 1, 2 }, { 0, 26, 2, 1, 1 }, { 0, 20, 6, 1, 2 }, { 0, 23, 4, 1, 1 }, { 0, 21, 5, 6, 4 }, { 255, 0, 0, 0, 0 }, { 0, 28, 5, 1, 1 }, { 0, 23, 15, 1, 1 }, { 0, 24, 3, 1, 1 }, { 0, 28, 5, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 6, 9, 1, 2 }, { 0, 7, 5, 1, 1 }, { 0, 4, 8, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 17, 10, 1, 4 }, { 0, 15, 13, 3, 1 }, { 0, 16, 9, 1, 1 }, { 0, 11, 13, 3, 1 }, { 0, 10, 8, 1, 5 }, { 0, 9, 7, 2, 1 }, { 0, 8, 8, 1, 5 }, { 0, 8, 14, 1, 1 }, { 0, 6, 11, 1, 2 }, { 0, 6, 8, 1, 1 }, { 0, 7, 7, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 5, 5, 2, 1 }, { 0, 4, 5, 1, 3 }, { 0, 3, 8, 1, 3 }, { 0, 3, 11, 1, 1 }, { 0, 8, 5, 2, 1 }, { 0, 10, 4, 1, 1 }, { 0, 11, 5, 2, 1 }, { 0, 13, 6, 1, 5 }, { 0, 12, 10, 1, 3 }, { 0, 1, 11, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 1, 11, 1, 1 }, { 0, 11, 7, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 12, 4, 2, 1 }, { 0, 6, 13, 1, 2 }, { 0, 10, 3, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 17, 6, 1, 4 }, { 0, 15, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 4, 8, 1, 1 }, { 0, 7, 8, 1, 1 }, { 0, 1, 9, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 10, 16, 10, 1 }, { 0, 7, 4, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 8, 13, 1, 2 }, { 0, 3, 11, 1, 1 } };
+static const unsigned char ma_193[125][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 13, 16, 1, 1 }, { 0, 10, 16, 1, 1 }, { 0, 10, 16, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 1, 8, 1, 1 }, { 0, 10, 16, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 27, 15, 1, 1 }, { 0, 28, 14, 1, 1 }, { 0, 28, 15, 1, 1 }, { 0, 26, 15, 1, 1 }, { 0, 26, 14, 1, 1 }, { 0, 28, 16, 1, 1 }, { 0, 28, 13, 1, 1 }, { 0, 26, 16, 1, 1 }, { 0, 27, 16, 1, 1 }, { 0, 27, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 13, 1, 1 }, { 0, 20, 9, 1, 1 }, { 0, 20, 4, 1, 1 }, { 0, 25, 4, 1, 1 }, { 0, 28, 7, 1, 1 }, { 0, 25, 9, 1, 1 }, { 0, 23, 7, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 20, 15, 1, 1 }, { 0, 17, 4, 1, 2 }, { 0, 25, 7, 1, 1 }, { 0, 20, 10, 1, 3 }, { 0, 20, 5, 1, 4 }, { 0, 21, 4, 2, 1 }, { 0, 22, 4, 1, 1 }, { 0, 25, 5, 1, 2 }, { 0, 25, 8, 1, 1 }, { 0, 24, 7, 1, 1 }, { 0, 26, 7, 2, 1 }, { 0, 26, 4, 3, 1 }, { 0, 28, 5, 1, 1 }, { 0, 26, 9, 2, 1 }, { 0, 28, 8, 1, 4 }, { 0, 27, 12, 2, 1 }, { 0, 27, 13, 1, 1 }, { 0, 26, 13, 1, 1 }, { 0, 22, 7, 1, 1 }, { 0, 22, 8, 1, 6 }, { 0, 23, 13, 2, 1 }, { 0, 23, 14, 3, 2 }, { 0, 21, 15, 2, 1 }, { 0, 20, 14, 1, 1 }, { 0, 18, 9, 2, 1 }, { 0, 25, 2, 1, 2 }, { 0, 26, 2, 1, 1 }, { 0, 20, 6, 1, 2 }, { 0, 23, 4, 1, 1 }, { 0, 21, 5, 6, 4 }, { 255, 0, 0, 0, 0 }, { 0, 28, 5, 1, 1 }, { 0, 23, 15, 1, 1 }, { 0, 24, 3, 1, 1 }, { 0, 28, 5, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 6, 9, 1, 2 }, { 0, 7, 5, 1, 1 }, { 0, 4, 8, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 17, 10, 1, 4 }, { 0, 15, 13, 3, 1 }, { 0, 16, 9, 1, 1 }, { 0, 11, 13, 3, 1 }, { 0, 10, 8, 1, 5 }, { 0, 9, 7, 2, 1 }, { 0, 8, 8, 1, 5 }, { 0, 8, 14, 1, 1 }, { 0, 6, 11, 1, 2 }, { 0, 6, 8, 1, 1 }, { 0, 7, 7, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 5, 5, 2, 1 }, { 0, 4, 5, 1, 3 }, { 0, 3, 8, 1, 3 }, { 0, 3, 11, 1, 1 }, { 0, 8, 5, 2, 1 }, { 0, 10, 4, 1, 1 }, { 0, 11, 5, 2, 1 }, { 0, 13, 6, 1, 5 }, { 0, 12, 10, 1, 3 }, { 0, 1, 11, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 1, 11, 1, 1 }, { 0, 11, 7, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 12, 4, 2, 1 }, { 0, 6, 13, 1, 2 }, { 0, 10, 3, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 17, 6, 1, 4 }, { 0, 15, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 4, 8, 1, 1 }, { 0, 7, 8, 1, 1 }, { 0, 1, 9, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 10, 16, 10, 1 }, { 0, 7, 4, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 8, 13, 1, 2 }, { 0, 3, 11, 1, 1 } };
 
-static const struct pd_party_palette pp_172 = { { 0x4AF7FF, 0x187BB5, 0x187BB5, 0x187BB5, 0x187BB5, 0x4AF7FF, PD_NO_SHADOW }, { 0xFF7331, 0x7BD6EF, 0x7BD6EF, 0x7BD6EF, 0x7BD6EF, 0xFF7331, PD_NO_SHADOW }, { 0x4A4A63, 0xC66B10, 0xC66B10, 0xC66B10, 0xC66B10, 0x4A4A63, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x737373, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const unsigned char ma_194[250][5] = { { 255, 0, 0, 0, 0 }, { 0, 7, 16, 1, 1 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 19, 5, 2, 1 }, { 0, 3, 11, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 0, 25, 7, 1, 1 }, { 0, 5, 13, 1, 1 }, { 0, 5, 10, 1, 1 }, { 0, 5, 6, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 19, 8, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 13, 14, 1, 1 }, { 0, 5, 16, 1, 1 }, { 0, 25, 5, 1, 2 }, { 0, 15, 8, 1, 1 }, { 0, 5, 11, 1, 2 }, { 0, 5, 7, 1, 3 }, { 0, 6, 6, 4, 1 }, { 0, 9, 5, 6, 1 }, { 0, 15, 6, 1, 2 }, { 0, 15, 9, 1, 2 }, { 0, 13, 8, 2, 1 }, { 0, 16, 8, 3, 1 }, { 0, 16, 5, 3, 1 }, { 0, 19, 5, 1, 3 }, { 0, 16, 11, 3, 1 }, { 0, 19, 9, 1, 5 }, { 0, 17, 13, 2, 1 }, { 0, 16, 13, 1, 2 }, { 0, 14, 14, 2, 1 }, { 0, 8, 8, 4, 1 }, { 0, 8, 9, 1, 5 }, { 0, 8, 14, 5, 1 }, { 0, 13, 15, 1, 2 }, { 0, 6, 16, 7, 1 }, { 0, 5, 14, 1, 2 }, { 0, 3, 10, 2, 1 }, { 0, 15, 3, 1, 2 }, { 0, 16, 3, 2, 1 }, { 0, 5, 8, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 16, 11, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 19, 7, 1, 1 }, { 0, 9, 16, 1, 1 }, { 0, 14, 5, 1, 1 }, { 0, 19, 6, 1, 1 }, { 0, 20, 12, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 11, 15, 1, 1 }, { 0, 9, 10, 1, 2 }, { 0, 11, 4, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 5, 13, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 19, 4, 1, 1 }, { 0, 25, 8, 1, 5 }, { 0, 21, 12, 4, 1 }, { 0, 22, 7, 3, 1 }, { 0, 16, 12, 4, 1 }, { 0, 15, 7, 1, 5 }, { 0, 14, 6, 2, 1 }, { 0, 13, 7, 1, 6 }, { 0, 12, 15, 2, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 7, 1, 3 }, { 0, 10, 6, 3, 1 }, { 0, 11, 5, 1, 1 }, { 0, 8, 4, 3, 1 }, { 0, 7, 4, 1, 2 }, { 0, 6, 6, 1, 5 }, { 0, 6, 11, 1, 3 }, { 0, 12, 4, 4, 1 }, { 0, 16, 3, 1, 1 }, { 0, 17, 4, 2, 1 }, { 0, 19, 5, 1, 4 }, { 0, 18, 8, 1, 4 }, { 0, 3, 13, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 10, 3, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 16, 6, 3, 2 }, { 0, 19, 3, 1, 1 }, { 0, 2, 12, 1, 2 }, { 0, 18, 3, 1, 1 }, { 0, 9, 14, 2, 2 }, { 0, 16, 2, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 17, 6, 1, 4 }, { 0, 21, 7, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 11, 7, 2, 2 }, { 0, 3, 11, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 15, 16, 10, 1 }, { 0, 11, 3, 1, 1 }, { 0, 21, 11, 1, 1 }, { 0, 13, 13, 1, 2 }, { 0, 7, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 13, 16, 1, 1 }, { 0, 10, 16, 1, 1 }, { 0, 10, 16, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 1, 8, 1, 1 }, { 0, 10, 16, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 27, 15, 1, 1 }, { 0, 28, 14, 1, 1 }, { 0, 28, 15, 1, 1 }, { 0, 26, 15, 1, 1 }, { 0, 26, 14, 1, 1 }, { 0, 28, 16, 1, 1 }, { 0, 28, 13, 1, 1 }, { 0, 26, 16, 1, 1 }, { 0, 27, 16, 1, 1 }, { 0, 27, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 13, 1, 1 }, { 0, 20, 9, 1, 1 }, { 0, 20, 4, 1, 1 }, { 0, 25, 4, 1, 1 }, { 0, 28, 7, 1, 1 }, { 0, 25, 9, 1, 1 }, { 0, 23, 7, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 20, 15, 1, 1 }, { 0, 17, 4, 1, 2 }, { 0, 25, 7, 1, 1 }, { 0, 20, 10, 1, 3 }, { 0, 20, 5, 1, 4 }, { 0, 21, 4, 2, 1 }, { 0, 22, 4, 1, 1 }, { 0, 25, 5, 1, 2 }, { 0, 25, 8, 1, 1 }, { 0, 24, 7, 1, 1 }, { 0, 26, 7, 2, 1 }, { 0, 26, 4, 3, 1 }, { 0, 28, 5, 1, 1 }, { 0, 26, 9, 2, 1 }, { 0, 28, 8, 1, 4 }, { 0, 27, 12, 2, 1 }, { 0, 27, 13, 1, 1 }, { 0, 26, 13, 1, 1 }, { 0, 22, 7, 1, 1 }, { 0, 22, 8, 1, 6 }, { 0, 23, 13, 2, 1 }, { 0, 23, 14, 3, 2 }, { 0, 21, 15, 2, 1 }, { 0, 20, 14, 1, 1 }, { 0, 18, 9, 2, 1 }, { 0, 25, 2, 1, 2 }, { 0, 26, 2, 1, 1 }, { 0, 20, 6, 1, 2 }, { 0, 23, 4, 1, 1 }, { 0, 21, 5, 6, 4 }, { 255, 0, 0, 0, 0 }, { 0, 28, 5, 1, 1 }, { 0, 23, 15, 1, 1 }, { 0, 24, 3, 1, 1 }, { 0, 28, 5, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 6, 9, 1, 2 }, { 0, 7, 5, 1, 1 }, { 0, 4, 8, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 17, 10, 1, 4 }, { 0, 15, 13, 3, 1 }, { 0, 16, 9, 1, 1 }, { 0, 11, 13, 3, 1 }, { 0, 10, 8, 1, 5 }, { 0, 9, 7, 2, 1 }, { 0, 8, 8, 1, 5 }, { 0, 8, 14, 1, 1 }, { 0, 6, 11, 1, 2 }, { 0, 6, 8, 1, 1 }, { 0, 7, 7, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 5, 5, 2, 1 }, { 0, 4, 5, 1, 3 }, { 0, 3, 8, 1, 3 }, { 0, 3, 11, 1, 1 }, { 0, 8, 5, 2, 1 }, { 0, 10, 4, 1, 1 }, { 0, 11, 5, 2, 1 }, { 0, 13, 6, 1, 5 }, { 0, 12, 10, 1, 3 }, { 0, 1, 11, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 1, 11, 1, 1 }, { 0, 11, 7, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 12, 4, 2, 1 }, { 0, 6, 13, 1, 2 }, { 0, 10, 3, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 17, 6, 1, 4 }, { 0, 15, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 4, 8, 1, 1 }, { 0, 7, 8, 1, 1 }, { 0, 1, 9, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 10, 16, 10, 1 }, { 0, 7, 4, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 8, 13, 1, 2 }, { 0, 3, 11, 1, 1 } };
 
-static const struct pd_blob_sig sg_173 = { true, 16384, 0xE19B0CBDu, 0, 0xCBBF634D2ACD727Aull, 0x7D56, 0, false };
+static const struct pd_party_palette pp_195 = { { 0x4AF7FF, 0x187BB5, 0x187BB5, 0x187BB5, 0x187BB5, 0x4AF7FF, PD_NO_SHADOW }, { 0xFF7331, 0x7BD6EF, 0x7BD6EF, 0x7BD6EF, 0x7BD6EF, 0xFF7331, PD_NO_SHADOW }, { 0x4A4A63, 0xC66B10, 0xC66B10, 0xC66B10, 0xC66B10, 0x4A4A63, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x737373, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_blob_sig sg_174 = { false, 64, 0x41B6B3C6u, 0, 0x7B0104CF13C24682ull, 0x875D, 0, false };
+static const struct pd_blob_sig sg_196 = { true, 16384, 0xE19B0CBDu, 0, 0xCBBF634D2ACD727Aull, 0x7D56, 0, false };
 
-static const struct pd_blob_sig sg_175 = { true, 4096, 0xC0BC8D2Fu, 0, 0x396B6FD669E369AFull, 0x5FD1, 0, false };
+static const struct pd_blob_sig sg_197 = { false, 64, 0x41B6B3C6u, 0, 0x7B0104CF13C24682ull, 0x875D, 0, false };
 
-static const struct pd_region_page rp_176[1] = { { &sg_173, &sg_174, &sg_175, 112, 0, "LAZARUS", 0, 0 } };
+static const struct pd_blob_sig sg_198 = { true, 4096, 0xC0BC8D2Fu, 0, 0x396B6FD669E369AFull, 0x5FD1, 0, false };
 
-static const struct pd_party_backdrop pb_177[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF } } };
+static const struct pd_region_page rp_199[1] = { { &sg_196, &sg_197, &sg_198, 112, 0, "LAZARUS", 0, 0 } };
 
-static const struct pd_config patch_45 = {
+static const struct pd_party_backdrop pb_200[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF } } };
+
+static const struct pd_config patch_47 = {
     .flyFlagGet = 135350432,
     .flySetUp = 135905472,
     .flyGetMapsecType = 136303368,
@@ -2382,11 +2543,11 @@ static const struct pd_config patch_45 = {
     .pcScript = 33816564,
 };
 
-static const unsigned char ma_178[213][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 4, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 11, 9, 1, 1 }, { 0, 9, 12, 1, 1 }, { 0, 9, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 7, 5, 1, 1 }, { 0, 6, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 5, 1, 2 }, { 0, 2, 4, 2, 1 }, { 0, 5, 9, 3, 1 }, { 0, 9, 9, 2, 1 }, { 0, 12, 9, 4, 1 }, { 0, 14, 9, 1, 1 }, { 0, 16, 9, 1, 1 }, { 0, 13, 10, 1, 4 }, { 0, 14, 12, 1, 1 }, { 0, 13, 14, 1, 1 }, { 0, 12, 14, 3, 1 }, { 0, 9, 10, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 5, 4, 3, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 21, 4, 2, 2 }, { 0, 22, 3, 2, 1 }, { 0, 24, 3, 1, 1 }, { 0, 26, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 8, 1, 1 }, { 0, 8, 9, 1, 1 }, { 0, 9, 13, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
+static const unsigned char ma_201[213][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 4, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 11, 9, 1, 1 }, { 0, 9, 12, 1, 1 }, { 0, 9, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 7, 5, 1, 1 }, { 0, 6, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 5, 1, 2 }, { 0, 2, 4, 2, 1 }, { 0, 5, 9, 3, 1 }, { 0, 9, 9, 2, 1 }, { 0, 12, 9, 4, 1 }, { 0, 14, 9, 1, 1 }, { 0, 16, 9, 1, 1 }, { 0, 13, 10, 1, 4 }, { 0, 14, 12, 1, 1 }, { 0, 13, 14, 1, 1 }, { 0, 12, 14, 3, 1 }, { 0, 9, 10, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 5, 4, 3, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 21, 4, 2, 2 }, { 0, 22, 3, 2, 1 }, { 0, 24, 3, 1, 1 }, { 0, 26, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 8, 1, 1 }, { 0, 8, 9, 1, 1 }, { 0, 9, 13, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
 
-static const struct pd_party_style ps_179 = {
+static const struct pd_party_style ps_202 = {
     PD_LGO_PARTY_BG_GFX, PD_LGO_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_LGO_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -2394,29 +2555,29 @@ static const struct pd_party_style ps_179 = {
     "Egg",
 };
 
-static const struct pd_party_backdrop pb_180[1] = { { PD_LGO_PARTY_BG_GFX, PD_LGO_PARTY_BG_PAL, PD_LGO_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_203[1] = { { PD_LGO_PARTY_BG_GFX, PD_LGO_PARTY_BG_PAL, PD_LGO_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_party_palette pp_181 = { { 0x293942, 0x6BCEC6, 0x42AD9C, 0x42AD9C, 0x6BCEC6, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x636363, 0xBDE7E7, 0x84DED6, 0x84DED6, 0xBDE7E7, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x293942, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x292129, 0x525252, 0x525252, 0x525252, 0x525252, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x292129, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_palette pp_204 = { { 0x293942, 0x6BCEC6, 0x42AD9C, 0x42AD9C, 0x6BCEC6, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x636363, 0xBDE7E7, 0x84DED6, 0x84DED6, 0xBDE7E7, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x293942, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x292129, 0x525252, 0x525252, 0x525252, 0x525252, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x292129, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_bag_palette bp_182 = { { { 0x7B7B7B, 1 }, { 0xE7DEA5, 1 }, { 0xF7CE73, 2 }, { 0xD6B54A, 1 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xFFFFCE, 0, 0x000000, 0xD6D6CE, 0x000000, 0xD6B54A, 0xFF5200, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0xC6E7FF, 0xADCEE7 };
+static const struct pd_bag_palette bp_205 = { { { 0x7B7B7B, 1 }, { 0xE7DEA5, 1 }, { 0xF7CE73, 2 }, { 0xD6B54A, 1 } }, { { 0x7B7B7B, 1 } }, 4, 3, 1, 0xFFFFCE, 0, 0x000000, 0xD6D6CE, 0x000000, 0xD6B54A, 0xFF5200, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0xC6E7FF, 0xADCEE7 };
 
-static const struct pd_bag_palette bp_183 = { { { 0x292929, 1 }, { 0x3B352E, 1 }, { 0x403725, 2 }, { 0x322C27, 1 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x463E2D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x473E36, 0xFF5200, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x556573, 0x4C5B6A };
+static const struct pd_bag_palette bp_206 = { { { 0x292929, 1 }, { 0x3B352E, 1 }, { 0x403725, 2 }, { 0x322C27, 1 } }, { { 0x292929, 1 } }, 4, 3, 1, 0x463E2D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x473E36, 0xFF5200, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x556573, 0x4C5B6A };
 
-static const struct pd_blob_sig sg_184 = { true, 128, 0xB24EF71Fu, 0, 0x2A08A5C47C6E7612ull, 0x19A3, 0, false };
+static const struct pd_blob_sig sg_207 = { true, 128, 0xB24EF71Fu, 0, 0x2A08A5C47C6E7612ull, 0x19A3, 0, false };
 
-static const struct pd_blob_sig sg_185 = { false, 32, 0x573A4265u, 0, 0xCFC7F16B8865238Dull, 0x20CB, 0, false };
+static const struct pd_blob_sig sg_208 = { false, 32, 0x573A4265u, 0, 0xCFC7F16B8865238Dull, 0x20CB, 0, false };
 
-static const struct pd_blob_sig sg_186 = { true, 35840, 0x51C20902u, 0, 0x1A15F051E39B3D24ull, 0xA4A9, 0, false };
+static const struct pd_blob_sig sg_209 = { true, 35840, 0x51C20902u, 0, 0x1A15F051E39B3D24ull, 0xA4A9, 0, false };
 
-static const struct pd_blob_sig sg_187 = { false, 96, 0x0FA91ED4u, 0, 0xE8817EF78B3F07E3ull, 0x055C, 0, false };
+static const struct pd_blob_sig sg_210 = { false, 96, 0x0FA91ED4u, 0, 0xE8817EF78B3F07E3ull, 0x055C, 0, false };
 
-static const struct pd_blob_sig sg_188 = { true, 2048, 0xF6C5E028u, 0, 0xA6B3B7D051BEF2BBull, 0x80F1, 0, false };
+static const struct pd_blob_sig sg_211 = { true, 2048, 0xF6C5E028u, 0, 0xA6B3B7D051BEF2BBull, 0x80F1, 0, false };
 
-static const struct pd_region_page rp_189[1] = { { &sg_186, &sg_187, &sg_188, 112, 2, "MONOMYTH", &sg_184, &sg_185 } };
+static const struct pd_region_page rp_212[1] = { { &sg_209, &sg_210, &sg_211, 112, 2, "MONOMYTH", &sg_207, &sg_208 } };
 
-static const struct pd_party_backdrop pb_190[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xFFBD52, 0xFFBD52, 0xFFBD52 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xFFBD52, 0xFFBD52, 0xFFBD52 } } };
+static const struct pd_party_backdrop pb_213[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xFFBD52, 0xFFBD52, 0xFFBD52 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xFFBD52, 0xFFBD52, 0xFFBD52 } } };
 
-static const struct pd_config patch_46 = {
+static const struct pd_config patch_48 = {
     .fieldVarGet = 134832232,
     .fieldVarSet = 134832288,
     .fieldCheckBag = 0,
@@ -2435,9 +2596,9 @@ static const struct pd_config patch_46 = {
     .pcScript = 33816564,
 };
 
-static const unsigned char ma_191[206][5] = { { 0, 2, 10, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 12, 14, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 11, 1, 1 }, { 0, 9, 12, 1, 1 }, { 0, 9, 2, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 3, 1, 1 }, { 0, 15, 11, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 10, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 4, 14, 3, 1 }, { 0, 6, 13, 1, 1 }, { 0, 7, 12, 2, 1 }, { 0, 9, 13, 1, 2 }, { 0, 10, 14, 2, 1 }, { 0, 12, 15, 1, 2 }, { 0, 13, 16, 1, 1 }, { 0, 15, 15, 1, 1 }, { 0, 13, 11, 2, 1 }, { 0, 9, 8, 2, 3 }, { 0, 9, 7, 1, 1 }, { 0, 10, 6, 2, 1 }, { 0, 16, 5, 1, 1 }, { 0, 12, 3, 4, 1 }, { 0, 10, 4, 3, 1 }, { 0, 9, 3, 1, 3 }, { 0, 5, 6, 4, 1 }, { 0, 4, 4, 1, 2 }, { 0, 4, 2, 5, 1 }, { 0, 18, 4, 2, 2 }, { 0, 20, 5, 1, 1 }, { 0, 20, 4, 5, 1 }, { 0, 25, 5, 1, 3 }, { 0, 23, 8, 3, 1 }, { 0, 20, 10, 1, 1 }, { 0, 17, 11, 2, 1 }, { 0, 16, 4, 2, 1 }, { 0, 16, 2, 1, 1 }, { 0, 6, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 14, 5, 1, 1 }, { 0, 14, 7, 2, 1 }, { 0, 16, 7, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 22, 8, 1, 2 }, { 0, 15, 16, 1, 1 }, { 0, 13, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 3, 1, 1 }, { 0, 4, 10, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 6, 12, 1, 1 }, { 0, 15, 14, 1, 1 }, { 0, 14, 16, 1, 1 }, { 0, 13, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 12, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 17, 13, 1, 1 }, { 0, 22, 4, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 7, 11, 1, 1 }, { 0, 2, 2, 1, 2 }, { 0, 15, 12, 1, 2 }, { 0, 14, 12, 1, 1 }, { 0, 16, 12, 1, 2 }, { 0, 5, 13, 1, 1 }, { 0, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 11, 11, 1, 1 }, { 0, 11, 15, 1, 1 }, { 0, 12, 11, 1, 1 }, { 0, 10, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 10, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 18, 10, 2, 1 }, { 0, 26, 13, 1, 1 }, { 0, 25, 4, 1, 1 }, { 0, 26, 3, 1, 2 }, { 0, 26, 2, 1, 1 }, { 0, 10, 9, 1, 1 }, { 0, 13, 6, 3, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 2, 1, 2 }, { 0, 12, 10, 1, 1 }, { 0, 23, 10, 1, 1 }, { 0, 25, 10, 1, 1 }, { 0, 22, 13, 1, 1 }, { 0, 24, 13, 1, 1 }, { 0, 24, 11, 1, 1 }, { 0, 20, 14, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 26, 14, 1, 1 }, { 0, 22, 14, 2, 1 }, { 0, 22, 14, 1, 1 }, { 0, 25, 12, 1, 1 }, { 0, 26, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 12, 1, 1 }, { 0, 23, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 10, 6, 5 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 11, 1, 1 }, { 0, 22, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 8, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 10, 3, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 18, 10, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 9, 1, 1 } };
+static const unsigned char ma_214[206][5] = { { 0, 2, 10, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 12, 14, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 11, 1, 1 }, { 0, 9, 12, 1, 1 }, { 0, 9, 2, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 3, 1, 1 }, { 0, 15, 11, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 10, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 4, 14, 3, 1 }, { 0, 6, 13, 1, 1 }, { 0, 7, 12, 2, 1 }, { 0, 9, 13, 1, 2 }, { 0, 10, 14, 2, 1 }, { 0, 12, 15, 1, 2 }, { 0, 13, 16, 1, 1 }, { 0, 15, 15, 1, 1 }, { 0, 13, 11, 2, 1 }, { 0, 9, 8, 2, 3 }, { 0, 9, 7, 1, 1 }, { 0, 10, 6, 2, 1 }, { 0, 16, 5, 1, 1 }, { 0, 12, 3, 4, 1 }, { 0, 10, 4, 3, 1 }, { 0, 9, 3, 1, 3 }, { 0, 5, 6, 4, 1 }, { 0, 4, 4, 1, 2 }, { 0, 4, 2, 5, 1 }, { 0, 18, 4, 2, 2 }, { 0, 20, 5, 1, 1 }, { 0, 20, 4, 5, 1 }, { 0, 25, 5, 1, 3 }, { 0, 23, 8, 3, 1 }, { 0, 20, 10, 1, 1 }, { 0, 17, 11, 2, 1 }, { 0, 16, 4, 2, 1 }, { 0, 16, 2, 1, 1 }, { 0, 6, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 14, 5, 1, 1 }, { 0, 14, 7, 2, 1 }, { 0, 16, 7, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 22, 8, 1, 2 }, { 0, 15, 16, 1, 1 }, { 0, 13, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 3, 1, 1 }, { 0, 4, 10, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 6, 12, 1, 1 }, { 0, 15, 14, 1, 1 }, { 0, 14, 16, 1, 1 }, { 0, 13, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 12, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 17, 13, 1, 1 }, { 0, 22, 4, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 7, 11, 1, 1 }, { 0, 2, 2, 1, 2 }, { 0, 15, 12, 1, 2 }, { 0, 14, 12, 1, 1 }, { 0, 16, 12, 1, 2 }, { 0, 5, 13, 1, 1 }, { 0, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 11, 11, 1, 1 }, { 0, 11, 15, 1, 1 }, { 0, 12, 11, 1, 1 }, { 0, 10, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 10, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 21, 10, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 18, 10, 2, 1 }, { 0, 26, 13, 1, 1 }, { 0, 25, 4, 1, 1 }, { 0, 26, 3, 1, 2 }, { 0, 26, 2, 1, 1 }, { 0, 10, 9, 1, 1 }, { 0, 13, 6, 3, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 2, 1, 2 }, { 0, 12, 10, 1, 1 }, { 0, 23, 10, 1, 1 }, { 0, 25, 10, 1, 1 }, { 0, 22, 13, 1, 1 }, { 0, 24, 13, 1, 1 }, { 0, 24, 11, 1, 1 }, { 0, 20, 14, 1, 1 }, { 0, 25, 13, 1, 1 }, { 0, 26, 14, 1, 1 }, { 0, 22, 14, 2, 1 }, { 0, 22, 14, 1, 1 }, { 0, 25, 12, 1, 1 }, { 0, 26, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 12, 1, 1 }, { 0, 23, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 10, 6, 5 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 11, 1, 1 }, { 0, 22, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 8, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 10, 3, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 18, 10, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 9, 1, 1 } };
 
-static const struct pd_config patch_47 = {
+static const struct pd_config patch_49 = {
     .fieldVarGet = 134832692,
     .fieldVarSet = 134832748,
     .fieldCheckBag = 0,
@@ -2456,13 +2617,32 @@ static const struct pd_config patch_47 = {
     .pcScript = 33816564,
 };
 
-static const struct pd_bag_palette bp_192 = { { { 0xDDA839, 2 }, { 0x292929, 2 } }, { { 0x292929, 2 } }, 2, 1, 1, 0xDEDED7, 0xE6B743, 0x636363, 0xD6D6CF, 0xFFFFFF, 0x636363, 0xEC5F2A, 0x393939, 0xFFFFFF, 0x636363, true, true, 0xE6B743, 0xDDA839 };
+static const struct pd_config patch_50 = {
+    .fieldVarGet = 134833236,
+    .fieldVarSet = 134833292,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 134810608,
+    .fieldCrcs = { 756305961, 1418728564, 3488352127 },
+    .repelVar = 0,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 134810752,
+    .pcSpecial = 57,
+    .pcSpecials = 136938344,
+    .pcFn = 135030625,
+    .pcCrcs = { 3432922323, 2379330992 },
+    .pcScript = 33816564,
+};
 
-static const struct pd_bag_palette bp_193 = { { { 0x352F23, 2 }, { 0x1D1D1D, 2 } }, { { 0x1D1D1D, 2 } }, 2, 1, 1, 0x393837, 0x4E4531, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xEC5F2A, 0x202020, 0xB5B5B5, 0x383838, true, true, 0x625330, 0x5F4D2D };
+static const struct pd_bag_palette bp_215 = { { { 0xDDA839, 2 }, { 0x292929, 2 } }, { { 0x292929, 2 } }, 2, 1, 1, 0xDEDED7, 0xE6B743, 0x636363, 0xD6D6CF, 0xFFFFFF, 0x636363, 0xEC5F2A, 0x393939, 0xFFFFFF, 0x636363, true, true, 0xE6B743, 0xDDA839 };
 
-static const struct pd_party_style ps_194 = {
+static const struct pd_bag_palette bp_216 = { { { 0x352F23, 2 }, { 0x1D1D1D, 2 } }, { { 0x1D1D1D, 2 } }, 2, 1, 1, 0x393837, 0x4E4531, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xEC5F2A, 0x202020, 0xB5B5B5, 0x383838, true, true, 0x625330, 0x5F4D2D };
+
+static const struct pd_party_style ps_217 = {
     PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, -1, -1, PD_OD_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -2470,12 +2650,52 @@ static const struct pd_party_style ps_194 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_195[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xFFF7CE, 0xEFEFB5, 0xE7DE9C } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xFFF7CE, 0xEFEFB5, 0xE7DE9C } } };
+static const struct pd_party_backdrop pb_218[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0xFFF7CE, 0xEFEFB5, 0xE7DE9C } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0xFFF7CE, 0xEFEFB5, 0xE7DE9C } } };
 
-static const uint8_t ip_196[890] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 };
+static const uint8_t ip_219[890] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 };
 
-static const struct pd_config patch_48 = {
-    .itemPockets = ip_196,
+static const struct pd_config patch_51 = {
+    .flyFlagGet = 136920236,
+    .flySetUp = 136488588,
+    .flyGetMapsecType = 135838064,
+    .flyFade = 135250796,
+    .flyLock = 135117096,
+    .flyUnlock = 135117108,
+    .flyWarp = 0,
+    .flyBadgeFlag = 217,
+    .flyPartySlot = 33810949,
+    .flyDestinations = 153268680,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 54069709, 2203734615, 3045889239, 1551538127, 397337899, 509782051, 4228862288, 790436042, 565201896 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 58, 73 },
+    .flyHealTo = 134999532,
+    .flyMapWarp = 134999336,
+    .flyReturn = 135332368,
+    .flySaveBlock2Ptr = 50353600,
+    .flyGenderMapsec = -1,
+    .flyMaleHeal = 0,
+    .flyFemaleHeal = 0,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135141972,
+    .fieldVarSet = 135142028,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 135117120,
+    .fieldCrcs = { 1578718702, 2537693948, 3921580806 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 135117260,
+    .pcSpecial = 63,
+    .pcSpecials = 137020268,
+    .pcFn = 135284417,
+    .pcCrcs = { 4013332666, 369363869 },
+    .pcScript = 33816564,
+    .itemPockets = ip_219,
     .itemPocketCount = 890,
     .bag3Off = 2368u,
     .bag3TailOff = 7632u,
@@ -2483,39 +2703,229 @@ static const struct pd_config patch_48 = {
     .bag3KeyBit = 25728,
 };
 
-static const struct pd_party_palette pp_197 = { { 0xEFEFEF, 0x39394A, 0x39394A, 0x39394A, 0x39394A, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xC60000, 0x292929, 0x292929, 0x292929, 0x292929, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xEFEFEF, 0x39394A, 0x39394A, 0x39394A, 0x39394A, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xC60000, 0x292929, 0x292929, 0x292929, 0x292929, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0x292929, 0x292929, 0x292929, 0x292929, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xEFEFEF, 0xA5A5A5, 0x0000D6, 0x7394FF, 0xC60000, 0xFF8484, 0x181818, 0xFFFFFF, 0xEFEFEF, 0xA5A5A5, { 0x08FF5A, 0x08FF5A }, { 0xFFCE31, 0xFFCE31 }, { 0xFF8484, 0xFF8484 }, { 0xD6D6D6, 0xD6D6D6 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_config patch_52 = {
+    .flyFlagGet = 136919792,
+    .flySetUp = 136488356,
+    .flyGetMapsecType = 135837784,
+    .flyFade = 135250820,
+    .flyLock = 135117120,
+    .flyUnlock = 135117132,
+    .flyWarp = 0,
+    .flyBadgeFlag = 217,
+    .flyPartySlot = 33810949,
+    .flyDestinations = 153281604,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 54069709, 4013282448, 3045889239, 1551538127, 397337899, 509782051, 619839263, 790436042, 2233660173 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 58, 73 },
+    .flyHealTo = 134999520,
+    .flyMapWarp = 134999324,
+    .flyReturn = 135332392,
+    .flySaveBlock2Ptr = 50353600,
+    .flyGenderMapsec = -1,
+    .flyMaleHeal = 0,
+    .flyFemaleHeal = 0,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135141996,
+    .fieldVarSet = 135142052,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 135117144,
+    .fieldCrcs = { 1578718702, 2537693948, 3921580806 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 135117284,
+    .pcSpecial = 63,
+    .pcSpecials = 137019852,
+    .pcFn = 135284441,
+    .pcCrcs = { 4013332666, 3815031346 },
+    .pcScript = 33816564,
+    .itemPockets = ip_219,
+    .itemPocketCount = 890,
+    .bag3Off = 2368u,
+    .bag3TailOff = 7632u,
+    .bag3SplitAt = 3080,
+    .bag3KeyBit = 25728,
+};
 
-static const struct pd_bag_palette bp_198 = { { { 0x181818, 1 }, { 0xBDBDBD, 1 }, { 0xD6D6D6, 1 } }, { { 0x181818, 1 }, { 0xBDBDBD, 1 } }, 3, 2, 2, 0xEFEFEF, 0, 0x39394A, 0xA5A5A5, 0x39394A, 0xA5A5A5, 0xEC5F2A, 0xEFEFEF, 0x39394A, 0xA5A5A5, false, true, 0x292929, 0x292929 };
+static const struct pd_config patch_53 = {
+    .flyFlagGet = 136976028,
+    .flySetUp = 136537432,
+    .flyGetMapsecType = 135883328,
+    .flyFade = 135262396,
+    .flyLock = 135127708,
+    .flyUnlock = 135127720,
+    .flyWarp = 0,
+    .flyBadgeFlag = 217,
+    .flyPartySlot = 33810949,
+    .flyDestinations = 153311056,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 1866423240, 3805745641, 362432741, 1551538127, 397337899, 509782051, 260434217, 790436042, 2421352157 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 58, 73 },
+    .flyHealTo = 135009068,
+    .flyMapWarp = 135008872,
+    .flyReturn = 135344904,
+    .flySaveBlock2Ptr = 50353600,
+    .flyGenderMapsec = -1,
+    .flyMaleHeal = 0,
+    .flyFemaleHeal = 0,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135152984,
+    .fieldVarSet = 135153040,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 135127732,
+    .fieldCrcs = { 1578718702, 2537693948, 3921580806 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 135127872,
+    .pcSpecial = 63,
+    .pcSpecials = 137098396,
+    .pcFn = 135296269,
+    .pcCrcs = { 4013332666, 2311033080 },
+    .pcScript = 33816564,
+    .itemPockets = ip_219,
+    .itemPocketCount = 890,
+    .bag3Off = 2368u,
+    .bag3TailOff = 7632u,
+    .bag3SplitAt = 3080,
+    .bag3KeyBit = 25728,
+};
 
-static const struct pd_bag_palette bp_199 = { { { 0x1B1B1B, 1 }, { 0x333333, 1 }, { 0x373737, 1 } }, { { 0x1B1B1B, 1 }, { 0x333333, 1 } }, 3, 2, 2, 0x3B3B3B, 0, 0xDDDDE1, 0x424242, 0xDDDDE1, 0x424242, 0xEC5F2A, 0x3B3B3B, 0xDDDDE1, 0x424242, false, true, 0x17191D, 0x17191D };
+static const struct pd_config patch_54 = {
+    .flyFlagGet = 136975688,
+    .flySetUp = 136537304,
+    .flyGetMapsecType = 135883152,
+    .flyFade = 135262420,
+    .flyLock = 135127732,
+    .flyUnlock = 135127744,
+    .flyWarp = 0,
+    .flyBadgeFlag = 217,
+    .flyPartySlot = 33810949,
+    .flyDestinations = 153324052,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 1866423240, 2115530435, 362432741, 1551538127, 397337899, 509782051, 54871717, 790436042, 1038666215 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 58, 73 },
+    .flyHealTo = 135009056,
+    .flyMapWarp = 135008860,
+    .flyReturn = 135344928,
+    .flySaveBlock2Ptr = 50353600,
+    .flyGenderMapsec = -1,
+    .flyMaleHeal = 0,
+    .flyFemaleHeal = 0,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135153008,
+    .fieldVarSet = 135153064,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 135127756,
+    .fieldCrcs = { 1578718702, 2537693948, 3921580806 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 135127896,
+    .pcSpecial = 63,
+    .pcSpecials = 137098068,
+    .pcFn = 135296293,
+    .pcCrcs = { 4013332666, 1971208461 },
+    .pcScript = 33816564,
+    .itemPockets = ip_219,
+    .itemPocketCount = 890,
+    .bag3Off = 2368u,
+    .bag3TailOff = 7632u,
+    .bag3SplitAt = 3080,
+    .bag3KeyBit = 25728,
+};
 
-static const struct pd_blob_sig sg_200 = { true, 15360, 0xB5AD1635u, 128, 0x8472EAB07751BC0Eull, 0xDBE0, 0, false };
+static const struct pd_party_palette pp_220 = { { 0xEFEFEF, 0x39394A, 0x39394A, 0x39394A, 0x39394A, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xC60000, 0x292929, 0x292929, 0x292929, 0x292929, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xEFEFEF, 0x39394A, 0x39394A, 0x39394A, 0x39394A, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xC60000, 0x292929, 0x292929, 0x292929, 0x292929, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0x292929, 0x292929, 0x292929, 0x292929, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xEFEFEF, 0xA5A5A5, 0x0000D6, 0x7394FF, 0xC60000, 0xFF8484, 0x181818, 0xFFFFFF, 0xEFEFEF, 0xA5A5A5, { 0x08FF5A, 0x08FF5A }, { 0xFFCE31, 0xFFCE31 }, { 0xFF8484, 0xFF8484 }, { 0xD6D6D6, 0xD6D6D6 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_blob_sig sg_201 = { false, 64, 0x0E4A1240u, 0, 0x9289A39C421FF88Dull, 0xD75A, 0, false };
+static const struct pd_bag_palette bp_221 = { { { 0x181818, 1 }, { 0xBDBDBD, 1 }, { 0xD6D6D6, 1 } }, { { 0x181818, 1 }, { 0xBDBDBD, 1 } }, 3, 2, 2, 0xEFEFEF, 0, 0x39394A, 0xA5A5A5, 0x39394A, 0xA5A5A5, 0xEC5F2A, 0xEFEFEF, 0x39394A, 0xA5A5A5, false, true, 0x292929, 0x292929 };
 
-static const struct pd_blob_sig sg_202 = { true, 4096, 0xBB88EC0Eu, 26, 0xA6D7E6463331C3BBull, 0x214C, 0, false };
+static const struct pd_bag_palette bp_222 = { { { 0x1B1B1B, 1 }, { 0x333333, 1 }, { 0x373737, 1 } }, { { 0x1B1B1B, 1 }, { 0x333333, 1 } }, 3, 2, 2, 0x3B3B3B, 0, 0xDDDDE1, 0x424242, 0xDDDDE1, 0x424242, 0xEC5F2A, 0x3B3B3B, 0xDDDDE1, 0x424242, false, true, 0x17191D, 0x17191D };
 
-static const struct pd_blob_sig sg_203 = { true, 15360, 0x5FD72E44u, 480, 0x9E6CFCB359776BD4ull, 0xBDE2, 0, false };
+static const struct pd_blob_sig sg_223 = { true, 15360, 0xB5AD1635u, 128, 0x8472EAB07751BC0Eull, 0xDBE0, 0, false };
 
-static const struct pd_blob_sig sg_204 = { true, 4096, 0x266BA960u, 2, 0x71AAA65A1C4DE0BEull, 0x3C11, 0, false };
+static const struct pd_blob_sig sg_224 = { false, 64, 0x0E4A1240u, 0, 0x9289A39C421FF88Dull, 0xD75A, 0, false };
 
-static const struct pd_blob_sig sg_205 = { true, 15360, 0xF1442F5Du, 480, 0xC4692FA64A1BBB70ull, 0xBDE2, 0, false };
+static const struct pd_blob_sig sg_225 = { true, 4096, 0xBB88EC0Eu, 26, 0xA6D7E6463331C3BBull, 0x214C, 0, false };
 
-static const struct pd_blob_sig sg_206 = { true, 4096, 0x0D55A955u, 2, 0x2F1FCADA309FD180ull, 0x3C11, 0, false };
+static const struct pd_blob_sig sg_226 = { true, 15360, 0x5FD72E44u, 480, 0x9E6CFCB359776BD4ull, 0xBDE2, 0, false };
 
-static const struct pd_region_page rp_207[3] = { { &sg_200, &sg_201, &sg_202, 112, 0, "HOENN", 0, 0 }, { &sg_203, &sg_201, &sg_204, 112, 0, "KANTO", 0, 0 }, { &sg_205, &sg_201, &sg_206, 112, 0, "SEVII", 0, 0 } };
+static const struct pd_blob_sig sg_227 = { true, 4096, 0x266BA960u, 2, 0x71AAA65A1C4DE0BEull, 0x3C11, 0, false };
 
-static const struct pd_party_backdrop pb_208[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x292929, 0x292929, 0x292929 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x292929, 0x292929, 0x292929 } } };
+static const struct pd_blob_sig sg_228 = { true, 15360, 0xF1442F5Du, 480, 0xC4692FA64A1BBB70ull, 0xBDE2, 0, false };
 
-static const unsigned char ma_209[213][5] = { { 0, 5, 13, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 2, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 8, 2, 1 }, { 0, 1, 7, 1, 2 }, { 0, 13, 2, 1, 1 }, { 0, 19, 5, 2, 1 }, { 0, 25, 7, 2, 1 }, { 0, 22, 9, 1, 1 }, { 0, 28, 10, 1, 2 }, { 0, 5, 12, 1, 1 }, { 0, 3, 11, 2, 1 }, { 0, 5, 10, 4, 1 }, { 0, 1, 9, 1, 3 }, { 0, 1, 12, 1, 3 }, { 0, 1, 15, 2, 1 }, { 0, 4, 16, 3, 1 }, { 0, 7, 16, 2, 1 }, { 0, 9, 14, 1, 3 }, { 0, 9, 9, 1, 3 }, { 0, 9, 2, 1, 6 }, { 0, 7, 5, 2, 1 }, { 0, 5, 2, 4, 1 }, { 0, 2, 2, 2, 3 }, { 0, 1, 4, 1, 3 }, { 0, 2, 7, 4, 1 }, { 0, 6, 8, 3, 1 }, { 0, 11, 8, 2, 1 }, { 0, 12, 2, 1, 6 }, { 0, 14, 2, 1, 4 }, { 0, 15, 5, 4, 1 }, { 0, 17, 6, 1, 2 }, { 0, 13, 8, 5, 1 }, { 0, 21, 5, 4, 3 }, { 0, 25, 5, 2, 2 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 25, 12, 2, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 16, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 10, 12, 3, 1 }, { 0, 21, 5, 4, 3 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 1, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 4, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 5, 13, 1, 1 }, { 1, 5, 10, 1, 1 }, { 1, 5, 6, 1, 1 }, { 1, 15, 5, 1, 1 }, { 1, 19, 8, 1, 1 }, { 1, 15, 11, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 5, 16, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 15, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 5, 12, 1, 2 }, { 1, 5, 9, 1, 3 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 3, 5, 1, 1 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 15, 5, 1, 1 }, { 1, 0, 0, 0, 0 }, { 2, 2, 8, 1, 1 }, { 2, 7, 5, 1, 1 }, { 2, 15, 4, 1, 1 }, { 2, 19, 5, 1, 1 }, { 2, 24, 5, 1, 1 }, { 2, 13, 9, 1, 1 }, { 2, 8, 12, 1, 1 }, { 2, 3, 5, 1, 4 }, { 2, 22, 8, 1, 2 }, { 2, 7, 3, 1, 2 }, { 2, 12, 4, 3, 1 }, { 2, 15, 5, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 20, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 2, 24, 3, 3, 1 }, { 2, 22, 4, 3, 1 }, { 2, 25, 5, 1, 2 }, { 2, 26, 6, 1, 3 }, { 2, 6, 8, 1, 3 }, { 2, 7, 10, 2, 1 }, { 2, 9, 10, 1, 5 }, { 2, 7, 14, 2, 2 }, { 255, 0, 0, 0, 0 }, { 2, 13, 10, 1, 1 }, { 2, 14, 10, 1, 3 }, { 2, 12, 13, 6, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 23, 2, 1, 1 }, { 2, 11, 4, 1, 1 }, { 2, 19, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 2, 13, 7, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 6, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 2, 13, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 3, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
+static const struct pd_blob_sig sg_229 = { true, 4096, 0x0D55A955u, 2, 0x2F1FCADA309FD180ull, 0x3C11, 0, false };
 
-static const struct pd_bag_palette bp_210 = { { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0x313131, 2 } }, { { 0x000000, 2 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, 4, 3, 3, 0xFFFFFF, 0x949494, 0x636363, 0xD6D6CF, 0xFFFFFF, 0x636363, 0xEC5F2A, 0x313131, 0xFFFFFF, 0x636363, true, true, 0x19418F, 0x183877 };
+static const struct pd_region_page rp_230[3] = { { &sg_223, &sg_224, &sg_225, 112, 0, "HOENN", 0, 0 }, { &sg_226, &sg_224, &sg_227, 112, 0, "KANTO", 0, 0 }, { &sg_228, &sg_224, &sg_229, 112, 0, "SEVII", 0, 0 } };
 
-static const struct pd_bag_palette bp_211 = { { { 0x171717, 1 }, { 0x3D3D3D, 1 }, { 0x171717, 1 }, { 0x1E1E1E, 2 } }, { { 0x171717, 2 }, { 0x3D3D3D, 1 }, { 0x171717, 1 } }, 4, 3, 3, 0x3D3D3D, 0x3F3F3F, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xEC5F2A, 0x1E1E1E, 0xB5B5B5, 0x383838, true, true, 0x122447, 0x11203E };
+static const struct pd_party_backdrop pb_231[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x292929, 0x292929, 0x292929 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x292929, 0x292929, 0x292929 } } };
 
-static const struct pd_party_style ps_212 = {
+static const struct pd_config patch_55 = {
+    .flyFlagGet = 135139516,
+    .flySetUp = 136417080,
+    .flyGetMapsecType = 135771084,
+    .flyFade = 135210456,
+    .flyLock = 135107612,
+    .flyUnlock = 135107624,
+    .flyWarp = 0,
+    .flyBadgeFlag = 3292,
+    .flyPartySlot = 33810301,
+    .flyDestinations = 150814176,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 2020808305, 1221335419, 3573756458, 1551538127, 3714408626, 3567857082, 762067426, 2756924513, 1606877530 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 56, 58, 73, 88, 89, 90, 91, 92, 93, 94, 95, 96, 98, 137, 143, 144, 145, 146, 147, 148, 149, 157 },
+    .flyHealTo = 135015672,
+    .flyMapWarp = 135015228,
+    .flyReturn = 135259532,
+    .flySaveBlock2Ptr = 50350848,
+    .flyGenderMapsec = 0,
+    .flyMaleHeal = 12,
+    .flyFemaleHeal = 13,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135139132,
+    .fieldVarSet = 135139188,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 135107636,
+    .fieldCrcs = { 756305961, 1418728564, 3465683141 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 135107904,
+    .pcSpecial = 63,
+    .pcSpecials = 136660448,
+    .pcFn = 135358977,
+    .pcCrcs = { 330537756, 1409010445 },
+    .pcScript = 33816564,
+};
+
+static const unsigned char ma_232[213][5] = { { 0, 5, 13, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 2, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 9, 12, 1, 2 }, { 0, 9, 8, 2, 1 }, { 0, 1, 7, 1, 2 }, { 0, 13, 2, 1, 1 }, { 0, 19, 5, 2, 1 }, { 0, 25, 7, 2, 1 }, { 0, 22, 9, 1, 1 }, { 0, 28, 10, 1, 2 }, { 0, 5, 12, 1, 1 }, { 0, 3, 11, 2, 1 }, { 0, 5, 10, 4, 1 }, { 0, 1, 9, 1, 3 }, { 0, 1, 12, 1, 3 }, { 0, 1, 15, 2, 1 }, { 0, 4, 16, 3, 1 }, { 0, 7, 16, 2, 1 }, { 0, 9, 14, 1, 3 }, { 0, 9, 9, 1, 3 }, { 0, 9, 2, 1, 6 }, { 0, 7, 5, 2, 1 }, { 0, 5, 2, 4, 1 }, { 0, 2, 2, 2, 3 }, { 0, 1, 4, 1, 3 }, { 0, 2, 7, 4, 1 }, { 0, 6, 8, 3, 1 }, { 0, 11, 8, 2, 1 }, { 0, 12, 2, 1, 6 }, { 0, 14, 2, 1, 4 }, { 0, 15, 5, 4, 1 }, { 0, 17, 6, 1, 2 }, { 0, 13, 8, 5, 1 }, { 0, 21, 5, 4, 3 }, { 0, 25, 5, 2, 2 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 25, 12, 2, 1 }, { 0, 22, 12, 3, 1 }, { 0, 19, 12, 3, 1 }, { 0, 16, 12, 2, 1 }, { 0, 13, 12, 3, 1 }, { 0, 10, 12, 3, 1 }, { 0, 21, 5, 4, 3 }, { 0, 21, 8, 3, 3 }, { 0, 24, 8, 3, 3 }, { 0, 24, 11, 4, 1 }, { 0, 22, 9, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 7, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 23, 14, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 1, 5, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 25, 11, 1, 1 }, { 0, 25, 11, 1, 1 }, { 1, 28, 11, 1, 1 }, { 0, 18, 12, 1, 1 }, { 0, 22, 9, 1, 1 }, { 0, 13, 16, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 8, 4, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 14, 2, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 5, 13, 1, 1 }, { 1, 5, 10, 1, 1 }, { 1, 5, 6, 1, 1 }, { 1, 15, 5, 1, 1 }, { 1, 19, 8, 1, 1 }, { 1, 15, 11, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 5, 16, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 15, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 5, 12, 1, 2 }, { 1, 5, 9, 1, 3 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 3, 5, 1, 1 }, { 1, 0, 0, 0, 0 }, { 1, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 15, 5, 1, 1 }, { 1, 0, 0, 0, 0 }, { 2, 2, 8, 1, 1 }, { 2, 7, 5, 1, 1 }, { 2, 15, 4, 1, 1 }, { 2, 19, 5, 1, 1 }, { 2, 24, 5, 1, 1 }, { 2, 13, 9, 1, 1 }, { 2, 8, 12, 1, 1 }, { 2, 3, 5, 1, 4 }, { 2, 22, 8, 1, 2 }, { 2, 7, 3, 1, 2 }, { 2, 12, 4, 3, 1 }, { 2, 15, 5, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 20, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 2, 24, 3, 3, 1 }, { 2, 22, 4, 3, 1 }, { 2, 25, 5, 1, 2 }, { 2, 26, 6, 1, 3 }, { 2, 6, 8, 1, 3 }, { 2, 7, 10, 2, 1 }, { 2, 9, 10, 1, 5 }, { 2, 7, 14, 2, 2 }, { 255, 0, 0, 0, 0 }, { 2, 13, 10, 1, 1 }, { 2, 14, 10, 1, 3 }, { 2, 12, 13, 6, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 23, 2, 1, 1 }, { 2, 11, 4, 1, 1 }, { 2, 19, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 2, 13, 7, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 6, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 2, 13, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 3, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 23, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 3, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
+
+static const struct pd_bag_palette bp_233 = { { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0x313131, 2 } }, { { 0x000000, 2 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, 4, 3, 3, 0xFFFFFF, 0x949494, 0x636363, 0xD6D6CF, 0xFFFFFF, 0x636363, 0xEC5F2A, 0x313131, 0xFFFFFF, 0x636363, true, true, 0x19418F, 0x183877 };
+
+static const struct pd_bag_palette bp_234 = { { { 0x171717, 1 }, { 0x3D3D3D, 1 }, { 0x171717, 1 }, { 0x1E1E1E, 2 } }, { { 0x171717, 2 }, { 0x3D3D3D, 1 }, { 0x171717, 1 } }, 4, 3, 3, 0x3D3D3D, 0x3F3F3F, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xEC5F2A, 0x1E1E1E, 0xB5B5B5, 0x383838, true, true, 0x122447, 0x11203E };
+
+static const struct pd_party_style ps_235 = {
     PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, -1, -1, PD_RR_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -2523,7 +2933,7 @@ static const struct pd_party_style ps_212 = {
     "Egg",
 };
 
-static const struct pd_config patch_49 = {
+static const struct pd_config patch_56 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -2555,22 +2965,22 @@ static const struct pd_config patch_49 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_120,
+    .partyFns = &pf_141,
 };
 
-static const struct pd_blob_sig sg_213 = { true, 15360, 0xA7E84D1Bu, 266, 0x73E8D0AB0F2EE525ull, 0x3926, 0, false };
+static const struct pd_blob_sig sg_236 = { true, 15360, 0xA7E84D1Bu, 266, 0x73E8D0AB0F2EE525ull, 0x3926, 0, false };
 
-static const struct pd_blob_sig sg_214 = { false, 64, 0x89052D00u, 8, 0xEE181C8E129B64B1ull, 0x1A25, 0, false };
+static const struct pd_blob_sig sg_237 = { false, 64, 0x89052D00u, 8, 0xEE181C8E129B64B1ull, 0x1A25, 0, false };
 
-static const struct pd_blob_sig sg_215 = { true, 4096, 0xD3405C3Au, 0, 0x8CCC8777DEFDE84Eull, 0x7F0F, 0, false };
+static const struct pd_blob_sig sg_238 = { true, 4096, 0xD3405C3Au, 0, 0x8CCC8777DEFDE84Eull, 0x7F0F, 0, false };
 
-static const struct pd_region_page rp_216[1] = { { &sg_213, &sg_214, &sg_215, 112, 0, "EMERALD", 0, 0 } };
+static const struct pd_region_page rp_239[1] = { { &sg_236, &sg_237, &sg_238, 112, 0, "EMERALD", 0, 0 } };
 
-static const unsigned char gw_217[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 5, 5, 5, 5, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
+static const unsigned char gw_240[512] = { 3, 5, 5, 5, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 5, 5, 5, 5, 5, 4, 3, 4, 4, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 8, 7, 8, 3, 5, 5, 5, 5, 8, 8, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 8, 8, 8, 8, 8, 8, 8, 4, 7, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 5, 3, 8, 8, 8, 8, 1, 2, 3, 4, 5, 6, 7, 5, 7, 7, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 7, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3 };
 
-static const struct pd_party_style ps_218 = {
+static const struct pd_party_style ps_241 = {
     PD_RE_PARTY_BG_GFX, PD_RE_PARTY_BG_PAL, PD_EM_SLOT_MAIN, PD_EM_SLOT_NO_HP, -1, PD_EM_BALL_GFX, PD_EM_BALL_PAL, PD_RE_STATUS_GFX, PD_RE_STATUS_PAL, PD_RE_FONT_SMALL, false, 10, 7,
-    gw_217, 52, 119,
+    gw_240, 52, 119,
     0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x5AD684, 0x73FFAD, 0xCEAD08, 0xFFE739, 0xC63900, 0xFF7331, 0x525252, 0x737373,
     80, 56, 24, 11, 32, 20, 64, 20, 38, 53, 37, 24, 35, 48, -8, 0, 0, -4, -8, -6, 26, 24, 8, 49, 7, 31, 47, 78, 51, -8, -6,
     false, true, true, false, false,
@@ -2578,17 +2988,15 @@ static const struct pd_party_style ps_218 = {
     "EGG",
 };
 
-static const struct pd_party_backdrop pb_219[1] = { { PD_RE_PARTY_BG_GFX, PD_RE_PARTY_BG_PAL, PD_RE_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const uint32_t uf_242[4] = { 135404140u, 135404224u, 135404252u, 135404636u };
 
-static const uint32_t uf_220[4] = { 135404140u, 135404224u, 135404252u, 135404636u };
-
-static const struct pd_party_fns pf_221 = {
+static const struct pd_party_fns pf_243 = {
     135699744u, 135701204u, 0u, 135705500u, 135376228u, 33780680u, 33780677u, 33816560u,
-    408, 80u, { 919604238u, 2196704860u, 3200908725u, 3933335969u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_220, 4,
+    408, 80u, { 919604238u, 2196704860u, 3200908725u, 3933335969u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_242, 4,
     63, 303, 9,
 };
 
-static const struct pd_config patch_50 = {
+static const struct pd_config patch_57 = {
     .fieldVarGet = 135111724,
     .fieldVarSet = 135111864,
     .fieldCheckBag = 135375668,
@@ -2600,18 +3008,18 @@ static const struct pd_config patch_50 = {
     .gItems = 143308880,
     .itemNameLen = 18,
     .itemParamOffset = 21,
-    .partyFns = &pf_221,
+    .partyFns = &pf_243,
 };
 
-static const uint32_t uf_222[4] = { 135407764u, 135407848u, 135407876u, 135408264u };
+static const uint32_t uf_244[4] = { 135407764u, 135407848u, 135407876u, 135408264u };
 
-static const struct pd_party_fns pf_223 = {
+static const struct pd_party_fns pf_245 = {
     135704284u, 135705764u, 0u, 135710188u, 135379780u, 33780680u, 33780677u, 33816560u,
-    408, 80u, { 1110217396u, 2196704860u, 3200908725u, 430611170u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_222, 4,
+    408, 80u, { 1110217396u, 2196704860u, 3200908725u, 430611170u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_244, 4,
     63, 303, 9,
 };
 
-static const struct pd_config patch_51 = {
+static const struct pd_config patch_58 = {
     .fieldVarGet = 135114632,
     .fieldVarSet = 135114780,
     .fieldCheckBag = 135379184,
@@ -2623,18 +3031,18 @@ static const struct pd_config patch_51 = {
     .gItems = 143316712,
     .itemNameLen = 18,
     .itemParamOffset = 21,
-    .partyFns = &pf_223,
+    .partyFns = &pf_245,
 };
 
-static const uint32_t uf_224[4] = { 135408088u, 135408172u, 135408200u, 135408588u };
+static const uint32_t uf_246[4] = { 135408088u, 135408172u, 135408200u, 135408588u };
 
-static const struct pd_party_fns pf_225 = {
+static const struct pd_party_fns pf_247 = {
     135705072u, 135706552u, 0u, 135710976u, 135380076u, 33780700u, 33780697u, 33816560u,
-    408, 80u, { 1110217396u, 2196704860u, 3200908725u, 430611170u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_224, 4,
+    408, 80u, { 1110217396u, 2196704860u, 3200908725u, 430611170u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_246, 4,
     63, 303, 9,
 };
 
-static const struct pd_config patch_52 = {
+static const struct pd_config patch_59 = {
     .fieldVarGet = 135114892,
     .fieldVarSet = 135115040,
     .fieldCheckBag = 135379484,
@@ -2646,26 +3054,26 @@ static const struct pd_config patch_52 = {
     .gItems = 143318568,
     .itemNameLen = 18,
     .itemParamOffset = 21,
-    .partyFns = &pf_225,
+    .partyFns = &pf_247,
 };
 
-static const struct pd_party_palette pp_226 = { { 0x52525A, 0x4A4A63, 0x4A4A63, 0x000000, 0x000000, 0xD6D6CE, 0x000000 }, { 0x52525A, 0xCECEC6, 0xCECEC6, 0xFFFFFF, 0xFFFFFF, 0x000000, 0xFFFFFF }, { 0x52525A, 0x7B2121, 0x7B2121, 0x000000, 0x000000, 0xD6D6CE, 0x000000 }, { 0x52525A, 0xFF9494, 0xFF9494, 0xFFFFFF, 0xFFFFFF, 0x000000, 0xFFFFFF }, { 0 }, false, 0xD6D6CE, 0x000000, 0x3994DE, 0x52525A, 0xFF4A4A, 0x52525A, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x00DE00, 0x00DE00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF4A4A, 0xFF4A4A }, { 0x848484, 0x848484 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_palette pp_248 = { { 0x52525A, 0x4A4A63, 0x4A4A63, 0x000000, 0x000000, 0xD6D6CE, 0x000000 }, { 0x52525A, 0xCECEC6, 0xCECEC6, 0xFFFFFF, 0xFFFFFF, 0x000000, 0xFFFFFF }, { 0x52525A, 0x7B2121, 0x7B2121, 0x000000, 0x000000, 0xD6D6CE, 0x000000 }, { 0x52525A, 0xFF9494, 0xFF9494, 0xFFFFFF, 0xFFFFFF, 0x000000, 0xFFFFFF }, { 0 }, false, 0xD6D6CE, 0x000000, 0x3994DE, 0x52525A, 0xFF4A4A, 0x52525A, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x00DE00, 0x00DE00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF4A4A, 0xFF4A4A }, { 0x848484, 0x848484 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_bag_palette bp_227 = { { { 0x292929, 2 }, { 0x4A4A6B, 1 }, { 0x6373C6, 1 }, { 0x94A5DE, 1 } }, { { 0x292929, 1 }, { 0x4A4A6B, 1 } }, 4, 3, 2, 0xFFFFFF, 0, 0x000000, 0xD6D6CE, 0x000000, 0xD6D6CE, 0xEF5A29, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0x181842, 0x181842 };
+static const struct pd_bag_palette bp_249 = { { { 0x292929, 2 }, { 0x4A4A6B, 1 }, { 0x6373C6, 1 }, { 0x94A5DE, 1 } }, { { 0x292929, 1 }, { 0x4A4A6B, 1 } }, 4, 3, 2, 0xFFFFFF, 0, 0x000000, 0xD6D6CE, 0x000000, 0xD6D6CE, 0xEF5A29, 0xFFFFFF, 0x000000, 0xD6D6CE, false, true, 0x181842, 0x181842 };
 
-static const struct pd_bag_palette bp_228 = { { { 0x1D1D1D, 2 }, { 0x232327, 1 }, { 0x272934, 1 }, { 0x2B2E3B, 1 } }, { { 0x1D1D1D, 1 }, { 0x232327, 1 } }, 4, 3, 2, 0x3D3D3D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x4A4947, 0xEF5A29, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x101228, 0x101228 };
+static const struct pd_bag_palette bp_250 = { { { 0x1D1D1D, 2 }, { 0x232327, 1 }, { 0x272934, 1 }, { 0x2B2E3B, 1 } }, { { 0x1D1D1D, 1 }, { 0x232327, 1 } }, 4, 3, 2, 0x3D3D3D, 0, 0xEDEDED, 0x4A4947, 0xEDEDED, 0x4A4947, 0xEF5A29, 0x3D3D3D, 0xEDEDED, 0x4A4947, false, true, 0x101228, 0x101228 };
 
-static const struct pd_blob_sig sg_229 = { false, 16384, 0xBD8B6EF2u, 0, 0x8F19495EC1800BF7ull, 0x5FA3, 0, true };
+static const struct pd_blob_sig sg_251 = { false, 16384, 0xBD8B6EF2u, 0, 0x8F19495EC1800BF7ull, 0x5FA3, 0, true };
 
-static const struct pd_blob_sig sg_230 = { false, 96, 0x1930C92Bu, 50, 0x73C6A017E5A78753ull, 0xE929, 0, false };
+static const struct pd_blob_sig sg_252 = { false, 96, 0x1930C92Bu, 50, 0x73C6A017E5A78753ull, 0xE929, 0, false };
 
-static const struct pd_blob_sig sg_231 = { false, 4096, 0x641D4DF5u, 0, 0x045F44CD78221391ull, 0xFA8F, 0, true };
+static const struct pd_blob_sig sg_253 = { false, 4096, 0x641D4DF5u, 0, 0x045F44CD78221391ull, 0xFA8F, 0, true };
 
-static const struct pd_region_page rp_232[1] = { { &sg_229, &sg_230, &sg_231, 112, 0, "SOULGOLD", 0, 0 } };
+static const struct pd_region_page rp_254[1] = { { &sg_251, &sg_252, &sg_253, 112, 0, "SOULGOLD", 0, 0 } };
 
-static const struct pd_party_backdrop pb_233[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x84CEEF, 0x7BC6EF, 0x429CD6 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x84CEEF, 0x7BC6EF, 0x429CD6 } } };
+static const struct pd_party_backdrop pb_255[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x84CEEF, 0x7BC6EF, 0x429CD6 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x84CEEF, 0x7BC6EF, 0x429CD6 } } };
 
-static const struct pd_config patch_53 = {
+static const struct pd_config patch_60 = {
     .flyFlagGet = 135617416,
     .flySetUp = 136127364,
     .flyGetMapsecType = 136458340,
@@ -2708,9 +3116,9 @@ static const struct pd_config patch_53 = {
     .pcScript = 33816564,
 };
 
-static const unsigned char ma_234[314][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 2, 1, 2, 3 }, { 0, 1, 3, 1, 3 }, { 0, 2, 6, 4, 1 }, { 0, 6, 7, 3, 1 }, { 0, 11, 7, 2, 1 }, { 0, 12, 1, 1, 6 }, { 0, 14, 1, 1, 4 }, { 0, 15, 4, 4, 1 }, { 0, 17, 5, 1, 2 }, { 0, 13, 7, 5, 1 }, { 0, 21, 4, 4, 3 }, { 0, 25, 4, 2, 2 }, { 0, 21, 7, 3, 3 }, { 0, 24, 7, 3, 3 }, { 0, 24, 10, 4, 1 }, { 0, 25, 11, 2, 1 }, { 0, 22, 11, 3, 1 }, { 0, 19, 11, 3, 1 }, { 0, 16, 11, 2, 1 }, { 0, 13, 11, 3, 1 }, { 0, 10, 11, 3, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 6, 1, 1 }, { 0, 7, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 25, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 7, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 5, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 9, 10, 1, 2 }, { 0, 11, 4, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 5, 13, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 19, 4, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 24, 5, 1, 2 }, { 0, 25, 7, 1, 5 }, { 0, 21, 11, 4, 1 }, { 0, 22, 7, 3, 1 }, { 0, 16, 12, 4, 1 }, { 0, 15, 7, 1, 5 }, { 0, 14, 6, 2, 1 }, { 0, 13, 7, 1, 7 }, { 0, 11, 15, 4, 1 }, { 0, 9, 12, 1, 3 }, { 0, 9, 7, 1, 3 }, { 0, 10, 6, 3, 1 }, { 0, 11, 5, 1, 1 }, { 0, 7, 4, 4, 1 }, { 0, 7, 5, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 7, 1, 7 }, { 0, 12, 4, 4, 1 }, { 0, 16, 3, 1, 1 }, { 0, 17, 4, 2, 1 }, { 0, 19, 5, 1, 4 }, { 0, 18, 8, 1, 4 }, { 0, 3, 13, 2, 1 }, { 0, 3, 12, 1, 1 }, { 0, 3, 10, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 16, 6, 3, 1 }, { 0, 13, 14, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 7, 11, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 16, 2, 1, 1 }, { 0, 18, 3, 1, 1 }, { 0, 21, 7, 1, 1 }, { 0, 23, 11, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 11, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 19, 3, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 17, 17, 10, 1 }, { 0, 2, 13, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 21, 4, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 9, 10, 1, 1 }, { 0, 7, 2, 1, 2 }, { 0, 10, 10, 3, 1 }, { 0, 8, 2, 3, 1 }, { 0, 12, 1, 4, 1 }, { 0, 11, 1, 1, 1 }, { 0, 7, 1, 1, 1 }, { 0, 3, 1, 4, 1 }, { 0, 9, 1, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 14, 15, 1, 9 }, { 0, 23, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 22, 10, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 11, 16, 4, 2 }, { 0, 8, 17, 3, 1 }, { 0, 10, 16, 1, 1 }, { 0, 11, 1, 1, 1 }, { 0, 17, 1, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 12, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 1, 2, 1 }, { 0, 12, 1, 2, 1 }, { 0, 14, 1, 1, 3 }, { 0, 16, 1, 1, 1 }, { 0, 0, 0, 0, 0 } };
+static const unsigned char ma_256[314][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 2, 1, 2, 3 }, { 0, 1, 3, 1, 3 }, { 0, 2, 6, 4, 1 }, { 0, 6, 7, 3, 1 }, { 0, 11, 7, 2, 1 }, { 0, 12, 1, 1, 6 }, { 0, 14, 1, 1, 4 }, { 0, 15, 4, 4, 1 }, { 0, 17, 5, 1, 2 }, { 0, 13, 7, 5, 1 }, { 0, 21, 4, 4, 3 }, { 0, 25, 4, 2, 2 }, { 0, 21, 7, 3, 3 }, { 0, 24, 7, 3, 3 }, { 0, 24, 10, 4, 1 }, { 0, 25, 11, 2, 1 }, { 0, 22, 11, 3, 1 }, { 0, 19, 11, 3, 1 }, { 0, 16, 11, 2, 1 }, { 0, 13, 11, 3, 1 }, { 0, 10, 11, 3, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 3, 6, 1, 1 }, { 0, 7, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 25, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 7, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 5, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 9, 10, 1, 2 }, { 0, 11, 4, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 5, 13, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 19, 4, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 24, 5, 1, 2 }, { 0, 25, 7, 1, 5 }, { 0, 21, 11, 4, 1 }, { 0, 22, 7, 3, 1 }, { 0, 16, 12, 4, 1 }, { 0, 15, 7, 1, 5 }, { 0, 14, 6, 2, 1 }, { 0, 13, 7, 1, 7 }, { 0, 11, 15, 4, 1 }, { 0, 9, 12, 1, 3 }, { 0, 9, 7, 1, 3 }, { 0, 10, 6, 3, 1 }, { 0, 11, 5, 1, 1 }, { 0, 7, 4, 4, 1 }, { 0, 7, 5, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 7, 1, 7 }, { 0, 12, 4, 4, 1 }, { 0, 16, 3, 1, 1 }, { 0, 17, 4, 2, 1 }, { 0, 19, 5, 1, 4 }, { 0, 18, 8, 1, 4 }, { 0, 3, 13, 2, 1 }, { 0, 3, 12, 1, 1 }, { 0, 3, 10, 1, 1 }, { 0, 25, 6, 1, 1 }, { 0, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 16, 6, 3, 1 }, { 0, 13, 14, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 7, 11, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 16, 2, 1, 1 }, { 0, 18, 3, 1, 1 }, { 0, 21, 7, 1, 1 }, { 0, 23, 11, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 11, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 19, 3, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 17, 17, 10, 1 }, { 0, 2, 13, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 20, 5, 1, 1 }, { 0, 21, 4, 1, 1 }, { 0, 21, 5, 1, 1 }, { 0, 9, 10, 1, 1 }, { 0, 7, 2, 1, 2 }, { 0, 10, 10, 3, 1 }, { 0, 8, 2, 3, 1 }, { 0, 12, 1, 4, 1 }, { 0, 11, 1, 1, 1 }, { 0, 7, 1, 1, 1 }, { 0, 3, 1, 4, 1 }, { 0, 9, 1, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 14, 15, 1, 9 }, { 0, 23, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 22, 10, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 11, 16, 4, 2 }, { 0, 8, 17, 3, 1 }, { 0, 10, 16, 1, 1 }, { 0, 11, 1, 1, 1 }, { 0, 17, 1, 1, 1 }, { 0, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 12, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 1, 2, 1 }, { 0, 12, 1, 2, 1 }, { 0, 14, 1, 1, 3 }, { 0, 16, 1, 1, 1 }, { 0, 0, 0, 0, 0 } };
 
-static const struct pd_config patch_54 = {
+static const struct pd_config patch_61 = {
     .flyFlagGet = 135619112,
     .flySetUp = 136130496,
     .flyGetMapsecType = 136460452,
@@ -2753,7 +3161,7 @@ static const struct pd_config patch_54 = {
     .pcScript = 33816564,
 };
 
-static const struct pd_config patch_55 = {
+static const struct pd_config patch_62 = {
     .flyFlagGet = 135619220,
     .flySetUp = 136130700,
     .flyGetMapsecType = 136460700,
@@ -2796,7 +3204,7 @@ static const struct pd_config patch_55 = {
     .pcScript = 33816564,
 };
 
-static const struct pd_config patch_56 = {
+static const struct pd_config patch_63 = {
     .flyFlagGet = 135619128,
     .flySetUp = 136130604,
     .flyGetMapsecType = 136460604,
@@ -2839,7 +3247,7 @@ static const struct pd_config patch_56 = {
     .pcScript = 33816564,
 };
 
-static const struct pd_config patch_57 = {
+static const struct pd_config patch_64 = {
     .flyFlagGet = 135628688,
     .flySetUp = 136142540,
     .flyGetMapsecType = 136478844,
@@ -2882,15 +3290,15 @@ static const struct pd_config patch_57 = {
     .pcScript = 33816564,
 };
 
-static const struct pd_party_palette pp_235 = { { 0x101010, 0x94FFFF, 0x212121, 0x212121, 0x212121, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0x9CF7FF, 0x293131, 0x293131, 0x293131, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xC63184, 0xFF94AD, 0x8C1821, 0x8C1821, 0x6B2121, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0xFFFFFF, 0xEF086B, 0xEF086B, 0xB50852, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xCEE7EF, 0x9C2121, 0x9C2121, 0x9C2121, 0x9C2121, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x212121, 0x212121, 0x00FF4A, 0x00FF4A, { 0x18C621, 0x18C621 }, { 0xEFAD00, 0xFFDE00 }, { 0xFF4A39, 0xFF9C9C }, { 0x737373, 0x737373 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_257 = { { 0x101010, 0x94FFFF, 0x212121, 0x212121, 0x212121, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0x9CF7FF, 0x293131, 0x293131, 0x293131, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xC63184, 0xFF94AD, 0x8C1821, 0x8C1821, 0x6B2121, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFFFFFF, 0xFFFFFF, 0xEF086B, 0xEF086B, 0xB50852, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xCEE7EF, 0x9C2121, 0x9C2121, 0x9C2121, 0x9C2121, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x212121, 0x212121, 0x00FF4A, 0x00FF4A, { 0x18C621, 0x18C621 }, { 0xEFAD00, 0xFFDE00 }, { 0xFF4A39, 0xFF9C9C }, { 0x737373, 0x737373 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_bag_palette bp_236 = { { { 0x393939, 2 }, { 0xA50018, 1 }, { 0xD60021, 3 }, { 0x292929, 2 } }, { { 0x393939, 1 } }, 4, 2, 1, 0xF7E7D6, 0xD6CEC6, 0x636363, 0xD6D6CE, 0xFFFFFF, 0x636363, 0xFF5200, 0x000000, 0xFFFFFF, 0x636363, true, true, 0xDEDED6, 0xDEDED6 };
+static const struct pd_bag_palette bp_258 = { { { 0x393939, 2 }, { 0xA50018, 1 }, { 0xD60021, 3 }, { 0x292929, 2 } }, { { 0x393939, 1 } }, 4, 2, 1, 0xF7E7D6, 0xD6CEC6, 0x636363, 0xD6D6CE, 0xFFFFFF, 0x636363, 0xFF5200, 0x000000, 0xFFFFFF, 0x636363, true, true, 0xDEDED6, 0xDEDED6 };
 
-static const struct pd_bag_palette bp_237 = { { { 0x202020, 2 }, { 0x2E191C, 1 }, { 0x331B1F, 3 }, { 0x1D1D1D, 2 } }, { { 0x202020, 1 } }, 4, 2, 1, 0x453A2E, 0x4B4844, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xFF5200, 0x171717, 0xB5B5B5, 0x383838, true, true, 0x5F6163, 0x5F6163 };
+static const struct pd_bag_palette bp_259 = { { { 0x202020, 2 }, { 0x2E191C, 1 }, { 0x331B1F, 3 }, { 0x1D1D1D, 2 } }, { { 0x202020, 1 } }, 4, 2, 1, 0x453A2E, 0x4B4844, 0xD7D7D7, 0x4A4947, 0xB5B5B5, 0x383838, 0xFF5200, 0x171717, 0xB5B5B5, 0x383838, true, true, 0x5F6163, 0x5F6163 };
 
-static const struct pd_party_style ps_238 = {
+static const struct pd_party_style ps_260 = {
     PD_CFRU_PARTY_BG_GFX, PD_SS_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, -1, -1, PD_OD_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x423931, 0x18C621, 0x18C621, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, false,
@@ -2898,15 +3306,15 @@ static const struct pd_party_style ps_238 = {
     "Egg",
 };
 
-static const struct pd_party_backdrop pb_239[1] = { { PD_CFRU_PARTY_BG_GFX, PD_SS_PARTY_BG_PAL, PD_CFRU_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_261[1] = { { PD_CFRU_PARTY_BG_GFX, PD_SS_PARTY_BG_PAL, PD_CFRU_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_party_fns pf_240 = {
+static const struct pd_party_fns pf_262 = {
     134478824u, 134480764u, 134489108u, 134484928u, 134848644u, 33702532u, 33701929u, 33816560u,
-    768, 16u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_58, 4,
+    768, 16u, { 2017587717u, 2601627814u, 2022356295u, 3940206281u, 3273051424u }, med_6, 37, pp1_7, 5, ppa_8, 2, mail_9, 12, uf_69, 4,
     63, 303, 0,
 };
 
-static const struct pd_config patch_58 = {
+static const struct pd_config patch_65 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -2938,18 +3346,101 @@ static const struct pd_config patch_58 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_240,
+    .partyFns = &pf_262,
 };
 
-static const struct pd_party_backdrop pb_241[2] = { { PD_EM_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x4AADA5, 0x398C8C, 0x216B63 } } };
+static const struct pd_party_backdrop pb_263[2] = { { PD_EM_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x4AADA5, 0x398C8C, 0x216B63 } } };
 
-static const struct pd_bag_palette bp_242 = { { { 0x3A3949, 1 }, { 0x4EA06F, 1 }, { 0x62C791, 1 }, { 0x3A3949, 1 } }, { { 0x3A3949, 1 }, { 0x62C791, 1 } }, 4, 3, 2, 0x3A3949, 0x4A4951, 0xFEFBFF, 0x636163, 0xFEFBFF, 0x636163, 0x62C791, 0x3A3949, 0xFEFBFF, 0x636163, true, true, 0xE5E3E6, 0xE5E3E6 };
+static const struct pd_blob_sig sg_264 = { false, 15360, 0xA42C3FA4u, 0, 0x56BAE7C39E9F0639ull, 0xFE20, 0, true };
 
-static const struct pd_bag_palette bp_243 = { { { 0x201F22, 1 }, { 0x252D28, 1 }, { 0x27342D, 1 }, { 0x201F22, 1 } }, { { 0x201F22, 1 }, { 0x27342D, 1 } }, 4, 3, 2, 0x201F22, 0x343435, 0xC891DA, 0x383738, 0xC891DA, 0x383738, 0x62C791, 0x201F22, 0xC891DA, 0x383738, true, true, 0x626369, 0x626369 };
+static const struct pd_blob_sig sg_265 = { false, 96, 0xE4EC64BFu, 52, 0x063A4992B357AC1Aull, 0x3E06, 0, false };
 
-static const struct pd_party_style ps_244 = {
+static const struct pd_blob_sig sg_266 = { false, 4096, 0x66B27E35u, 0, 0xB751EF8DC725E912ull, 0x0879, 0, true };
+
+static const struct pd_blob_sig sg_267 = { false, 3072, 0x93B2E2D6u, 0, 0x1706BDCD690A8EEFull, 0x09C7, 0, true };
+
+static const struct pd_blob_sig sg_268 = { false, 96, 0xF8AE2E37u, 0, 0xF3E5E218E31D55B5ull, 0x71EA, 0, false };
+
+static const struct pd_blob_sig sg_269 = { false, 4096, 0xB4B0F6A2u, 0, 0x0D96CF26488AC655ull, 0xC339, 0, true };
+
+static const struct pd_blob_sig sg_270 = { false, 2048, 0x65720C5Cu, 0, 0xEFE0BD12CA85120Full, 0xE6CC, 0, true };
+
+static const struct pd_blob_sig sg_271 = { false, 96, 0x25E0886Au, 0, 0x04C457CB79B8758Cull, 0x9F83, 0, false };
+
+static const struct pd_blob_sig sg_272 = { false, 4096, 0xDF508655u, 0, 0x3CE58FAA48DB3281ull, 0xD63F, 0, true };
+
+static const struct pd_blob_sig sg_273 = { false, 4096, 0x887692C4u, 0, 0x3FFF3E665807B743ull, 0xFC14, 0, true };
+
+static const struct pd_blob_sig sg_274 = { false, 96, 0x6AF3DD20u, 0, 0x5EA8F089DBDA75DEull, 0x7A8A, 0, false };
+
+static const struct pd_blob_sig sg_275 = { false, 4096, 0xDFC42BBBu, 0, 0x0C2AC274FDBDBDC3ull, 0x6411, 0, true };
+
+static const struct pd_blob_sig sg_276 = { false, 15360, 0xD8857BA4u, 0, 0xC7C1DBB08F9F338Full, 0x1092, 0, true };
+
+static const struct pd_blob_sig sg_277 = { false, 96, 0x118D4EC5u, 54, 0x4BFE1E56C580A2F3ull, 0xE4E1, 0, false };
+
+static const struct pd_blob_sig sg_278 = { false, 4096, 0x1ABDA414u, 0, 0xD7DA141338D7AF3Cull, 0x75D6, 0, true };
+
+static const struct pd_blob_sig sg_279 = { false, 14912, 0x5C67AEC3u, 0, 0x02216B73239C115Cull, 0xD6A9, 0, true };
+
+static const struct pd_blob_sig sg_280 = { false, 96, 0xA3BB007Au, 0, 0x09283AC5D37F5DE8ull, 0x9706, 0, false };
+
+static const struct pd_blob_sig sg_281 = { false, 4096, 0x584F6966u, 0, 0xA6CC4C1B5F2B8A8Dull, 0xE024, 0, true };
+
+static const struct pd_blob_sig sg_282 = { false, 16384, 0x84D724C8u, 0, 0x11A00747E0B54C29ull, 0xF284, 0, true };
+
+static const struct pd_blob_sig sg_283 = { false, 96, 0xFA9A92BEu, 50, 0x72A92C98C6D034E3ull, 0x1B07, 0, false };
+
+static const struct pd_blob_sig sg_284 = { false, 4096, 0x49F217E6u, 0, 0xC6845EC51BFE0862ull, 0x6814, 0, true };
+
+static const struct pd_region_page rp_285[7] = { { &sg_264, &sg_265, &sg_266, 112, 0, "KANTO", 0, 0 }, { &sg_267, &sg_268, &sg_269, 0, 0, "SEVII123", 0, 0 }, { &sg_270, &sg_271, &sg_272, 0, 0, "SEVII45", 0, 0 }, { &sg_273, &sg_274, &sg_275, 0, 0, "SEVII67", 0, 0 }, { &sg_276, &sg_277, &sg_278, 0, 0, "JOHTO", 0, 0 }, { &sg_279, &sg_280, &sg_281, 112, 0, "HOENN", 0, 0 }, { &sg_282, &sg_283, &sg_284, 112, 0, "SINNOH", 0, 0 } };
+
+static const unsigned char ma_286[484][5] = { { 5, 5, 13, 1, 1 }, { 5, 5, 11, 1, 1 }, { 5, 3, 16, 1, 1 }, { 5, 6, 5, 1, 1 }, { 5, 4, 2, 1, 1 }, { 5, 5, 8, 1, 1 }, { 5, 18, 12, 1, 1 }, { 5, 2, 11, 1, 1 }, { 5, 9, 12, 1, 2 }, { 5, 9, 8, 2, 1 }, { 5, 1, 7, 1, 2 }, { 5, 13, 2, 1, 1 }, { 5, 19, 5, 2, 1 }, { 5, 25, 7, 2, 1 }, { 5, 22, 9, 1, 1 }, { 5, 28, 10, 1, 2 }, { 5, 5, 12, 1, 1 }, { 5, 3, 11, 2, 1 }, { 5, 5, 10, 4, 1 }, { 5, 1, 9, 1, 3 }, { 5, 1, 12, 1, 3 }, { 5, 1, 15, 2, 1 }, { 5, 4, 16, 3, 1 }, { 5, 7, 16, 2, 1 }, { 5, 9, 14, 1, 3 }, { 5, 9, 9, 1, 3 }, { 5, 9, 2, 1, 6 }, { 5, 7, 5, 2, 1 }, { 5, 5, 2, 4, 1 }, { 5, 2, 2, 2, 3 }, { 5, 1, 4, 1, 3 }, { 5, 2, 7, 4, 1 }, { 5, 6, 8, 3, 1 }, { 5, 11, 8, 2, 1 }, { 5, 12, 2, 1, 6 }, { 5, 14, 2, 1, 4 }, { 5, 15, 5, 4, 1 }, { 5, 17, 6, 1, 2 }, { 5, 13, 8, 5, 1 }, { 5, 21, 5, 4, 3 }, { 5, 25, 5, 2, 2 }, { 5, 21, 8, 3, 3 }, { 5, 24, 8, 3, 3 }, { 5, 24, 11, 4, 1 }, { 5, 25, 12, 2, 1 }, { 5, 22, 12, 3, 1 }, { 5, 19, 12, 3, 1 }, { 5, 16, 12, 2, 1 }, { 5, 13, 12, 3, 1 }, { 5, 10, 12, 3, 1 }, { 5, 21, 5, 4, 3 }, { 5, 21, 8, 3, 3 }, { 5, 24, 8, 3, 3 }, { 5, 24, 11, 4, 1 }, { 5, 22, 9, 1, 1 }, { 5, 2, 15, 1, 1 }, { 5, 7, 4, 1, 1 }, { 5, 17, 4, 1, 1 }, { 5, 23, 14, 1, 1 }, { 5, 1, 10, 1, 1 }, { 5, 3, 7, 1, 1 }, { 5, 7, 16, 1, 1 }, { 5, 9, 9, 1, 1 }, { 5, 1, 5, 1, 1 }, { 5, 2, 4, 1, 1 }, { 5, 17, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 5, 25, 6, 1, 1 }, { 5, 25, 11, 1, 1 }, { 5, 25, 11, 1, 1 }, { 5, 28, 11, 1, 1 }, { 5, 18, 12, 1, 1 }, { 5, 22, 9, 1, 1 }, { 5, 13, 16, 1, 1 }, { 5, 7, 5, 1, 1 }, { 5, 8, 5, 1, 1 }, { 5, 7, 5, 1, 1 }, { 5, 8, 4, 1, 1 }, { 5, 12, 12, 1, 1 }, { 5, 12, 12, 1, 1 }, { 5, 14, 2, 1, 1 }, { 5, 1, 12, 1, 1 }, { 5, 9, 5, 1, 1 }, { 5, 14, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 5, 20, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 5, 20, 5, 1, 1 }, { 5, 7, 5, 1, 1 }, { 5, 9, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 5, 6, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 5, 1, 12, 1, 3 }, { 5, 25, 5, 2, 2 }, { 5, 25, 12, 2, 1 }, { 5, 3, 2, 1, 1 }, { 5, 9, 6, 1, 1 }, { 5, 2, 3, 1, 1 }, { 255, 0, 0, 0, 0 }, { 5, 25, 7, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 5, 13, 1, 1 }, { 0, 5, 10, 1, 1 }, { 0, 5, 6, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 19, 8, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 13, 14, 1, 1 }, { 0, 5, 16, 1, 1 }, { 0, 3, 5, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 19, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 8, 1, 1 }, { 0, 13, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 5, 11, 1, 2 }, { 0, 5, 7, 1, 3 }, { 0, 6, 6, 4, 1 }, { 0, 9, 5, 6, 1 }, { 0, 15, 6, 1, 2 }, { 0, 15, 9, 1, 2 }, { 0, 13, 8, 2, 1 }, { 0, 16, 8, 3, 1 }, { 0, 16, 5, 3, 1 }, { 0, 19, 5, 1, 3 }, { 0, 16, 11, 3, 1 }, { 0, 19, 9, 1, 5 }, { 0, 17, 13, 2, 1 }, { 0, 16, 13, 1, 2 }, { 0, 14, 14, 2, 1 }, { 0, 8, 8, 4, 1 }, { 0, 8, 9, 1, 5 }, { 0, 8, 14, 5, 1 }, { 0, 13, 15, 1, 2 }, { 0, 6, 16, 7, 1 }, { 0, 5, 14, 1, 2 }, { 0, 3, 10, 2, 1 }, { 0, 3, 6, 1, 4 }, { 0, 15, 3, 1, 2 }, { 0, 16, 3, 2, 1 }, { 0, 3, 11, 1, 2 }, { 0, 5, 7, 1, 3 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 16, 11, 1, 1 }, { 0, 3, 5, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 13, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 11, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 12, 7, 4, 1 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 2, 1 }, { 0, 1, 10, 2, 1 }, { 0, 12, 8, 1, 1 }, { 0, 19, 8, 1, 1 }, { 0, 19, 8, 1, 1 }, { 0, 19, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 1, 6, 8, 1, 1 }, { 1, 14, 9, 1, 1 }, { 1, 23, 12, 1, 1 }, { 1, 7, 3, 1, 6 }, { 1, 6, 9, 1, 2 }, { 1, 14, 7, 1, 2 }, { 1, 19, 12, 4, 1 }, { 1, 23, 13, 2, 1 }, { 1, 7, 4, 1, 1 }, { 1, 19, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 7, 4, 1, 1 }, { 2, 20, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 2, 20, 9, 3, 1 }, { 2, 18, 10, 3, 1 }, { 2, 21, 11, 1, 2 }, { 2, 22, 12, 1, 3 }, { 2, 14, 8, 1, 1 }, { 2, 7, 6, 1, 1 }, { 2, 21, 13, 1, 1 }, { 2, 22, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 3, 21, 9, 1, 1 }, { 3, 8, 10, 1, 1 }, { 3, 18, 2, 1, 3 }, { 3, 18, 5, 3, 1 }, { 3, 21, 5, 1, 5 }, { 3, 19, 9, 2, 2 }, { 3, 8, 8, 1, 2 }, { 3, 8, 11, 1, 1 }, { 3, 9, 11, 1, 3 }, { 3, 6, 14, 7, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 3, 20, 12, 1, 1 }, { 3, 21, 7, 1, 1 }, { 3, 19, 4, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 3, 21, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 4, 18, 8, 1, 1 }, { 4, 18, 8, 1, 1 }, { 4, 19, 8, 1, 1 }, { 4, 15, 16, 2, 1 }, { 4, 28, 13, 1, 1 }, { 4, 25, 5, 1, 1 }, { 4, 12, 13, 1, 1 }, { 4, 15, 8, 1, 1 }, { 4, 17, 16, 1, 1 }, { 4, 24, 6, 1, 1 }, { 4, 18, 5, 1, 1 }, { 4, 17, 5, 1, 1 }, { 4, 25, 7, 1, 5 }, { 4, 21, 13, 1, 2 }, { 4, 17, 16, 1, 1 }, { 4, 17, 6, 1, 1 }, { 4, 12, 8, 2, 1 }, { 4, 15, 11, 1, 2 }, { 4, 11, 13, 1, 1 }, { 4, 22, 6, 1, 1 }, { 4, 19, 8, 1, 1 }, { 4, 27, 11, 1, 1 }, { 4, 26, 13, 1, 1 }, { 4, 25, 6, 1, 1 }, { 4, 27, 11, 1, 1 }, { 4, 12, 8, 2, 1 }, { 4, 13, 8, 1, 1 }, { 4, 27, 13, 2, 1 }, { 4, 28, 11, 1, 1 }, { 4, 22, 13, 4, 1 }, { 4, 21, 9, 1, 4 }, { 4, 20, 8, 2, 1 }, { 4, 19, 9, 1, 7 }, { 4, 18, 16, 2, 1 }, { 4, 15, 13, 1, 3 }, { 4, 15, 10, 1, 1 }, { 4, 15, 8, 4, 1 }, { 4, 17, 7, 1, 1 }, { 4, 14, 6, 3, 1 }, { 4, 13, 6, 1, 2 }, { 4, 12, 8, 1, 5 }, { 4, 12, 13, 1, 1 }, { 4, 18, 6, 4, 1 }, { 4, 22, 4, 1, 2 }, { 4, 23, 6, 2, 1 }, { 4, 25, 7, 1, 4 }, { 4, 24, 10, 1, 3 }, { 4, 9, 13, 2, 1 }, { 4, 7, 13, 1, 1 }, { 4, 7, 13, 2, 2 }, { 4, 5, 14, 2, 1 }, { 4, 20, 12, 1, 2 }, { 4, 14, 9, 1, 8 }, { 4, 16, 12, 1, 1 }, { 4, 20, 12, 1, 1 }, { 4, 22, 8, 4, 1 }, { 4, 19, 16, 1, 1 }, { 4, 15, 11, 1, 1 }, { 4, 15, 11, 1, 1 }, { 4, 18, 6, 4, 1 }, { 4, 22, 4, 1, 1 }, { 4, 6, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 4, 9, 13, 2, 1 }, { 4, 13, 9, 1, 1 }, { 4, 22, 12, 1, 1 }, { 4, 7, 10, 1, 3 }, { 4, 5, 15, 1, 1 }, { 4, 8, 13, 1, 1 }, { 4, 5, 16, 1, 1 }, { 4, 6, 15, 1, 1 }, { 4, 2, 3, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 4, 2, 3, 1, 1 }, { 6, 3, 15, 1, 1 }, { 6, 5, 14, 1, 1 }, { 6, 4, 12, 2, 1 }, { 6, 1, 11, 1, 2 }, { 6, 8, 12, 1, 2 }, { 6, 5, 9, 1, 1 }, { 6, 8, 7, 1, 2 }, { 6, 13, 7, 1, 1 }, { 6, 15, 9, 1, 1 }, { 6, 12, 11, 2, 1 }, { 6, 15, 14, 2, 1 }, { 6, 18, 8, 1, 2 }, { 6, 21, 12, 2, 1 }, { 6, 11, 3, 1, 1 }, { 6, 22, 8, 1, 1 }, { 6, 23, 8, 1, 1 }, { 6, 16, 5, 1, 1 }, { 6, 17, 3, 1, 1 }, { 6, 21, 6, 1, 1 }, { 6, 2, 14, 3, 1 }, { 6, 5, 13, 1, 1 }, { 6, 6, 12, 2, 1 }, { 6, 5, 10, 1, 2 }, { 6, 6, 7, 1, 3 }, { 6, 8, 9, 1, 3 }, { 6, 9, 11, 1, 1 }, { 6, 11, 11, 1, 1 }, { 6, 14, 11, 2, 1 }, { 6, 15, 10, 1, 1 }, { 6, 14, 7, 2, 1 }, { 6, 15, 8, 1, 1 }, { 6, 9, 7, 2, 1 }, { 6, 12, 7, 1, 1 }, { 6, 12, 12, 1, 3 }, { 6, 13, 14, 2, 1 }, { 6, 18, 12, 1, 3 }, { 6, 17, 14, 1, 1 }, { 6, 18, 10, 1, 2 }, { 6, 16, 8, 2, 1 }, { 6, 10, 5, 2, 1 }, { 6, 9, 3, 1, 3 }, { 6, 2, 12, 2, 1 }, { 6, 5, 15, 1, 1 }, { 6, 5, 16, 2, 1 }, { 6, 7, 16, 2, 1 }, { 6, 19, 12, 2, 1 }, { 6, 22, 9, 1, 3 }, { 6, 27, 2, 1, 6 }, { 255, 0, 0, 0, 0 }, { 6, 2, 14, 1, 1 }, { 6, 7, 12, 1, 1 }, { 6, 6, 9, 1, 1 }, { 6, 6, 7, 1, 1 }, { 6, 8, 9, 1, 1 }, { 6, 10, 9, 1, 3 }, { 6, 18, 10, 1, 1 }, { 6, 8, 16, 1, 1 }, { 6, 2, 6, 1, 1 }, { 6, 18, 12, 1, 1 }, { 6, 10, 3, 1, 1 }, { 6, 5, 8, 1, 1 }, { 6, 11, 6, 1, 4 }, { 6, 19, 10, 1, 2 }, { 6, 22, 9, 1, 1 }, { 6, 1, 3, 1, 1 }, { 6, 4, 3, 1, 1 }, { 6, 19, 2, 1, 1 }, { 6, 27, 2, 1, 1 }, { 6, 16, 3, 1, 2 }, { 6, 18, 3, 2, 1 }, { 6, 19, 2, 1, 1 }, { 6, 20, 3, 1, 2 }, { 6, 20, 5, 1, 1 }, { 6, 17, 5, 3, 1 }, { 6, 10, 3, 1, 1 }, { 6, 9, 7, 2, 1 }, { 6, 12, 7, 1, 1 }, { 6, 7, 7, 1, 1 }, { 6, 15, 8, 1, 1 }, { 6, 11, 3, 1, 1 }, { 6, 2, 3, 1, 1 }, { 6, 2, 3, 1, 1 }, { 6, 2, 3, 1, 1 } };
+
+static const struct pd_config patch_66 = {
+    .flyFlagGet = 135317716,
+    .flySetUp = 135761860,
+    .flyGetMapsecType = 136106264,
+    .flyFade = 135495536,
+    .flyLock = 136168124,
+    .flyUnlock = 136168136,
+    .flyWarp = 0,
+    .flyBadgeFlag = 2156,
+    .flyPartySlot = 33760309,
+    .flyDestinations = 148967160,
+    .flyFirstMapsec = 0,
+    .flyCount = 50,
+    .flyCrcs = { 2379186913, 3186446232, 1073484507, 2816465507, 3423744241, 1122782088, 3114368179, 2564875096, 2673564468 },
+    .flyTypes = { 2, 4 },
+    .flyExtra = { 58, 73 },
+    .flyHealTo = 135739696,
+    .flyMapWarp = 135739552,
+    .flyReturn = 135436944,
+    .flySaveBlock2Ptr = 50354132,
+    .flyGenderMapsec = 0,
+    .flyMaleHeal = 12,
+    .flyFemaleHeal = 13,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135317120,
+    .fieldVarSet = 135317260,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 136168148,
+    .fieldCrcs = { 1824179152, 1909874861, 863242914 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+};
+
+static const struct pd_bag_palette bp_287 = { { { 0x3A3949, 1 }, { 0x4EA06F, 1 }, { 0x62C791, 1 }, { 0x3A3949, 1 } }, { { 0x3A3949, 1 }, { 0x62C791, 1 } }, 4, 3, 2, 0x3A3949, 0x4A4951, 0xFEFBFF, 0x636163, 0xFEFBFF, 0x636163, 0x62C791, 0x3A3949, 0xFEFBFF, 0x636163, true, true, 0xE5E3E6, 0xE5E3E6 };
+
+static const struct pd_bag_palette bp_288 = { { { 0x201F22, 1 }, { 0x252D28, 1 }, { 0x27342D, 1 }, { 0x201F22, 1 } }, { { 0x201F22, 1 }, { 0x27342D, 1 } }, 4, 3, 2, 0x201F22, 0x343435, 0xC891DA, 0x383738, 0xC891DA, 0x383738, 0x62C791, 0x201F22, 0xC891DA, 0x383738, true, true, 0x626369, 0x626369 };
+
+static const struct pd_party_style ps_289 = {
     PD_UBFR_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_UBFR_STATUS_GFX, PD_FR_STATUS_PAL, PD_UBFR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -2957,9 +3448,9 @@ static const struct pd_party_style ps_244 = {
     "Egg",
 };
 
-static const struct pd_party_backdrop pb_245[1] = { { PD_UBFR_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
+static const struct pd_party_backdrop pb_290[1] = { { PD_UBFR_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_PARTY_BG_MAP, 0, false, { 0x000000, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000 } } };
 
-static const struct pd_config patch_59 = {
+static const struct pd_config patch_67 = {
     .flyFlagGet = 134670032,
     .flySetUp = 135416460,
     .flyGetMapsecType = 135017948,
@@ -2991,12 +3482,12 @@ static const struct pd_config patch_59 = {
     .pcFn = 134792873,
     .pcCrcs = { 2864712006, 2523066402 },
     .pcScript = 33816564,
-    .partyFns = &pf_120,
+    .partyFns = &pf_141,
 };
 
-static const struct pd_party_style ps_246 = {
+static const struct pd_party_style ps_291 = {
     PD_CFRU_PARTY_BG_GFX, PD_CFRU_PARTY_BG_PAL, PD_CFRU_SLOT_MAIN, PD_CFRU_SLOT_NO_HP, PD_CFRU_SLOT_EMPTY, PD_FR_BALL_GFX, PD_FR_BALL_PAL, PD_UB_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, true, 14, 5,
-    gw_56, 261, 0,
+    gw_67, 261, 0,
     0xFFFFFF, 0x737373, 0x00EFFF, 0x006B63, 0xE73939, 0x732131, 0x18C621, 0x63FF63, 0xEFAD00, 0xFFDE00, 0xFF4A39, 0xFF9C9C, 0x212121, 0x737373,
     112, 40, 40, 5, 5, 25, 98, 5, 59, 74, 25, 56, 22, 48, 10, -4, -4, 0, 0, 0, 2, 29, 60, 60, 8, 19, 32, 111, 40, 0, -4,
     true, true, false, true, true,
@@ -3004,47 +3495,131 @@ static const struct pd_party_style ps_246 = {
     "Egg",
 };
 
-static const struct pd_blob_sig sg_247 = { false, 15360, 0x8716C84Fu, 0, 0x67BECF7B6454A321ull, 0x44C9, 0, true };
+static const struct pd_blob_sig sg_292 = { false, 15360, 0x8716C84Fu, 0, 0x67BECF7B6454A321ull, 0x44C9, 0, true };
 
-static const struct pd_blob_sig sg_248 = { false, 96, 0x86E7AD62u, 0, 0x655DD7A30E726320ull, 0x622F, 0, false };
+static const struct pd_blob_sig sg_293 = { false, 96, 0x86E7AD62u, 0, 0x655DD7A30E726320ull, 0x622F, 0, false };
 
-static const struct pd_blob_sig sg_249 = { false, 4096, 0xCD111BF5u, 0, 0x79607F646B3FAE27ull, 0x2B2E, 0, true };
+static const struct pd_blob_sig sg_294 = { false, 4096, 0xCD111BF5u, 0, 0x79607F646B3FAE27ull, 0x2B2E, 0, true };
 
-static const struct pd_region_page rp_250[1] = { { &sg_247, &sg_248, &sg_249, 112, 0, "WISHES", 0, 0 } };
+static const struct pd_region_page rp_295[1] = { { &sg_292, &sg_293, &sg_294, 112, 0, "WISHES", 0, 0 } };
 
-static const struct pd_party_backdrop pb_251[2] = { { PD_EM_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x63A5BD, 0x186B8C, 0x213163 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x63A5BD, 0x186B8C, 0x213163 } } };
+static const struct pd_party_backdrop pb_296[2] = { { PD_EM_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x63A5BD, 0x186B8C, 0x213163 } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x63A5BD, 0x186B8C, 0x213163 } } };
 
-static const unsigned char ma_252[229][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 14, 10, 1, 1 }, { 0, 10, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 16, 1, 1 }, { 0, 17, 13, 1, 1 }, { 0, 15, 14, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 11, 3, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 13, 9, 1, 1 }, { 0, 8, 2, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 13, 10, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 13, 10, 1, 1 }, { 0, 17, 8, 1, 1 }, { 0, 17, 8, 1, 1 }, { 0, 16, 9, 1, 1 }, { 0, 17, 6, 1, 1 } };
+static const unsigned char ma_297[229][5] = { { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 14, 10, 1, 1 }, { 0, 10, 6, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 16, 1, 1 }, { 0, 17, 13, 1, 1 }, { 0, 15, 14, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 11, 3, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 7, 10, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 13, 9, 1, 1 }, { 0, 8, 2, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 13, 10, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 13, 10, 1, 1 }, { 0, 17, 8, 1, 1 }, { 0, 17, 8, 1, 1 }, { 0, 16, 9, 1, 1 }, { 0, 17, 6, 1, 1 } };
 
-static const struct pd_party_palette pp_253 = { { 0x4A4239, 0xB5FFA5, 0x7BDE84, 0x42A521, 0xB5FFA5, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xA573FF, 0xC6F7B5, 0x84D694, 0x84D694, 0xC6F7B5, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xA54A00, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4239, 0xC69C7B, 0xC69C7B, 0xA57B63, 0xC69C7B, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
+static const struct pd_party_palette pp_298 = { { 0x4A4239, 0xB5FFA5, 0x7BDE84, 0x42A521, 0xB5FFA5, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xA573FF, 0xC6F7B5, 0x84D694, 0x84D694, 0xC6F7B5, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xA54A00, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0x4A4239, 0xC69C7B, 0xC69C7B, 0xA57B63, 0xC69C7B, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, true, 0xFFFFFF, 0x737373, 0x42CEFF, 0x006394, 0xFF9C94, 0x9C4239, 0x525252, 0xFFFFFF, 0xFFD652, 0xFFB542, { 0x5AD684, 0x73FFAD }, { 0xCEAD08, 0xFFE739 }, { 0xC63900, 0xFF7331 }, { 0x525252, 0x737373 }, { 0x4A4A63, 0xB54200, 0xC65200, 0xB5BDCE }, 89 };
 
-static const struct pd_bag_palette bp_254 = { { { 0x293942, 1 }, { 0x9CBDFF, 1 }, { 0x638CDE, 2 } }, { { 0x7B7B7B, 1 } }, 3, 2, 1, 0x9CBDFF, 0, 0xFFFFFF, 0x736B63, 0xFFFFFF, 0x736B63, 0xFF5200, 0xFFFFFF, 0x000000, 0xB5B5B5, false, true, 0xC69C7B, 0xA57B63 };
+static const struct pd_bag_palette bp_299 = { { { 0x293942, 1 }, { 0x9CBDFF, 1 }, { 0x638CDE, 2 } }, { { 0x7B7B7B, 1 } }, 3, 2, 1, 0x9CBDFF, 0, 0xFFFFFF, 0x736B63, 0xFFFFFF, 0x736B63, 0xFF5200, 0xFFFFFF, 0x000000, 0xB5B5B5, false, true, 0xC69C7B, 0xA57B63 };
 
-static const struct pd_bag_palette bp_255 = { { { 0x1D2021, 1 }, { 0x263046, 1 }, { 0x262C38, 2 } }, { { 0x292929, 1 } }, 3, 2, 1, 0x263046, 0, 0xB5B5B5, 0x3A3938, 0xB5B5B5, 0x3A3938, 0xFF5200, 0x3D3D3D, 0xEDEDED, 0x444444, false, true, 0x564840, 0x493B36 };
+static const struct pd_bag_palette bp_300 = { { { 0x1D2021, 1 }, { 0x263046, 1 }, { 0x262C38, 2 } }, { { 0x292929, 1 } }, 3, 2, 1, 0x263046, 0, 0xB5B5B5, 0x3A3938, 0xB5B5B5, 0x3A3938, 0xFF5200, 0x3D3D3D, 0xEDEDED, 0x444444, false, true, 0x564840, 0x493B36 };
 
-static const struct pd_blob_sig sg_256 = { true, 14912, 0x20A6A518u, 0, 0x5C31D5E28FACB78Aull, 0x1605, 0, false };
+static const struct pd_blob_sig sg_301 = { true, 14912, 0x20A6A518u, 0, 0x5C31D5E28FACB78Aull, 0x1605, 0, false };
 
-static const struct pd_blob_sig sg_257 = { false, 64, 0xB80958B8u, 0, 0x598D31C9DD5BEF4Aull, 0x52FF, 0, false };
+static const struct pd_blob_sig sg_302 = { false, 64, 0xB80958B8u, 0, 0x598D31C9DD5BEF4Aull, 0x52FF, 0, false };
 
-static const struct pd_blob_sig sg_258 = { true, 4096, 0x98F7E421u, 0, 0x56F7E1CD357EF131ull, 0x1024, 0, false };
+static const struct pd_blob_sig sg_303 = { true, 4096, 0x98F7E421u, 0, 0x56F7E1CD357EF131ull, 0x1024, 0, false };
 
-static const struct pd_region_page rp_259[1] = { { &sg_256, &sg_257, &sg_258, 112, 0, "MARIOMON", 0, 0 } };
+static const struct pd_region_page rp_304[1] = { { &sg_301, &sg_302, &sg_303, 112, 0, "MARIOMON", 0, 0 } };
 
-static const struct pd_party_backdrop pb_260[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x845A4A, 0x845A4A, 0x845A4A } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x845A4A, 0x845A4A, 0x845A4A } } };
+static const struct pd_party_backdrop pb_305[2] = { { PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, 1, true, { 0x4AADA5, 0x398C8C, 0x216B63, 0x845A4A, 0x845A4A, 0x845A4A } }, { PD_EM_PARTY_BG_GFX, PD_EM_PARTY_BG_PAL, PD_EM_PARTY_BG_MAP, 1, true, { 0xCED67B, 0xB5B55A, 0x8C9C29, 0x845A4A, 0x845A4A, 0x845A4A } } };
 
-static const unsigned char ma_261[213][5] = { { 0, 11, 8, 2, 1 }, { 0, 14, 9, 1, 2 }, { 0, 17, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 22, 15, 1, 1 }, { 0, 6, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 18, 3, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 9, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 5, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 26, 4, 1, 1 }, { 0, 16, 16, 1, 1 }, { 0, 3, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 13, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 27, 4, 2, 1 }, { 0, 14, 16, 2, 1 }, { 0, 14, 15, 1, 1 }, { 0, 14, 14, 1, 1 }, { 0, 17, 16, 2, 1 }, { 0, 18, 15, 1, 1 }, { 0, 18, 13, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 6, 14, 1, 2 }, { 0, 17, 13, 1, 1 }, { 0, 16, 13, 1, 1 }, { 0, 15, 13, 1, 1 }, { 0, 16, 14, 1, 1 }, { 0, 18, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 8, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 12, 3, 1 }, { 0, 26, 10, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 2, 3, 4, 5 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 12, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 15, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 2 }, { 0, 4, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 9, 1, 1 }, { 0, 23, 14, 1, 2 }, { 0, 16, 8, 1, 3 }, { 0, 19, 11, 3, 1 }, { 0, 3, 14, 2, 2 }, { 255, 0, 0, 0, 0 }, { 0, 24, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 2, 3 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 5, 2, 1 }, { 0, 18, 4, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 25, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 1 }, { 0, 8, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 24, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 23, 13, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
+static const unsigned char ma_306[213][5] = { { 0, 11, 8, 2, 1 }, { 0, 14, 9, 1, 2 }, { 0, 17, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 22, 15, 1, 1 }, { 0, 6, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 18, 3, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 9, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 5, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 26, 4, 1, 1 }, { 0, 16, 16, 1, 1 }, { 0, 3, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 13, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 27, 4, 2, 1 }, { 0, 14, 16, 2, 1 }, { 0, 14, 15, 1, 1 }, { 0, 14, 14, 1, 1 }, { 0, 17, 16, 2, 1 }, { 0, 18, 15, 1, 1 }, { 0, 18, 13, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 6, 14, 1, 2 }, { 0, 17, 13, 1, 1 }, { 0, 16, 13, 1, 1 }, { 0, 15, 13, 1, 1 }, { 0, 16, 14, 1, 1 }, { 0, 18, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 8, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 12, 3, 1 }, { 0, 26, 10, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 2, 3, 4, 5 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 12, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 15, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 2 }, { 0, 4, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 9, 1, 1 }, { 0, 23, 14, 1, 2 }, { 0, 16, 8, 1, 3 }, { 0, 19, 11, 3, 1 }, { 0, 3, 14, 2, 2 }, { 255, 0, 0, 0, 0 }, { 0, 24, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 2, 3 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 5, 2, 1 }, { 0, 18, 4, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 25, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 1 }, { 0, 8, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 24, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 23, 13, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
 
-static const unsigned char ma_262[213][5] = { { 0, 11, 8, 2, 1 }, { 0, 14, 9, 1, 2 }, { 0, 17, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 22, 15, 1, 1 }, { 0, 6, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 18, 3, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 9, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 5, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 26, 4, 1, 1 }, { 0, 16, 16, 1, 1 }, { 0, 3, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 13, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 27, 4, 2, 1 }, { 0, 14, 16, 2, 1 }, { 0, 14, 15, 1, 1 }, { 0, 14, 14, 1, 1 }, { 0, 17, 16, 2, 1 }, { 0, 18, 15, 1, 1 }, { 0, 18, 13, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 6, 14, 1, 2 }, { 0, 17, 13, 1, 1 }, { 0, 16, 13, 1, 1 }, { 0, 15, 13, 1, 1 }, { 0, 16, 14, 1, 1 }, { 0, 18, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 8, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 12, 3, 1 }, { 0, 26, 10, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 2, 3, 4, 5 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 12, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 15, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 2 }, { 0, 4, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 9, 1, 1 }, { 0, 23, 14, 1, 2 }, { 0, 16, 8, 1, 3 }, { 0, 19, 11, 3, 1 }, { 0, 3, 14, 2, 2 }, { 255, 0, 0, 0, 0 }, { 0, 24, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 2, 3 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 5, 2, 1 }, { 0, 18, 4, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 25, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 1 }, { 0, 8, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 7, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 24, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 23, 13, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
+static const struct pd_config patch_68 = {
+    .flyFlagGet = 135020908,
+    .flySetUp = 136023132,
+    .flyGetMapsecType = 135616740,
+    .flyFade = 135082132,
+    .flyLock = 134999276,
+    .flyUnlock = 134999288,
+    .flyWarp = 0,
+    .flyBadgeFlag = 2156,
+    .flyPartySlot = 33810873,
+    .flyDestinations = 142832996,
+    .flyFirstMapsec = 0,
+    .flyCount = 168,
+    .flyCrcs = { 2020808305, 2908461113, 3060141078, 58853865, 4085770350, 4199261542, 2659706582, 790436042, 2239171968 },
+    .flyTypes = { 2, 4 },
+    .flyHealTo = 134909112,
+    .flyMapWarp = 134908948,
+    .flyReturn = 135132328,
+    .flySaveBlock2Ptr = 50351056,
+    .flyGenderMapsec = -1,
+    .flyMaleHeal = 0,
+    .flyFemaleHeal = 0,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135020588,
+    .fieldVarSet = 135020644,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 134999300,
+    .fieldCrcs = { 756305961, 1418728564, 1401066484 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 134999440,
+    .pcSpecial = 63,
+    .pcSpecials = 136443756,
+    .pcFn = 135201353,
+    .pcCrcs = { 4013332666, 3024198451 },
+    .pcScript = 33816564,
+};
 
-static const struct pd_party_palette pp_263 = { { 0x181010, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0x181010, PD_NO_SHADOW }, { 0x181010, 0xE6D6E6, 0xE6D6E6, 0xE6D6E6, 0xE6D6E6, 0x181010, PD_NO_SHADOW }, { 0x181010, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0x181010, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, { 0x4AA55A, 0x4AA55A }, { 0xD6A500, 0xD6A500 }, { 0xD65231, 0xD65231 }, { 0xFFEFFF, 0xFFEFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const unsigned char ma_307[213][5] = { { 0, 11, 8, 2, 1 }, { 0, 14, 9, 1, 2 }, { 0, 17, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 22, 15, 1, 1 }, { 0, 6, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 18, 3, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 20, 9, 1, 2 }, { 255, 0, 0, 0, 0 }, { 0, 5, 15, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 26, 4, 1, 1 }, { 0, 16, 16, 1, 1 }, { 0, 3, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 13, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 27, 4, 2, 1 }, { 0, 14, 16, 2, 1 }, { 0, 14, 15, 1, 1 }, { 0, 14, 14, 1, 1 }, { 0, 17, 16, 2, 1 }, { 0, 18, 15, 1, 1 }, { 0, 18, 13, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 6, 14, 1, 2 }, { 0, 17, 13, 1, 1 }, { 0, 16, 13, 1, 1 }, { 0, 15, 13, 1, 1 }, { 0, 16, 14, 1, 1 }, { 0, 18, 14, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 8, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 6, 12, 3, 1 }, { 0, 26, 10, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 2, 3, 4, 5 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 12, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 15, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 2 }, { 0, 4, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 11, 9, 1, 1 }, { 0, 23, 14, 1, 2 }, { 0, 16, 8, 1, 3 }, { 0, 19, 11, 3, 1 }, { 0, 3, 14, 2, 2 }, { 255, 0, 0, 0, 0 }, { 0, 24, 4, 2, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 2, 3 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 26, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 5, 2, 1 }, { 0, 18, 4, 1, 2 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 25, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 17, 10, 1, 1 }, { 0, 8, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 21, 9, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 7, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 20, 5, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 24, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 1, 12, 1, 3 }, { 0, 25, 5, 2, 2 }, { 0, 25, 12, 2, 1 }, { 0, 23, 13, 1, 1 }, { 0, 7, 10, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 9, 6, 1, 1 } };
 
-static const struct pd_party_palette pp_264 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0x4AA55A, 0x4AA55A }, { 0xD6A500, 0xD6A500 }, { 0xD65231, 0xD65231 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_config patch_69 = {
+    .flyFlagGet = 135021132,
+    .flySetUp = 136023516,
+    .flyGetMapsecType = 135617020,
+    .flyFade = 135082356,
+    .flyLock = 134999500,
+    .flyUnlock = 134999512,
+    .flyWarp = 0,
+    .flyBadgeFlag = 2156,
+    .flyPartySlot = 33810873,
+    .flyDestinations = 142834200,
+    .flyFirstMapsec = 0,
+    .flyCount = 168,
+    .flyCrcs = { 2020808305, 906131332, 1284821491, 58853865, 4085770350, 4199261542, 400829266, 790436042, 2100115465 },
+    .flyTypes = { 2, 4 },
+    .flyHealTo = 134909324,
+    .flyMapWarp = 134909160,
+    .flyReturn = 135132596,
+    .flySaveBlock2Ptr = 50351056,
+    .flyGenderMapsec = -1,
+    .flyMaleHeal = 0,
+    .flyFemaleHeal = 0,
+    .flySaveBlock2Static = false,
+    .flyMapHeader = 0,
+    .fieldVarGet = 135020812,
+    .fieldVarSet = 135020868,
+    .fieldCheckBag = 0,
+    .fieldRemoveBag = 0,
+    .fieldLocked = 134999524,
+    .fieldCrcs = { 756305961, 1418728564, 1401066484 },
+    .repelVar = 16417,
+    .repelItems = { 86, 83, 84 },
+    .gItems = 0,
+    .itemNameLen = 14,
+    .pcSetupScript = 134999664,
+    .pcSpecial = 63,
+    .pcSpecials = 136444220,
+    .pcFn = 135201633,
+    .pcCrcs = { 4013332666, 596769558 },
+    .pcScript = 33816564,
+};
 
-static const struct pd_bag_palette bp_265 = { { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 }, { 0xFFEFFF, 1 } }, { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 } }, 4, 3, 3, 0xFFEFFF, 0, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, 0xFFEFFF, 0x181010, PD_NO_SHADOW, false, true, 0xFFEFFF, 0xFFEFFF };
+static const struct pd_party_palette pp_308 = { { 0x181010, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0x181010, PD_NO_SHADOW }, { 0x181010, 0xFFEFFF, 0xE6D6E6, 0xE6D6E6, 0xE6D6E6, 0x181010, PD_NO_SHADOW }, { 0x181010, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, 0x181010, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, 0xFFEFFF, 0xFFEFFF, 0xFFEFFF, { 0x4AA55A, 0x4AA55A }, { 0xD6A500, 0xD6A500 }, { 0xD65231, 0xD65231 }, { 0xFFEFFF, 0xFFEFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_bag_palette bp_266 = { { { 0x1C1818, 1 }, { 0x4E2A4E, 1 }, { 0x1C1818, 1 }, { 0x4E2A4E, 1 } }, { { 0x1C1818, 1 }, { 0x4E2A4E, 1 }, { 0x1C1818, 1 } }, 4, 3, 3, 0x4E2A4E, 0, 0xEBE7E7, PD_NO_SHADOW, 0xEBE7E7, PD_NO_SHADOW, 0x181010, 0x4E2A4E, 0xEBE7E7, PD_NO_SHADOW, false, true, 0x1D1F27, 0x1D1F27 };
+static const struct pd_party_palette pp_309 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0x4AA55A, 0x4AA55A }, { 0xD6A500, 0xD6A500 }, { 0xD65231, 0xD65231 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const char* const dexchars_267[256] = {
+static const struct pd_bag_palette bp_310 = { { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 }, { 0xFFEFFF, 1 } }, { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 } }, 4, 3, 3, 0xFFEFFF, 0, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, 0xFFEFFF, 0x181010, PD_NO_SHADOW, false, true, 0xFFEFFF, 0xFFEFFF };
+
+static const struct pd_bag_palette bp_311 = { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 3, 3, 0x181818, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x1D1F27, 0x1D1F27 };
+
+static const char* const dexchars_312[256] = {
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -3063,21 +3638,21 @@ static const char* const dexchars_267[256] = {
     "¥", "×", ".", "/", ",", "♀", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
 };
 
-static const struct pd_gb_dex dex_268 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_267, .baseData = 230366u, .dexEntryPointers = 263294u, .palettes = 468424u, .baseDataSize = 28, .colors = 468576u, .mewBaseStats = 16987u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 1, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_313 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_312, .baseData = 230366u, .dexEntryPointers = 263294u, .palettes = 468424u, .baseDataSize = 28, .colors = 468576u, .mewBaseStats = 16987u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 1, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_269 = { .iconPointers = 464832u, .iconPointerCount = 28, .monPartyData = 465165u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFEFFFu, 0xF7B58Cu, 0x181010u }, .townMap = 463104u, .townMapTiles = 75176u, .townMapColors = { 0xFFEFFFu, 0xA5D6FFu, 0x8CBD52u, 0x181010u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFEFFFu, 0xA5D6FFu, 0x181010u } };
+static const struct pd_gb_art art_314 = { .iconPointers = 464832u, .iconPointerCount = 28, .monPartyData = 465165u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFEFFFu, 0xF7B58Cu, 0x181010u }, .townMap = 463104u, .townMapTiles = 75176u, .townMapColors = { 0xFFEFFFu, 0xA5D6FFu, 0x8CBD52u, 0x181010u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFEFFFu, 0xA5D6FFu, 0x181010u } };
 
-static const unsigned char ma_270[248][5] = { { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 6, 4, 1, 1 }, { 0, 10, 3, 1, 1 }, { 0, 12, 4, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 3, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 14, 10, 1, 1 }, { 0, 16, 10, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 12, 14, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 8, 14, 1, 1 }, { 0, 8, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 4, 14, 1, 1 }, { 0, 2, 9, 1, 1 }, { 0, 2, 7, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 13, 1, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 1, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 16, 11, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 } };
+static const unsigned char ma_315[248][5] = { { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 6, 4, 1, 1 }, { 0, 10, 3, 1, 1 }, { 0, 12, 4, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 3, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 14, 10, 1, 1 }, { 0, 16, 10, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 12, 14, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 8, 14, 1, 1 }, { 0, 8, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 4, 14, 1, 1 }, { 0, 2, 9, 1, 1 }, { 0, 2, 7, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 13, 1, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 1, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 17, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 16, 11, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 } };
 
-static const struct pd_party_palette pp_271 = { { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0xF7D67B, 0xF7D67B, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_316 = { { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0xF7D67B, 0xF7D67B, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_party_palette pp_272 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xF7D67B, 0xF7D67B, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_317 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xF7D67B, 0xF7D67B, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_bag_palette bp_273 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0xFF0000, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0x7B7BFF, 0x0000FF };
+static const struct pd_bag_palette bp_318 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0xFF0000, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0x7B7BFF, 0x0000FF };
 
-static const struct pd_bag_palette bp_274 = { { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 } }, { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 } }, 4, 3, 3, 0x3D3D3D, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xFF0000, 0x3D3D3D, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x131727, 0x091228 };
+static const struct pd_bag_palette bp_319 = { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 3, 3, 0x181818, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xFF0000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x131727, 0x091228 };
 
-static const char* const dexchars_275[256] = {
+static const char* const dexchars_320[256] = {
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", " ",
     "", "", " ", "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -3096,21 +3671,21 @@ static const char* const dexchars_275[256] = {
     "¥", "×", ".", "/", ",", "♀", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
 };
 
-static const struct pd_gb_dex dex_276 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_275, .baseData = 332836u, .dexEntryPointers = 279416u, .palettes = 43214u, .baseDataSize = 32, .dexEntryBanks = 279377u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332244u, .textDict = 0u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false };
+static const struct pd_gb_dex dex_321 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_320, .baseData = 332836u, .dexEntryPointers = 279416u, .palettes = 43214u, .baseDataSize = 32, .dexEntryBanks = 279377u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332244u, .textDict = 0u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false };
 
-static const struct pd_gb_art art_277 = { .icons = 584639u, .iconsBank = 35, .monMenuIcons = 584388u, .eggIcon = 28, .partyMenuObPals = 46721u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1018784u, .townMaps = { 598015u, 598376u }, .townMapCount = 2, .townMapPalMap = 597835u, .pokegearPals = 46889u, .objectPals = 46185u, .playerSprites = { 786432u, 817728u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_322 = { .icons = 584639u, .iconsBank = 35, .monMenuIcons = 584388u, .eggIcon = 28, .partyMenuObPals = 46721u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1018784u, .townMaps = { 598015u, 598376u }, .townMapCount = 2, .townMapPalMap = 597835u, .pokegearPals = 46889u, .objectPals = 46185u, .playerSprites = { 786432u, 817728u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
 
-static const unsigned char ma_278[96][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 16, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 8, 1, 1 }, { 1, 6, 13, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 6, 1, 1 }, { 1, 8, 6, 1, 1 }, { 1, 9, 6, 1, 1 }, { 1, 11, 6, 1, 1 }, { 1, 12, 6, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 12, 9, 1, 1 }, { 1, 12, 10, 1, 1 }, { 1, 11, 7, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 16, 6, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 17, 8, 1, 1 }, { 1, 9, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 10, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 14, 14, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 8, 11, 1, 1 }, { 1, 10, 14, 1, 1 }, { 1, 11, 14, 1, 1 }, { 1, 11, 16, 1, 1 }, { 1, 9, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 15, 1, 1 }, { 1, 4, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 2, 8, 1, 1 }, { 255, 17, 14, 1, 1 } };
+static const unsigned char ma_323[96][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 16, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 8, 1, 1 }, { 1, 6, 13, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 6, 1, 1 }, { 1, 8, 6, 1, 1 }, { 1, 9, 6, 1, 1 }, { 1, 11, 6, 1, 1 }, { 1, 12, 6, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 12, 9, 1, 1 }, { 1, 12, 10, 1, 1 }, { 1, 11, 7, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 16, 6, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 17, 8, 1, 1 }, { 1, 9, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 10, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 14, 14, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 8, 11, 1, 1 }, { 1, 10, 14, 1, 1 }, { 1, 11, 14, 1, 1 }, { 1, 11, 16, 1, 1 }, { 1, 9, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 15, 1, 1 }, { 1, 4, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 2, 8, 1, 1 }, { 255, 17, 14, 1, 1 } };
 
-static const struct pd_party_palette pp_279 = { { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x00FF00, 0x00FF00 }, { 0xFF9400, 0xFF9400 }, { 0xFF0000, 0xFF0000 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_324 = { { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x00FF00, 0x00FF00 }, { 0xFF9400, 0xFF9400 }, { 0xFF0000, 0xFF0000 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_party_palette pp_280 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0x00FF00, 0x00FF00 }, { 0xFF9400, 0xFF9400 }, { 0xFF0000, 0xFF0000 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_325 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0x00FF00, 0x00FF00 }, { 0xFF9400, 0xFF9400 }, { 0xFF0000, 0xFF0000 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_bag_palette bp_281 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0xFFFFFF, 0xFFFFFF };
+static const struct pd_bag_palette bp_326 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0xFFFFFF, 0xFFFFFF };
 
-static const struct pd_bag_palette bp_282 = { { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 } }, { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 } }, 4, 3, 3, 0x3D3D3D, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3D3D3D, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x1D2027, 0x1D2027 };
+static const struct pd_bag_palette bp_327 = { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 3, 3, 0x181818, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x1D2027, 0x1D2027 };
 
-static const char* const dexchars_283[256] = {
+static const char* const dexchars_328[256] = {
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -3129,11 +3704,11 @@ static const char* const dexchars_283[256] = {
     "¥", "×", ".", "/", ",", "♀", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
 };
 
-static const struct pd_gb_dex dex_284 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_283, .baseData = 230366u, .dexEntryPointers = 263437u, .palettes = 469265u, .baseDataSize = 28, .colors = 469737u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_329 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_328, .baseData = 230366u, .dexEntryPointers = 263437u, .palettes = 469265u, .baseDataSize = 28, .colors = 469737u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_285 = { .iconPointers = 464957u, .iconPointerCount = 30, .monPartyData = 465322u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463246u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
+static const struct pd_gb_art art_330 = { .iconPointers = 464957u, .iconPointerCount = 30, .monPartyData = 465322u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463246u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
 
-static const char* const dexchars_286[256] = {
+static const char* const dexchars_331[256] = {
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -3152,65 +3727,79 @@ static const char* const dexchars_286[256] = {
     "¥", "×", ".", "/", ",", "♀", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
 };
 
-static const struct pd_gb_dex dex_287 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_286, .baseData = 230366u, .dexEntryPointers = 263431u, .palettes = 469248u, .baseDataSize = 28, .colors = 469720u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_332 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_331, .baseData = 230366u, .dexEntryPointers = 263431u, .palettes = 469248u, .baseDataSize = 28, .colors = 469720u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_288 = { .iconPointers = 464940u, .iconPointerCount = 30, .monPartyData = 465305u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463240u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
+static const struct pd_gb_art art_333 = { .iconPointers = 464940u, .iconPointerCount = 30, .monPartyData = 465305u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463240u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
 
-static const struct pd_gb_dex dex_289 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_275, .baseData = 334603u, .dexEntryPointers = 279392u, .palettes = 44349u, .baseDataSize = 32, .dexEntryBanks = 279392u, .picPointers = 294912u, .unownPicPointers = 507904u, .picsBanks = 333944u, .textDict = 0u, .picBankFixes = 333944u, .unown = 201, .dexEntryFirstBank = 104, .picBankDirect = false, .dexEntryFar = false };
+static const struct pd_gb_dex dex_334 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_320, .baseData = 334603u, .dexEntryPointers = 279392u, .palettes = 44349u, .baseDataSize = 32, .dexEntryBanks = 279392u, .picPointers = 294912u, .unownPicPointers = 507904u, .picsBanks = 333944u, .textDict = 0u, .picBankFixes = 333944u, .unown = 201, .dexEntryFirstBank = 104, .picBankDirect = false, .dexEntryFar = false };
 
-static const struct pd_gb_art art_290 = { .icons = 584304u, .iconsBank = 35, .monMenuIcons = 584053u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597842u, 598203u }, .townMapCount = 2, .townMapPalMap = 597676u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_335 = { .icons = 584304u, .iconsBank = 35, .monMenuIcons = 584053u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597842u, 598203u }, .townMapCount = 2, .townMapPalMap = 597676u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
 
-static const unsigned char ma_291[95][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 16, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 8, 1, 1 }, { 1, 6, 13, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 6, 1, 1 }, { 1, 8, 6, 1, 1 }, { 1, 9, 6, 1, 1 }, { 1, 11, 6, 1, 1 }, { 1, 12, 6, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 12, 9, 1, 1 }, { 1, 12, 10, 1, 1 }, { 1, 11, 7, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 16, 6, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 17, 8, 1, 1 }, { 1, 9, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 10, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 14, 14, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 8, 11, 1, 1 }, { 1, 10, 14, 1, 1 }, { 1, 11, 14, 1, 1 }, { 1, 11, 16, 1, 1 }, { 1, 9, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 15, 1, 1 }, { 1, 4, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 2, 8, 1, 1 }, { 255, 17, 14, 1, 1 } };
+static const unsigned char ma_336[95][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 16, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 8, 1, 1 }, { 1, 6, 13, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 6, 1, 1 }, { 1, 8, 6, 1, 1 }, { 1, 9, 6, 1, 1 }, { 1, 11, 6, 1, 1 }, { 1, 12, 6, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 12, 9, 1, 1 }, { 1, 12, 10, 1, 1 }, { 1, 11, 7, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 16, 6, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 17, 8, 1, 1 }, { 1, 9, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 10, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 14, 14, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 8, 11, 1, 1 }, { 1, 10, 14, 1, 1 }, { 1, 11, 14, 1, 1 }, { 1, 11, 16, 1, 1 }, { 1, 9, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 15, 1, 1 }, { 1, 4, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 2, 8, 1, 1 }, { 255, 17, 14, 1, 1 } };
 
-static const struct pd_gb_art art_292 = { .icons = 584278u, .iconsBank = 35, .monMenuIcons = 584027u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597842u, 598203u }, .townMapCount = 2, .townMapPalMap = 597676u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_337 = { .icons = 584278u, .iconsBank = 35, .monMenuIcons = 584027u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597842u, 598203u }, .townMapCount = 2, .townMapPalMap = 597676u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
 
-static const struct pd_gb_dex dex_293 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_286, .baseData = 230366u, .dexEntryPointers = 263432u, .palettes = 469234u, .baseDataSize = 28, .colors = 469706u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_338 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_331, .baseData = 230366u, .dexEntryPointers = 263432u, .palettes = 469234u, .baseDataSize = 28, .colors = 469706u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_294 = { .iconPointers = 464926u, .iconPointerCount = 30, .monPartyData = 465291u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463245u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
+static const struct pd_gb_art art_339 = { .iconPointers = 464926u, .iconPointerCount = 30, .monPartyData = 465291u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463245u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
 
-static const struct pd_gb_dex dex_295 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_283, .baseData = 230366u, .dexEntryPointers = 263437u, .palettes = 469345u, .baseDataSize = 28, .colors = 469817u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_340 = { .count = 151, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "POKéMON", .chars = dexchars_328, .baseData = 230366u, .dexEntryPointers = 263437u, .palettes = 469345u, .baseDataSize = 28, .colors = 469817u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_296 = { .iconPointers = 465037u, .iconPointerCount = 30, .monPartyData = 465402u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463243u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
+static const struct pd_gb_art art_341 = { .iconPointers = 465037u, .iconPointerCount = 30, .monPartyData = 465402u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463243u, .townMapTiles = 69960u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
 
-static const struct pd_gb_dex dex_297 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_267, .baseData = 230366u, .dexEntryPointers = 263435u, .palettes = 469281u, .baseDataSize = 28, .colors = 469753u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_342 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_312, .baseData = 230366u, .dexEntryPointers = 263435u, .palettes = 469281u, .baseDataSize = 28, .colors = 469753u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_298 = { .iconPointers = 464973u, .iconPointerCount = 30, .monPartyData = 465338u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463242u, .townMapTiles = 69944u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
+static const struct pd_gb_art art_343 = { .iconPointers = 464973u, .iconPointerCount = 30, .monPartyData = 465338u, .dexCount = 151, .iconSheet = 0u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463242u, .townMapTiles = 69944u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83313u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
 
-static const struct pd_bag_palette bp_299 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0xFF0000, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0xFF0000, 0xAD0000 };
+static const struct pd_party_palette pp_344 = { { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0xF7D67B, 0xF7D67B, { 0x4AA55A, 0x4AA55A }, { 0xD6A500, 0xD6A500 }, { 0xD65231, 0xD65231 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_bag_palette bp_300 = { { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 } }, { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 } }, 4, 3, 3, 0x3D3D3D, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xFF0000, 0x3D3D3D, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x201318, 0x191116 };
+static const struct pd_party_palette pp_345 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xF7D67B, 0xF7D67B, { 0x4AA55A, 0x4AA55A }, { 0xD6A500, 0xD6A500 }, { 0xD65231, 0xD65231 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_gb_dex dex_301 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_275, .baseData = 333464u, .dexEntryPointers = 359939u, .palettes = 43564u, .baseDataSize = 32, .dexEntryBanks = 359900u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332845u, .textDict = 4607u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false };
+static const struct pd_bag_palette bp_346 = { { { 0x000000, 1 }, { 0xF7D67B, 1 }, { 0x4AA55A, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xF7D67B, 1 }, { 0x4AA55A, 1 }, { 0x000000, 1 } }, 5, 4, 4, 0xFFFFFF, 0, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0x000000, PD_NO_SHADOW, false, true, 0xFFFFFF, 0xFFFFFF };
 
-static const struct pd_gb_art art_302 = { .icons = 585753u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 253, .partyMenuObPals = 47187u, .iconPalettes = 41516u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1020832u, .townMaps = { 598181u, 598542u }, .townMapCount = 2, .townMapPalMap = 598061u, .pokegearPals = 47515u, .objectPals = 46185u, .playerSprites = {  }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false, .bankLow = 28, .bankHigh = 30, .unownIcons = 586261u, .unownBank = 65 };
+static const struct pd_bag_palette bp_347 = { { { 0xE8E8E8, 1 }, { 0xF7D67B, 1 }, { 0x4AA55A, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0xF7D67B, 1 }, { 0x4AA55A, 1 }, { 0xE8E8E8, 1 } }, 5, 4, 4, 0x181818, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x1D2027, 0x1D2027 };
 
-static const unsigned char ma_303[117][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 16, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 8, 1, 1 }, { 1, 6, 13, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 6, 1, 1 }, { 1, 8, 6, 1, 1 }, { 1, 9, 6, 1, 1 }, { 1, 11, 6, 1, 1 }, { 1, 12, 6, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 12, 9, 1, 1 }, { 1, 12, 10, 1, 1 }, { 1, 11, 7, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 16, 6, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 17, 8, 1, 1 }, { 1, 9, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 10, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 14, 14, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 8, 11, 1, 1 }, { 1, 10, 14, 1, 1 }, { 1, 11, 14, 1, 1 }, { 1, 11, 16, 1, 1 }, { 1, 9, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 15, 1, 1 }, { 1, 4, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 2, 8, 1, 1 }, { 255, 17, 14, 1, 1 }, { 1, 6, 7, 1, 1 }, { 1, 7, 15, 1, 1 }, { 1, 11, 13, 1, 1 }, { 1, 11, 5, 1, 1 }, { 1, 14, 9, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 12, 11, 1, 1 }, { 0, 16, 3, 1, 1 }, { 0, 14, 3, 1, 1 }, { 1, 9, 6, 1, 1 }, { 0, 10, 4, 1, 1 }, { 0, 8, 13, 1, 1 }, { 1, 7, 16, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 13, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 1, 11, 1, 1 }, { 255, 1, 10, 1, 1 } };
+static const struct pd_gb_dex dex_348 = { .count = 252, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_312, .baseData = 1033014u, .dexEntryPointers = 273440u, .palettes = 471632u, .baseDataSize = 28, .colors = 2048000u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
 
-static const struct pd_gb_art art_304 = { .icons = 585753u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 253, .partyMenuObPals = 47187u, .iconPalettes = 41516u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1020832u, .townMaps = { 598181u, 598542u }, .townMapCount = 2, .townMapPalMap = 598061u, .pokegearPals = 47515u, .objectPals = 46185u, .playerSprites = {  }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false, .bankLow = 27, .bankHigh = 29, .unownIcons = 586261u, .unownBank = 71 };
+static const struct pd_gb_art art_349 = { .iconPointers = 464832u, .iconPointerCount = 28, .monPartyData = 464256u, .dexCount = 252, .iconSheet = 0u, .iconColors = { 0xD68463u, 0x7B3939u, 0x000000u }, .townMap = 474014u, .townMapTiles = 75176u, .townMapColors = { 0xFFF7DEu, 0x84DEF7u, 0x8CBD52u, 0x000000u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFF7DEu, 0x84DEF7u, 0x000000u } };
 
-static const struct pd_gb_dex dex_305 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_275, .baseData = 332873u, .dexEntryPointers = 279501u, .palettes = 44163u, .baseDataSize = 32, .dexEntryBanks = 279501u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332281u, .textDict = 0u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = true };
+static const unsigned char ma_350[248][5] = { { 0, 2, 16, 1, 1 }, { 0, 2, 13, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 17, 16, 1, 1 }, { 0, 2, 15, 1, 1 }, { 0, 2, 10, 1, 1 }, { 0, 13, 8, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 14, 12, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 5, 8, 1, 1 }, { 0, 6, 12, 1, 1 }, { 0, 12, 11, 1, 1 }, { 0, 11, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 17, 16, 1, 1 }, { 0, 14, 16, 1, 1 }, { 0, 3, 2, 1, 1 }, { 0, 4, 3, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 11, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 13, 6, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 2, 6, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 2, 13, 1, 1 }, { 0, 2, 13, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 16, 1, 1 }, { 0, 2, 16, 1, 1 }, { 0, 2, 16, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 2, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 2, 8, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 2, 9, 1, 1 }, { 0, 2, 9, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 15, 9, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 14, 8, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 2, 11, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 6, 12, 1, 1 }, { 0, 6, 12, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 12, 9, 1, 1 }, { 0, 14, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 17, 15, 1, 1 }, { 0, 11, 9, 1, 1 }, { 0, 11, 11, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 13, 11, 1, 1 }, { 0, 13, 11, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 9, 3, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 9, 3, 1, 1 }, { 0, 10, 10, 1, 1 }, { 0, 9, 3, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 5, 12, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 10, 8, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 7, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 8, 8, 1, 1 }, { 0, 8, 8, 1, 1 }, { 0, 7, 13, 1, 1 }, { 0, 7, 13, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 14, 13, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 12, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 17, 16, 1, 1 }, { 0, 2, 13, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 15, 8, 1, 1 }, { 0, 14, 7, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 17, 16, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 14, 16, 1, 1 }, { 0, 14, 16, 1, 1 }, { 0, 10, 8, 1, 1 }, { 255, 0, 0, 0, 0 }, { 0, 4, 3, 1, 1 }, { 0, 4, 3, 1, 1 }, { 0, 8, 8, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 2, 12, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 4, 10, 1, 1 }, { 0, 7, 12, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 2, 1, 1 }, { 255, 0, 0, 0, 0 }, { 255, 0, 0, 0, 0 }, { 0, 15, 16, 1, 1 }, { 0, 14, 7, 1, 1 }, { 0, 14, 7, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 14, 7, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 14, 7, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 8, 12, 1, 1 }, { 0, 8, 12, 1, 1 }, { 0, 15, 6, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 8, 13, 1, 1 }, { 0, 15, 16, 1, 1 }, { 0, 7, 12, 1, 1 }, { 0, 15, 16, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 6, 3, 1, 1 }, { 0, 8, 8, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 15, 15, 1, 1 }, { 0, 14, 7, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 9, 4, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 12, 2, 1, 1 } };
 
-static const struct pd_gb_art art_306 = { .icons = 585297u, .iconsBank = 35, .monMenuIcons = 584792u, .eggIcon = 252, .partyMenuObPals = 47910u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1018544u, .townMaps = { 598226u, 598948u }, .townMapCount = 2, .townMapPalMap = 598046u, .pokegearPals = 48078u, .objectPals = 47374u, .playerSprites = { 786432u, 817728u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_bag_palette bp_351 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0xFF0000, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0xFF0000, 0xAD0000 };
 
-static const struct pd_party_palette pp_307 = { { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0xFFCE10, 0xFFCE10, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_bag_palette bp_352 = { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 3, 3, 0x181818, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xFF0000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x201318, 0x191116 };
 
-static const struct pd_party_palette pp_308 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xFFCE10, 0xFFCE10, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_gb_dex dex_353 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_320, .baseData = 333464u, .dexEntryPointers = 359939u, .palettes = 43564u, .baseDataSize = 32, .dexEntryBanks = 359900u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332845u, .textDict = 4607u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false };
 
-static const struct pd_bag_palette bp_309 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0xFF0000, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0xFF73FF, 0xFF39FF };
+static const struct pd_gb_art art_354 = { .icons = 585753u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 253, .partyMenuObPals = 47187u, .iconPalettes = 41516u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1020832u, .townMaps = { 598181u, 598542u }, .townMapCount = 2, .townMapPalMap = 598061u, .pokegearPals = 47515u, .objectPals = 46185u, .playerSprites = {  }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false, .bankLow = 28, .bankHigh = 30, .unownIcons = 586261u, .unownBank = 65 };
 
-static const struct pd_bag_palette bp_310 = { { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 } }, { { 0x1B1B1B, 1 }, { 0x3D3D3D, 1 }, { 0x1B1B1B, 1 } }, 4, 3, 3, 0x3D3D3D, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xFF0000, 0x3D3D3D, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x1E1727, 0x1F1427 };
+static const unsigned char ma_355[117][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 16, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 14, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 9, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 8, 1, 1 }, { 1, 6, 13, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 6, 1, 1 }, { 1, 8, 6, 1, 1 }, { 1, 9, 6, 1, 1 }, { 1, 11, 6, 1, 1 }, { 1, 12, 6, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 12, 9, 1, 1 }, { 1, 12, 10, 1, 1 }, { 1, 11, 7, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 16, 6, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 17, 8, 1, 1 }, { 1, 9, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 10, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 14, 14, 1, 1 }, { 1, 13, 14, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 8, 11, 1, 1 }, { 1, 10, 14, 1, 1 }, { 1, 11, 14, 1, 1 }, { 1, 11, 16, 1, 1 }, { 1, 9, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 15, 1, 1 }, { 1, 4, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 2, 8, 1, 1 }, { 255, 17, 14, 1, 1 }, { 1, 6, 7, 1, 1 }, { 1, 7, 15, 1, 1 }, { 1, 11, 13, 1, 1 }, { 1, 11, 5, 1, 1 }, { 1, 14, 9, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 12, 11, 1, 1 }, { 0, 16, 3, 1, 1 }, { 0, 14, 3, 1, 1 }, { 1, 9, 6, 1, 1 }, { 0, 10, 4, 1, 1 }, { 0, 8, 13, 1, 1 }, { 1, 7, 16, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 13, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 1, 11, 1, 1 }, { 255, 1, 10, 1, 1 } };
 
-static const uint16_t dexorder_311[289] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291 };
+static const struct pd_gb_art art_356 = { .icons = 585753u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 253, .partyMenuObPals = 47187u, .iconPalettes = 41516u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1020832u, .townMaps = { 598181u, 598542u }, .townMapCount = 2, .townMapPalMap = 598061u, .pokegearPals = 47515u, .objectPals = 46185u, .playerSprites = {  }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false, .bankLow = 27, .bankHigh = 29, .unownIcons = 586261u, .unownBank = 71 };
 
-static const int32_t polishedaddrs_312[26] = { 542810, 2319910, 156662, 2319878, 154970, 6712489, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7752413, 1133336, 155058, 7488979, 7497575, 7496603, 942885, 943393, 740450, 2180630, 283551, 15612 };
+static const struct pd_gb_dex dex_357 = { .count = 251, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_320, .baseData = 332873u, .dexEntryPointers = 279501u, .palettes = 44163u, .baseDataSize = 32, .dexEntryBanks = 279501u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332281u, .textDict = 0u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = true };
 
-static const char* const polishedchars_313[256] = {
+static const struct pd_gb_art art_358 = { .icons = 585297u, .iconsBank = 35, .monMenuIcons = 584792u, .eggIcon = 252, .partyMenuObPals = 47910u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1018544u, .townMaps = { 598226u, 598948u }, .townMapCount = 2, .townMapPalMap = 598046u, .pokegearPals = 48078u, .objectPals = 47374u, .playerSprites = { 786432u, 817728u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+
+static const struct pd_party_palette pp_359 = { { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x181818, PD_NO_SHADOW }, { 0x181818, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x181818, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0xFFCE10, 0xFFCE10, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+
+static const struct pd_party_palette pp_360 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0xFFCE10, 0xFFCE10, { 0x00BD00, 0x00BD00 }, { 0xFFBD00, 0xFFBD00 }, { 0xFF0000, 0xFF0000 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+
+static const struct pd_bag_palette bp_361 = { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0xFF0000, 0xFFFFFF, 0x181818, PD_NO_SHADOW, false, true, 0xFF73FF, 0xFF39FF };
+
+static const struct pd_bag_palette bp_362 = { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 3, 3, 0x181818, 0, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xFF0000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, false, true, 0x1E1727, 0x1F1427 };
+
+static const uint16_t dexorder_363[289] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291 };
+
+static const int32_t polishedaddrs_364[28] = { 542810, 2319910, 156662, 2319878, 154970, 6712489, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7752413, 1133336, 155058, 7488979, 7497575, 7496603, 942885, 943393, 740450, 2180630, 283551, 15612, 411345, 412019 };
+
+static const char* const polishedchars_365[256] = {
     "", "", "", "", "", "", "", "", "", "", "ou", "th", "in", "t ", "er", "s ",
     "an", "on", "to ", "d ", "ea", "y ", "en", "or", "at", ", ", "ll", "I ", "ar", "it", "st", "ow",
     "ha", "a ", "om", "le", "of ", "se", "re", "to", "'s ", "Th", "is", "ra", "ch", "I'm ", "o ", "gh",
     "es", "wa", "e.", "oo", "ck", "r ", "l ", "be", "li", "ed", "us", "ti", " you", "ing ", "the ", "you",
     "ing", "is ", "the", "You ", "er ", "with", "batt", "for", "ve ", "ed ", "It's ", "that ", "e ", "Poké", "Pokémon", "",
-    "", "", "", "polishedchars_313", "", "", " ", " ", " ", " ", "", "", "", "", " ", "",
+    "", "", "", "polishedchars_365", "", "", " ", " ", " ", " ", "", "", "", "", " ", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "◢",
     "—", "◣", "", "", "", "", "", "", "", "", "", "", "", "", "", " ",
     "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P",
@@ -3223,59 +3812,57 @@ static const char* const polishedchars_313[256] = {
     "▶", "▷", "↑", "↓", "′", "″", "", "", "┌", "─", "┐", "│", "┃", "└", "━", "┘",
 };
 
-static const struct pd_gb_dex dex_314 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41974u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_311, .dexOrderCount = 289, .polished = polishedaddrs_312, .polishedChars = polishedchars_313, .polishedSpecies = 291 };
+static const struct pd_gb_dex dex_366 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41974u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_363, .dexOrderCount = 289, .polished = polishedaddrs_364, .polishedChars = polishedchars_365, .polishedSpecies = 291 };
 
-static const struct pd_gb_art art_315 = { .icons = 583206u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583206u, .monPalettes = 41974u, .cosmeticForms = 56, .townMapGfx = 1682601u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869267u, 1877863u, 1876891u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
+static const struct pd_gb_art art_367 = { .icons = 583206u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583206u, .monPalettes = 41974u, .cosmeticForms = 56, .townMapGfx = 1682601u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869267u, 1877863u, 1876891u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
 
-static const unsigned char ma_316[145][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 13, 1, 1 }, { 0, 4, 15, 1, 1 }, { 0, 5, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 8, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 5, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 3, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 6, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 1, 11, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 1, 13, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 7, 1, 1 }, { 0, 12, 15, 1, 1 }, { 0, 15, 3, 1, 1 }, { 0, 15, 3, 1, 1 }, { 1, 6, 12, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 7, 1, 1 }, { 1, 6, 5, 1, 1 }, { 1, 8, 5, 1, 1 }, { 1, 9, 5, 1, 1 }, { 1, 11, 5, 1, 1 }, { 1, 13, 5, 1, 1 }, { 1, 12, 4, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 15, 3, 1, 1 }, { 1, 17, 3, 1, 1 }, { 1, 13, 6, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 13, 8, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 15, 7, 1, 1 }, { 1, 15, 5, 1, 1 }, { 1, 17, 6, 1, 1 }, { 1, 17, 5, 1, 1 }, { 1, 18, 6, 1, 1 }, { 1, 18, 5, 1, 1 }, { 1, 17, 7, 1, 1 }, { 1, 17, 7, 1, 1 }, { 1, 17, 7, 1, 1 }, { 1, 10, 7, 1, 1 }, { 1, 10, 7, 1, 1 }, { 1, 13, 7, 1, 1 }, { 1, 15, 9, 1, 1 }, { 1, 17, 9, 1, 1 }, { 1, 16, 11, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 13, 13, 1, 1 }, { 1, 17, 13, 1, 1 }, { 1, 8, 7, 1, 1 }, { 1, 9, 11, 1, 1 }, { 1, 10, 13, 1, 1 }, { 1, 11, 13, 1, 1 }, { 1, 11, 12, 1, 1 }, { 1, 8, 13, 1, 1 }, { 1, 7, 14, 1, 1 }, { 1, 11, 15, 1, 1 }, { 1, 10, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 14, 1, 1 }, { 1, 5, 9, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 3, 9, 1, 1 }, { 1, 3, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 2, 9, 1, 1 }, { 1, 6, 16, 1, 1 }, { 2, 8, 6, 1, 1 }, { 2, 10, 7, 1, 1 }, { 2, 8, 5, 1, 1 }, { 2, 9, 5, 1, 1 }, { 2, 10, 5, 1, 1 }, { 2, 6, 6, 1, 1 }, { 2, 6, 7, 1, 1 }, { 2, 6, 9, 1, 1 }, { 2, 7, 9, 1, 1 }, { 2, 9, 9, 1, 1 }, { 2, 11, 9, 1, 1 }, { 2, 8, 14, 1, 1 }, { 2, 9, 14, 1, 1 }, { 2, 16, 12, 1, 1 }, { 2, 3, 15, 1, 1 } };
+static const unsigned char ma_368[145][5] = { { 255, 0, 0, 1, 1 }, { 0, 17, 12, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 12, 12, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 7, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 9, 9, 1, 1 }, { 0, 10, 11, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 10, 15, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 8, 15, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 6, 15, 1, 1 }, { 0, 6, 13, 1, 1 }, { 0, 4, 15, 1, 1 }, { 0, 5, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 6, 11, 1, 1 }, { 0, 5, 11, 1, 1 }, { 0, 8, 11, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 5, 9, 1, 1 }, { 0, 6, 7, 1, 1 }, { 0, 8, 7, 1, 1 }, { 0, 8, 6, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 8, 5, 1, 1 }, { 0, 6, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 3, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 3, 8, 1, 1 }, { 0, 3, 6, 1, 1 }, { 0, 3, 11, 1, 1 }, { 0, 3, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 2, 12, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 1, 12, 1, 1 }, { 0, 1, 11, 1, 1 }, { 0, 1, 10, 1, 1 }, { 0, 1, 13, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 10, 5, 1, 1 }, { 0, 13, 5, 1, 1 }, { 0, 13, 4, 1, 1 }, { 0, 13, 3, 1, 1 }, { 0, 15, 5, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 8, 1, 1 }, { 0, 15, 11, 1, 1 }, { 0, 18, 7, 1, 1 }, { 0, 12, 15, 1, 1 }, { 0, 15, 3, 1, 1 }, { 0, 15, 3, 1, 1 }, { 1, 6, 12, 1, 1 }, { 1, 6, 11, 1, 1 }, { 1, 6, 9, 1, 1 }, { 1, 6, 8, 1, 1 }, { 1, 6, 7, 1, 1 }, { 1, 6, 5, 1, 1 }, { 1, 8, 5, 1, 1 }, { 1, 9, 5, 1, 1 }, { 1, 11, 5, 1, 1 }, { 1, 13, 5, 1, 1 }, { 1, 12, 4, 1, 1 }, { 1, 13, 4, 1, 1 }, { 1, 15, 3, 1, 1 }, { 1, 17, 3, 1, 1 }, { 1, 13, 6, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 13, 8, 1, 1 }, { 1, 13, 9, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 12, 7, 1, 1 }, { 1, 15, 7, 1, 1 }, { 1, 15, 5, 1, 1 }, { 1, 17, 6, 1, 1 }, { 1, 17, 5, 1, 1 }, { 1, 18, 6, 1, 1 }, { 1, 18, 5, 1, 1 }, { 1, 17, 7, 1, 1 }, { 1, 17, 7, 1, 1 }, { 1, 17, 7, 1, 1 }, { 1, 10, 7, 1, 1 }, { 1, 10, 7, 1, 1 }, { 1, 13, 7, 1, 1 }, { 1, 15, 9, 1, 1 }, { 1, 17, 9, 1, 1 }, { 1, 16, 11, 1, 1 }, { 1, 15, 12, 1, 1 }, { 1, 13, 13, 1, 1 }, { 1, 17, 13, 1, 1 }, { 1, 8, 7, 1, 1 }, { 1, 9, 11, 1, 1 }, { 1, 10, 13, 1, 1 }, { 1, 11, 13, 1, 1 }, { 1, 11, 12, 1, 1 }, { 1, 8, 13, 1, 1 }, { 1, 7, 14, 1, 1 }, { 1, 11, 15, 1, 1 }, { 1, 10, 16, 1, 1 }, { 1, 8, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 14, 1, 1 }, { 1, 5, 9, 1, 1 }, { 1, 2, 12, 1, 1 }, { 1, 1, 12, 1, 1 }, { 1, 3, 11, 1, 1 }, { 1, 3, 9, 1, 1 }, { 1, 3, 8, 1, 1 }, { 1, 3, 6, 1, 1 }, { 1, 3, 4, 1, 1 }, { 1, 2, 9, 1, 1 }, { 1, 6, 16, 1, 1 }, { 2, 8, 6, 1, 1 }, { 2, 10, 7, 1, 1 }, { 2, 8, 5, 1, 1 }, { 2, 9, 5, 1, 1 }, { 2, 10, 5, 1, 1 }, { 2, 6, 6, 1, 1 }, { 2, 6, 7, 1, 1 }, { 2, 6, 9, 1, 1 }, { 2, 7, 9, 1, 1 }, { 2, 9, 9, 1, 1 }, { 2, 11, 9, 1, 1 }, { 2, 8, 14, 1, 1 }, { 2, 9, 14, 1, 1 }, { 2, 16, 12, 1, 1 }, { 2, 3, 15, 1, 1 } };
 
-static const int32_t polishedaddrs_317[26] = { 542810, 2319910, 156662, 2319878, 154970, 6713206, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7753010, 1133336, 155058, 7489229, 7497825, 7496853, 942885, 943393, 740450, 2180630, 283551, 15612 };
+static const int32_t polishedaddrs_369[28] = { 542810, 2319910, 156662, 2319878, 154970, 6713206, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7753010, 1133336, 155058, 7489229, 7497825, 7496853, 942885, 943393, 740450, 2180630, 283551, 15612, 411345, 412019 };
 
-static const struct pd_gb_dex dex_318 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41974u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_311, .dexOrderCount = 289, .polished = polishedaddrs_317, .polishedChars = polishedchars_313, .polishedSpecies = 291 };
+static const struct pd_gb_dex dex_370 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41974u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_363, .dexOrderCount = 289, .polished = polishedaddrs_369, .polishedChars = polishedchars_365, .polishedSpecies = 291 };
 
-static const struct pd_gb_art art_319 = { .icons = 583206u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583206u, .monPalettes = 41974u, .cosmeticForms = 56, .townMapGfx = 1683318u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869517u, 1878113u, 1877141u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
+static const struct pd_gb_art art_371 = { .icons = 583206u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583206u, .monPalettes = 41974u, .cosmeticForms = 56, .townMapGfx = 1683318u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869517u, 1878113u, 1877141u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
 
-static const int32_t polishedaddrs_320[26] = { 542810, 2319922, 156674, 2319890, 154970, 6712504, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7753413, 1133336, 155058, 7489479, 7498075, 7497103, 942836, 943344, 740380, 2180630, 283551, 15636 };
+static const int32_t polishedaddrs_372[28] = { 542810, 2319922, 156674, 2319890, 154970, 6712504, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7753413, 1133336, 155058, 7489479, 7498075, 7497103, 942836, 943344, 740380, 2180630, 283551, 15636, 411345, 412019 };
 
-static const struct pd_gb_dex dex_321 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_311, .dexOrderCount = 289, .polished = polishedaddrs_320, .polishedChars = polishedchars_313, .polishedSpecies = 291 };
+static const struct pd_gb_dex dex_373 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_363, .dexOrderCount = 289, .polished = polishedaddrs_372, .polishedChars = polishedchars_365, .polishedSpecies = 291 };
 
-static const struct pd_gb_art art_322 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1682616u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869767u, 1878363u, 1877391u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
+static const struct pd_gb_art art_374 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1682616u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869767u, 1878363u, 1877391u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
 
-static const int32_t polishedaddrs_323[26] = { 542810, 2319922, 156674, 2319890, 154970, 6713227, 2382725, 2383086, 2383447, 2382537, 149805, 1132445, 5393048, 4734976, 7753011, 1133456, 155058, 7488979, 7497575, 7496603, 942836, 943344, 740380, 2180630, 283551, 15636 };
+static const int32_t polishedaddrs_375[28] = { 542810, 2319922, 156674, 2319890, 154970, 6713227, 2382725, 2383086, 2383447, 2382537, 149805, 1132445, 5393048, 4734976, 7753011, 1133456, 155058, 7488979, 7497575, 7496603, 942836, 943344, 740380, 2180630, 283551, 15636, 411345, 412019 };
 
-static const struct pd_gb_dex dex_324 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 281488u, .dexEntryPointers = 280477u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280477u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_311, .dexOrderCount = 289, .polished = polishedaddrs_323, .polishedChars = polishedchars_313, .polishedSpecies = 291 };
+static const struct pd_gb_dex dex_376 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 281488u, .dexEntryPointers = 280477u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280477u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_363, .dexOrderCount = 289, .polished = polishedaddrs_375, .polishedChars = polishedchars_365, .polishedSpecies = 291 };
 
-static const struct pd_gb_art art_325 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1683339u, .townMaps = { 596869u, 597230u, 597591u }, .townMapCount = 3, .townMapPalMap = 596681u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869267u, 1877863u, 1876891u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
+static const struct pd_gb_art art_377 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1683339u, .townMaps = { 596869u, 597230u, 597591u }, .townMapCount = 3, .townMapPalMap = 596681u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869267u, 1877863u, 1876891u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
 
-static const int32_t polishedaddrs_326[26] = { 542810, 2319922, 156674, 2319890, 154970, 6713222, 2382725, 2383086, 2383447, 2382537, 149805, 1132445, 5393048, 4734976, 7753014, 1133456, 155058, 7489229, 7497579, 7496607, 942830, 943338, 740380, 2180630, 283551, 15622 };
+static const int32_t polishedaddrs_378[28] = { 542810, 2319922, 156674, 2319890, 154970, 6713222, 2382725, 2383086, 2383447, 2382537, 149805, 1132445, 5393048, 4734976, 7753014, 1133456, 155058, 7489229, 7497579, 7496607, 942830, 943338, 740380, 2180630, 283551, 15622, 411345, 412019 };
 
-static const struct pd_gb_dex dex_327 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 281488u, .dexEntryPointers = 280477u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280477u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_311, .dexOrderCount = 289, .polished = polishedaddrs_326, .polishedChars = polishedchars_313, .polishedSpecies = 291 };
+static const struct pd_gb_dex dex_379 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 281488u, .dexEntryPointers = 280477u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280477u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_363, .dexOrderCount = 289, .polished = polishedaddrs_378, .polishedChars = polishedchars_365, .polishedSpecies = 291 };
 
-static const struct pd_gb_art art_328 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1683334u, .townMaps = { 596869u, 597230u, 597591u }, .townMapCount = 3, .townMapPalMap = 596681u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869517u, 1877867u, 1876895u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
+static const struct pd_gb_art art_380 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1683334u, .townMaps = { 596869u, 597230u, 597591u }, .townMapCount = 3, .townMapPalMap = 596681u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869517u, 1877867u, 1876895u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
 
-static const int32_t polishedaddrs_329[26] = { 542810, 2319922, 156674, 2319890, 154970, 6712499, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7753416, 1133336, 155058, 7489479, 7498075, 7497103, 942830, 943338, 740380, 2180630, 283551, 15622 };
+static const int32_t polishedaddrs_381[28] = { 542810, 2319922, 156674, 2319890, 154970, 6712499, 2382731, 2383092, 2383453, 2382543, 149805, 1132325, 5391689, 4734976, 7753416, 1133336, 155058, 7489479, 7498075, 7497103, 942830, 943338, 740380, 2180630, 283551, 15622, 411345, 412019 };
 
-static const struct pd_gb_dex dex_330 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_311, .dexOrderCount = 289, .polished = polishedaddrs_329, .polishedChars = polishedchars_313, .polishedSpecies = 291 };
+static const struct pd_gb_dex dex_382 = { .count = 289, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 281368u, .dexEntryPointers = 280357u, .palettes = 41986u, .baseDataSize = 34, .dexEntryBanks = 280357u, .picPointers = 1179648u, .unownPicPointers = 1179648u, .picsBanks = 1179648u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .dexOrder = dexorder_363, .dexOrderCount = 289, .polished = polishedaddrs_381, .polishedChars = polishedchars_365, .polishedSpecies = 291 };
 
-static const struct pd_gb_art art_331 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1682611u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869767u, 1878363u, 1877391u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
+static const struct pd_gb_art art_383 = { .icons = 583218u, .iconsBank = 35, .monMenuIcons = 0u, .eggIcon = 0, .partyMenuObPals = 40282u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 583218u, .monPalettes = 41986u, .cosmeticForms = 56, .townMapGfx = 1682611u, .townMaps = { 596875u, 597236u, 597597u }, .townMapCount = 3, .townMapPalMap = 596687u, .pokegearPals = 35117u, .objectPals = 40370u, .playerSprites = { 1869767u, 1878363u, 1877391u }, .townMapPalCount = 8, .townMapPal0From = 64, .playerPalFrom = 0, .townMapsLz = false, .townMapFlips = true, .playerLz = true };
 
-static const uint16_t dexorder_332[253] = { 246, 247, 248, 225, 226, 227, 152, 153, 154, 155, 156, 157, 158, 159, 160, 27, 28, 29, 32, 33, 34, 74, 75, 76, 41, 42, 169, 16, 17, 18, 120, 121, 122, 207, 209, 10, 11, 12, 19, 20, 163, 164, 165, 166, 161, 162, 104, 105, 63, 64, 65, 174, 39, 40, 46, 47, 37, 38, 177, 178, 179, 180, 181, 50, 51, 193, 194, 133, 134, 135, 136, 196, 197, 195, 198, 241, 210, 211, 66, 67, 68, 69, 70, 71, 79, 80, 199, 216, 217, 228, 229, 218, 219, 95, 208, 172, 25, 26, 48, 49, 35, 36, 52, 53, 167, 168, 123, 212, 236, 106, 107, 237, 109, 110, 129, 130, 220, 221, 230, 200, 201, 113, 242, 115, 43, 44, 45, 60, 61, 62, 81, 82, 83, 111, 112, 206, 231, 232, 96, 97, 100, 101, 185, 186, 77, 78, 58, 59, 30, 31, 175, 176, 182, 204, 205, 239, 125, 127, 240, 126, 128, 102, 103, 170, 171, 183, 184, 72, 73, 84, 85, 86, 87, 88, 89, 90, 91, 173, 92, 93, 94, 13, 14, 21, 22, 108, 98, 99, 187, 188, 189, 190, 191, 192, 202, 203, 114, 116, 118, 119, 137, 233, 234, 222, 223, 224, 215, 235, 147, 148, 149, 132, 143, 15, 117, 124, 131, 213, 214, 23, 24, 54, 55, 56, 57, 139, 140, 141, 142, 1, 2, 3, 4, 5, 6, 7, 8, 9, 252, 144, 145, 146, 150, 151, 249, 250, 243, 244, 245, 138, 251, 238, 254 };
+static const uint16_t dexorder_384[253] = { 246, 247, 248, 225, 226, 227, 152, 153, 154, 155, 156, 157, 158, 159, 160, 27, 28, 29, 32, 33, 34, 74, 75, 76, 41, 42, 169, 16, 17, 18, 120, 121, 122, 207, 209, 10, 11, 12, 19, 20, 163, 164, 165, 166, 161, 162, 104, 105, 63, 64, 65, 174, 39, 40, 46, 47, 37, 38, 177, 178, 179, 180, 181, 50, 51, 193, 194, 133, 134, 135, 136, 196, 197, 195, 198, 241, 210, 211, 66, 67, 68, 69, 70, 71, 79, 80, 199, 216, 217, 228, 229, 218, 219, 95, 208, 172, 25, 26, 48, 49, 35, 36, 52, 53, 167, 168, 123, 212, 236, 106, 107, 237, 109, 110, 129, 130, 220, 221, 230, 200, 201, 113, 242, 115, 43, 44, 45, 60, 61, 62, 81, 82, 83, 111, 112, 206, 231, 232, 96, 97, 100, 101, 185, 186, 77, 78, 58, 59, 30, 31, 175, 176, 182, 204, 205, 239, 125, 127, 240, 126, 128, 102, 103, 170, 171, 183, 184, 72, 73, 84, 85, 86, 87, 88, 89, 90, 91, 173, 92, 93, 94, 13, 14, 21, 22, 108, 98, 99, 187, 188, 189, 190, 191, 192, 202, 203, 114, 116, 118, 119, 137, 233, 234, 222, 223, 224, 215, 235, 147, 148, 149, 132, 143, 15, 117, 124, 131, 213, 214, 23, 24, 54, 55, 56, 57, 139, 140, 141, 142, 1, 2, 3, 4, 5, 6, 7, 8, 9, 252, 144, 145, 146, 150, 151, 249, 250, 243, 244, 245, 138, 251, 238, 254 };
 
-static const struct pd_gb_dex dex_333 = { .count = 253, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_275, .baseData = 334350u, .dexEntryPointers = 47899u, .palettes = 35972u, .baseDataSize = 24, .dexEntryBanks = 2077u, .picPointers = 376832u, .unownPicPointers = 376832u, .picsBanks = 376832u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = true, .dexEntryFar = false, .packedTree = 872090u, .packedRareChars = 872308u, .packedRareRanges = 872324u, .packedControlChars = 12316u, .dexOrder = dexorder_332, .dexOrderCount = 253 };
+static const struct pd_gb_dex dex_385 = { .count = 253, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "Pokémon", .chars = dexchars_320, .baseData = 334350u, .dexEntryPointers = 47899u, .palettes = 35972u, .baseDataSize = 24, .dexEntryBanks = 2077u, .picPointers = 376832u, .unownPicPointers = 376832u, .picsBanks = 376832u, .textDict = 0u, .picBankFixes = 0u, .unown = 0, .dexEntryFirstBank = -1, .picBankDirect = true, .dexEntryFar = false, .packedTree = 872090u, .packedRareChars = 872308u, .packedRareRanges = 872324u, .packedControlChars = 12316u, .dexOrder = dexorder_384, .dexOrderCount = 253 };
 
-static const struct pd_gb_art art_334 = { .icons = 473038u, .iconsBank = 28, .monMenuIcons = 0u, .eggIcon = 253, .partyMenuObPals = 41081u, .iconPalettes = 0u, .iconFarPointers = 473038u, .iconPalIndex = 588779u, .iconObjPals = 41081u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1065488u, .townMaps = { 577921u, 578130u, 578368u, 578591u, 578801u, 578873u }, .townMapCount = 6, .townMapPalMap = 577873u, .pokegearPals = 41257u, .objectPals = 41081u, .playerSprites = {  }, .townMapPalCount = 8, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = true, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_386 = { .icons = 473038u, .iconsBank = 28, .monMenuIcons = 0u, .eggIcon = 253, .partyMenuObPals = 41081u, .iconPalettes = 0u, .iconFarPointers = 473038u, .iconPalIndex = 588779u, .iconObjPals = 41081u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1065488u, .townMaps = { 577921u, 578130u, 578368u, 578591u, 578801u, 578873u }, .townMapCount = 6, .townMapPalMap = 577873u, .pokegearPals = 41257u, .objectPals = 41081u, .playerSprites = {  }, .townMapPalCount = 8, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = true, .townMapFlips = false, .playerLz = false };
 
-static const unsigned char ma_335[113][5] = { { 255, 0, 0, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 5, 7, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 9, 13, 1, 1 }, { 0, 6, 13, 1, 1 }, { 0, 7, 12, 1, 1 }, { 0, 7, 10, 1, 1 }, { 0, 7, 9, 1, 1 }, { 0, 7, 8, 1, 1 }, { 0, 7, 7, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 11, 4, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 7, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 9, 8, 1, 1 }, { 0, 11, 10, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 11, 13, 1, 1 }, { 0, 9, 12, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 13, 15, 1, 1 }, { 0, 15, 15, 1, 1 }, { 0, 16, 13, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 14, 12, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 5, 15, 1, 1 }, { 0, 3, 14, 1, 1 }, { 0, 3, 13, 1, 1 }, { 0, 13, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 17, 8, 1, 1 }, { 0, 18, 8, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 2, 3, 1, 1 }, { 255, 0, 0, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 1, 7, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 1, 2, 13, 1, 1 }, { 1, 2, 14, 1, 1 }, { 1, 2, 16, 1, 1 }, { 1, 3, 16, 1, 1 }, { 1, 4, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 13, 1, 1 }, { 255, 0, 0, 1, 1 }, { 1, 2, 10, 1, 1 }, { 1, 2, 8, 1, 1 }, { 1, 1, 8, 1, 1 }, { 1, 2, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 4, 3, 1, 1 }, { 1, 6, 3, 1, 1 }, { 1, 6, 5, 1, 1 }, { 1, 3, 2, 1, 1 }, { 1, 5, 8, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 10, 8, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 15, 8, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 11, 9, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 16, 11, 1, 1 }, { 1, 17, 12, 1, 1 }, { 1, 15, 11, 1, 1 }, { 1, 13, 11, 1, 1 }, { 1, 11, 10, 1, 1 }, { 1, 15, 13, 1, 1 }, { 1, 11, 13, 1, 1 }, { 1, 8, 13, 1, 1 }, { 1, 8, 12, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 12, 2, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 7, 13, 1, 1 }, { 1, 15, 6, 1, 1 }, { 255, 0, 0, 1, 1 }, { 2, 4, 15, 1, 1 }, { 2, 6, 15, 1, 1 }, { 2, 7, 15, 1, 1 }, { 2, 6, 13, 1, 1 }, { 2, 6, 11, 1, 1 }, { 2, 5, 11, 1, 1 }, { 3, 13, 7, 1, 1 }, { 4, 1, 6, 1, 1 }, { 4, 3, 6, 1, 1 }, { 4, 3, 8, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 5, 11, 16, 1, 1 }, { 5, 12, 14, 1, 1 }, { 5, 12, 12, 1, 1 }, { 5, 11, 12, 1, 1 }, { 5, 10, 12, 1, 1 }, { 255, 0, 0, 1, 1 }, { 5, 10, 15, 1, 1 }, { 255, 0, 0, 1, 1 } };
+static const unsigned char ma_387[113][5] = { { 255, 0, 0, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 5, 7, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 4, 13, 1, 1 }, { 0, 9, 13, 1, 1 }, { 0, 6, 13, 1, 1 }, { 0, 7, 12, 1, 1 }, { 0, 7, 10, 1, 1 }, { 0, 7, 9, 1, 1 }, { 0, 7, 8, 1, 1 }, { 0, 7, 7, 1, 1 }, { 0, 7, 5, 1, 1 }, { 0, 9, 5, 1, 1 }, { 0, 11, 5, 1, 1 }, { 0, 11, 4, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 7, 1, 1 }, { 0, 11, 8, 1, 1 }, { 0, 9, 8, 1, 1 }, { 0, 11, 10, 1, 1 }, { 0, 11, 12, 1, 1 }, { 0, 11, 13, 1, 1 }, { 0, 9, 12, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 13, 15, 1, 1 }, { 0, 15, 15, 1, 1 }, { 0, 16, 13, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 14, 11, 1, 1 }, { 0, 14, 12, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 9, 15, 1, 1 }, { 0, 7, 14, 1, 1 }, { 0, 5, 15, 1, 1 }, { 0, 3, 14, 1, 1 }, { 0, 3, 13, 1, 1 }, { 0, 13, 8, 1, 1 }, { 0, 15, 8, 1, 1 }, { 0, 17, 8, 1, 1 }, { 0, 18, 8, 1, 1 }, { 0, 2, 4, 1, 1 }, { 0, 2, 3, 1, 1 }, { 255, 0, 0, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 1, 7, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 1, 2, 13, 1, 1 }, { 1, 2, 14, 1, 1 }, { 1, 2, 16, 1, 1 }, { 1, 3, 16, 1, 1 }, { 1, 4, 16, 1, 1 }, { 1, 6, 16, 1, 1 }, { 1, 6, 13, 1, 1 }, { 255, 0, 0, 1, 1 }, { 1, 2, 10, 1, 1 }, { 1, 2, 8, 1, 1 }, { 1, 1, 8, 1, 1 }, { 1, 2, 6, 1, 1 }, { 1, 3, 5, 1, 1 }, { 1, 4, 3, 1, 1 }, { 1, 6, 3, 1, 1 }, { 1, 6, 5, 1, 1 }, { 1, 3, 2, 1, 1 }, { 1, 5, 8, 1, 1 }, { 1, 8, 8, 1, 1 }, { 1, 10, 8, 1, 1 }, { 1, 11, 8, 1, 1 }, { 1, 12, 8, 1, 1 }, { 1, 14, 8, 1, 1 }, { 1, 15, 8, 1, 1 }, { 1, 16, 8, 1, 1 }, { 1, 16, 7, 1, 1 }, { 1, 11, 9, 1, 1 }, { 1, 16, 10, 1, 1 }, { 1, 16, 11, 1, 1 }, { 1, 17, 12, 1, 1 }, { 1, 15, 11, 1, 1 }, { 1, 13, 11, 1, 1 }, { 1, 11, 10, 1, 1 }, { 1, 15, 13, 1, 1 }, { 1, 11, 13, 1, 1 }, { 1, 8, 13, 1, 1 }, { 1, 8, 12, 1, 1 }, { 1, 12, 5, 1, 1 }, { 1, 12, 2, 1, 1 }, { 1, 14, 6, 1, 1 }, { 1, 7, 13, 1, 1 }, { 1, 15, 6, 1, 1 }, { 255, 0, 0, 1, 1 }, { 2, 4, 15, 1, 1 }, { 2, 6, 15, 1, 1 }, { 2, 7, 15, 1, 1 }, { 2, 6, 13, 1, 1 }, { 2, 6, 11, 1, 1 }, { 2, 5, 11, 1, 1 }, { 3, 13, 7, 1, 1 }, { 4, 1, 6, 1, 1 }, { 4, 3, 6, 1, 1 }, { 4, 3, 8, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 255, 0, 0, 1, 1 }, { 5, 11, 16, 1, 1 }, { 5, 12, 14, 1, 1 }, { 5, 12, 12, 1, 1 }, { 5, 11, 12, 1, 1 }, { 5, 10, 12, 1, 1 }, { 255, 0, 0, 1, 1 }, { 5, 10, 15, 1, 1 }, { 255, 0, 0, 1, 1 } };
 
-static const struct pd_party_palette pp_336 = { { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x0000FF, 0x0000FF }, { 0x0000FF, 0x0000FF }, { 0x0000FF, 0x0000FF }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_388 = { { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x0000FF, 0x0000FF }, { 0x0000FF, 0x0000FF }, { 0x0000FF, 0x0000FF }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_party_palette pp_337 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0x63A5FF, 0x63A5FF }, { 0x63A5FF, 0x63A5FF }, { 0x63A5FF, 0x63A5FF }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_389 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0x63A5FF, 0x63A5FF }, { 0x63A5FF, 0x63A5FF }, { 0x63A5FF, 0x63A5FF }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_bag_palette bp_338 = { { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0x000000, PD_NO_SHADOW, false, true, 0xFFFFFF, 0xFFFFFF };
+static const struct pd_bag_palette bp_390 = { { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, 4, 3, 3, 0xFFFFFF, 0, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0x000000, PD_NO_SHADOW, false, true, 0xFFFFFF, 0xFFFFFF };
 
-static const struct pd_bag_palette bp_339 = { { { 0x171717, 1 }, { 0x3D3D3D, 1 }, { 0x171717, 1 }, { 0x3D3D3D, 1 } }, { { 0x171717, 1 }, { 0x3D3D3D, 1 }, { 0x171717, 1 } }, 4, 3, 3, 0x3D3D3D, 0, 0xEDEDED, PD_NO_SHADOW, 0xEDEDED, PD_NO_SHADOW, 0x000000, 0x3D3D3D, 0xEDEDED, PD_NO_SHADOW, false, true, 0x1D2027, 0x1D2027 };
-
-static const char* const dexchars_340[256] = {
+static const char* const dexchars_391[256] = {
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -3294,21 +3881,25 @@ static const char* const dexchars_340[256] = {
     "¥", "×", ".", "/", ",", "♀", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
 };
 
-static const struct pd_gb_dex dex_341 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_340, .baseData = 730181u, .dexEntryPointers = 0u, .palettes = 468021u, .baseDataSize = 35, .colors = 468325u, .mewBaseStats = 0u, .dexEntryData = 264281u, .categoryMapping = 265519u, .categoryStrings = 265670u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = 27, .textFar = 21 };
+static const struct pd_gb_dex dex_392 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_391, .baseData = 730181u, .dexEntryPointers = 0u, .palettes = 468021u, .baseDataSize = 35, .colors = 468325u, .mewBaseStats = 0u, .dexEntryData = 264281u, .categoryMapping = 265519u, .categoryStrings = 265670u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = 27, .textFar = 21 };
 
-static const struct pd_gb_art art_342 = { .iconPointers = 0u, .iconPointerCount = 0, .monPartyData = 873240u, .dexCount = 151, .iconSheet = 851968u, .iconColors = { 0xFFFFFFu, 0xFF8484u, 0x000000u }, .townMap = 461757u, .townMapTiles = 76328u, .townMapColors = { 0xFFFFFFu, 0x63A5FFu, 0x0000FFu, 0x000000u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFFFFFu, 0xFF8484u, 0x000000u } };
+static const struct pd_gb_art art_393 = { .iconPointers = 0u, .iconPointerCount = 0, .monPartyData = 873240u, .dexCount = 151, .iconSheet = 851968u, .iconColors = { 0xFFFFFFu, 0xFF8484u, 0x000000u }, .townMap = 461757u, .townMapTiles = 76328u, .townMapColors = { 0xFFFFFFu, 0x63A5FFu, 0x0000FFu, 0x000000u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFFFFFu, 0xFF8484u, 0x000000u } };
 
-static const unsigned char ma_343[248][5] = { { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 6, 4, 1, 1 }, { 0, 10, 3, 1, 1 }, { 0, 12, 4, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 14, 6, 1, 1 }, { 0, 15, 3, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 14, 10, 1, 1 }, { 0, 16, 9, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 12, 14, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 8, 14, 1, 1 }, { 0, 8, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 4, 14, 1, 1 }, { 0, 2, 9, 1, 1 }, { 0, 2, 7, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 13, 1, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 13, 9, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 1, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 15, 1, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 14, 5, 1, 1 }, { 0, 3, 14, 1, 1 }, { 0, 3, 14, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 7, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 16, 11, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 13, 9, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 } };
+static const unsigned char ma_394[248][5] = { { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 1, 1, 1 }, { 0, 4, 11, 1, 1 }, { 0, 4, 7, 1, 1 }, { 0, 6, 4, 1, 1 }, { 0, 10, 3, 1, 1 }, { 0, 12, 4, 1, 1 }, { 0, 12, 8, 1, 1 }, { 0, 10, 6, 1, 1 }, { 0, 14, 6, 1, 1 }, { 0, 15, 3, 1, 1 }, { 0, 16, 5, 1, 1 }, { 0, 14, 10, 1, 1 }, { 0, 16, 9, 1, 1 }, { 0, 15, 12, 1, 1 }, { 0, 13, 13, 1, 1 }, { 0, 12, 14, 1, 1 }, { 0, 7, 6, 1, 1 }, { 0, 6, 9, 1, 1 }, { 0, 8, 14, 1, 1 }, { 0, 8, 16, 1, 1 }, { 0, 6, 16, 1, 1 }, { 0, 4, 14, 1, 1 }, { 0, 2, 9, 1, 1 }, { 0, 2, 7, 1, 1 }, { 0, 12, 2, 1, 1 }, { 0, 13, 1, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 12, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 5, 5, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 6, 1, 1 }, { 0, 4, 5, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 4, 4, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 8, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 7, 3, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 5, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 7, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 11, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 13, 6, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 17, 4, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 13, 9, 1, 1 }, { 0, 15, 10, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 14, 1, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 11, 11, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 4, 9, 1, 1 }, { 0, 15, 1, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 14, 5, 1, 1 }, { 0, 3, 14, 1, 1 }, { 0, 3, 14, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 17, 5, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 4, 16, 1, 1 }, { 0, 2, 7, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 11, 14, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 6, 6, 1, 1 }, { 0, 16, 11, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 9, 14, 1, 1 }, { 0, 7, 16, 1, 1 }, { 0, 2, 8, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 16, 8, 1, 1 }, { 0, 12, 10, 1, 1 }, { 0, 13, 9, 1, 1 }, { 0, 2, 5, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 9, 6, 1, 1 }, { 0, 10, 14, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 3, 16, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 10, 13, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 11, 2, 1, 1 }, { 0, 16, 6, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 12, 3, 1, 1 }, { 0, 16, 4, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 12, 6, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 }, { 0, 2, 3, 1, 1 } };
 
-static const struct pd_party_palette pp_344 = { { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x943939, 0x943939 }, { 0x943939, 0x943939 }, { 0x943939, 0x943939 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_395 = { { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xDCDCDC, 0xDCDCDC, 0xDCDCDC, 0x000000, PD_NO_SHADOW }, { 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x000000, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, { 0x943939, 0x943939 }, { 0x943939, 0x943939 }, { 0x943939, 0x943939 }, { 0xFFFFFF, 0xFFFFFF }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_party_palette pp_345 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0xFF8484, 0xFF8484 }, { 0xFF8484, 0xFF8484 }, { 0xFF8484, 0xFF8484 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
+static const struct pd_party_palette pp_396 = { { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x3A3A3A, 0x3A3A3A, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW }, { 0xE8E8E8, 0x181818, 0x181818, 0x181818, 0x181818, 0xE8E8E8, PD_NO_SHADOW }, { 0xFF7331, 0xD6A521, 0xC66B10, 0xA54A00, 0xD6A521, PD_SLOT_TEXT_OWN, PD_SLOT_TEXT_OWN }, { 0 }, false, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, 0x181818, 0x181818, { 0xFF8484, 0xFF8484 }, { 0xFF8484, 0xFF8484 }, { 0xFF8484, 0xFF8484 }, { 0x181818, 0x181818 }, { PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW, PD_NO_SHADOW }, 89 };
 
-static const struct pd_gb_art art_346 = { .iconPointers = 0u, .iconPointerCount = 0, .monPartyData = 873240u, .dexCount = 151, .iconSheet = 851968u, .iconColors = { 0xFFFFFFu, 0x7BFF31u, 0x000000u }, .townMap = 461757u, .townMapTiles = 76328u, .townMapColors = { 0xFFFFFFu, 0xFF8484u, 0x943939u, 0x000000u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFFFFFu, 0x7BFF31u, 0x000000u } };
+static const struct pd_gb_art art_397 = { .iconPointers = 0u, .iconPointerCount = 0, .monPartyData = 873240u, .dexCount = 151, .iconSheet = 851968u, .iconColors = { 0xFFFFFFu, 0x7BFF31u, 0x000000u }, .townMap = 461757u, .townMapTiles = 76328u, .townMapColors = { 0xFFFFFFu, 0xFF8484u, 0x943939u, 0x000000u }, .playerSprite = 82304u, .playerColors = { 0x000000u, 0xFFFFFFu, 0x7BFF31u, 0x000000u } };
 
-static const struct pd_gb_dex dex_347 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_267, .baseData = 971378u, .dexEntryPointers = 263891u, .palettes = 469173u, .baseDataSize = 28, .colors = 469645u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+static const struct pd_gb_dex dex_398 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_312, .baseData = 230366u, .dexEntryPointers = 263294u, .palettes = 468424u, .baseDataSize = 28, .colors = 770048u, .mewBaseStats = 16987u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 1, .picBankOffset = 27, .textFar = 23 };
 
-static const struct pd_gb_art art_348 = { .iconPointers = 0u, .iconPointerCount = 0, .monPartyData = 465363u, .dexCount = 151, .iconSheet = 1048576u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463402u, .townMapTiles = 70088u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83461u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
+static const struct pd_gb_dex dex_399 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_312, .baseData = 230366u, .dexEntryPointers = 263435u, .palettes = 469397u, .baseDataSize = 28, .colors = 1081344u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = 27, .textFar = 23 };
+
+static const struct pd_gb_dex dex_400 = { .count = 151, .metric = false, .unitSpace = true, .decimal = ',', .suffix = "POKéMON", .chars = dexchars_312, .baseData = 971378u, .dexEntryPointers = 263891u, .palettes = 469173u, .baseDataSize = 28, .colors = 469645u, .mewBaseStats = 0u, .dexEntryData = 0u, .categoryMapping = 0u, .categoryStrings = 0u, .picsBank = 9, .picsBankBreaks = { 31, 74, 116, 153 }, .fossilKabutops = 182, .fossilKabutopsBank = 11, .mewPicsBank = 0, .picBankOffset = -1, .textFar = 23 };
+
+static const struct pd_gb_art art_401 = { .iconPointers = 0u, .iconPointerCount = 0, .monPartyData = 465363u, .dexCount = 151, .iconSheet = 1048576u, .iconColors = { 0xFFFFFFu, 0xFFFF00u, 0x181818u }, .townMap = 463402u, .townMapTiles = 70088u, .townMapColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u }, .playerSprite = 83461u, .playerColors = { 0xFFFFFFu, 0x00ADFFu, 0x52E700u, 0x080808u } };
 
 const char* const pd_monomyth_natures[250] = {
     "Loose-cannon",
@@ -3566,236 +4157,262 @@ const char* const pd_monomyth_natures[250] = {
 
 // German Crystal / Gold / Silver (Gen2Dex.kt's GEN2_DEX_CRYSTAL_DE / GEN2_DEX_GOLD_SILVER_DE, Gen2Art.CRYSTAL_DE / GOLD_DE /
 // SILVER_DE), written from the app's tables without the carts; a gameExport run with them writes the same.
-static const struct pd_gb_dex dex_349 = { .count = 251, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "", .chars = dexchars_275, .baseData = 332814u, .dexEntryPointers = 279404u, .palettes = 43214u, .baseDataSize = 32, .dexEntryBanks = 279366u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332222u, .textDict = 0u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .metricBody = true };
+static const struct pd_gb_dex dex_de_crystal = { .count = 251, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "", .chars = dexchars_320, .baseData = 332814u, .dexEntryPointers = 279404u, .palettes = 43214u, .baseDataSize = 32, .dexEntryBanks = 279366u, .picPointers = 1179648u, .unownPicPointers = 1196032u, .picsBanks = 332222u, .textDict = 0u, .picBankFixes = 0u, .unown = 201, .dexEntryFirstBank = -1, .picBankDirect = false, .dexEntryFar = false, .metricBody = true };
 
-static const struct pd_gb_art art_350 = { .icons = 584639u, .iconsBank = 35, .monMenuIcons = 584388u, .eggIcon = 28, .partyMenuObPals = 46721u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1018784u, .townMaps = { 598046u, 598407u }, .townMapCount = 2, .townMapPalMap = 597866u, .pokegearPals = 46889u, .objectPals = 46185u, .playerSprites = { 786432u, 817728u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_de_crystal = { .icons = 584639u, .iconsBank = 35, .monMenuIcons = 584388u, .eggIcon = 28, .partyMenuObPals = 46721u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1018784u, .townMaps = { 598046u, 598407u }, .townMapCount = 2, .townMapPalMap = 597866u, .pokegearPals = 46889u, .objectPals = 46185u, .playerSprites = { 786432u, 817728u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
 
-static const struct pd_gb_dex dex_351 = { .count = 251, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "", .chars = dexchars_275, .baseData = 334592u, .dexEntryPointers = 279380u, .palettes = 44349u, .baseDataSize = 32, .dexEntryBanks = 279380u, .picPointers = 294912u, .unownPicPointers = 507904u, .picsBanks = 333933u, .textDict = 0u, .picBankFixes = 333933u, .unown = 201, .dexEntryFirstBank = 104, .picBankDirect = false, .dexEntryFar = false, .metricBody = true };
+static const struct pd_gb_dex dex_de_gold_silver = { .count = 251, .metric = true, .unitSpace = false, .decimal = '.', .suffix = "", .chars = dexchars_320, .baseData = 334592u, .dexEntryPointers = 279380u, .palettes = 44349u, .baseDataSize = 32, .dexEntryBanks = 279380u, .picPointers = 294912u, .unownPicPointers = 507904u, .picsBanks = 333933u, .textDict = 0u, .picBankFixes = 333933u, .unown = 201, .dexEntryFirstBank = 104, .picBankDirect = false, .dexEntryFar = false, .metricBody = true };
 
-static const struct pd_gb_art art_352 = { .icons = 584306u, .iconsBank = 35, .monMenuIcons = 584055u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597892u, 598253u }, .townMapCount = 2, .townMapPalMap = 597726u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_de_gold = { .icons = 584306u, .iconsBank = 35, .monMenuIcons = 584055u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597892u, 598253u }, .townMapCount = 2, .townMapPalMap = 597726u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
 
-static const struct pd_gb_art art_353 = { .icons = 584280u, .iconsBank = 35, .monMenuIcons = 584029u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597892u, 598253u }, .townMapCount = 2, .townMapPalMap = 597726u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
+static const struct pd_gb_art art_de_silver = { .icons = 584280u, .iconsBank = 35, .monMenuIcons = 584029u, .eggIcon = 28, .partyMenuObPals = 47814u, .iconPalettes = 0u, .iconFarPointers = 0u, .iconPalIndex = 0u, .iconObjPals = 0u, .minis = 0u, .monPalettes = 0u, .cosmeticForms = 0, .townMapGfx = 1019026u, .townMaps = { 597892u, 598253u }, .townMapCount = 2, .townMapPalMap = 597726u, .pokegearPals = 47982u, .objectPals = 47278u, .playerSprites = { 786432u }, .townMapPalCount = 6, .townMapPal0From = 96, .playerPalFrom = 8, .townMapsLz = false, .townMapFlips = false, .playerLz = false };
 
 const struct pd_game_entry pd_game_entries[] = {
-    { .sha1 = "00e70c0384a5f1698588034201fd5b849d3542e2", .file = "Pokemon Amethyst (v1.3.0)", .title = "Pokémon Amethyst", .language = 'E', .gameKind = "AMETHYST", .party = { &pp_4, &pp_4 }, .bag = { &bp_116, &bp_117 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_118, .partyBackdrops = pb_119, .partyBackdropCount = 1, .fieldCfg = &patch_36 },
-    { .sha1 = "015a5d380afe316a2a6fcc561798ebff9dfb3009", .file = "Pokemon - Versione Rubino (Italy) (Rev 1)", .title = "Pokémon Versione Rubino", .language = 'I', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_32 },
-    { .sha1 = "01f509671445965236ac4c6b5a354fe2f1e69f13", .file = "Pocket Monsters - Sapphire (Japan) (Rev 1)", .title = "ポケットモンスター サファイア", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_6 },
-    { .sha1 = "033d05374ae34eb84fae62c693ca8f3da23dd1bd", .file = "Pokemon FireRed Rocket Edition", .title = "Pokémon FireRed Rocket Edition", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "04139887b6cd8f53269aca098295b006ddba6cfe", .file = "Pocket Monsters - FireRed (Japan)", .title = "ポケットモンスター ファイアレッド", .language = 'J', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_2 },
-    { .sha1 = "043512c2497871c018df606fb90ffbd4c81430f4", .file = "Super Mariomon (v1.3)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_253, &pp_253 }, .bag = { &bp_254, &bp_255 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_259, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_260, .partyBackdropCount = 2, .mapsecAt = ma_261, .mapsecAtCount = 213 },
-    { .sha1 = "05bb8e99f24d498613930949730afa8024e77d08", .file = "Pokemon - Versione Gialla - Speciale Edizione Pikachu (Italy) (GBC,SGB Enhanced)", .title = "Pokémon Versione Gialla", .language = 'I', .gameKind = "YELLOW", .party = { &pp_279, &pp_280 }, .bag = { &bp_281, &bp_282 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_295, .gbArt = &art_296, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "06e79d12afa578db97c23c1f7ba771fe2f8fe905", .file = "Super Mariomon (v1.5.2 Anniversary)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_253, &pp_253 }, .bag = { &bp_254, &bp_255 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_259, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_260, .partyBackdropCount = 2, .mapsecAt = ma_262, .mapsecAtCount = 213 },
-    { .sha1 = "0802d1fb185ee3ed48d9a22afb25e66424076dac", .file = "Pokemon - Blattgruene Edition (Germany)", .title = "Pokémon Blattgrüne Edition", .language = 'D', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_26, .partyBackdrops = pb_27, .partyBackdropCount = 1, .fieldCfg = &patch_7, .boxSwap = &bs_30 },
-    { .sha1 = "08b9c7903ae4c4e26d80ef945a90c004ae1e0ebb", .file = "Pokemon Recharged Emerald Rebalanced (v2.2.8)", .title = "Pokémon Recharged Emerald Rebalanced", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_216, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_218, .partyBackdrops = pb_219, .partyBackdropCount = 1, .fieldCfg = &patch_52, .mapsecAt = ma_148, .mapsecAtCount = 213 },
-    { .sha1 = "08d1c275c0ba4d559b33427292702d61ad49fb5c", .file = "Super Mariomon (v1.2.2)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_253, &pp_253 }, .bag = { &bp_254, &bp_255 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_259, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_260, .partyBackdropCount = 2, .mapsecAt = ma_261, .mapsecAtCount = 213 },
-    { .sha1 = "0aceec0ef7aa2ca5aa831554598d91f61a925591", .file = "Pokemon - Version Jaune - Edition Speciale Pikachu (France) (GBC,SGB Enhanced)", .title = "Pokémon Version Jaune", .language = 'F', .gameKind = "YELLOW", .party = { &pp_279, &pp_280 }, .bag = { &bp_281, &bp_282 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_293, .gbArt = &art_294, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "0ce2a880aa097f1dce4e1db8ee513d0e82d15859", .file = "Pokemon Unbound (v2.1.1.1) (French)", .title = "Pokémon Unbound", .language = 'F', .gameKind = "UNBOUND", .party = { &pp_4, &pp_4 }, .bag = { &bp_242, &bp_243 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_244, .partyBackdrops = pb_245, .partyBackdropCount = 1, .fieldCfg = &patch_59 },
-    { .sha1 = "0dafc0116b74406a2df491e26ccb40dd362fb0b7", .file = "Pokemon Ghost Grey (v1.0.4)", .title = "Pokémon Ghost Grey", .language = 'E', .gameKind = "FIRERED", .party = { &pp_154, &pp_155 }, .bag = { &bp_156, &bp_157 }, .backdrop = { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF }, .romRegionMap = true, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "0fe9ad1e602e2fafa090aee25e43d6980625173c", .file = "Pokemon - Edicion Zafiro (Spain) (Rev 1)", .title = "Pokémon Edición Zafiro", .language = 'S', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_32, .partyBackdrops = pb_33, .partyBackdropCount = 1, .fieldCfg = &patch_12 },
-    { .sha1 = "11f6ee3890a0aaeb95903471ec73413c846e86fc", .file = "Pokemon Let's Go Pikachu (Translation Only)", .title = "Pokémon Let's Go Pikachu (Translation Only)", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_179, .partyBackdrops = pb_180, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "1692db322400c3141c5de2db38469913ceb1f4d4", .file = "Pokemon - Versione Smeraldo (Italy)", .title = "Pokémon Versione Smeraldo", .language = 'I', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_33, .boxSwap = &bs_112 },
-    { .sha1 = "18a3758ceeef2c77b315144be2c3910d6f1f69fe", .file = "Pokemon - Feuerrote Edition (Germany)", .title = "Pokémon Feuerrote Edition", .language = 'D', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_26, .partyBackdrops = pb_27, .partyBackdropCount = 1, .fieldCfg = &patch_14, .boxSwap = &bs_55 },
-    { .sha1 = "1c2a53332382e14dab8815e3a6dd81ad89534050", .file = "Pokemon - Rubin-Edition (Germany)", .title = "Pokémon Rubin-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_71, .partyBackdrops = pb_72, .partyBackdropCount = 1, .fieldCfg = &patch_19 },
-    { .sha1 = "1d20091c4d936f5eb122db8780554dd0829ffb63", .file = "Pokemon Emerald Imperium (v1.3.1)", .title = "Pokémon Emerald Imperium", .language = 'E', .gameKind = "IMPERIUM", .party = { &pp_121, &pp_121 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0x424242, 0x101821, 0x101821 }, .regionPages = rp_133, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_126, .partyBackdropCount = 2, .fieldCfg = &patch_38, .mapsecAt = ma_134, .mapsecAtCount = 218 },
-    { .sha1 = "1dc242039218fba50928d1afb66b70565b6b9daf", .file = "Pokemon - Edicion Amarilla - Edicion Especial Pikachu (Spain) (GBC,SGB Enhanced)", .title = "Pokémon Edición Amarilla", .language = 'S', .gameKind = "YELLOW", .party = { &pp_279, &pp_280 }, .bag = { &bp_281, &bp_282 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_284, .gbArt = &art_285, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", .file = "Pokemon Ash Gray (v4.5.3)", .title = "Pokémon Ash Gray", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "1f49f7289253dcbfecbc4c5ba3e67aa0652ec83c", .file = "Pokemon - Edicion Rubi (Spain)", .title = "Pokémon Edición Rubí", .language = 'S', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_32, .partyBackdrops = pb_33, .partyBackdropCount = 1, .fieldCfg = &patch_10 },
-    { .sha1 = "20dfaea1d5317cf95fe0b493208edce7d50b865f", .file = "Pokemon Ghost Grey (v1.0.1)", .title = "Pokémon Ghost Grey", .language = 'E', .gameKind = "FIRERED", .party = { &pp_154, &pp_155 }, .bag = { &bp_156, &bp_157 }, .backdrop = { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF }, .romRegionMap = true, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "20e91aecb3243eea7cd610659846f37062f5d709", .file = "Pokemon Dreamstone Mysteries", .title = "Pokémon Dreamstone Mysteries", .language = 'E', .gameKind = "DREAMSTONE", .party = { &pp_121, &pp_121 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0x424242, 0x101821, 0x101821 }, .regionPages = rp_125, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_126, .partyBackdropCount = 2, .mapsecAt = ma_127, .mapsecAtCount = 252 },
-    { .sha1 = "2315efa5eda9a3d00462e228e791a78ac37e5e6d", .file = "Pokemon FireRed Randomized (v4.6.1) (Rev 1, seed 18359028979400)", .title = "FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_63 },
-    { .sha1 = "25f8840ecb58e584edf18ffde35f845e94f3f17c", .file = "Pokemon GS Chronicles (v2.7.6)", .title = "Pokémon GS Chronicles", .language = 'E', .gameKind = "GS_CHRONICLES", .party = { &pp_4, &pp_4 }, .bag = { &bp_149, &bp_150 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_151, .partyBackdrops = pb_119, .partyBackdropCount = 1, .fieldCfg = &patch_41 },
-    { .sha1 = "2ac87de42afc70ef6016805acb3b206644417f97", .file = "Pokemon Yellow Legacy (v1.0.10)", .title = "Pokémon Yellow Legacy", .language = 'E', .gameKind = "YELLOW_LEGACY", .party = { &pp_279, &pp_280 }, .bag = { &bp_281, &bp_282 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_347, .gbArt = &art_348, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "2b3134224392f58da00f802faa1bf4b5cf6270be", .file = "Pokemon - Versione Rubino (Italy)", .title = "Pokémon Versione Rubino", .language = 'I', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_32 },
-    { .sha1 = "2be7c99aa473308debe1d03ff2015bab7d9addb5", .file = "Pokemon SoulGold (v1.2) (Alt 2)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_226, &pp_226 }, .bag = { &bp_227, &bp_228 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_232, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_233, .partyBackdropCount = 2, .fieldCfg = &patch_55, .mapsecAt = ma_234, .mapsecAtCount = 314 },
-    { .sha1 = "2e94d09c1e16a57eb079404c030f26fdeeac949d", .file = "Pokemon PureRed (v2.7.6)", .title = "Pokémon PureRed", .language = 'E', .gameKind = "PURE_RED", .party = { &pp_344, &pp_345 }, .bag = { &bp_338, &bp_339 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_341, .gbArt = &art_346, .mapsecAt = ma_343, .mapsecAtCount = 248 },
-    { .sha1 = "2f3e17e55c6afe23da97ec0f96a067eeb142ad15", .file = "Pokemon Elite Redux (2.65.4.1b)", .title = "Pokémon Elite Redux", .language = 'E', .gameKind = "ELITE_REDUX", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_128, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_37 },
-    { .sha1 = "3233342c2f3087e6ffe6c1791cd5867db07df842", .file = "Pocket Monsters - Sapphire (Japan)", .title = "ポケットモンスター サファイア", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_6 },
-    { .sha1 = "32988f918ca09923466ae3bc5bbfe5f2a771c728", .file = "Pokemon SoulGold (v1.2.1)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_226, &pp_226 }, .bag = { &bp_227, &bp_228 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_232, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_233, .partyBackdropCount = 2, .fieldCfg = &patch_57, .mapsecAt = ma_234, .mapsecAtCount = 314 },
-    { .sha1 = "3a6489189e581c4b29914071b79207883b8c16d8", .file = "Pokemon - Edicion Zafiro (Spain)", .title = "Pokémon Edición Zafiro", .language = 'S', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_32, .partyBackdrops = pb_33, .partyBackdropCount = 1, .fieldCfg = &patch_12 },
-    { .sha1 = "3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", .file = "Pokemon Ultra Violet (v1.22)", .title = "Pokémon Ultra Violet", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "3cbd5a2e72ce60cfae1e0c28d83e01f855c51537", .file = "Pokemon Celia's Stupid Romhack (v1.1.4)", .title = "Pokémon Celia's Stupid Romhack", .language = 'E', .gameKind = "CELIA", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_14, .partyBackdropCount = 1 },
-    { .sha1 = "3ccbbd45f8553c36463f13b938e833f652b793e4", .file = "Pokemon - Sapphire Version (USA, Europe)", .title = "Pokémon Sapphire", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_24 },
-    { .sha1 = "3dc48aef7ced4d3c02947a446d807e9922b4e511", .file = "Pokemon Emerald QoL (2026-09-27 build)", .title = "Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_13 },
-    { .sha1 = "3df0c0c6142a9c2a6c632419ebc423ca0d5f42f7", .file = "Pocket Monsters - Sapphire (Japan) (Pokemon Box)", .title = "Emerald", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_6 },
-    { .sha1 = "3fa8e61ec1727cc51540c54677623f736a446e1b", .file = "Pokemon Too Many Types 2 (v1.5.2)", .title = "Pokémon Too Many Types 2", .language = 'E', .gameKind = "TMT2", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2 },
-    { .sha1 = "3ff091a8e94a0c031372b6f0275e12620fe3d766", .file = "Pokemon Polished Crystal (v3.2.3) (Faithful)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_330, .gbArt = &art_331, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "40780347d0b4df6bf491eaf12603e5422caee677", .file = "Pokemon Team Rocket Dragonsden Version", .title = "Pokémon Team Rocket Edition: Dragonsden Version", .language = 'E', .gameKind = "TEAM_ROCKET", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_128, .partyBackdrops = pb_241, .partyBackdropCount = 2 },
-    { .sha1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc", .file = "Pokemon - FireRed Version (USA)", .title = "Pokémon FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "424740be1fc67a5ddb954794443646e6aeee2c1b", .file = "Pokemon - Rubin-Edition (Germany) (Rev 1)", .title = "Pokémon Rubin-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_71, .partyBackdrops = pb_72, .partyBackdropCount = 1, .fieldCfg = &patch_19 },
-    { .sha1 = "42f3714eec6eca25200d42461ff08d57c98f6d1d", .file = "Pokemon - Gelbe Edition - Special Pikachu Edition (Germany) (GBC,SGB Enhanced)", .title = "Pokémon Gelbe Edition", .language = 'D', .gameKind = "YELLOW", .party = { &pp_279, &pp_280 }, .bag = { &bp_281, &bp_282 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_287, .gbArt = &art_288, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "43dd208b23eade69aa3384301e934ecafbf6c2b3", .file = "Super Mariomon (v1.2.1)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_253, &pp_253 }, .bag = { &bp_254, &bp_255 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_259, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_260, .partyBackdropCount = 2, .mapsecAt = ma_261, .mapsecAtCount = 213 },
-    { .sha1 = "457d61dfc28a17388b87792595433ba20bd1c1ed", .file = "Pokemon Polished Crystal (v3.2.3) (Debug)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_324, .gbArt = &art_325, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "4722efb8cd45772ca32555b98fd3b9719f8e60a9", .file = "Pokemon - Sapphire Version (USA, Europe) (Rev 1)", .title = "Pokémon Sapphire", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_23 },
-    { .sha1 = "4858cc3d7b335bb5eed553861d7a4a17bad9ce2c", .file = "Pokemon Sword and Shield Ultimate Plus (v1.2.1.2) (Performance Patch)", .title = "Pokémon Sword and Shield Ultimate Plus", .language = 'E', .gameKind = "SWORD_SHIELD", .party = { &pp_235, &pp_235 }, .bag = { &bp_236, &bp_237 }, .backdrop = { 0xCE3131, 0xCE3131, 0x9C2121 }, .romRegionMap = true, .partyStyle = &ps_238, .partyBackdrops = pb_239, .partyBackdropCount = 1, .fieldCfg = &patch_58 },
-    { .sha1 = "49b163f7e57702bc939d642a18f591de55d92dae", .file = "Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Silver", .language = 'E', .gameKind = "SILVER", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_289, .gbArt = &art_292, .mapsecAt = ma_291, .mapsecAtCount = 95 },
-    { .sha1 = "4a41d539cbf6108cfe3344db5ba997fc5660d77d", .file = "Pokemon Let's Go Eevee", .title = "Pokémon Let's Go Eevee", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_179, .partyBackdrops = pb_180, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "4b5758c14d0a07b70ef3ef0bd7fa5e7ce6978672", .file = "Pokemon - Version Vert Feuille (France)", .title = "Pokémon Version Vert Feuille", .language = 'F', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_89, .partyBackdrops = pb_90, .partyBackdropCount = 1, .fieldCfg = &patch_30, .boxSwap = &bs_98 },
-    { .sha1 = "534876e4e4d0d79a82fef3bbe5bea11c40451727", .file = "Pokemon Crystal Clear (v2.6.0) (Color Filter)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_271, &pp_272 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_301, .gbArt = &art_304, .mapsecAt = ma_303, .mapsecAtCount = 117 },
-    { .sha1 = "56c9777215f5be627f7c3099e68985aefc10f2b7", .file = "Pokemon Recharged Emerald (v2.2.8)", .title = "Pokémon Recharged Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_216, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_218, .partyBackdrops = pb_219, .partyBackdropCount = 1, .fieldCfg = &patch_51, .mapsecAt = ma_148, .mapsecAtCount = 213 },
-    { .sha1 = "574fa542ffebb14be69902d1d36f1ec0a4afd71e", .file = "Pokemon - LeafGreen Version (USA)", .title = "Pokémon LeafGreen", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_17, .boxSwap = &bs_66 },
-    { .sha1 = "5946f1b59e8d71cc61249661464d864185c92a5f", .file = "Pocket Monsters - LeafGreen (Japan)", .title = "ポケットモンスター リーフグリーン", .language = 'J', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_4 },
-    { .sha1 = "5a087835009d552d4c5c1f96be3be3206e378153", .file = "Pokemon - Saphir-Edition (Germany)", .title = "Pokémon Saphir-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_71, .partyBackdrops = pb_72, .partyBackdropCount = 1, .fieldCfg = &patch_22 },
-    { .sha1 = "5b38a681b6924ef3e0bb9f6cfbf22426c4c4e523", .file = "Pokemon Elite Redux (2.65.3b)", .title = "Pokémon Elite Redux", .language = 'E', .gameKind = "ELITE_REDUX", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_128, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_37 },
-    { .sha1 = "5b6146adec1a30f88c565e8f555ab7a578825598", .file = "Pokemon Let's Go Eevee (Translation Only)", .title = "Pokémon Let's Go Eevee (Translation Only)", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_179, .partyBackdrops = pb_180, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "5b64eacf892920518db4ec664e62a086dd5f5bc8", .file = "Pokemon - Ruby Version (USA, Europe) (Rev 2)", .title = "Pokémon Ruby", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_20 },
-    { .sha1 = "5c5e546720300b99ae45d2aa35c646c8b8ff5c56", .file = "Pocket Monsters - Ruby (Japan)", .title = "ポケットモンスター ルビー", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_5 },
-    { .sha1 = "5d6a036260fdbde96f85b5c1b92d0256d3aebafb", .file = "Pokemon SoulGold (v1.2) (Alt 1)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_226, &pp_226 }, .bag = { &bp_227, &bp_228 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_232, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_233, .partyBackdropCount = 2, .fieldCfg = &patch_54, .mapsecAt = ma_234, .mapsecAtCount = 314 },
-    { .sha1 = "60182b934d2e8eb3eef226a9bbc25e5df6becd4f", .file = "Pokemon Wishes of Tomorrow (v1.2.6)", .title = "Pokémon Wishes of Tomorrow", .language = 'E', .gameKind = "WISHES", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0x63A5BD, 0x186B8C, 0x213163 }, .regionPages = rp_250, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_128, .partyBackdrops = pb_251, .partyBackdropCount = 2, .mapsecAt = ma_252, .mapsecAtCount = 229 },
-    { .sha1 = "610b96a9c9a7d03d2bafb655e7560ccff1a6d894", .file = "Pokemon - Ruby Version (USA, Europe) (Rev 1)", .title = "Pokémon Ruby", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_20 },
-    { .sha1 = "61c2eb2b380b1a75f0c94b767a2d4c26cd7ce4e3", .file = "Pokemon - Smaragd-Edition (Germany)", .title = "Pokémon Smaragd-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_71, .partyBackdrops = pb_72, .partyBackdropCount = 1, .fieldCfg = &patch_25, .boxSwap = &bs_81 },
-    { .sha1 = "62bb900925118796fb963b7df92d02cb548c404e", .file = "Pokemon Let's Go Pikachu", .title = "Pokémon Let's Go Pikachu", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_179, .partyBackdrops = pb_180, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "66a9d415205321376b4318534c0dce5f69d28362", .file = "Pokemon - Versione Rosso Fuoco (Italy)", .title = "Pokémon Versione Rosso Fuoco", .language = 'I', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_31, .boxSwap = &bs_104 },
-    { .sha1 = "67f44fb4cdbb16c0d1a495ac219f2979b1e3005f", .file = "Pokemon Recharged Emerald (v2.2.5)", .title = "Pokémon Recharged Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_216, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_218, .partyBackdrops = pb_219, .partyBackdropCount = 1, .fieldCfg = &patch_50, .mapsecAt = ma_148, .mapsecAtCount = 213 },
-    { .sha1 = "6806c7146aff457a4be85ef2030e9ddcdb17b665", .file = "Pokemon Quetzal (Alpha 0.8.4) (English)", .title = "Pokémon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2 },
-    { .sha1 = "6930b48af5844d373e3c9130f26d6dd1084cf4ed", .file = "Pokemon Polished Crystal (v3.2.3)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_321, .gbArt = &art_322, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "6fc677bf7a9db103cb9ee11ac08d26782e69ae41", .file = "Pokemon Crystal Clear (v2.5.11) (Color Filter)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_271, &pp_272 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_301, .gbArt = &art_302, .mapsecAt = ma_303, .mapsecAtCount = 117 },
-    { .sha1 = "73edf67b9b82ff12795622dca412733755d2c0fe", .file = "Pokemon - Versione Zaffiro (Italy) (Rev 1)", .title = "Pokémon Versione Zaffiro", .language = 'I', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_35 },
-    { .sha1 = "74337272566a74625d6dedefe47d2d153eb48ec1", .file = "Pokemon Ghost Grey (v1.0.2)", .title = "Pokémon Ghost Grey", .language = 'E', .gameKind = "FIRERED", .party = { &pp_154, &pp_155 }, .bag = { &bp_156, &bp_157 }, .backdrop = { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF }, .romRegionMap = true, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "74a6727e4406c35bc2d4f81347a5c5fdb8970663", .file = "Pokemon Crystal Legacy (v1.3.1)", .title = "Pokémon Crystal Legacy", .language = 'E', .gameKind = "CRYSTAL_LEGACY", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_305, .gbArt = &art_306, .mapsecAt = ma_278, .mapsecAtCount = 96 },
-    { .sha1 = "752076692ae3387cf426ce5f51a98c6b60e8df6a", .file = "Pokemon Prism (v0.95 build 254 Hotfix 5)", .title = "Pokémon Prism", .language = 'E', .gameKind = "PRISM", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_333, .gbArt = &art_334, .mapsecAt = ma_335, .mapsecAtCount = 113 },
-    { .sha1 = "7600af1fe08444c850c3c1227fd7dfd81336ae8e", .file = "Pokemon Emerald Rogue (v2.2.1-EX)", .title = "Pokémon Emerald Rogue", .language = 'E', .gameKind = "EMERALD_ROGUE", .party = { &pp_137, &pp_137 }, .bag = { &bp_138, &bp_139 }, .backdrop = { 0x080029, 0x100042, 0x080029 }, .romRegionMap = true, .partyBackdrops = pb_140, .partyBackdropCount = 2 },
-    { .sha1 = "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e", .file = "Pokemon - LeafGreen Version (USA, Europe) (Rev 1)", .title = "Pokémon LeafGreen", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_18, .boxSwap = &bs_69 },
-    { .sha1 = "79ebf9984eac8081f488d15a35a6c5d11b4f84e2", .file = "Pokemon Polished Crystal (v3.2.1)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_318, .gbArt = &art_319, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", .file = "Pokemon Heart and Soul (v2.0.6)", .title = "Pokémon Heart & Soul", .language = 'E', .gameKind = "HEART_AND_SOUL", .party = { &pp_4, &pp_4 }, .bag = { &bp_163, &bp_164 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_167, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_169, .partyBackdrops = pb_170, .partyBackdropCount = 1, .fieldCfg = &patch_44, .mapsecAt = ma_171, .mapsecAtCount = 125 },
-    { .sha1 = "7c7107b87c3ccf6e3dbceb9cf80ceeffb25a1857", .file = "Pocket Monsters - FireRed (Japan) (Rev 1)", .title = "ポケットモンスター ファイアレッド", .language = 'J', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_1 },
-    { .sha1 = "7d9fae6cf31c07bc7fa5cf7afe137ad5385cefb1", .file = "Pokemon Recharged Yellow (v1.9.4)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1 },
-    { .sha1 = "7dcdc7e280bc4631487e13dd37e6e0cea04adea6", .file = "Pokemon Lazarus (v2.0)", .title = "Pokémon Lazarus", .language = 'E', .gameKind = "LAZARUS", .party = { &pp_172, &pp_172 }, .bag = { &bp_142, &bp_143 }, .backdrop = { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF }, .regionPages = rp_176, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_177, .partyBackdropCount = 2, .fieldCfg = &patch_45, .mapsecAt = ma_178, .mapsecAtCount = 213 },
-    { .sha1 = "7e6e034f9cdca6d2c4a270fdb50a94def5883d17", .file = "Pokemon - Saphir-Edition (Germany) (Rev 1)", .title = "Pokémon Saphir-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_71, .partyBackdrops = pb_72, .partyBackdropCount = 1, .fieldCfg = &patch_22 },
-    { .sha1 = "805d880ee229fb6dc3ce03d7b03baf48f0d759d0", .file = "Pokemon SoulGold (v1.2)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_226, &pp_226 }, .bag = { &bp_227, &bp_228 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_232, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_233, .partyBackdropCount = 2, .fieldCfg = &patch_56, .mapsecAt = ma_234, .mapsecAtCount = 314 },
-    { .sha1 = "81bd0f4bfa1c04ab2c6faab1bddd10e8a390ea77", .file = "Pokemon R.O.W.E. (v2.1.9.1 Experimental)", .title = "Pokémon R.O.W.E.", .language = 'E', .gameKind = "ROWE", .party = { &pp_197, &pp_197 }, .bag = { &bp_198, &bp_199 }, .backdrop = { 0x292929, 0x292929, 0x292929 }, .regionPages = rp_207, .regionPageCount = 3, .romRegionMap = true, .partyBackdrops = pb_208, .partyBackdropCount = 2, .mapsecAt = ma_209, .mapsecAtCount = 213 },
-    { .sha1 = "831fe0f97301f17b24a9cd4a64ef0520835c4dde", .file = "Super Mariomon (v1.5.1 Anniversary)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_253, &pp_253 }, .bag = { &bp_254, &bp_255 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_259, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_260, .partyBackdropCount = 2, .mapsecAt = ma_262, .mapsecAtCount = 213 },
-    { .sha1 = "84d5c4924c3f1f3fc690669148b7e392948fb23d", .file = "Pokemon Crystal Clear (v2.6.0)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_271, &pp_272 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_301, .gbArt = &art_304, .mapsecAt = ma_303, .mapsecAtCount = 117 },
-    { .sha1 = "860e93f5ea44f4278132f6c1ee5650d07b852fd8", .file = "Pokemon - Version Saphir (France) (Rev 1)", .title = "Pokémon Version Saphir", .language = 'F', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_83, .partyBackdrops = pb_84, .partyBackdropCount = 1, .fieldCfg = &patch_29 },
-    { .sha1 = "8745ddbdbfadf6abaf66de4e9055923b62eb4668", .file = "Pokemon Odyssey (v4.1.1)", .title = "Pokémon Odyssey", .language = 'E', .gameKind = "ODYSSEY", .party = { &pp_4, &pp_4 }, .bag = { &bp_192, &bp_193 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_194, .partyBackdrops = pb_119, .partyBackdropCount = 1, .fieldCfg = &patch_42 },
-    { .sha1 = "89b45fb172e6b55d51fc0e61989775187f6fe63c", .file = "Pokemon - Sapphire Version (USA, Europe) (Rev 2)", .title = "Pokémon Sapphire", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_23 },
-    { .sha1 = "8bac897de515f88e6ce92d0712ce2c018a394b37", .file = "Pokemon Orange Islands", .title = "Pokémon Orange Islands", .language = 'E', .gameKind = "ORANGE_ISLANDS", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0xFFF7CE, 0xEFEFB5, 0xE7DE9C }, .romRegionMap = true, .partyStyle = &ps_57, .partyBackdrops = pb_195, .partyBackdropCount = 2, .fieldCfg = &patch_15 },
-    { .sha1 = "8ecc58d621faaedf2a934bd2583d527220df7bb9", .file = "Pokemon - Silberne Edition (Germany) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Silberne Edition", .language = 'D', .gameKind = "SILVER", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_351, .gbArt = &art_353, .mapsecAt = ma_291, .mapsecAtCount = 95 },
-    { .sha1 = "910e90d3b90b83690ba12207f87091b67565d8ba", .file = "Pocket Monsters - Ruby (Japan) (Pokemon Box)", .title = "Emerald", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_5 },
-    { .sha1 = "91291aade04b4b111cd03ae7b6e2ff460e1edd8a", .file = "Pokemon Amethyst (v1.4.1)", .title = "Pokémon Amethyst", .language = 'E', .gameKind = "AMETHYST", .party = { &pp_4, &pp_4 }, .bag = { &bp_116, &bp_117 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_118, .partyBackdrops = pb_119, .partyBackdropCount = 1, .fieldCfg = &patch_36 },
-    { .sha1 = "9254195d461ea942eaaa08cc4b83de3cf82aea0d", .file = "Pokemon - Goldene Edition (Germany) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Goldene Edition", .language = 'D', .gameKind = "GOLD", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_351, .gbArt = &art_352, .mapsecAt = ma_291, .mapsecAtCount = 95 },
-    { .sha1 = "92ed82145c013069472153391c7aab1cfbf37b75", .file = "Pokemon Ash Gray Fork Bug Fix (v1.0)", .title = "Pokémon Ash Gray Fork Bug Fix", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "932323d1fa3732d8673d1319fa86ed4df41087b9", .file = "Pokemon Sword and Shield Ultimate Plus (v1.2.1.2) (Casual and Performance Patch)", .title = "Pokémon Sword and Shield Ultimate Plus", .language = 'E', .gameKind = "SWORD_SHIELD", .party = { &pp_235, &pp_235 }, .bag = { &bp_236, &bp_237 }, .backdrop = { 0xCE3131, 0xCE3131, 0x9C2121 }, .romRegionMap = true, .partyStyle = &ps_238, .partyBackdrops = pb_239, .partyBackdropCount = 1, .fieldCfg = &patch_58 },
-    { .sha1 = "964f951a0fdaf209e4ea1344883ef0d557bb3a80", .file = "Pokemon Radical Red (v4.1)", .title = "Pokémon Radical Red", .language = 'E', .gameKind = "RADICAL_RED", .party = { &pp_4, &pp_4 }, .bag = { &bp_210, &bp_211 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_212, .partyBackdrops = pb_119, .partyBackdropCount = 1, .fieldCfg = &patch_49 },
-    { .sha1 = "971e0d670a95e5b32240b2deed20405b8daddf47", .file = "Pocket Monsters - Ruby (Japan) (Rev 1)", .title = "ポケットモンスター ルビー", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_5 },
-    { .sha1 = "9ac73481d7f5d150a018309bba91d185ce99fb7c", .file = "Pokemon - Edicion Rubi (Spain) (Rev 1)", .title = "Pokémon Edición Rubí", .language = 'S', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_32, .partyBackdrops = pb_33, .partyBackdropCount = 1, .fieldCfg = &patch_10 },
-    { .sha1 = "a0fc810f1d4e124434f7be2c989ab5b5892ddf36", .file = "Pokemon - Crystal Version (Australia)", .title = "Pokémon Crystal", .language = 'E', .gameKind = "CRYSTAL", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_276, .gbArt = &art_277, .mapsecAt = ma_278, .mapsecAtCount = 96 },
-    { .sha1 = "a1c4da6b0057c98fe4ebea45d6812a484fc69abd", .file = "Pokemon Crystal Clear (v2.5.11)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_271, &pp_272 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_301, .gbArt = &art_302, .mapsecAt = ma_303, .mapsecAtCount = 117 },
-    { .sha1 = "a1dfea1493d26d1f024be8ba1de3d193fcfc651e", .file = "Pokemon - Versione Verde Foglia (Italy)", .title = "Pokémon Versione Verde Foglia", .language = 'I', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_34, .boxSwap = &bs_115 },
-    { .sha1 = "a6ee94202bec0641c55d242757e84dc89336d4cb", .file = "Pokemon - Version Rubis (France)", .title = "Pokémon Version Rubis", .language = 'F', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_83, .partyBackdrops = pb_84, .partyBackdropCount = 1, .fieldCfg = &patch_28 },
-    { .sha1 = "a7c4e34fafb53f2d5283eb6d43dad285c0dd40a8", .file = "Pokemon Emerald Kaizo (v2.0)", .title = "Pokémon Emerald Kaizo", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_39 },
-    { .sha1 = "ab8f6bfe0ccdaf41188cd015c8c74c314d02296a", .file = "Pokemon - Edicion Rojo Fuego (Spain)", .title = "Pokémon Edición Rojo Fuego", .language = 'S', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_38, .partyBackdrops = pb_39, .partyBackdropCount = 1, .fieldCfg = &patch_9, .boxSwap = &bs_42 },
-    { .sha1 = "ac30d1ed80e75104a3fb92f71e2b9a51c26e80c8", .file = "Pokemon Recharged Yellow (v1.9.0)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1 },
-    { .sha1 = "accb584293ba056152f1fd908439b019017ff2fe", .file = "Pokemon - Kristall-Edition (Germany)", .title = "Pokémon Kristall", .language = 'D', .gameKind = "CRYSTAL", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_349, .gbArt = &art_350, .mapsecAt = ma_278, .mapsecAtCount = 96 },
-    { .sha1 = "ae1c4be9be8d706bb989602bc05731203d42860d", .file = "Pokemon Monomyth (v1.0)", .title = "Pokémon Monomyth", .language = 'E', .gameKind = "MONOMYTH", .party = { &pp_181, &pp_181 }, .bag = { &bp_182, &bp_183 }, .backdrop = { 0xFFBD52, 0xFFBD52, 0xFFBD52 }, .regionPages = rp_189, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_190, .partyBackdropCount = 2, .fieldCfg = &patch_46, .mapsecAt = ma_191, .mapsecAtCount = 206 },
-    { .sha1 = "ae5d88bb823a8f9d0d07e8784da2376ff7c1ae43", .file = "Moemon Quetzal (Alpha 0.8.4 Hotfix) (Spanish)", .title = "Moemon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2 },
-    { .sha1 = "b4776b82a4c7915d0fadeaa27e013523f99dfd94", .file = "Pokemon Unbound (v2.1.1.1)", .title = "Pokémon Unbound", .language = 'E', .gameKind = "UNBOUND", .party = { &pp_4, &pp_4 }, .bag = { &bp_242, &bp_243 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_246, .partyBackdrops = pb_119, .partyBackdropCount = 1, .fieldCfg = &patch_59 },
-    { .sha1 = "b5393eb27fec51970cc9186f36c34e94494bfd39", .file = "Pokemon Polished Crystal (v3.2.3) (Faithful) (Debug)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_327, .gbArt = &art_328, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "b6542c7dbb40cf6ea96714a7a0e30cb468102861", .file = "Pokemon Quetzal (Alpha 0.8.4) (Spanish)", .title = "Pokémon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2 },
-    { .sha1 = "b9f4d332d30fc88c379f9e037f9eae3b2755ead4", .file = "Pokemon Emerald Seaglass (v3.0)", .title = "Pokémon Emerald Seaglass", .language = 'E', .gameKind = "EMERALD_SEAGLASS", .party = { &pp_141, &pp_141 }, .bag = { &bp_142, &bp_143 }, .backdrop = { 0x4A4A63, 0x4A4A63, 0x4A4A63 }, .regionPages = rp_146, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_147, .partyBackdropCount = 2, .mapsecAt = ma_148, .mapsecAtCount = 213 },
-    { .sha1 = "ba888dfba231a231cbd60fe228e894b54fb1ed79", .file = "Pokemon - Version Rubis (France) (Rev 1)", .title = "Pokémon Version Rubis", .language = 'F', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_83, .partyBackdrops = pb_84, .partyBackdropCount = 1, .fieldCfg = &patch_28 },
-    { .sha1 = "be5033598e91d0e80fa93e551406f02a7876d7c2", .file = "Pokemon Recharged Yellow (v1.8.0)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1 },
-    { .sha1 = "beb8b38280af59e9ef84be12684a6ecf09021c9b", .file = "Pokemon Polished Crystal (v3.2.2)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_321, .gbArt = &art_322, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "bf48bedffbe246b69647567b9f8cff940c2e7f90", .file = "Pokemon Emerald Randomized (v4.6.1) (seed 13578136444066)", .title = "Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_13, .boxSwap = &bs_52 },
-    { .sha1 = "c108cec750a35775084c0806cc704d8abd1994e7", .file = "Pokemon Quetzal (Alpha 9v1) (English)", .title = "Pokémon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2, .fieldCfg = &patch_48 },
-    { .sha1 = "c269b5692b2d0e5800ba1ddf117fda95ac648634", .file = "Pokemon - Version Saphir (France)", .title = "Pokémon Version Saphir", .language = 'F', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_83, .partyBackdrops = pb_84, .partyBackdropCount = 1, .fieldCfg = &patch_29 },
-    { .sha1 = "ca5e3d415c4b47353a73a616878ba833f3648b7a", .file = "Pokemon - Rubin-Edition (Germany) (Debug Version)", .title = "Emerald", .language = 'D', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_71, .partyBackdrops = pb_72, .partyBackdropCount = 1 },
-    { .sha1 = "ca666651374d89ca439007bed54d839eb7bd14d0", .file = "Pokemon - Version Emeraude (France)", .title = "Pokémon Version Émeraude", .language = 'F', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_83, .partyBackdrops = pb_84, .partyBackdropCount = 1, .fieldCfg = &patch_26, .boxSwap = &bs_87 },
-    { .sha1 = "cbd71af65ee3dcd53280a6a12014bfb11e8f626a", .file = "Pokemon Emerald Legacy (v1.1.4)", .title = "Pokémon Emerald Legacy", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_40 },
-    { .sha1 = "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1", .file = "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced)", .title = "Pokémon Yellow", .language = 'E', .gameKind = "YELLOW", .party = { &pp_279, &pp_280 }, .bag = { &bp_281, &bp_282 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_297, .gbArt = &art_298, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "d0658315da1e8827f66f15c3d3a000fe747e163e", .file = "Pokemon Quetzal (Alpha 9.0) (English)", .title = "Pokémon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2, .fieldCfg = &patch_48 },
-    { .sha1 = "d419fe244fa17196f7df46ddab47c840e7573652", .file = "Pokemon PureBlue (v2.7.6)", .title = "Pokémon PureBlue", .language = 'E', .gameKind = "PURE_BLUE", .party = { &pp_336, &pp_337 }, .bag = { &bp_338, &bp_339 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_341, .gbArt = &art_342, .mapsecAt = ma_343, .mapsecAtCount = 248 },
-    { .sha1 = "d5b1e77975fcda831e0e9a7b527906bf3f40ecd0", .file = "Pokemon Gaia (v3.2)", .title = "Pokémon Gaia", .language = 'E', .gameKind = "GAIA", .party = { &pp_152, &pp_152 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x63BD7B, 0x529C6B, 0x42845A }, .romRegionMap = true, .partyBackdrops = pb_153, .partyBackdropCount = 2, .fieldCfg = &patch_42 },
-    { .sha1 = "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2", .file = "Pokemon - Blue Version (USA, Europe) (SGB Enhanced)", .title = "Pokémon Blue", .language = 'E', .gameKind = "BLUE", .party = { &pp_263, &pp_264 }, .bag = { &bp_265, &bp_266 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .gbDex = &dex_268, .gbArt = &art_269, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "d7cf8f156ba9c455d164e1ea780a6bf1945465c2", .file = "Pocket Monsters - Emerald (Japan)", .title = "ポケットモンスター エメラルド", .language = 'J', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_0 },
-    { .sha1 = "d8b8a3600a465308c9953dfa04f0081c05bdcb94", .file = "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Gold", .language = 'E', .gameKind = "GOLD", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_289, .gbArt = &art_290, .mapsecAt = ma_291, .mapsecAtCount = 95 },
-    { .sha1 = "daa2f89934d2c0447d5271dabeba86bfba04e1fd", .file = "Pokemon Sword and Shield Ultimate Plus (v1.2.1.2) (Casual Patch)", .title = "Pokémon Sword and Shield Ultimate Plus", .language = 'E', .gameKind = "SWORD_SHIELD", .party = { &pp_235, &pp_235 }, .bag = { &bp_236, &bp_237 }, .backdrop = { 0xCE3131, 0xCE3131, 0x9C2121 }, .romRegionMap = true, .partyStyle = &ps_238, .partyBackdrops = pb_239, .partyBackdropCount = 1, .fieldCfg = &patch_58 },
-    { .sha1 = "dd5945db9b930750cb39d00c84da8571feebf417", .file = "Pokemon - FireRed Version (USA, Europe) (Rev 1)", .title = "Pokémon FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_63 },
-    { .sha1 = "de9d5a844f9bfb63a4448cccd4a2d186ecf455c3", .file = "Pocket Monsters - LeafGreen (Japan) (Rev 1)", .title = "ポケットモンスター リーフグリーン", .language = 'J', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_3 },
-    { .sha1 = "e10105d8544469c6a11ca2cf510289981df3c3b0", .file = "Pokemon Glazed (v9.2.0)", .title = "Pokémon Glazed", .language = 'E', .gameKind = "GLAZED", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_161, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2, .fieldCfg = &patch_43, .mapsecAt = ma_162, .mapsecAtCount = 213 },
-    { .sha1 = "e3a5d8e63532fdea00398d353c48a5551f1d65f1", .file = "Pokemon FireRed Randomized (v4.6.1) (Rev 0, seed 19756451470906)", .title = "FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_60 },
-    { .sha1 = "e55859484c5cda70e05daed59b14662e0a0f8eac", .file = "Pokemon Polished Crystal (v3.2.0)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_307, &pp_308 }, .bag = { &bp_309, &bp_310 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_314, .gbArt = &art_315, .mapsecAt = ma_316, .mapsecAtCount = 145 },
-    { .sha1 = "ea5d369cc8a31cbf1cfacb7c9470ea670f08957b", .file = "Pokemon SoulGold (v1.1.4)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_226, &pp_226 }, .bag = { &bp_227, &bp_228 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_232, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_233, .partyBackdropCount = 2, .fieldCfg = &patch_53, .mapsecAt = ma_234, .mapsecAtCount = 314 },
-    { .sha1 = "ea9bcae617fdf159b045185467ae58b2e4a48b9a", .file = "Pokemon - Red Version (USA, Europe) (SGB Enhanced)", .title = "Pokémon Red", .language = 'E', .gameKind = "RED", .party = { &pp_263, &pp_264 }, .bag = { &bp_265, &bp_266 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_268, .gbArt = &art_269, .mapsecAt = ma_270, .mapsecAtCount = 248 },
-    { .sha1 = "eb660caffbc26e1f09f86714d03af4c3eccd9e4d", .file = "Pokemon Monomyth (v1.1)", .title = "Pokémon Monomyth", .language = 'E', .gameKind = "MONOMYTH", .party = { &pp_181, &pp_181 }, .bag = { &bp_182, &bp_183 }, .backdrop = { 0xFFBD52, 0xFFBD52, 0xFFBD52 }, .regionPages = rp_189, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_190, .partyBackdropCount = 2, .fieldCfg = &patch_47, .mapsecAt = ma_191, .mapsecAtCount = 206 },
-    { .sha1 = "ed60654d7525ba005bfc8f799bf0ecba2ef08a2e", .file = "Pokemon Recharged Yellow (v1.9.7)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_57, .partyBackdrops = pb_14, .partyBackdropCount = 1 },
-    { .sha1 = "f1035f615c13c46394a18fa99181c24c3cd15e12", .file = "Moemon Quetzal (Alpha 0.8.4 Hotfix) (English)", .title = "Moemon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2 },
-    { .sha1 = "f28b6ffc97847e94a6c21a63cacf633ee5c8df1e", .file = "Pokemon - Ruby Version (USA, Europe)", .title = "Pokémon Ruby", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_21 },
-    { .sha1 = "f2f52230b536214ef7c9924f483392993e226cfb", .file = "Pokemon - Crystal Version (USA, Europe) (Rev 1)", .title = "Pokémon Crystal", .language = 'E', .gameKind = "CRYSTAL", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_276, .gbArt = &art_277, .mapsecAt = ma_278, .mapsecAtCount = 96 },
-    { .sha1 = "f3ae088181bf583e55daf962a92bb46f4f1d07b7", .file = "Pokemon - Emerald Version (USA, Europe)", .title = "Pokémon Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_49, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_13, .boxSwap = &bs_52 },
-    { .sha1 = "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", .file = "Pokemon - Crystal Version (USA)", .title = "Pokémon Crystal", .language = 'E', .gameKind = "CRYSTAL", .party = { &pp_271, &pp_272 }, .bag = { &bp_273, &bp_274 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_276, .gbArt = &art_277, .mapsecAt = ma_278, .mapsecAtCount = 96 },
-    { .sha1 = "f729dd571fb2c09e72c5c1d68fe0a21e72713d34", .file = "Pokemon - Versione Zaffiro (Italy)", .title = "Pokémon Versione Zaffiro", .language = 'I', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_35 },
-    { .sha1 = "f9ebee5d228cb695f18ef2ced41630a09fa9eb05", .file = "Pokemon - Edicion Verde Hoja (Spain)", .title = "Pokémon Edición Verde Hoja", .language = 'S', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_38, .partyBackdrops = pb_39, .partyBackdropCount = 1, .fieldCfg = &patch_11, .boxSwap = &bs_47 },
-    { .sha1 = "fc663907256f06a3a09e2d6b967bc9af4919f111", .file = "Pokemon - Version Rouge Feu (France)", .title = "Pokémon Version Rouge Feu", .language = 'F', .gameKind = "FIRERED", .party = { &pp_4, &pp_4 }, .bag = { &bp_12, &bp_13 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_89, .partyBackdrops = pb_90, .partyBackdropCount = 1, .fieldCfg = &patch_27, .boxSwap = &bs_93 },
-    { .sha1 = "fe1558a3dcb0360ab558969e09b690888b846dd9", .file = "Pokemon - Edicion Esmeralda (Spain)", .title = "Pokémon Edición Esmeralda", .language = 'S', .gameKind = "EMERALD", .party = { &pp_4, &pp_4 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_32, .partyBackdrops = pb_33, .partyBackdropCount = 1, .fieldCfg = &patch_8, .boxSwap = &bs_36 },
-    { .sha1 = "fe346b5b0eb022e3a103f81e7dcefba6f1dc542f", .file = "Pokemon Quetzal (Alpha 9.0) (Spanish)", .title = "Pokémon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2, .fieldCfg = &patch_48 },
-    { .sha1 = "ff008b70b6f2b330da9ffa8a405fc951a9e54147", .file = "Pokemon Quetzal (Alpha 9v1) (Spanish)", .title = "Pokémon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_3, .partyBackdropCount = 2, .fieldCfg = &patch_48 },
+    { .sha1 = "00e70c0384a5f1698588034201fd5b849d3542e2", .file = "Pokemon Amethyst (v1.3.0)", .title = "Pokémon Amethyst", .language = 'E', .gameKind = "AMETHYST", .party = { &pp_0, &pp_0 }, .bag = { &bp_137, &bp_138 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_139, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_37 },
+    { .sha1 = "015a5d380afe316a2a6fcc561798ebff9dfb3009", .file = "Pokemon - Versione Rubino (Italy) (Rev 1)", .title = "Pokémon Versione Rubino", .language = 'I', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_125, .partyBackdrops = pb_126, .partyBackdropCount = 1, .fieldCfg = &patch_33, .boxSwap = &bs_129 },
+    { .sha1 = "01f509671445965236ac4c6b5a354fe2f1e69f13", .file = "Pocket Monsters - Sapphire (Japan) (Rev 1)", .title = "ポケットモンスター サファイア", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_7, .boxSwap = &bs_35 },
+    { .sha1 = "033d05374ae34eb84fae62c693ca8f3da23dd1bd", .file = "Pokemon FireRed Rocket Edition", .title = "Pokémon FireRed Rocket Edition", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "04139887b6cd8f53269aca098295b006ddba6cfe", .file = "Pocket Monsters - FireRed (Japan)", .title = "ポケットモンスター ファイアレッド", .language = 'J', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_3, .boxSwap = &bs_25 },
+    { .sha1 = "043512c2497871c018df606fb90ffbd4c81430f4", .file = "Super Mariomon (v1.3)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_298, &pp_298 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_304, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_305, .partyBackdropCount = 2, .mapsecAt = ma_306, .mapsecAtCount = 213 },
+    { .sha1 = "05bb8e99f24d498613930949730afa8024e77d08", .file = "Pokemon - Versione Gialla - Speciale Edizione Pikachu (Italy) (GBC,SGB Enhanced)", .title = "Pokémon Versione Gialla", .language = 'I', .gameKind = "YELLOW", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_340, .gbArt = &art_341, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "06e79d12afa578db97c23c1f7ba771fe2f8fe905", .file = "Super Mariomon (v1.5.2 Anniversary)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_298, &pp_298 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_304, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_305, .partyBackdropCount = 2, .fieldCfg = &patch_69, .mapsecAt = ma_307, .mapsecAtCount = 213 },
+    { .sha1 = "0802d1fb185ee3ed48d9a22afb25e66424076dac", .file = "Pokemon - Blattgruene Edition (Germany)", .title = "Pokémon Blattgrüne Edition", .language = 'D', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_37, .partyBackdrops = pb_38, .partyBackdropCount = 1, .fieldCfg = &patch_8, .boxSwap = &bs_41 },
+    { .sha1 = "08b9c7903ae4c4e26d80ef945a90c004ae1e0ebb", .file = "Pokemon Recharged Emerald Rebalanced (v2.2.8)", .title = "Pokémon Recharged Emerald Rebalanced", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_239, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_241, .partyBackdrops = pb_168, .partyBackdropCount = 1, .fieldCfg = &patch_59, .mapsecAt = ma_167, .mapsecAtCount = 213 },
+    { .sha1 = "08d1c275c0ba4d559b33427292702d61ad49fb5c", .file = "Super Mariomon (v1.2.2)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_298, &pp_298 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_304, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_305, .partyBackdropCount = 2, .mapsecAt = ma_306, .mapsecAtCount = 213 },
+    { .sha1 = "0aceec0ef7aa2ca5aa831554598d91f61a925591", .file = "Pokemon - Version Jaune - Edition Speciale Pikachu (France) (GBC,SGB Enhanced)", .title = "Pokémon Version Jaune", .language = 'F', .gameKind = "YELLOW", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_338, .gbArt = &art_339, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "0ce2a880aa097f1dce4e1db8ee513d0e82d15859", .file = "Pokemon Unbound (v2.1.1.1) (French)", .title = "Pokémon Unbound", .language = 'F', .gameKind = "UNBOUND", .party = { &pp_0, &pp_0 }, .bag = { &bp_287, &bp_288 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_289, .partyBackdrops = pb_290, .partyBackdropCount = 1, .fieldCfg = &patch_67 },
+    { .sha1 = "0fe9ad1e602e2fafa090aee25e43d6980625173c", .file = "Pokemon - Edicion Zafiro (Spain) (Rev 1)", .title = "Pokémon Edición Zafiro", .language = 'S', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_43, .partyBackdrops = pb_44, .partyBackdropCount = 1, .fieldCfg = &patch_13, .boxSwap = &bs_60 },
+    { .sha1 = "11f6ee3890a0aaeb95903471ec73413c846e86fc", .file = "Pokemon Let's Go Pikachu (Translation Only)", .title = "Pokémon Let's Go Pikachu (Translation Only)", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_202, .partyBackdrops = pb_203, .partyBackdropCount = 1, .fieldCfg = &patch_16 },
+    { .sha1 = "1692db322400c3141c5de2db38469913ceb1f4d4", .file = "Pokemon - Versione Smeraldo (Italy)", .title = "Pokémon Versione Smeraldo", .language = 'I', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_125, .partyBackdrops = pb_126, .partyBackdropCount = 1, .fieldCfg = &patch_34, .boxSwap = &bs_132 },
+    { .sha1 = "18624b59e398eb1406d236150bfac2c685e84c45", .file = "Pokemon Heart and Soul Legends (M9.16)", .title = "Pokémon Heart and Soul Legends", .language = 'E', .gameKind = "HNS_LEGENDS", .party = { &pp_0, &pp_0 }, .bag = { &bp_179, &bp_180 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_183, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_185, .partyBackdrops = pb_19, .partyBackdropCount = 1, .mapsecAt = ma_194, .mapsecAtCount = 250 },
+    { .sha1 = "18a3758ceeef2c77b315144be2c3910d6f1f69fe", .file = "Pokemon - Feuerrote Edition (Germany)", .title = "Pokémon Feuerrote Edition", .language = 'D', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_37, .partyBackdrops = pb_38, .partyBackdropCount = 1, .fieldCfg = &patch_15, .boxSwap = &bs_66 },
+    { .sha1 = "1c2a53332382e14dab8815e3a6dd81ad89534050", .file = "Pokemon - Rubin-Edition (Germany)", .title = "Pokémon Rubin-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_82, .partyBackdrops = pb_83, .partyBackdropCount = 1, .fieldCfg = &patch_20, .boxSwap = &bs_86 },
+    { .sha1 = "1d20091c4d936f5eb122db8780554dd0829ffb63", .file = "Pokemon Emerald Imperium (v1.3.1)", .title = "Pokémon Emerald Imperium", .language = 'E', .gameKind = "IMPERIUM", .party = { &pp_142, &pp_142 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0x424242, 0x101821, 0x101821 }, .regionPages = rp_154, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_147, .partyBackdropCount = 2, .fieldCfg = &patch_39, .mapsecAt = ma_155, .mapsecAtCount = 218 },
+    { .sha1 = "1dc242039218fba50928d1afb66b70565b6b9daf", .file = "Pokemon - Edicion Amarilla - Edicion Especial Pikachu (Spain) (GBC,SGB Enhanced)", .title = "Pokémon Edición Amarilla", .language = 'S', .gameKind = "YELLOW", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_329, .gbArt = &art_330, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "1e27af00f8969375428a4393faccc87eebb93dca", .file = "Pokemon Ceruleum (v1.1.1) (Alt 1)", .title = "Pokémon Ceruleum", .language = 'E', .gameKind = "CERULEUM", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9", .file = "Pokemon Ash Gray (v4.5.3)", .title = "Pokémon Ash Gray", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "1f49f7289253dcbfecbc4c5ba3e67aa0652ec83c", .file = "Pokemon - Edicion Rubi (Spain)", .title = "Pokémon Edición Rubí", .language = 'S', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_43, .partyBackdrops = pb_44, .partyBackdropCount = 1, .fieldCfg = &patch_11, .boxSwap = &bs_56 },
+    { .sha1 = "20e91aecb3243eea7cd610659846f37062f5d709", .file = "Pokemon Dreamstone Mysteries", .title = "Pokémon Dreamstone Mysteries", .language = 'E', .gameKind = "DREAMSTONE", .party = { &pp_142, &pp_142 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0x424242, 0x101821, 0x101821 }, .regionPages = rp_146, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_147, .partyBackdropCount = 2, .mapsecAt = ma_148, .mapsecAtCount = 252 },
+    { .sha1 = "2315efa5eda9a3d00462e228e791a78ac37e5e6d", .file = "Pokemon FireRed Randomized (v4.6.1) (Rev 1, seed 18359028979400)", .title = "FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_17, .boxSwap = &bs_74 },
+    { .sha1 = "24eeda80ee78fa214a6f4a85164a2492d2b017ad", .file = "Pokemon Brown (v6.1.2)", .title = "Pokémon Brown", .language = 'E', .gameKind = "BROWN", .party = { &pp_344, &pp_345 }, .bag = { &bp_346, &bp_347 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_348, .gbArt = &art_349, .mapsecAt = ma_350, .mapsecAtCount = 248 },
+    { .sha1 = "25f8840ecb58e584edf18ffde35f845e94f3f17c", .file = "Pokemon GS Chronicles (v2.7.6)", .title = "Pokémon GS Chronicles", .language = 'E', .gameKind = "GS_CHRONICLES", .party = { &pp_0, &pp_0 }, .bag = { &bp_169, &bp_170 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_171, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_43 },
+    { .sha1 = "26d9feea3e8dde937a6f43ebb24758e515be8a61", .file = "Pokemon Generation 3 Evolved (v1.0.26)", .title = "Pokémon Generation 3 Evolved", .language = 'E', .gameKind = "GEN3_EVOLVED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "2ac87de42afc70ef6016805acb3b206644417f97", .file = "Pokemon Yellow Legacy (v1.0.10)", .title = "Pokémon Yellow Legacy", .language = 'E', .gameKind = "YELLOW_LEGACY", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_400, .gbArt = &art_401, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "2b0b608666cc2d553ce08d88fa76dce1fa577e51", .file = "Pokemon Ceruleum (v1.1.1)", .title = "Pokémon Ceruleum", .language = 'E', .gameKind = "CERULEUM", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "2b3134224392f58da00f802faa1bf4b5cf6270be", .file = "Pokemon - Versione Rubino (Italy)", .title = "Pokémon Versione Rubino", .language = 'I', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_125, .partyBackdrops = pb_126, .partyBackdropCount = 1, .fieldCfg = &patch_33, .boxSwap = &bs_129 },
+    { .sha1 = "2be7c99aa473308debe1d03ff2015bab7d9addb5", .file = "Pokemon SoulGold (v1.2) (Alt 2)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_248, &pp_248 }, .bag = { &bp_249, &bp_250 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_254, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_255, .partyBackdropCount = 2, .fieldCfg = &patch_62, .mapsecAt = ma_256, .mapsecAtCount = 314 },
+    { .sha1 = "2d6d1f1a6010f578d67045802611a288ebd8748b", .file = "Pokemon Brown (v6.0.1)", .title = "Pokémon Brown", .language = 'E', .gameKind = "BROWN", .party = { &pp_344, &pp_345 }, .bag = { &bp_346, &bp_347 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_348, .gbArt = &art_349, .mapsecAt = ma_350, .mapsecAtCount = 248 },
+    { .sha1 = "2e94d09c1e16a57eb079404c030f26fdeeac949d", .file = "Pokemon PureRed (v2.7.6)", .title = "Pokémon PureRed", .language = 'E', .gameKind = "PURE_RED", .party = { &pp_395, &pp_396 }, .bag = { &bp_390, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_392, .gbArt = &art_397, .mapsecAt = ma_394, .mapsecAtCount = 248 },
+    { .sha1 = "2f3e17e55c6afe23da97ec0f96a067eeb142ad15", .file = "Pokemon Elite Redux (2.65.4.1b)", .title = "Pokémon Elite Redux", .language = 'E', .gameKind = "ELITE_REDUX", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_149, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_38 },
+    { .sha1 = "3233342c2f3087e6ffe6c1791cd5867db07df842", .file = "Pocket Monsters - Sapphire (Japan)", .title = "ポケットモンスター サファイア", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_7, .boxSwap = &bs_35 },
+    { .sha1 = "32988f918ca09923466ae3bc5bbfe5f2a771c728", .file = "Pokemon SoulGold (v1.2.1)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_248, &pp_248 }, .bag = { &bp_249, &bp_250 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_254, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_255, .partyBackdropCount = 2, .fieldCfg = &patch_64, .mapsecAt = ma_256, .mapsecAtCount = 314 },
+    { .sha1 = "32d9e438ab791a0477fffe9f1cca750cab5a4a80", .file = "Pokemon Team Rocket Edition 2026 (v3.1) (Spanish)", .title = "Pokémon Team Rocket Edition 2026 (ES)", .language = 'E', .gameKind = "TEAM_ROCKET", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_285, .regionPageCount = 7, .romRegionMap = true, .partyStyle = &ps_149, .partyBackdrops = pb_263, .partyBackdropCount = 2, .mapsecAt = ma_286, .mapsecAtCount = 484 },
+    { .sha1 = "35dd71e1831e39ca6ac5ec1f76a49eaab9812095", .file = "Pokemon Generation 3 Evolved (v1.0.17)", .title = "Pokémon Generation 3 Evolved", .language = 'E', .gameKind = "GEN3_EVOLVED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "3a6489189e581c4b29914071b79207883b8c16d8", .file = "Pokemon - Edicion Zafiro (Spain)", .title = "Pokémon Edición Zafiro", .language = 'S', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_43, .partyBackdrops = pb_44, .partyBackdropCount = 1, .fieldCfg = &patch_13, .boxSwap = &bs_60 },
+    { .sha1 = "3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", .file = "Pokemon Ultra Violet (v1.22)", .title = "Pokémon Ultra Violet", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16 },
+    { .sha1 = "3cbd5a2e72ce60cfae1e0c28d83e01f855c51537", .file = "Pokemon Celia's Stupid Romhack (v1.1.4)", .title = "Pokémon Celia's Stupid Romhack", .language = 'E', .gameKind = "CELIA", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "3ccbbd45f8553c36463f13b938e833f652b793e4", .file = "Pokemon - Sapphire Version (USA, Europe)", .title = "Pokémon Sapphire", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_25, .boxSwap = &bs_95 },
+    { .sha1 = "3dc48aef7ced4d3c02947a446d807e9922b4e511", .file = "Pokemon Emerald QoL (2026-09-27 build)", .title = "Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_14 },
+    { .sha1 = "3df0c0c6142a9c2a6c632419ebc423ca0d5f42f7", .file = "Pocket Monsters - Sapphire (Japan) (Pokemon Box)", .title = "Emerald", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_7 },
+    { .sha1 = "3fa8e61ec1727cc51540c54677623f736a446e1b", .file = "Pokemon Too Many Types 2 (v1.5.2)", .title = "Pokémon Too Many Types 2", .language = 'E', .gameKind = "TMT2", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2, .fieldCfg = &patch_66 },
+    { .sha1 = "3ff091a8e94a0c031372b6f0275e12620fe3d766", .file = "Pokemon Polished Crystal (v3.2.3) (Faithful)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_382, .gbArt = &art_383, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "40780347d0b4df6bf491eaf12603e5422caee677", .file = "Pokemon Team Rocket Dragonsden Version", .title = "Pokémon Team Rocket Edition: Dragonsden Version", .language = 'E', .gameKind = "TEAM_ROCKET", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_149, .partyBackdrops = pb_263, .partyBackdropCount = 2 },
+    { .sha1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc", .file = "Pokemon - FireRed Version (USA)", .title = "Pokémon FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "4234507f92101a322aa5c0518a6aa1f1fe807832", .file = "Pokemon Oops All Eevees (v1.3.2)", .title = "Pokémon Oops All Eevees!", .language = 'E', .gameKind = "OOPS_ALL_EEVEES", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "424740be1fc67a5ddb954794443646e6aeee2c1b", .file = "Pokemon - Rubin-Edition (Germany) (Rev 1)", .title = "Pokémon Rubin-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_82, .partyBackdrops = pb_83, .partyBackdropCount = 1, .fieldCfg = &patch_20, .boxSwap = &bs_86 },
+    { .sha1 = "42f3714eec6eca25200d42461ff08d57c98f6d1d", .file = "Pokemon - Gelbe Edition - Special Pikachu Edition (Germany) (GBC,SGB Enhanced)", .title = "Pokémon Gelbe Edition", .language = 'D', .gameKind = "YELLOW", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_332, .gbArt = &art_333, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "43dd208b23eade69aa3384301e934ecafbf6c2b3", .file = "Super Mariomon (v1.2.1)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_298, &pp_298 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_304, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_305, .partyBackdropCount = 2, .mapsecAt = ma_306, .mapsecAtCount = 213 },
+    { .sha1 = "457d61dfc28a17388b87792595433ba20bd1c1ed", .file = "Pokemon Polished Crystal (v3.2.3) (Debug)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_376, .gbArt = &art_377, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "4722efb8cd45772ca32555b98fd3b9719f8e60a9", .file = "Pokemon - Sapphire Version (USA, Europe) (Rev 1)", .title = "Pokémon Sapphire", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_24, .boxSwap = &bs_94 },
+    { .sha1 = "4858cc3d7b335bb5eed553861d7a4a17bad9ce2c", .file = "Pokemon Sword and Shield Ultimate Plus (v1.2.1.2) (Performance Patch)", .title = "Pokémon Sword and Shield Ultimate Plus", .language = 'E', .gameKind = "SWORD_SHIELD", .party = { &pp_257, &pp_257 }, .bag = { &bp_258, &bp_259 }, .backdrop = { 0xCE3131, 0xCE3131, 0x9C2121 }, .romRegionMap = true, .partyStyle = &ps_260, .partyBackdrops = pb_261, .partyBackdropCount = 1, .fieldCfg = &patch_65 },
+    { .sha1 = "49b163f7e57702bc939d642a18f591de55d92dae", .file = "Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Silver", .language = 'E', .gameKind = "SILVER", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_334, .gbArt = &art_337, .mapsecAt = ma_336, .mapsecAtCount = 95 },
+    { .sha1 = "4a41d539cbf6108cfe3344db5ba997fc5660d77d", .file = "Pokemon Let's Go Eevee", .title = "Pokémon Let's Go Eevee", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_202, .partyBackdrops = pb_203, .partyBackdropCount = 1, .fieldCfg = &patch_16 },
+    { .sha1 = "4b5758c14d0a07b70ef3ef0bd7fa5e7ce6978672", .file = "Pokemon - Version Vert Feuille (France)", .title = "Pokémon Version Vert Feuille", .language = 'F', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_31, .boxSwap = &bs_117 },
+    { .sha1 = "534876e4e4d0d79a82fef3bbe5bea11c40451727", .file = "Pokemon Crystal Clear (v2.6.0) (Color Filter)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_316, &pp_317 }, .bag = { &bp_351, &bp_352 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_353, .gbArt = &art_356, .mapsecAt = ma_355, .mapsecAtCount = 117 },
+    { .sha1 = "558de0902cc92f67d10f0524724a46a37afbe003", .file = "Pokemon Generation 3 Evolved (v1.0.22)", .title = "Pokémon Generation 3 Evolved", .language = 'E', .gameKind = "GEN3_EVOLVED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "56c9777215f5be627f7c3099e68985aefc10f2b7", .file = "Pokemon Recharged Emerald (v2.2.8)", .title = "Pokémon Recharged Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_239, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_241, .partyBackdrops = pb_168, .partyBackdropCount = 1, .fieldCfg = &patch_58, .mapsecAt = ma_167, .mapsecAtCount = 213 },
+    { .sha1 = "574fa542ffebb14be69902d1d36f1ec0a4afd71e", .file = "Pokemon - LeafGreen Version (USA)", .title = "Pokémon LeafGreen", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_18, .boxSwap = &bs_77 },
+    { .sha1 = "5946f1b59e8d71cc61249661464d864185c92a5f", .file = "Pocket Monsters - LeafGreen (Japan)", .title = "ポケットモンスター リーフグリーン", .language = 'J', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_5, .boxSwap = &bs_31 },
+    { .sha1 = "5a087835009d552d4c5c1f96be3be3206e378153", .file = "Pokemon - Saphir-Edition (Germany)", .title = "Pokémon Saphir-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_82, .partyBackdrops = pb_83, .partyBackdropCount = 1, .fieldCfg = &patch_23, .boxSwap = &bs_93 },
+    { .sha1 = "5b38a681b6924ef3e0bb9f6cfbf22426c4c4e523", .file = "Pokemon Elite Redux (2.65.3b)", .title = "Pokémon Elite Redux", .language = 'E', .gameKind = "ELITE_REDUX", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_149, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_38 },
+    { .sha1 = "5b6146adec1a30f88c565e8f555ab7a578825598", .file = "Pokemon Let's Go Eevee (Translation Only)", .title = "Pokémon Let's Go Eevee (Translation Only)", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_202, .partyBackdrops = pb_203, .partyBackdropCount = 1, .fieldCfg = &patch_16 },
+    { .sha1 = "5b64eacf892920518db4ec664e62a086dd5f5bc8", .file = "Pokemon - Ruby Version (USA, Europe) (Rev 2)", .title = "Pokémon Ruby", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_21, .boxSwap = &bs_89 },
+    { .sha1 = "5c5e546720300b99ae45d2aa35c646c8b8ff5c56", .file = "Pocket Monsters - Ruby (Japan)", .title = "ポケットモンスター ルビー", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_6, .boxSwap = &bs_34 },
+    { .sha1 = "5d6a036260fdbde96f85b5c1b92d0256d3aebafb", .file = "Pokemon SoulGold (v1.2) (Alt 1)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_248, &pp_248 }, .bag = { &bp_249, &bp_250 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_254, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_255, .partyBackdropCount = 2, .fieldCfg = &patch_61, .mapsecAt = ma_256, .mapsecAtCount = 314 },
+    { .sha1 = "60182b934d2e8eb3eef226a9bbc25e5df6becd4f", .file = "Pokemon Wishes of Tomorrow (v1.2.6)", .title = "Pokémon Wishes of Tomorrow", .language = 'E', .gameKind = "WISHES", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0x63A5BD, 0x186B8C, 0x213163 }, .regionPages = rp_295, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_149, .partyBackdrops = pb_296, .partyBackdropCount = 2, .mapsecAt = ma_297, .mapsecAtCount = 229 },
+    { .sha1 = "610b96a9c9a7d03d2bafb655e7560ccff1a6d894", .file = "Pokemon - Ruby Version (USA, Europe) (Rev 1)", .title = "Pokémon Ruby", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_21, .boxSwap = &bs_89 },
+    { .sha1 = "61c2eb2b380b1a75f0c94b767a2d4c26cd7ce4e3", .file = "Pokemon - Smaragd-Edition (Germany)", .title = "Pokémon Smaragd-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_82, .partyBackdrops = pb_83, .partyBackdropCount = 1, .fieldCfg = &patch_26, .boxSwap = &bs_98 },
+    { .sha1 = "62bb900925118796fb963b7df92d02cb548c404e", .file = "Pokemon Let's Go Pikachu", .title = "Pokémon Let's Go Pikachu", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_202, .partyBackdrops = pb_203, .partyBackdropCount = 1, .fieldCfg = &patch_16 },
+    { .sha1 = "66a9d415205321376b4318534c0dce5f69d28362", .file = "Pokemon - Versione Rosso Fuoco (Italy)", .title = "Pokémon Versione Rosso Fuoco", .language = 'I', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_119, .partyBackdrops = pb_120, .partyBackdropCount = 1, .fieldCfg = &patch_32, .boxSwap = &bs_123 },
+    { .sha1 = "67f44fb4cdbb16c0d1a495ac219f2979b1e3005f", .file = "Pokemon Recharged Emerald (v2.2.5)", .title = "Pokémon Recharged Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_239, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_241, .partyBackdrops = pb_168, .partyBackdropCount = 1, .fieldCfg = &patch_57, .mapsecAt = ma_167, .mapsecAtCount = 213 },
+    { .sha1 = "6806c7146aff457a4be85ef2030e9ddcdb17b665", .file = "Pokemon Quetzal (Alpha 0.8.4) (English)", .title = "Pokémon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2 },
+    { .sha1 = "6930b48af5844d373e3c9130f26d6dd1084cf4ed", .file = "Pokemon Polished Crystal (v3.2.3)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_373, .gbArt = &art_374, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "6df2b5dcf6bcea936c643929146b336246c4a210", .file = "Pokemon Rhythm (v1.6.0)", .title = "Pokémon Rhythm", .language = 'E', .gameKind = "RHYTHM", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "6fc677bf7a9db103cb9ee11ac08d26782e69ae41", .file = "Pokemon Crystal Clear (v2.5.11) (Color Filter)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_316, &pp_317 }, .bag = { &bp_351, &bp_352 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_353, .gbArt = &art_354, .mapsecAt = ma_355, .mapsecAtCount = 117 },
+    { .sha1 = "71bf40178a1f5c69dc1c22099623434ba1e74318", .file = "Pokemon Elysium (v2.5.0) (Part B)", .title = "Pokémon Elysium (Part B)", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "73edf67b9b82ff12795622dca412733755d2c0fe", .file = "Pokemon - Versione Zaffiro (Italy) (Rev 1)", .title = "Pokémon Versione Zaffiro", .language = 'I', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_125, .partyBackdrops = pb_126, .partyBackdropCount = 1, .fieldCfg = &patch_36, .boxSwap = &bs_136 },
+    { .sha1 = "742e62ffa5a8d607171fdb8477eb1f417dc36086", .file = "Pokemon Monomyth (v1.2)", .title = "Pokémon Monomyth", .language = 'E', .gameKind = "MONOMYTH", .party = { &pp_204, &pp_204 }, .bag = { &bp_205, &bp_206 }, .backdrop = { 0xFFBD52, 0xFFBD52, 0xFFBD52 }, .regionPages = rp_212, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_213, .partyBackdropCount = 2, .fieldCfg = &patch_50, .mapsecAt = ma_214, .mapsecAtCount = 206 },
+    { .sha1 = "74a6727e4406c35bc2d4f81347a5c5fdb8970663", .file = "Pokemon Crystal Legacy (v1.3.1)", .title = "Pokémon Crystal Legacy", .language = 'E', .gameKind = "CRYSTAL_LEGACY", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_357, .gbArt = &art_358, .mapsecAt = ma_323, .mapsecAtCount = 96 },
+    { .sha1 = "752076692ae3387cf426ce5f51a98c6b60e8df6a", .file = "Pokemon Prism (v0.95 build 254 Hotfix 5)", .title = "Pokémon Prism", .language = 'E', .gameKind = "PRISM", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_385, .gbArt = &art_386, .mapsecAt = ma_387, .mapsecAtCount = 113 },
+    { .sha1 = "7600af1fe08444c850c3c1227fd7dfd81336ae8e", .file = "Pokemon Emerald Rogue (v2.2.1-EX)", .title = "Pokémon Emerald Rogue", .language = 'E', .gameKind = "EMERALD_ROGUE", .party = { &pp_156, &pp_156 }, .bag = { &bp_157, &bp_158 }, .backdrop = { 0x080029, 0x100042, 0x080029 }, .romRegionMap = true, .partyBackdrops = pb_159, .partyBackdropCount = 2 },
+    { .sha1 = "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e", .file = "Pokemon - LeafGreen Version (USA, Europe) (Rev 1)", .title = "Pokémon LeafGreen", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_19, .boxSwap = &bs_80 },
+    { .sha1 = "79ebf9984eac8081f488d15a35a6c5d11b4f84e2", .file = "Pokemon Polished Crystal (v3.2.1)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_370, .gbArt = &art_371, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", .file = "Pokemon Heart and Soul (v2.0.6)", .title = "Pokémon Heart & Soul", .language = 'E', .gameKind = "HEART_AND_SOUL", .party = { &pp_0, &pp_0 }, .bag = { &bp_179, &bp_180 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_183, .regionPageCount = 1, .romRegionMap = true, .partyStyle = &ps_185, .partyBackdrops = pb_186, .partyBackdropCount = 1, .fieldCfg = &patch_46, .mapsecAt = ma_193, .mapsecAtCount = 125 },
+    { .sha1 = "7c7107b87c3ccf6e3dbceb9cf80ceeffb25a1857", .file = "Pocket Monsters - FireRed (Japan) (Rev 1)", .title = "ポケットモンスター ファイアレッド", .language = 'J', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_2, .boxSwap = &bs_22 },
+    { .sha1 = "7d9fae6cf31c07bc7fa5cf7afe137ad5385cefb1", .file = "Pokemon Recharged Yellow (v1.9.4)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "7dcdc7e280bc4631487e13dd37e6e0cea04adea6", .file = "Pokemon Lazarus (v2.0)", .title = "Pokémon Lazarus", .language = 'E', .gameKind = "LAZARUS", .party = { &pp_195, &pp_195 }, .bag = { &bp_161, &bp_162 }, .backdrop = { 0xFFFFFF, 0xFFFFFF, 0xFFFFFF }, .regionPages = rp_199, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_200, .partyBackdropCount = 2, .fieldCfg = &patch_47, .mapsecAt = ma_201, .mapsecAtCount = 213 },
+    { .sha1 = "7e6e034f9cdca6d2c4a270fdb50a94def5883d17", .file = "Pokemon - Saphir-Edition (Germany) (Rev 1)", .title = "Pokémon Saphir-Edition", .language = 'D', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_82, .partyBackdrops = pb_83, .partyBackdropCount = 1, .fieldCfg = &patch_23, .boxSwap = &bs_93 },
+    { .sha1 = "7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2", .file = "Pokemon Clover (v1.3.3)", .title = "Pokémon Clover", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "805d880ee229fb6dc3ce03d7b03baf48f0d759d0", .file = "Pokemon SoulGold (v1.2)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_248, &pp_248 }, .bag = { &bp_249, &bp_250 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_254, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_255, .partyBackdropCount = 2, .fieldCfg = &patch_63, .mapsecAt = ma_256, .mapsecAtCount = 314 },
+    { .sha1 = "8114e0f81eb3581f699c74a5891c7b75a130269d", .file = "Pokemon Unbound (v2.1.1.1) (Italian v7)", .title = "Pokémon Unbound", .language = 'I', .gameKind = "UNBOUND", .party = { &pp_0, &pp_0 }, .bag = { &bp_287, &bp_288 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_291, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_67 },
+    { .sha1 = "81bd0f4bfa1c04ab2c6faab1bddd10e8a390ea77", .file = "Pokemon R.O.W.E. (v2.1.9.1 Experimental)", .title = "Pokémon R.O.W.E.", .language = 'E', .gameKind = "ROWE", .party = { &pp_220, &pp_220 }, .bag = { &bp_221, &bp_222 }, .backdrop = { 0x292929, 0x292929, 0x292929 }, .regionPages = rp_230, .regionPageCount = 3, .romRegionMap = true, .partyBackdrops = pb_231, .partyBackdropCount = 2, .fieldCfg = &patch_55, .mapsecAt = ma_232, .mapsecAtCount = 213 },
+    { .sha1 = "831fe0f97301f17b24a9cd4a64ef0520835c4dde", .file = "Super Mariomon (v1.5.1 Anniversary)", .title = "Super Mariomon", .language = 'E', .gameKind = "MARIOMON", .party = { &pp_298, &pp_298 }, .bag = { &bp_299, &bp_300 }, .backdrop = { 0x845A4A, 0x845A4A, 0x845A4A }, .regionPages = rp_304, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_305, .partyBackdropCount = 2, .fieldCfg = &patch_68, .mapsecAt = ma_307, .mapsecAtCount = 213 },
+    { .sha1 = "84d5c4924c3f1f3fc690669148b7e392948fb23d", .file = "Pokemon Crystal Clear (v2.6.0)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_316, &pp_317 }, .bag = { &bp_351, &bp_352 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_353, .gbArt = &art_356, .mapsecAt = ma_355, .mapsecAtCount = 117 },
+    { .sha1 = "860e93f5ea44f4278132f6c1ee5650d07b852fd8", .file = "Pokemon - Version Saphir (France) (Rev 1)", .title = "Pokémon Version Saphir", .language = 'F', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_30, .boxSwap = &bs_114 },
+    { .sha1 = "8745ddbdbfadf6abaf66de4e9055923b62eb4668", .file = "Pokemon Odyssey (v4.1.1)", .title = "Pokémon Odyssey", .language = 'E', .gameKind = "ODYSSEY", .party = { &pp_0, &pp_0 }, .bag = { &bp_215, &bp_216 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_217, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_44 },
+    { .sha1 = "89b45fb172e6b55d51fc0e61989775187f6fe63c", .file = "Pokemon - Sapphire Version (USA, Europe) (Rev 2)", .title = "Pokémon Sapphire", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_24, .boxSwap = &bs_94 },
+    { .sha1 = "8bac897de515f88e6ce92d0712ce2c018a394b37", .file = "Pokemon Orange Islands", .title = "Pokémon Orange Islands", .language = 'E', .gameKind = "ORANGE_ISLANDS", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0xFFF7CE, 0xEFEFB5, 0xE7DE9C }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_218, .partyBackdropCount = 2, .fieldCfg = &patch_16 },
+    { .sha1 = "8decf0571ba3f17d31c76168346e240a14e248ce", .file = "Pokemon Epsilon Emerald (v1.0.0)", .title = "Pokémon Epsilon Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_168, .partyBackdropCount = 1, .fieldCfg = &patch_41 },
+    { .sha1 = "8df1c9720842c668448d5ad880e9c48bb29d7200", .file = "Pokemon RecordKeepers (v1.2.1)", .title = "Pokémon RecordKeepers", .language = 'E', .gameKind = "RECORDKEEPERS", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "8e3d5a2b508ad832b86ae1dea72dd6d646b634c0", .file = "Pokemon Yellow Gen II Graphics (v1.1)", .title = "Pokémon Yellow (Gen II Graphics)", .language = 'E', .gameKind = "YELLOW", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_399, .gbArt = &art_343, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "8ecc58d621faaedf2a934bd2583d527220df7bb9", .file = "Pokemon - Silberne Edition (Germany) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Silberne Edition", .language = 'D', .gameKind = "SILVER", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_de_gold_silver, .gbArt = &art_de_silver, .mapsecAt = ma_336, .mapsecAtCount = 95 },
+    { .sha1 = "910e90d3b90b83690ba12207f87091b67565d8ba", .file = "Pocket Monsters - Ruby (Japan) (Pokemon Box)", .title = "Emerald", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_6 },
+    { .sha1 = "91291aade04b4b111cd03ae7b6e2ff460e1edd8a", .file = "Pokemon Amethyst (v1.4.1)", .title = "Pokémon Amethyst", .language = 'E', .gameKind = "AMETHYST", .party = { &pp_0, &pp_0 }, .bag = { &bp_137, &bp_138 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_139, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_37 },
+    { .sha1 = "9254195d461ea942eaaa08cc4b83de3cf82aea0d", .file = "Pokemon - Goldene Edition (Germany) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Goldene Edition", .language = 'D', .gameKind = "GOLD", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_de_gold_silver, .gbArt = &art_de_gold, .mapsecAt = ma_336, .mapsecAtCount = 95 },
+    { .sha1 = "92ed82145c013069472153391c7aab1cfbf37b75", .file = "Pokemon Ash Gray Fork Bug Fix (v1.0)", .title = "Pokémon Ash Gray Fork Bug Fix", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "932323d1fa3732d8673d1319fa86ed4df41087b9", .file = "Pokemon Sword and Shield Ultimate Plus (v1.2.1.2) (Casual and Performance Patch)", .title = "Pokémon Sword and Shield Ultimate Plus", .language = 'E', .gameKind = "SWORD_SHIELD", .party = { &pp_257, &pp_257 }, .bag = { &bp_258, &bp_259 }, .backdrop = { 0xCE3131, 0xCE3131, 0x9C2121 }, .romRegionMap = true, .partyStyle = &ps_260, .partyBackdrops = pb_261, .partyBackdropCount = 1, .fieldCfg = &patch_65 },
+    { .sha1 = "964f951a0fdaf209e4ea1344883ef0d557bb3a80", .file = "Pokemon Radical Red (v4.1)", .title = "Pokémon Radical Red", .language = 'E', .gameKind = "RADICAL_RED", .party = { &pp_0, &pp_0 }, .bag = { &bp_233, &bp_234 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_235, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_56 },
+    { .sha1 = "971e0d670a95e5b32240b2deed20405b8daddf47", .file = "Pocket Monsters - Ruby (Japan) (Rev 1)", .title = "ポケットモンスター ルビー", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_6, .boxSwap = &bs_34 },
+    { .sha1 = "9ac73481d7f5d150a018309bba91d185ce99fb7c", .file = "Pokemon - Edicion Rubi (Spain) (Rev 1)", .title = "Pokémon Edición Rubí", .language = 'S', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_43, .partyBackdrops = pb_44, .partyBackdropCount = 1, .fieldCfg = &patch_11, .boxSwap = &bs_56 },
+    { .sha1 = "9e8256086f1e41ac137ccd895444e93ee3fc4132", .file = "Pokemon Crystal Advance Redux (22-11-25)", .title = "Pokémon Crystal Advance Redux", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "a0fc810f1d4e124434f7be2c989ab5b5892ddf36", .file = "Pokemon - Crystal Version (Australia)", .title = "Pokémon Crystal", .language = 'E', .gameKind = "CRYSTAL", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_321, .gbArt = &art_322, .mapsecAt = ma_323, .mapsecAtCount = 96 },
+    { .sha1 = "a1c4da6b0057c98fe4ebea45d6812a484fc69abd", .file = "Pokemon Crystal Clear (v2.5.11)", .title = "Pokémon Crystal Clear", .language = 'E', .gameKind = "CRYSTAL_CLEAR", .party = { &pp_316, &pp_317 }, .bag = { &bp_351, &bp_352 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_353, .gbArt = &art_354, .mapsecAt = ma_355, .mapsecAtCount = 117 },
+    { .sha1 = "a1dfea1493d26d1f024be8ba1de3d193fcfc651e", .file = "Pokemon - Versione Verde Foglia (Italy)", .title = "Pokémon Versione Verde Foglia", .language = 'I', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_119, .partyBackdrops = pb_120, .partyBackdropCount = 1, .fieldCfg = &patch_35, .boxSwap = &bs_135 },
+    { .sha1 = "a6ee94202bec0641c55d242757e84dc89336d4cb", .file = "Pokemon - Version Rubis (France)", .title = "Pokémon Version Rubis", .language = 'F', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_29, .boxSwap = &bs_113 },
+    { .sha1 = "a7c4e34fafb53f2d5283eb6d43dad285c0dd40a8", .file = "Pokemon Emerald Kaizo (v2.0)", .title = "Pokémon Emerald Kaizo", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_14 },
+    { .sha1 = "ab3bc012598d73dce965450df79893aeff97c834", .file = "Pokemon Modern Emerald (v3.6)", .title = "Pokémon Modern Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_168, .partyBackdropCount = 1 },
+    { .sha1 = "ab8f6bfe0ccdaf41188cd015c8c74c314d02296a", .file = "Pokemon - Edicion Rojo Fuego (Spain)", .title = "Pokémon Edición Rojo Fuego", .language = 'S', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_49, .partyBackdrops = pb_50, .partyBackdropCount = 1, .fieldCfg = &patch_10, .boxSwap = &bs_53 },
+    { .sha1 = "ac30d1ed80e75104a3fb92f71e2b9a51c26e80c8", .file = "Pokemon Recharged Yellow (v1.9.0)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "accb584293ba056152f1fd908439b019017ff2fe", .file = "Pokemon - Kristall-Edition (Germany)", .title = "Pokémon Kristall", .language = 'D', .gameKind = "CRYSTAL", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_de_crystal, .gbArt = &art_de_crystal, .mapsecAt = ma_323, .mapsecAtCount = 96 },
+    { .sha1 = "ad1adc824456f593f5bdb4cbfeb0ec12b24abb6d", .file = "Pokemon Red Gen II Graphics (v2.0)", .title = "Pokémon Red (Gen II Graphics)", .language = 'E', .gameKind = "RED", .party = { &pp_308, &pp_309 }, .bag = { &bp_310, &bp_311 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_398, .gbArt = &art_314, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "ae1c4be9be8d706bb989602bc05731203d42860d", .file = "Pokemon Monomyth (v1.0)", .title = "Pokémon Monomyth", .language = 'E', .gameKind = "MONOMYTH", .party = { &pp_204, &pp_204 }, .bag = { &bp_205, &bp_206 }, .backdrop = { 0xFFBD52, 0xFFBD52, 0xFFBD52 }, .regionPages = rp_212, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_213, .partyBackdropCount = 2, .fieldCfg = &patch_48, .mapsecAt = ma_214, .mapsecAtCount = 206 },
+    { .sha1 = "ae5d88bb823a8f9d0d07e8784da2376ff7c1ae43", .file = "Moemon Quetzal (Alpha 0.8.4 Hotfix) (Spanish)", .title = "Moemon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2 },
+    { .sha1 = "b0d6b91356ee4d4c8f8c70020fe0352c391a12e2", .file = "Pokemon Rhythm (v1.4.0)", .title = "Pokémon Rhythm", .language = 'E', .gameKind = "RHYTHM", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "b43db8fec159324f8eef63d779a19d618d30d3c1", .file = "Pokemon Amethyst (v1.4.3)", .title = "Pokémon Amethyst", .language = 'E', .gameKind = "AMETHYST", .party = { &pp_0, &pp_0 }, .bag = { &bp_137, &bp_138 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_139, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_37 },
+    { .sha1 = "b4776b82a4c7915d0fadeaa27e013523f99dfd94", .file = "Pokemon Unbound (v2.1.1.1)", .title = "Pokémon Unbound", .language = 'E', .gameKind = "UNBOUND", .party = { &pp_0, &pp_0 }, .bag = { &bp_287, &bp_288 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_291, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_67 },
+    { .sha1 = "b5393eb27fec51970cc9186f36c34e94494bfd39", .file = "Pokemon Polished Crystal (v3.2.3) (Faithful) (Debug)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_379, .gbArt = &art_380, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "b6542c7dbb40cf6ea96714a7a0e30cb468102861", .file = "Pokemon Quetzal (Alpha 0.8.4) (Spanish)", .title = "Pokémon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2 },
+    { .sha1 = "b9f4d332d30fc88c379f9e037f9eae3b2755ead4", .file = "Pokemon Emerald Seaglass (v3.0)", .title = "Pokémon Emerald Seaglass", .language = 'E', .gameKind = "EMERALD_SEAGLASS", .party = { &pp_160, &pp_160 }, .bag = { &bp_161, &bp_162 }, .backdrop = { 0x4A4A63, 0x4A4A63, 0x4A4A63 }, .regionPages = rp_165, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_166, .partyBackdropCount = 2, .fieldCfg = &patch_40, .mapsecAt = ma_167, .mapsecAtCount = 213 },
+    { .sha1 = "ba888dfba231a231cbd60fe228e894b54fb1ed79", .file = "Pokemon - Version Rubis (France) (Rev 1)", .title = "Pokémon Version Rubis", .language = 'F', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_29, .boxSwap = &bs_113 },
+    { .sha1 = "be5033598e91d0e80fa93e551406f02a7876d7c2", .file = "Pokemon Recharged Yellow (v1.8.0)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "beb8b38280af59e9ef84be12684a6ecf09021c9b", .file = "Pokemon Polished Crystal (v3.2.2)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_373, .gbArt = &art_374, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "bf48bedffbe246b69647567b9f8cff940c2e7f90", .file = "Pokemon Emerald Randomized (v4.6.1) (seed 13578136444066)", .title = "Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_14, .boxSwap = &bs_63 },
+    { .sha1 = "c108cec750a35775084c0806cc704d8abd1994e7", .file = "Pokemon Quetzal (Alpha 9v1) (English)", .title = "Pokémon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2, .fieldCfg = &patch_53 },
+    { .sha1 = "c269b5692b2d0e5800ba1ddf117fda95ac648634", .file = "Pokemon - Version Saphir (France)", .title = "Pokémon Version Saphir", .language = 'F', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_30, .boxSwap = &bs_114 },
+    { .sha1 = "ca5e3d415c4b47353a73a616878ba833f3648b7a", .file = "Pokemon - Rubin-Edition (Germany) (Debug Version)", .title = "Emerald", .language = 'D', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_82, .partyBackdrops = pb_83, .partyBackdropCount = 1 },
+    { .sha1 = "ca666651374d89ca439007bed54d839eb7bd14d0", .file = "Pokemon - Version Emeraude (France)", .title = "Pokémon Version Émeraude", .language = 'F', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_100, .partyBackdrops = pb_101, .partyBackdropCount = 1, .fieldCfg = &patch_27, .boxSwap = &bs_104 },
+    { .sha1 = "cbd71af65ee3dcd53280a6a12014bfb11e8f626a", .file = "Pokemon Emerald Legacy (v1.1.4)", .title = "Pokémon Emerald Legacy", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_0 },
+    { .sha1 = "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1", .file = "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced)", .title = "Pokémon Yellow", .language = 'E', .gameKind = "YELLOW", .party = { &pp_324, &pp_325 }, .bag = { &bp_326, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_342, .gbArt = &art_343, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "d0658315da1e8827f66f15c3d3a000fe747e163e", .file = "Pokemon Quetzal (Alpha 9.0) (English)", .title = "Pokémon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2, .fieldCfg = &patch_51 },
+    { .sha1 = "d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e", .file = "Pokemon Elysium (v2.5.0) (Part A)", .title = "Pokémon Elysium (Part A)", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "d419fe244fa17196f7df46ddab47c840e7573652", .file = "Pokemon PureBlue (v2.7.6)", .title = "Pokémon PureBlue", .language = 'E', .gameKind = "PURE_BLUE", .party = { &pp_388, &pp_389 }, .bag = { &bp_390, &bp_327 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_392, .gbArt = &art_393, .mapsecAt = ma_394, .mapsecAtCount = 248 },
+    { .sha1 = "d5b1e77975fcda831e0e9a7b527906bf3f40ecd0", .file = "Pokemon Gaia (v3.2)", .title = "Pokémon Gaia", .language = 'E', .gameKind = "GAIA", .party = { &pp_172, &pp_172 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x63BD7B, 0x529C6B, 0x42845A }, .romRegionMap = true, .partyBackdrops = pb_173, .partyBackdropCount = 2, .fieldCfg = &patch_44 },
+    { .sha1 = "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2", .file = "Pokemon - Blue Version (USA, Europe) (SGB Enhanced)", .title = "Pokémon Blue", .language = 'E', .gameKind = "BLUE", .party = { &pp_308, &pp_309 }, .bag = { &bp_310, &bp_311 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .gbDex = &dex_313, .gbArt = &art_314, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "d7cf8f156ba9c455d164e1ea780a6bf1945465c2", .file = "Pocket Monsters - Emerald (Japan)", .title = "ポケットモンスター エメラルド", .language = 'J', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_1, .boxSwap = &bs_16 },
+    { .sha1 = "d8b8a3600a465308c9953dfa04f0081c05bdcb94", .file = "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)", .title = "Pokémon Gold", .language = 'E', .gameKind = "GOLD", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_334, .gbArt = &art_335, .mapsecAt = ma_336, .mapsecAtCount = 95 },
+    { .sha1 = "daa2f89934d2c0447d5271dabeba86bfba04e1fd", .file = "Pokemon Sword and Shield Ultimate Plus (v1.2.1.2) (Casual Patch)", .title = "Pokémon Sword and Shield Ultimate Plus", .language = 'E', .gameKind = "SWORD_SHIELD", .party = { &pp_257, &pp_257 }, .bag = { &bp_258, &bp_259 }, .backdrop = { 0xCE3131, 0xCE3131, 0x9C2121 }, .romRegionMap = true, .partyStyle = &ps_260, .partyBackdrops = pb_261, .partyBackdropCount = 1, .fieldCfg = &patch_65 },
+    { .sha1 = "dd5945db9b930750cb39d00c84da8571feebf417", .file = "Pokemon - FireRed Version (USA, Europe) (Rev 1)", .title = "Pokémon FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_17, .boxSwap = &bs_74 },
+    { .sha1 = "de9d5a844f9bfb63a4448cccd4a2d186ecf455c3", .file = "Pocket Monsters - LeafGreen (Japan) (Rev 1)", .title = "ポケットモンスター リーフグリーン", .language = 'J', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_4, .boxSwap = &bs_28 },
+    { .sha1 = "e10105d8544469c6a11ca2cf510289981df3c3b0", .file = "Pokemon Glazed (v9.2.0)", .title = "Pokémon Glazed", .language = 'E', .gameKind = "GLAZED", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .regionPages = rp_177, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2, .fieldCfg = &patch_45, .mapsecAt = ma_178, .mapsecAtCount = 213 },
+    { .sha1 = "e3a5d8e63532fdea00398d353c48a5551f1d65f1", .file = "Pokemon FireRed Randomized (v4.6.1) (Rev 0, seed 19756451470906)", .title = "FireRed", .language = 'E', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1, .fieldCfg = &patch_16, .boxSwap = &bs_71 },
+    { .sha1 = "e55859484c5cda70e05daed59b14662e0a0f8eac", .file = "Pokemon Polished Crystal (v3.2.0)", .title = "Pokémon Polished Crystal", .language = 'E', .gameKind = "POLISHED_CRYSTAL", .party = { &pp_359, &pp_360 }, .bag = { &bp_361, &bp_362 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_366, .gbArt = &art_367, .mapsecAt = ma_368, .mapsecAtCount = 145 },
+    { .sha1 = "e7573638cd25aa455b933090775de42338a0dcd7", .file = "Pokemon Unbound (v2.1.1.1) (Spanish v1.25) (No ZA)", .title = "Pokémon Unbound", .language = 'S', .gameKind = "UNBOUND", .party = { &pp_0, &pp_0 }, .bag = { &bp_287, &bp_288 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .romRegionMap = true, .partyStyle = &ps_291, .partyBackdrops = pb_140, .partyBackdropCount = 1, .fieldCfg = &patch_67 },
+    { .sha1 = "ea5d369cc8a31cbf1cfacb7c9470ea670f08957b", .file = "Pokemon SoulGold (v1.1.4)", .title = "Pokémon SoulGold", .language = 'E', .gameKind = "SOULGOLD", .party = { &pp_248, &pp_248 }, .bag = { &bp_249, &bp_250 }, .backdrop = { 0x84CEEF, 0x7BC6EF, 0x429CD6 }, .regionPages = rp_254, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_255, .partyBackdropCount = 2, .fieldCfg = &patch_60, .mapsecAt = ma_256, .mapsecAtCount = 314 },
+    { .sha1 = "ea9bcae617fdf159b045185467ae58b2e4a48b9a", .file = "Pokemon - Red Version (USA, Europe) (SGB Enhanced)", .title = "Pokémon Red", .language = 'E', .gameKind = "RED", .party = { &pp_308, &pp_309 }, .bag = { &bp_310, &bp_311 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_313, .gbArt = &art_314, .mapsecAt = ma_315, .mapsecAtCount = 248 },
+    { .sha1 = "eb660caffbc26e1f09f86714d03af4c3eccd9e4d", .file = "Pokemon Monomyth (v1.1)", .title = "Pokémon Monomyth", .language = 'E', .gameKind = "MONOMYTH", .party = { &pp_204, &pp_204 }, .bag = { &bp_205, &bp_206 }, .backdrop = { 0xFFBD52, 0xFFBD52, 0xFFBD52 }, .regionPages = rp_212, .regionPageCount = 1, .romRegionMap = true, .partyBackdrops = pb_213, .partyBackdropCount = 2, .fieldCfg = &patch_49, .mapsecAt = ma_214, .mapsecAtCount = 206 },
+    { .sha1 = "ed60654d7525ba005bfc8f799bf0ecba2ef08a2e", .file = "Pokemon Recharged Yellow (v1.9.7)", .title = "Pokémon Recharged Yellow", .language = 'E', .gameKind = "RECHARGED_YELLOW", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_68, .partyBackdrops = pb_19, .partyBackdropCount = 1 },
+    { .sha1 = "f1035f615c13c46394a18fa99181c24c3cd15e12", .file = "Moemon Quetzal (Alpha 0.8.4 Hotfix) (English)", .title = "Moemon Quetzal", .language = 'E', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2 },
+    { .sha1 = "f28b6ffc97847e94a6c21a63cacf633ee5c8df1e", .file = "Pokemon - Ruby Version (USA, Europe)", .title = "Pokémon Ruby", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_22, .boxSwap = &bs_92 },
+    { .sha1 = "f2f52230b536214ef7c9924f483392993e226cfb", .file = "Pokemon - Crystal Version (USA, Europe) (Rev 1)", .title = "Pokémon Crystal", .language = 'E', .gameKind = "CRYSTAL", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_321, .gbArt = &art_322, .mapsecAt = ma_323, .mapsecAtCount = 96 },
+    { .sha1 = "f3ae088181bf583e55daf962a92bb46f4f1d07b7", .file = "Pokemon - Emerald Version (USA, Europe)", .title = "Pokémon Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_5, .partyBackdropCount = 1, .fieldCfg = &patch_14, .boxSwap = &bs_63 },
+    { .sha1 = "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", .file = "Pokemon - Crystal Version (USA)", .title = "Pokémon Crystal", .language = 'E', .gameKind = "CRYSTAL", .party = { &pp_316, &pp_317 }, .bag = { &bp_318, &bp_319 }, .backdrop = { 0x4AADA5u, 0x398C8Cu, 0x216B63u }, .gbDex = &dex_321, .gbArt = &art_322, .mapsecAt = ma_323, .mapsecAtCount = 96 },
+    { .sha1 = "f729dd571fb2c09e72c5c1d68fe0a21e72713d34", .file = "Pokemon - Versione Zaffiro (Italy)", .title = "Pokémon Versione Zaffiro", .language = 'I', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_125, .partyBackdrops = pb_126, .partyBackdropCount = 1, .fieldCfg = &patch_36, .boxSwap = &bs_136 },
+    { .sha1 = "f9ebee5d228cb695f18ef2ced41630a09fa9eb05", .file = "Pokemon - Edicion Verde Hoja (Spain)", .title = "Pokémon Edición Verde Hoja", .language = 'S', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_49, .partyBackdrops = pb_50, .partyBackdropCount = 1, .fieldCfg = &patch_12, .boxSwap = &bs_59 },
+    { .sha1 = "fc663907256f06a3a09e2d6b967bc9af4919f111", .file = "Pokemon - Version Rouge Feu (France)", .title = "Pokémon Version Rouge Feu", .language = 'F', .gameKind = "FIRERED", .party = { &pp_0, &pp_0 }, .bag = { &bp_17, &bp_18 }, .backdrop = { 0x4AADA5, 0x398C8C, 0x216B63 }, .partyStyle = &ps_106, .partyBackdrops = pb_107, .partyBackdropCount = 1, .fieldCfg = &patch_28, .boxSwap = &bs_110 },
+    { .sha1 = "fe1558a3dcb0360ab558969e09b690888b846dd9", .file = "Pokemon - Edicion Esmeralda (Spain)", .title = "Pokémon Edición Esmeralda", .language = 'S', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_43, .partyBackdrops = pb_44, .partyBackdropCount = 1, .fieldCfg = &patch_9, .boxSwap = &bs_47 },
+    { .sha1 = "fe346b5b0eb022e3a103f81e7dcefba6f1dc542f", .file = "Pokemon Quetzal (Alpha 9.0) (Spanish)", .title = "Pokémon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2, .fieldCfg = &patch_52 },
+    { .sha1 = "fec5d3190cf396fa21d4bed815f088289501a78d", .file = "Pokemon Epsilon Emerald (v1.0.3)", .title = "Pokémon Epsilon Emerald", .language = 'E', .gameKind = "EMERALD", .party = { &pp_0, &pp_0 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyStyle = &ps_4, .partyBackdrops = pb_168, .partyBackdropCount = 1, .fieldCfg = &patch_42 },
+    { .sha1 = "ff008b70b6f2b330da9ffa8a405fc951a9e54147", .file = "Pokemon Quetzal (Alpha 9v1) (Spanish)", .title = "Pokémon Quetzal", .language = 'S', .gameKind = "QUETZAL", .party = { &pp_12, &pp_12 }, .bag = { &bp_1, &bp_2 }, .backdrop = { 0xCED67B, 0xB5B55A, 0x8C9C29 }, .romRegionMap = true, .partyBackdrops = pb_13, .partyBackdropCount = 2, .fieldCfg = &patch_54 },
 };
-const int pd_game_entry_count = 152;
+const int pd_game_entry_count = 175;
 
 const struct pd_theme pd_themes[] = {
     { 8, "POKéDAISY", 0xFFFFFF, false, false,
-      { { { { 0x63737B, 2 }, { 0xCED6D6, 1 } }, { { 0x293131, 1 }, { 0x8C8CCE, 1 }, { 0x736B84, 2 }, { 0xDED6DE, 1 }, { 0xFFFFFF, 2 } }, { { 0x63737B, 2 }, { 0xCED6D6, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xFFFFFF, 0x636363, 0xD6D6CE, 0xE0DFDF, 0xFFFFFF, 0x575656, 0xBCBBB4, 0xCB0707, 0xE0A564, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x8C8C94, 0xD6D6D6, 0x293131, 0x8C8CCE, 0xFFFFFF, 0x404850, 0xFFFFFF, 0xE0DFDF, PD_NO_SHADOW, 0xCB0707, 0xE0A564, 0xC6C5C5, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0B0D11, 2 }, { 0x465061, 1 } }, { { 0x050608, 1 }, { 0x6F6FB8, 1 }, { 0x3B3653, 2 }, { 0x242932, 1 }, { 0x2D333E, 2 } }, { { 0x0B0D11, 2 }, { 0x465061, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x262B34, 0xE3E6EC, 0x3F4652, 0x1D2128, 0x353C49, 0xCDD1D9, 0x3A404B, 0xFF6A5C, 0x6E2A22, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x8F95A3, 0x2C313A, 0x050608, 0x6F6FB8, 0xFFFFFF, 0x000000, 0x353C49, 0x1D2128, PD_NO_SHADOW, 0xFF6A5C, 0x6E2A22, 0x353B46, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 20, "CHERRY", 0xFFD6E0, false, false,
-      { { { { 0x9C4259, 2 }, { 0xE2C2CA, 1 } }, { { 0x382228, 1 }, { 0xD48699, 1 }, { 0xA9465F, 2 }, { 0xE6CED4, 1 }, { 0xF8F7F7, 2 } }, { { 0x9C4259, 2 }, { 0xE2C2CA, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F7F7, 0x893D50, 0xE2C2CA, 0xE9D6DB, 0xF8F7F7, 0x763747, 0xD898A8, 0xC8143C, 0xF3ADAE, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xC75974, 0xE4C8CF, 0x382228, 0xD48699, 0xFFFFFF, 0x404850, 0xF8F7F7, 0xE9D6DB, PD_NO_SHADOW, 0xC8143C, 0xF3ADAE, 0xDDAEBA, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100D0D, 2 }, { 0x713645, 1 } }, { { 0x070606, 1 }, { 0xC95E79, 1 }, { 0x5A2F3A, 2 }, { 0x352126, 1 }, { 0x44272E, 2 } }, { { 0x100D0D, 2 }, { 0x713645, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x382228, 0xEDE2E5, 0x61303C, 0x291C1F, 0x522C35, 0xE3C3CB, 0x572E38, 0xFF6A88, 0x42161F, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xCC6680, 0x40262C, 0x070606, 0xC95E79, 0xFFFFFF, 0x000000, 0x522C35, 0x291C1F, PD_NO_SHADOW, 0xFF6A88, 0x42161F, 0x502B34, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 21, "RAINBOW", 0xFFFFFF, true, false,
-      { { { { 0x63737B, 2 }, { 0xCED6D6, 1 } }, { { 0x293131, 1 }, { 0x8C8CCE, 1 }, { 0x736B84, 2 }, { 0xDED6DE, 1 }, { 0xFFFFFF, 2 } }, { { 0x63737B, 2 }, { 0xCED6D6, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xFFFFFF, 0x636363, 0xD6D6CE, 0xE0DFDF, 0xFFFFFF, 0x575656, 0xBCBBB4, 0xCB0707, 0xE0A564, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x8C8C94, 0xD6D6D6, 0x293131, 0x8C8CCE, 0xFFFFFF, 0x404850, 0xFFFFFF, 0xE0DFDF, PD_NO_SHADOW, 0xCB0707, 0xE0A564, 0xC6C5C5, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0B0D11, 2 }, { 0x465061, 1 } }, { { 0x050608, 1 }, { 0x6F6FB8, 1 }, { 0x3B3653, 2 }, { 0x242932, 1 }, { 0x2D333E, 2 } }, { { 0x0B0D11, 2 }, { 0x465061, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x262B34, 0xE3E6EC, 0x3F4652, 0x1D2128, 0x353C49, 0xCDD1D9, 0x3A404B, 0xFF6A5C, 0x6E2A22, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x8F95A3, 0x2C313A, 0x050608, 0x6F6FB8, 0xFFFFFF, 0x000000, 0x353C49, 0x1D2128, PD_NO_SHADOW, 0xFF6A5C, 0x6E2A22, 0x353B46, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 22, "OCEAN", 0xCCE6FF, false, false,
-      { { { { 0x427E9C, 2 }, { 0xC2D7E2, 1 } }, { { 0x223138, 1 }, { 0x86BAD4, 1 }, { 0x4688A9, 2 }, { 0xCEDEE6, 1 }, { 0xF7F8F8, 2 } }, { { 0x427E9C, 2 }, { 0xC2D7E2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF7F8F8, 0x3D7089, 0xC2D7E2, 0xD6E3E9, 0xF7F8F8, 0x376176, 0x98C3D8, 0x0062B0, 0xA2C0E2, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x59A2C7, 0xC8DBE4, 0x223138, 0x86BAD4, 0xFFFFFF, 0x404850, 0xF7F8F8, 0xD6E3E9, PD_NO_SHADOW, 0x0062B0, 0xA2C0E2, 0xAECDDD, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0D0F10, 2 }, { 0x365D71, 1 } }, { { 0x060707, 1 }, { 0x5EA5C9, 1 }, { 0x2F4C5A, 2 }, { 0x212E35, 1 }, { 0x273A44, 2 } }, { { 0x0D0F10, 2 }, { 0x365D71, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x223138, 0xE2E9ED, 0x305161, 0x1C2529, 0x2C4552, 0xC3D8E3, 0x2E4957, 0x6CC0FF, 0x162F42, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x66AACC, 0x263740, 0x060707, 0x5EA5C9, 0xFFFFFF, 0x000000, 0x2C4552, 0x1C2529, PD_NO_SHADOW, 0x6CC0FF, 0x162F42, 0x2B4450, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 23, "MINT", 0xD2F4E4, false, false,
-      { { { { 0x499575, 2 }, { 0xC4E0D4, 1 } }, { { 0x24362F, 1 }, { 0x8CCEB2, 1 }, { 0x4EA17E, 2 }, { 0xD0E4DC, 1 }, { 0xF7F8F7, 2 } }, { { 0x499575, 2 }, { 0xC4E0D4, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF7F8F7, 0x438368, 0xC4E0D4, 0xD8E7E1, 0xF7F8F7, 0x3C715B, 0x9DD3BD, 0x0F8A64, 0xABD0BE, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x61BF98, 0xCAE2D8, 0x24362F, 0x8CCEB2, 0xFFFFFF, 0x404850, 0xF7F8F7, 0xD8E7E1, PD_NO_SHADOW, 0x0F8A64, 0xABD0BE, 0xB1DAC9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0D100E, 2 }, { 0x3A6D58, 1 } }, { { 0x060707, 1 }, { 0x67C09B, 1 }, { 0x325748, 2 }, { 0x23332C, 1 }, { 0x294238, 2 } }, { { 0x0D100E, 2 }, { 0x3A6D58, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x24362F, 0xE3ECE8, 0x345D4C, 0x1D2823, 0x2F4F42, 0xC6E0D5, 0x315445, 0x5EE0B0, 0x12392B, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x6FC3A0, 0x283E35, 0x060707, 0x67C09B, 0xFFFFFF, 0x000000, 0x2F4F42, 0x1D2823, PD_NO_SHADOW, 0x5EE0B0, 0x12392B, 0x2E4D40, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 24, "LAVENDER", 0xE2D8FF, false, false,
-      { { { { 0x684797, 2 }, { 0xD0C3E1, 1 } }, { { 0x2B2337, 1 }, { 0xA78AD0, 1 }, { 0x704BA4, 2 }, { 0xD8CFE5, 1 }, { 0xF7F7F8, 2 } }, { { 0x684797, 2 }, { 0xD0C3E1, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF7F7F8, 0x5D4185, 0xD0C3E1, 0xDED7E8, 0xF7F7F8, 0x523A73, 0xB39BD5, 0x7434C4, 0xC3B1EC, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x885EC2, 0xD4C9E3, 0x2B2337, 0xA78AD0, 0xFFFFFF, 0x404850, 0xF7F7F8, 0xDED7E8, PD_NO_SHADOW, 0x7434C4, 0xC3B1EC, 0xC2B0DB, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0E0D10, 2 }, { 0x4F396E, 1 } }, { { 0x060607, 1 }, { 0x8B63C4, 1 }, { 0x413158, 2 }, { 0x2A2234, 1 }, { 0x332843, 2 } }, { { 0x0E0D10, 2 }, { 0x4F396E, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x2B2337, 0xE7E3EC, 0x45335E, 0x221D28, 0x3C2E50, 0xD1C5E1, 0x3F3055, 0xC4A0FF, 0x312642, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x916BC7, 0x31273F, 0x060607, 0x8B63C4, 0xFFFFFF, 0x000000, 0x3C2E50, 0x221D28, PD_NO_SHADOW, 0xC4A0FF, 0x312642, 0x3B2D4E, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 25, "SUNSET", 0xFFDCC4, false, false,
-      { { { { 0xA0623E, 2 }, { 0xE4CDC0, 1 } }, { { 0x392A21, 1 }, { 0xD8A282, 1 }, { 0xAE6941, 2 }, { 0xE7D7CD, 1 }, { 0xF8F7F7, 2 } }, { { 0xA0623E, 2 }, { 0xE4CDC0, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F7F7, 0x8D5839, 0xE4CDC0, 0xE9DDD6, 0xF8F7F7, 0x794D34, 0xDCAE94, 0xD0440C, 0xF3B8A6, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xCD8053, 0xE6D2C6, 0x392A21, 0xD8A282, 0xFFFFFF, 0x404850, 0xF8F7F7, 0xE9DDD6, PD_NO_SHADOW, 0xD0440C, 0xF3B8A6, 0xE0BEAB, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100E0D, 2 }, { 0x744B33, 1 } }, { { 0x070606, 1 }, { 0xCE8459, 1 }, { 0x5D3E2C, 2 }, { 0x362820, 1 }, { 0x453126, 2 } }, { { 0x100E0D, 2 }, { 0x744B33, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x392A21, 0xEDE6E2, 0x63412E, 0x2A211B, 0x54392A, 0xE4CEC2, 0x5A3C2B, 0xFF9858, 0x422410, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xD18A61, 0x422F24, 0x070606, 0xCE8459, 0xFFFFFF, 0x000000, 0x54392A, 0x2A211B, PD_NO_SHADOW, 0xFF9858, 0x422410, 0x523829, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 26, "FOREST", 0xD8ECCC, false, false,
-      { { { { 0x57934B, 2 }, { 0xC9DFC5, 1 } }, { { 0x273624, 1 }, { 0x98CC8E, 1 }, { 0x5D9F50, 2 }, { 0xD4E4D0, 1 }, { 0xF7F8F7, 2 } }, { { 0x57934B, 2 }, { 0xC9DFC5, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF7F8F7, 0x4F8244, 0xC9DFC5, 0xDBE7D8, 0xF7F8F7, 0x46703D, 0xA7D29E, 0x2E7A28, 0xACC9A8, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x72BC64, 0xCEE1CB, 0x273624, 0x98CC8E, 0xFFFFFF, 0x404850, 0xF7F8F7, 0xDBE7D8, PD_NO_SHADOW, 0x2E7A28, 0xACC9A8, 0xB9D9B2, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0D100D, 2 }, { 0x446B3C, 1 } }, { { 0x060706, 1 }, { 0x77BE69, 1 }, { 0x395633, 2 }, { 0x263323, 1 }, { 0x2E412A, 2 } }, { { 0x0D100D, 2 }, { 0x446B3C, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x273624, 0xE5ECE3, 0x3C5C35, 0x1F281D, 0x354E30, 0xCBE0C6, 0x375332, 0x8AD878, 0x1F371A, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x7EC171, 0x2C3E28, 0x060706, 0x77BE69, 0xFFFFFF, 0x000000, 0x354E30, 0x1F281D, PD_NO_SHADOW, 0x8AD878, 0x1F371A, 0x344C2F, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 27, "LEMON", 0xFFF2B8, false, false,
-      { { { { 0xA59339, 2 }, { 0xE6DFBE, 1 } }, { { 0x3A3620, 1 }, { 0xDCCC7E, 1 }, { 0xB39F3C, 2 }, { 0xE8E4CC, 1 }, { 0xF8F8F7, 2 } }, { { 0xA59339, 2 }, { 0xE6DFBE, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F8F7, 0x918235, 0xE6DFBE, 0xEAE7D5, 0xF8F8F7, 0x7C7031, 0xDFD291, 0xB86E00, 0xE5C5A7, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xD2BC4E, 0xE7E1C5, 0x3A3620, 0xDCCC7E, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xEAE7D5, PD_NO_SHADOW, 0xB86E00, 0xE5C5A7, 0xE2D9A9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100F0D, 2 }, { 0x776B30, 1 } }, { { 0x070706, 1 }, { 0xD4BE53, 1 }, { 0x5F562A, 2 }, { 0x37331F, 1 }, { 0x474124, 2 } }, { { 0x100F0D, 2 }, { 0x776B30, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x3A3620, 0xEEECE1, 0x655C2C, 0x2A281B, 0x564E28, 0xE6E0C0, 0x5C5329, 0xFFCC4A, 0x42330C, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xD6C15C, 0x433E23, 0x070706, 0xD4BE53, 0xFFFFFF, 0x000000, 0x564E28, 0x2A281B, PD_NO_SHADOW, 0xFFCC4A, 0x42330C, 0x544C27, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+    { 28, "NAVIGATOR", 0xFFD8A8, false, false,
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 40, "LUNAR NEW YEAR", 0xFFD4C4, false, true,
-      { { { { 0x9C4842, 2 }, { 0xE2C4C2, 1 } }, { { 0x382422, 1 }, { 0xD48B86, 1 }, { 0xA94C46, 2 }, { 0xE6D0CE, 1 }, { 0xF8F7F7, 2 } }, { { 0x9C4842, 2 }, { 0xE2C4C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F7F7, 0x89423D, 0xE2C4C2, 0xE9D8D6, 0xF8F7F7, 0x763B37, 0xD89C98, 0xC20E2A, 0xF0ACA8, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xC76059, 0xE4CAC8, 0x382422, 0xD48B86, 0xFFFFFF, 0x404850, 0xF8F7F7, 0xE9D8D6, PD_NO_SHADOW, 0xC20E2A, 0xF0ACA8, 0xDDB1AE, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100D0D, 2 }, { 0x713A36, 1 } }, { { 0x070606, 1 }, { 0xC9655E, 1 }, { 0x5A312F, 2 }, { 0x352221, 1 }, { 0x442927, 2 } }, { { 0x100D0D, 2 }, { 0x713A36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x382422, 0xEDE3E2, 0x613430, 0x291D1C, 0x522E2C, 0xE3C5C3, 0x57302E, 0xFF6E6E, 0x421717, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xCC6D66, 0x402726, 0x070606, 0xC9655E, 0xFFFFFF, 0x000000, 0x522E2C, 0x291D1C, PD_NO_SHADOW, 0xFF6E6E, 0x421717, 0x502E2B, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 41, "VALENTINE'S DAY", 0xFFD0DE, false, true,
-      { { { { 0xA5395D, 2 }, { 0xE6BECB, 1 } }, { { 0x3A2029, 1 }, { 0xDC7E9D, 1 }, { 0xB33C64, 2 }, { 0xE8CCD5, 1 }, { 0xF8F7F7, 2 } }, { { 0xA5395D, 2 }, { 0xE6BECB, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F7F7, 0x913554, 0xE6BECB, 0xEAD5DC, 0xF8F7F7, 0x7C314A, 0xDF91AB, 0xDA1E58, 0xFAB1B9, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xD24E7A, 0xE7C5D0, 0x3A2029, 0xDC7E9D, 0xFFFFFF, 0x404850, 0xF8F7F7, 0xEAD5DC, PD_NO_SHADOW, 0xDA1E58, 0xFAB1B9, 0xE2A9BC, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100D0E, 2 }, { 0x773048, 1 } }, { { 0x070606, 1 }, { 0xD4537E, 1 }, { 0x5F2A3C, 2 }, { 0x371F27, 1 }, { 0x472430, 2 } }, { { 0x100D0E, 2 }, { 0x773048, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x3A2029, 0xEEE1E5, 0x652C3F, 0x2A1B20, 0x562837, 0xE6C0CD, 0x5C293A, 0xFF7099, 0x421824, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xD65C85, 0x43232E, 0x070606, 0xD4537E, 0xFFFFFF, 0x000000, 0x562837, 0x2A1B20, PD_NO_SHADOW, 0xFF7099, 0x421824, 0x542736, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 42, "ST. PATRICK'S DAY", 0xCCF0D4, false, true,
-      { { { { 0x3EA056, 2 }, { 0xC0E4C9, 1 } }, { { 0x213927, 1 }, { 0x82D897, 1 }, { 0x41AE5C, 2 }, { 0xCDE7D3, 1 }, { 0xF7F8F7, 2 } }, { { 0x3EA056, 2 }, { 0xC0E4C9, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF7F8F7, 0x398D4E, 0xC0E4C9, 0xD6E9DB, 0xF7F8F7, 0x347945, 0x94DCA6, 0x108436, 0xA9CEAD, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x53CD72, 0xC6E6CE, 0x213927, 0x82D897, 0xFFFFFF, 0x404850, 0xF7F8F7, 0xD6E9DB, PD_NO_SHADOW, 0x108436, 0xA9CEAD, 0xABE0B8, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0D100D, 2 }, { 0x337443, 1 } }, { { 0x060706, 1 }, { 0x59CE76, 1 }, { 0x2C5D38, 2 }, { 0x203626, 1 }, { 0x26452E, 2 } }, { { 0x0D100D, 2 }, { 0x337443, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x213927, 0xE2EDE5, 0x2E633B, 0x1B2A1F, 0x2A5434, 0xC2E4CA, 0x2B5A37, 0x66DC86, 0x15381E, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x61D17D, 0x24422C, 0x060706, 0x59CE76, 0xFFFFFF, 0x000000, 0x2A5434, 0x1B2A1F, PD_NO_SHADOW, 0x66DC86, 0x15381E, 0x295233, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 43, "EASTER", 0xF0E0FF, false, true,
-      { { { { 0x81548A, 2 }, { 0xD9C8DC, 1 } }, { { 0x312733, 1 }, { 0xBD96C4, 1 }, { 0x8B5A95, 2 }, { 0xDFD3E1, 1 }, { 0xF8F7F8, 2 } }, { { 0x81548A, 2 }, { 0xD9C8DC, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F7F8, 0x724C7A, 0xD9C8DC, 0xE3DAE5, 0xF8F7F8, 0x634469, 0xC5A5CB, 0xA43CB8, 0xDDB4E5, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA66FB1, 0xDCCEDE, 0x312733, 0xBD96C4, 0xFFFFFF, 0x404850, 0xF8F7F8, 0xE3DAE5, PD_NO_SHADOW, 0xA43CB8, 0xDDB4E5, 0xCFB7D4, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0F0D10, 2 }, { 0x5F4265, 1 } }, { { 0x070607, 1 }, { 0xA973B4, 1 }, { 0x4D3752, 2 }, { 0x2F2531, 1 }, { 0x3B2D3E, 2 } }, { { 0x0F0D10, 2 }, { 0x5F4265, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x312733, 0xEAE4EB, 0x523A57, 0x251F26, 0x47344A, 0xD9CADC, 0x4B364F, 0xE6A0FF, 0x3B2642, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xAD7BB7, 0x382B3B, 0x070607, 0xA973B4, 0xFFFFFF, 0x000000, 0x47344A, 0x251F26, PD_NO_SHADOW, 0xE6A0FF, 0x3B2642, 0x453249, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 44, "HALLOWEEN", 0xFFC890, false, true,
-      { { { { 0xA56B39, 2 }, { 0xE6D1BE, 1 } }, { { 0x3A2C20, 1 }, { 0xDCAA7E, 1 }, { 0xB3743C, 2 }, { 0xE8D9CC, 1 }, { 0xF8F7F7, 2 } }, { { 0xA56B39, 2 }, { 0xE6D1BE, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F7F7, 0x916035, 0xE6D1BE, 0xEADFD5, 0xF8F7F7, 0x7C5431, 0xDFB591, 0xD45A00, 0xF4BFA7, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xD28C4E, 0xE7D5C5, 0x3A2C20, 0xDCAA7E, 0xFFFFFF, 0x404850, 0xF8F7F7, 0xEADFD5, PD_NO_SHADOW, 0xD45A00, 0xF4BFA7, 0xE2C4A9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100E0D, 2 }, { 0x775130, 1 } }, { { 0x070606, 1 }, { 0xD48F53, 1 }, { 0x5F432A, 2 }, { 0x372A1F, 1 }, { 0x473424, 2 } }, { { 0x100E0D, 2 }, { 0x775130, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x3A2C20, 0xEEE7E1, 0x65472C, 0x2A221B, 0x563D28, 0xE6D2C0, 0x5C4129, 0xFF9A3C, 0x422408, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xD6955C, 0x433223, 0x070606, 0xD48F53, 0xFFFFFF, 0x000000, 0x563D28, 0x2A221B, PD_NO_SHADOW, 0xFF9A3C, 0x422408, 0x543C27, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 46, "CHRISTMAS", 0xE0F0E0, false, true,
-      { { { { 0x4B9363, 2 }, { 0xC5DFCE, 1 } }, { { 0x24362A, 1 }, { 0x8ECCA3, 1 }, { 0x509F6A, 2 }, { 0xD0E4D7, 1 }, { 0xF7F8F7, 2 } }, { { 0x4B9363, 2 }, { 0xC5DFCE, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF7F8F7, 0x448259, 0xC5DFCE, 0xD8E7DD, 0xF7F8F7, 0x3D704E, 0x9ED2AF, 0xC41C26, 0xF1AEA7, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0x64BC81, 0xCBE1D2, 0x24362A, 0x8ECCA3, 0xFFFFFF, 0x404850, 0xF7F8F7, 0xD8E7DD, PD_NO_SHADOW, 0xC41C26, 0xF1AEA7, 0xB2D9BF, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x0D100E, 2 }, { 0x3C6B4C, 1 } }, { { 0x060706, 1 }, { 0x69BE85, 1 }, { 0x33563F, 2 }, { 0x233328, 1 }, { 0x2A4132, 2 } }, { { 0x0D100E, 2 }, { 0x3C6B4C, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x24362A, 0xE3ECE6, 0x355C42, 0x1D2821, 0x304E3A, 0xC6E0CF, 0x32533D, 0xFF6A6A, 0x421616, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0x71C18C, 0x283E2F, 0x060706, 0x69BE85, 0xFFFFFF, 0x000000, 0x304E3A, 0x1D2821, PD_NO_SHADOW, 0xFF6A6A, 0x421616, 0x2F4C39, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
     { 47, "NEW YEAR", 0xFFF0C8, false, true,
-      { { { { 0x91804D, 2 }, { 0xDED8C6, 1 } }, { { 0x353125, 1 }, { 0xCBBC8F, 1 }, { 0x9D8A52, 2 }, { 0xE3DFD1, 1 }, { 0xF8F8F7, 2 } }, { { 0x91804D, 2 }, { 0xDED8C6, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 5, 2, 2, 0xF8F8F7, 0x807246, 0xDED8C6, 0xE6E3D9, 0xF8F8F7, 0x6E623F, 0xD1C49F, 0xA86400, 0xDEC0A4, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xBAA566, 0xE1DBCB, 0x353125, 0xCBBC8F, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xE6E3D9, PD_NO_SHADOW, 0xA86400, 0xDEC0A4, 0xD8CFB3, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
-        { { { 0x100F0D, 2 }, { 0x6A5F3D, 1 } }, { { 0x070706, 1 }, { 0xBCA86B, 1 }, { 0x554D34, 2 }, { 0x332F23, 1 }, { 0x413B2A, 2 } }, { { 0x100F0D, 2 }, { 0x6A5F3D, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 5, 2, 2, 0x353125, 0xECEAE3, 0x5B5236, 0x28251D, 0x4E4630, 0xDFD9C7, 0x524A33, 0xFFCC50, 0x42330E, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xBFAC73, 0x3D3829, 0x070706, 0xBCA86B, 0xFFFFFF, 0x000000, 0x4E4630, 0x28251D, PD_NO_SHADOW, 0xFFCC50, 0x42330E, 0x4B4430, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
+      { { { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0xB08524, 1 }, { 0xF5DDA9, 2 }, { 0xEABD5A, 1 } }, { { 0x9C8042, 2 }, { 0xE2D8C2, 1 } }, { { 0x3152CD, 2 }, { 0xA4C5F6, 1 } }, 2, 3, 2, 2, 0xF8F8F7, 0x89723D, 0xE2D8C2, 0xF8F8F7, 0xFFF7E5, 0x403723, 0xEAE3D5, 0xB3800F, 0xE1CCAA, 0x209C08, 0x3152CD, 0xA4C5F6, 0xDCE8FC, 0x3152CD, 0xA4C5F6, 0xA1967F, 0xDAD8D2, 0x383122, 0xD4BC86, 0xFFFFFF, 0x404850, 0xF8F8F7, 0xF8F8F7, PD_NO_SHADOW, 0xB3800F, 0xE1CCAA, 0xF5DDA9, 0xFFFFFF, 0x2F9E44, 0xE0A010, 0x20242C, 0x007BC6, 0x636363, 0 },
+        { { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x181206, 1 }, { 0x78602A, 2 }, { 0x604C20, 1 } }, { { 0x100F0D, 2 }, { 0x715F36, 1 } }, { { 0x0B0D11, 2 }, { 0x4A62C8, 1 } }, 2, 3, 2, 2, 0x383122, 0xEDEAE2, 0x615230, 0x382E17, 0x614E24, 0xF5EDDC, 0x504222, 0xF7C964, 0x403214, 0x6BD65A, 0x86A6FF, 0x26315E, 0x1C2546, 0x86A6FF, 0x26315E, 0xA89F8A, 0x37352F, 0x070706, 0xC9A85E, 0xFFFFFF, 0x000000, 0x614E24, 0x382E17, PD_NO_SHADOW, 0xF7C964, 0x403214, 0x181206, 0xFFFFFF, 0x3FAF57, 0xF2C24A, 0x0C0E12, 0x0B5C94, 0x06263D, 140 } } },
 };
-const int pd_theme_count = 16;
+const int pd_theme_count = 17;
 
 const struct pd_look pd_gb_looks[PD_GB_LOOK_COUNT][2] = {
-    { { { { 0xFFFFFF, 2 }, { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, { { 0xFFFFFF, 2 }, { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, { { 0xFFFFFF, 2 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, 4, 5, 3, 3, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xFFFFFF, 0xDCDCDC, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xDCDCDC, 0xFFFFFF, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFFFFF, 0x181818, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
-      { { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, 4, 5, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
-    { { { { 0xFFEFFF, 2 }, { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 } }, { { 0xFFEFFF, 2 }, { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 }, { 0xFFEFFF, 1 } }, { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 } }, { { 0xFFEFFF, 2 }, { 0x181010, 1 }, { 0xFFEFFF, 1 } }, 4, 5, 3, 3, 0xFFEFFF, 0x181010, PD_NO_SHADOW, 0xFFEFFF, 0xE6D6E6, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, 0x181010, PD_NO_SHADOW, 0x181010, 0xFFEFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFEFFF, 0x181010, PD_NO_SHADOW, 0xE6D6E6, 0xFFEFFF, 0x181010, 0xFFEFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFEFFF, 0x181010, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
-      { { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, 4, 5, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
-    { { { { 0xFFFFFF, 2 }, { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, { { 0xFFFFFF, 2 }, { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, { { 0xFFFFFF, 2 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, 4, 5, 3, 3, 0xFFFFFF, 0x000000, PD_NO_SHADOW, 0xFFFFFF, 0xDCDCDC, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x000000, PD_NO_SHADOW, 0xDCDCDC, 0xFFFFFF, 0x000000, 0xFFFFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFFFFF, 0x000000, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
-      { { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, 4, 5, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
-    { { { { 0xFFFFFF, 2 }, { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, { { 0xFFFFFF, 2 }, { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, { { 0xFFFFFF, 2 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, 4, 5, 3, 3, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xFFFFFF, 0xDCDCDC, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xDCDCDC, 0xFFFFFF, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFFFFF, 0x181818, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
-      { { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0x181818, 2 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, 4, 5, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
+    { { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 4, 3, 3, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xFFFFFF, 0xDCDCDC, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xDCDCDC, 0xFFFFFF, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFFFFF, 0x181818, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
+      { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 4, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
+    { { { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 }, { 0xFFEFFF, 1 } }, { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 }, { 0xFFEFFF, 1 } }, { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 } }, { { 0x181010, 1 }, { 0xFFEFFF, 1 }, { 0x181010, 1 } }, 4, 4, 3, 3, 0xFFEFFF, 0x181010, PD_NO_SHADOW, 0xFFEFFF, 0xE6D6E6, 0x181010, PD_NO_SHADOW, 0x181010, PD_NO_SHADOW, 0x181010, 0x181010, PD_NO_SHADOW, 0x181010, 0xFFEFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFEFFF, 0x181010, PD_NO_SHADOW, 0xE6D6E6, 0xFFEFFF, 0x181010, 0xFFEFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFEFFF, 0x181010, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
+      { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 4, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
+    { { { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 }, { 0xFFFFFF, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, { { 0x000000, 1 }, { 0xFFFFFF, 1 }, { 0x000000, 1 } }, 4, 4, 3, 3, 0xFFFFFF, 0x000000, PD_NO_SHADOW, 0xFFFFFF, 0xDCDCDC, 0x000000, PD_NO_SHADOW, 0x000000, PD_NO_SHADOW, 0x000000, 0x000000, PD_NO_SHADOW, 0x000000, 0xFFFFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x000000, PD_NO_SHADOW, 0xDCDCDC, 0xFFFFFF, 0x000000, 0xFFFFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFFFFF, 0x000000, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
+      { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 4, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
+    { { { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 }, { 0xFFFFFF, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, { { 0x181818, 1 }, { 0xFFFFFF, 1 }, { 0x181818, 1 } }, 4, 4, 3, 3, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xFFFFFF, 0xDCDCDC, 0x181818, PD_NO_SHADOW, 0x181818, PD_NO_SHADOW, 0x181818, 0x181818, PD_NO_SHADOW, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0x787878, PD_NO_SHADOW, 0x181818, 0xFFFFFF, 0x181818, PD_NO_SHADOW, 0xDCDCDC, 0xFFFFFF, 0x181818, 0xFFFFFF, PD_NO_SHADOW, 0xB0B0B0, 0xFFFFFF, 0x181818, 0xE0A010, 0x20242C, 0x181818, PD_NO_SHADOW, 0 },
+      { { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 }, { 0x181818, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, { { 0xE8E8E8, 1 }, { 0x181818, 1 }, { 0xE8E8E8, 1 } }, 4, 4, 3, 3, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x181818, 0x3A3A3A, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0xE8E8E8, PD_NO_SHADOW, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x9A9A9A, PD_NO_SHADOW, 0x000000, 0x181818, 0xE8E8E8, PD_NO_SHADOW, 0x3A3A3A, 0x181818, 0xE8E8E8, 0x181818, PD_NO_SHADOW, 0x505050, 0x181818, 0xE8E8E8, 0xF2C24A, 0x0C0E12, 0x303030, PD_NO_SHADOW, 140 } },
 };
 
-const struct pd_party_palette* const pd_party_default[2] = { &pp_4, &pp_4 };
-const struct pd_bag_palette* const pd_bag_default[2] = { &bp_12, &bp_13 };
-const struct pd_party_palette* pd_party_cur = &pp_4;
-const struct pd_bag_palette* pd_bag_cur = &bp_12;
+const struct pd_party_palette* const pd_party_default[2] = { &pp_0, &pp_0 };
+const struct pd_bag_palette* const pd_bag_default[2] = { &bp_17, &bp_18 };
+const struct pd_party_palette* pd_party_cur = &pp_0;
+const struct pd_bag_palette* pd_bag_cur = &bp_17;

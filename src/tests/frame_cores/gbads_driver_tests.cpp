@@ -584,7 +584,7 @@ struct MadeGame {
             return emu_audio_read(&emu, out, max_frames);
         };
         s.rumble = [this] { return emu_rumble_level(&emu); };
-        s.picture = [this] { return DriverPicture{emu.fb, GBA_W, GBA_H, GBA_W}; };
+        s.picture = [this] { return DriverPicture{emu_fb(&emu), GBA_W, GBA_H, GBA_W}; };
         return s;
     }
     std::unique_ptr<GbaDsDriver> Make() {
@@ -728,7 +728,7 @@ TEST_CASE("gba-ds's game.c: a HUD game", "[frame_cores]") {
             }
             emu_frame(&game.emu, 0);
         }
-        CHECK((game.emu.fb[3 * GBA_W + 40] | 0xFF000000u) == kBar);
+        CHECK((emu_fb(&game.emu)[3 * GBA_W + 40] | 0xFF000000u) == kBar);
     }
 }
 
@@ -1037,7 +1037,7 @@ TEST_CASE("gba-ds's logo.c: a title screen's logo", "[frame_cores]") {
     game.MakeGameDir();
     const unsigned long opened = game.emu.frames;
     const uint32_t counted = game.emu.core->frameCounter(game.emu.core);
-    const std::vector<uint32_t> fb(game.emu.fb, game.emu.fb + kPixels);
+    const std::vector<uint32_t> fb(emu_fb(&game.emu), emu_fb(&game.emu) + kPixels);
     emu_audio_read(&game.emu, game.scratch.data(), game.scratch.size() / 2);
 
     auto driver = game.Make();
@@ -1061,7 +1061,7 @@ TEST_CASE("gba-ds's logo.c: a title screen's logo", "[frame_cores]") {
         CHECK(game.steps == 0);
         CHECK(game.emu.frames == opened);
         CHECK(game.emu.core->frameCounter(game.emu.core) == counted);
-        CHECK(std::equal(fb.begin(), fb.end(), game.emu.fb));
+        CHECK(std::equal(fb.begin(), fb.end(), emu_fb(&game.emu)));
         CHECK(emu_audio_read(&game.emu, game.scratch.data(), game.scratch.size() / 2) == 0);
     }
 

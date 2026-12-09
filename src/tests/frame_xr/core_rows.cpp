@@ -33,7 +33,9 @@ const std::set<Id> kOthersOnly{
     Id::DioramaVolume,   Id::DioramaAutoDepth, Id::DioramaShadows,
     // GB, GBA and DS: the Diorama's debug view, its shader, colour correction, the DS's screens
     Id::DsPrimaryScreen, Id::StereoDebugTint,  Id::DioramaShader, Id::ColorCorrection,
-    Id::GbPalette,       Id::GbaMapSplit};
+    Id::GbPalette,       Id::GbaMapSplit,
+    // PokeDaisy's Companion in the window, DS games only so far
+    Id::PdCompanionFlat};
 
 /// Every console's.
 const std::set<Id> kCommon{
@@ -96,7 +98,9 @@ const std::set<Id> kTouch{Id::TouchpadTouch, Id::BottomScreenReticle, Id::Reticl
 const std::set<Id> kDs =
     With(With(With(kTwoScreens, kTouch), kDsColour),
          {Id::DsConsoleMode, Id::DsTouchEnabled, Id::DsMicBlow, Id::DsLidToggle,
-          Id::DsScreenRotation});
+          Id::DsScreenRotation,
+          // PokeDaisy's Companion: the 3DS games' rows, and Show in Flat
+          Id::Pd3dsCompanion, Id::Pd3dsCompanionLocation, Id::PdCompanionFlat});
 
 std::vector<CoreCaps> OtherConsoles() {
     return {CoreCaps::ForGBA(), CoreCaps::ForGB(), CoreCaps::ForNDS(), CoreCaps::ForNDS(true)};

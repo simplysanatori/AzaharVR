@@ -38,12 +38,12 @@ Game Boy Advance core modules and second-screen map capture are provided by gba-
 
 ## mGBA
 
-Game Boy Advance, Game Boy, and Game Boy Color emulation is powered by libmgba from mGBA (https://github.com/mgba-emu/mgba) by Vicki Pfau (endrift) and contributors, licensed under the Mozilla Public License, version 2.0. Full licence text: [steam-frame/portable/licenses/mGBA-LICENSE.txt](steam-frame/portable/licenses/mGBA-LICENSE.txt).
+Game Boy Advance, Game Boy, and Game Boy Color emulation is powered by libmgba from mGBA (https://github.com/mgba-emu/mgba) by Vicki Pfau (endrift) and contributors, licensed under the Mozilla Public License, version 2.0. Full licence text: [steam-frame/portable/licenses/mGBA-LICENSE.txt](steam-frame/portable/licenses/mGBA-LICENSE.txt). It is built with gba-ds's patches on mGBA's sources (`externals/gba-ds/third_party/mgba-patches`, by cmyksoda and kyannon, under mGBA's licence, MPL-2.0), applied to a copy in the build folder; `gba-audio-fast.patch` is left out.
 
 ## PokeDaisy
 
-Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
-(PokeDaisy is now at https://gitlab.com/pokedaisy/pokedaisy.)
+Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
+(Source: https://gitlab.com/pokedaisy/pokedaisy.)
 
 The companion second screen and game editing for Pokémon games on Game Boy, Game Boy Color and Game Boy Advance are PokeDaisy, Copyright (C) 2026 Lidor Itzhari, under the GNU General Public License, version 3, with an additional term under section 7(b): the line above must be kept in the NOTICE file, the README and the credits. The files of its shared C code that the program builds are in `externals/pokedaisy`, unmodified, with its LICENSE and NOTICE; the build and our stubs are in `externals/pokedaisy_cmake`.
 

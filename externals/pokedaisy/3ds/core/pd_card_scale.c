@@ -4,9 +4,15 @@
 
 #define MAX_W 320
 
+#if defined(_MSC_VER)
+#define PD_ALWAYS_INLINE __forceinline
+#else
+#define PD_ALWAYS_INLINE inline __attribute__((always_inline))
+#endif
+
 // a * wa + b * wb over den (wa + wb), each channel of 0xRRGGBB. With den a constant the divide is a multiply: the ARM11
 // has no divide instruction, and the library's one took most of the time.
-static inline __attribute__((always_inline)) uint32_t mix(uint32_t a, uint32_t b, uint32_t wa, uint32_t wb, uint32_t den) {
+static PD_ALWAYS_INLINE uint32_t mix(uint32_t a, uint32_t b, uint32_t wa, uint32_t wb, uint32_t den) {
     uint32_t r = ((a & 0xFF) * wa + (b & 0xFF) * wb) / den;
     uint32_t g = ((a >> 8 & 0xFF) * wa + (b >> 8 & 0xFF) * wb) / den;
     uint32_t bl = ((a >> 16 & 0xFF) * wa + (b >> 16 & 0xFF) * wb) / den;
@@ -21,7 +27,7 @@ static int source_of(int o, const struct card_scale* k, int* near) {
     return i;
 }
 
-static inline __attribute__((always_inline)) void up(uint32_t* dst, int w, int h, const uint32_t* src, int srcW, int srcH,
+static PD_ALWAYS_INLINE void up(uint32_t* dst, int w, int h, const uint32_t* src, int srcW, int srcH,
                                                    const struct card_scale* k, int den, const short* colI, const unsigned char* colNear) {
     static uint32_t r[2][MAX_W];
     int have[2] = { -1, -1 };

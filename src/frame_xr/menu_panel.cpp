@@ -31,7 +31,7 @@
 #include "frame_xr/immersive.h"          // AzaharFrame fovonce: MeasureCameraAgain
 #include "frame_xr/immersive_layout.h"   // AzaharFrame kiu: Horizontal and Vertical Scale
 #include "frame_xr/immersive_names.h"    // AzaharFrame projdef: Motion Clarity's toast
-#include "frame_xr/pokedaisy_3ds.h"      // Optional PokeDaisy 3DS mod
+#include "common/pokedaisy_companion.h" // PokeDaisy's Companion, 3DS or DS
 #include "frame_xr/input/default_bindings.h"
 #include "frame_xr/input/pc_scheme.h"
 #include "frame_xr/input/devices.h" // AzaharFrame pads
@@ -156,6 +156,13 @@ void SetKeys(Input::GamepadMapping& m, const Menu::RemapKeys& k) {
         m.stick_keys[i] = k[i];
     }
     m.modifier = k[Menu::kModifierSlot];
+}
+
+// What an Edit Controls change did, for the log.
+const char* EditEventName(Menu::Remap::Event e) {
+    using Event = Menu::Remap::Event;
+    return e == Event::Swapped ? "swapped" : e == Event::Added ? "added" :
+           e == Event::Removed ? "removed" : "moved";
 }
 
 Menu::RemapTable TableOf(const std::array<std::string, Menu::kRemapButtons>& buttons) {
@@ -476,6 +483,8 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::Pd3dsCompanion;
     case Id::Pd3dsCompanionLocation:
         return MenuSetting::Pd3dsCompanionLocation;
+    case Id::PdCompanionFlat:
+        return MenuSetting::PdCompanionFlat;
     case Id::Pd3dsZoom:
         return MenuSetting::Pd3dsZoom;
     case Id::PokeHudUpscaling:
@@ -881,6 +890,7 @@ void MenuPanel::BeginEdit() {
     for (std::size_t i = 0; i < defaults.size(); i++) {
         defaults[i] = d.buttons[i];
     }
+    remap.SetShare(Settings::values.vr_share_buttons.GetValue() != 0); // Share Buttons
     remap.Begin(edit_table, TableOf(defaults), Menu::RemapSource::Frame, edit_sticks,
                 SticksOf({d.analogs[0], d.analogs[1]}));
     edit_prev = {};
@@ -905,6 +915,7 @@ void MenuPanel::BeginDeviceEdit(const std::string& id, bool by_label) {
     }
     edit_device = id;
     edit_pad_by_label = by_label;
+    remap.SetShare(Settings::values.vr_share_buttons.GetValue() != 0); // Share Buttons
     if (id == Input::kMouseDeviceId) {
         const Input::GamepadMapping now = Input::Devices::GetMapping(id);
         const Input::GamepadMapping def = Input::Devices::GetDefaultMapping(id);
@@ -933,7 +944,8 @@ void MenuPanel::BeginDeviceEdit(const std::string& id, bool by_label) {
 // profile and the config), and the diagram shows it in the next frame.
 void MenuPanel::EditChanged(Menu::Remap::Event e, Host& host) {
     using Event = Menu::Remap::Event;
-    if (e != Event::Moved && e != Event::Swapped && e != Event::Reset) {
+    if (e != Event::Moved && e != Event::Swapped && e != Event::Added && e != Event::Removed &&
+        e != Event::Reset) {
         return;
     }
     UiSound::PlayClick(); // AzaharFrame menuux: Steam's soft click, off this thread
@@ -951,7 +963,7 @@ void MenuPanel::EditChanged(Menu::Remap::Event e, Host& host) {
             m.open_menu = remap.Extras()[1];
             const bool saved = Input::Devices::SetMapping(edit_device, m);
             LOG_INFO(Frontend, "xr: in-game menu: Edit Controls: mouse {}{}",
-                     e == Event::Reset ? "Reset to Default" : e == Event::Swapped ? "swapped" : "moved",
+                     e == Event::Reset ? "Reset to Default" : EditEventName(e),
                      saved ? "" : " (not saved)");
             return;
         }
@@ -966,7 +978,7 @@ void MenuPanel::EditChanged(Menu::Remap::Event e, Host& host) {
             SetKeys(m, remap.Keys());
             const bool saved = Input::Devices::SetMapping(edit_device, m);
             LOG_INFO(Frontend, "xr: in-game menu: Edit Controls: keyboard {}{}",
-                     e == Event::Reset ? "Reset to Default" : e == Event::Swapped ? "swapped" : "moved",
+                     e == Event::Reset ? "Reset to Default" : EditEventName(e),
                      saved ? "" : " (not saved)");
             return;
         }
@@ -976,7 +988,7 @@ void MenuPanel::EditChanged(Menu::Remap::Event e, Host& host) {
         const bool saved = e == Event::Reset ? (Input::Devices::ResetMapping(edit_device), true)
                                              : Input::Devices::SetMapping(edit_device, m);
         LOG_INFO(Frontend, "xr: in-game menu: Edit Controls: gamepad {}{}",
-                 e == Event::Reset ? "Reset to Default" : e == Event::Swapped ? "swapped" : "moved",
+                 e == Event::Reset ? "Reset to Default" : EditEventName(e),
                  saved ? "" : " (not saved)");
         return;
     }
@@ -997,7 +1009,7 @@ void MenuPanel::EditChanged(Menu::Remap::Event e, Host& host) {
         host.request(r);
     }
     LOG_INFO(Frontend, "xr: in-game menu: Edit Controls: {}",
-             e == Event::Reset ? "Reset to Default" : e == Event::Swapped ? "swapped" : "moved");
+             e == Event::Reset ? "Reset to Default" : EditEventName(e));
 }
 
 // A Frame button pressed while a chip listens (the XR thread's raw input): B cancels, the others
@@ -1211,7 +1223,8 @@ void MenuPanel::BuildModel(const Host& host) {
         if (m.mods.angels_aim.shown && Kiu::FirstPerson::CodeMapped()) {
             m.mods.angels_aim.mapped = true;
         }
-        m.mods.pokedaisy.shown = PokeDaisy3ds::SupportedGameRunning();
+        m.mods.pokedaisy.shown = Common::PokeDaisyCompanion::SupportedGameRunning();
+        m.mods.pokedaisy.nds = Common::PokeDaisyCompanion::SupportedNdsRunning();
         m.homebrew = g_homebrew; // AzaharFrame emerald
         m.games = g_games;       // AzaharVR: shared, not copied
         m.notice = g_notice;     // AzaharFrame savestate
@@ -1409,6 +1422,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.cpu_narrowed = Common::CpuAffinity::Narrowed(); // AzaharVR cpuwide
     m.use_all_cpu_cores = v.vr_use_all_cpu_cores.GetValue();
     m.face_buttons = static_cast<int>(std::min<u32>(v.vr_face_buttons.GetValue(), 1));
+    m.share_buttons = v.vr_share_buttons.GetValue() != 0;
     m.pc_face_buttons = static_cast<int>(std::min<u32>(v.vr_pc_face_buttons.GetValue(), 2));
     // AzaharVR pchelp: Controllers (PC builds only), and on the Controls tab the picture as the
     // help's rows while these controllers have no drawings (counted again when what they say
@@ -1527,6 +1541,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.pd3ds_companion = v.vr_pd3ds_companion.GetValue() ? 1 : 0;
     m.pd3ds_companion_location =
         static_cast<int>(std::min<u32>(v.vr_pd3ds_companion_location.GetValue(), 1));
+    m.pd_companion_flat = v.pd_companion_flat.GetValue() ? 1 : 0;
     m.kiu_hide_off_hand = static_cast<int>(v.vr_kiu_hide_off_hand.GetValue()); // AzaharFrame kiuhands
     m.kiu_talk_portraits = v.vr_kiu_talk_portraits.GetValue() ? 1 : 0; // AzaharFrame kiuaim
     m.kiu_bottom_hud_hearts = v.vr_kiu_bottom_hud_hearts.GetValue(); // AzaharFrame kiuhud2
@@ -2107,6 +2122,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(v.vr_face_buttons, u, false);
         r.setting = MenuSetting::FaceButtons;
         break;
+    case Id::ShareButtons: // AzaharVR: Edit Controls, global
+        Apply(v.vr_share_buttons, std::min<u32>(u, 1), false);
+        remap.SetShare(v.vr_share_buttons.GetValue() != 0);
+        r.setting = MenuSetting::ShareButtons;
+        break;
     case Id::PcFaceButtons: // AzaharVR: per game
         Apply(v.vr_pc_face_buttons, std::min<u32>(u, 2), per_game);
         r.setting = MenuSetting::PcFaceButtons;
@@ -2413,6 +2433,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.value = std::clamp(value, 0, 1);
         Apply(v.vr_pd3ds_companion_location, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::Pd3dsCompanionLocation;
+        break;
+    case Id::PdCompanionFlat:
+        r.value = std::clamp(value, 0, 1);
+        Apply(v.pd_companion_flat, r.value != 0, per_game);
+        r.setting = MenuSetting::PdCompanionFlat;
         break;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
         r.value = std::clamp(value, 0, 1);
@@ -3796,6 +3821,9 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::FreeScreenPosition:
         SetSetting(t.id, model.free_screen_position ? 0 : 1, host);
         break;
+    case Id::ShareButtons: // Edit Controls
+        SetSetting(Id::ShareButtons, model.share_buttons ? 0 : 1, host);
+        break;
     case Id::ShowStats:
         SetSetting(t.id, model.show_stats ? 0 : 1, host);
         break;
@@ -3981,6 +4009,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::Pd3dsZoom:
     case Id::Pd3dsCompanion:
     case Id::Pd3dsCompanionLocation:
+    case Id::PdCompanionFlat:
     case Id::PokeHudUpscaling:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim

@@ -4,6 +4,14 @@ Builds mGBA (`mgba`), gba-ds's SDL-free core and second-screen modules (`gbads_c
 wrapping `second.h` and `logo.c` (`gbads_game`, Linux only). Nothing in `externals/gba-ds` or
 `externals/mgba` is changed.
 
+mGBA is built from a copy in the build folder (`mgba-src`) with gba-ds's own patches on it
+(`externals/gba-ds/third_party/mgba-patches`, in its `series` order), as gba-ds builds it: speed patches,
+`cpu-speed.patch` (a game profile's `cpuSpeed`, `ARM_CYCLE_SCALE`) and a sound FIFO DMA state fix.
+`gba-audio-fast.patch` is left out: it stops applying at mGBA 3dedfcd51 and only saves time. The copy is redone
+when the mGBA commit or a patch changes (stamp `azaharvr-patches.txt`); a patch that doesn't apply stops the
+configure. Everything that reads mGBA's headers uses `GBADS_MGBA_INCLUDE_DIR`: `cpu-speed.patch` changes
+`ARMCore`'s layout.
+
 ## gbads_game
 
 `game/gbads_game.c` drives gba-ds's SDL-free second-screen module (`second.c`, `hud.c`, `toggle.c`,

@@ -471,6 +471,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::Pd3dsCompanionLocation:
         f(v.vr_pd3ds_companion_location);
         return true;
+    case Id::PdCompanionFlat:
+        f(v.pd_companion_flat);
+        return true;
     case Id::Pd3dsCamera:
         f(v.vr_pd3ds_camera);
         return true;

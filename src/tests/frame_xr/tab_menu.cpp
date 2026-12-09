@@ -4240,9 +4240,12 @@ TEST_CASE("Tab menu: the Fast Forward Audio row", "[frame_xr][tabmenu][ffaudio]"
     CHECK(OptionsFor(Id::FastForwardAudio) ==
           std::vector<std::string>{"Sped Up", "Normal Pitch", "Normal Speed (Experimental)",
                                    "Muted"});
-    CHECK(ExplainFor(Id::FastForwardAudio) ==
-          "How the sound plays while fast forwarding. Normal Pitch keeps the pitch. Normal Speed "
-          "(Experimental) plays at real speed.");
+    CHECK(ExplainFor(Id::FastForwardAudio) == "How the sound plays while fast forwarding.");
+    CHECK(HasOptionTips(Id::FastForwardAudio));
+    CHECK(ExplainOption(Id::FastForwardAudio, 0) == "The sound plays faster and higher.");
+    CHECK(ExplainOption(Id::FastForwardAudio, 1) == "The sound plays faster at its own pitch.");
+    CHECK(ExplainOption(Id::FastForwardAudio, 2) == "The sound plays at normal speed.");
+    CHECK(ExplainOption(Id::FastForwardAudio, 3) == "No sound while fast forwarding.");
     CHECK(PerGameSetting(Id::FastForwardAudio));
     CHECK(SectionOf(Id::FastForwardAudio) == SettingsSection::General);
     MenuModel m = Sample();

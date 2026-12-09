@@ -1015,17 +1015,21 @@ TEST_CASE("Per-Game: a stopped game's DS and GBA values go", "[frame_xr][altcore
     CHECK(v.layer_depth.GetValue() == 0u);
 }
 
-TEST_CASE("Per-Game: PokeDaisy 3DS mod keys are kept, mapped, and off by default",
+TEST_CASE("Per-Game: PokeDaisy keys are kept and mapped; the Companion's are the 3DS and DS games'",
           "[frame_xr][pokedaisy3ds]") {
     AllGlobal reset;
     auto& v = Settings::values;
     CHECK_FALSE(v.vr_pd3ds_camera.GetDefault());
     CHECK(v.vr_pd3ds_zoom.GetDefault() == 0u);
-    CHECK(v.vr_pd3ds_companion_location.GetDefault() == 0u);
+    // One Companion for both: on (it only reads the game), as the Side Panel, not in Flat.
+    CHECK(v.vr_pd3ds_companion.GetDefault());
+    CHECK(v.vr_pd3ds_companion_location.GetDefault() == 1u);
+    CHECK_FALSE(v.pd_companion_flat.GetDefault());
 
     std::vector<std::string> labels;
     FrameXr::PerGame::ForEachMenuKey([&](auto& s) { labels.push_back(s.GetLabel()); });
-    for (const char* key : {"vr_pd3ds_camera", "vr_pd3ds_zoom", "vr_pd3ds_companion_location"}) {
+    for (const char* key : {"vr_pd3ds_camera", "vr_pd3ds_zoom", "vr_pd3ds_companion",
+                            "vr_pd3ds_companion_location", "pd_companion_flat"}) {
         INFO(key);
         CHECK(std::find(labels.begin(), labels.end(), key) != labels.end());
     }
@@ -1034,15 +1038,20 @@ TEST_CASE("Per-Game: PokeDaisy 3DS mod keys are kept, mapped, and off by default
     CHECK(FrameXr::PerGame::KeysOf(Id::Pd3dsZoom) == std::vector<std::string>{"vr_pd3ds_zoom"});
     CHECK(FrameXr::PerGame::KeysOf(Id::Pd3dsCompanion) ==
           std::vector<std::string>{"vr_pd3ds_companion"});
+    CHECK(FrameXr::PerGame::KeysOf(Id::PdCompanionFlat) ==
+          std::vector<std::string>{"pd_companion_flat"});
 
     v.vr_pd3ds_camera.SetGlobal(false);
     v.vr_pd3ds_camera.SetValue(true);
     v.vr_pd3ds_zoom.SetGlobal(false);
     v.vr_pd3ds_zoom.SetValue(2u);
     v.vr_pd3ds_companion_location.SetGlobal(false);
-    v.vr_pd3ds_companion_location.SetValue(1u);
+    v.vr_pd3ds_companion_location.SetValue(0u);
+    v.pd_companion_flat.SetGlobal(false);
+    v.pd_companion_flat.SetValue(true);
     Settings::RestoreGlobalState(false);
     CHECK_FALSE(v.vr_pd3ds_camera.GetValue());
     CHECK(v.vr_pd3ds_zoom.GetValue() == 0u);
-    CHECK(v.vr_pd3ds_companion_location.GetValue() == 0u);
+    CHECK(v.vr_pd3ds_companion_location.GetValue() == 1u);
+    CHECK_FALSE(v.pd_companion_flat.GetValue());
 }

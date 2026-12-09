@@ -1,5 +1,60 @@
 Files of PokeDaisy (https://gitlab.com/pokedaisy/pokedaisy) at commit
-21435ad897d7f9f563d8671fb74a75e8c26d5c1e, unmodified apart from four comments
+d006d66a6758c8f3c93ad2d96d377df0cba12842, unmodified apart from four comments
 (pd_canvas.h, pd_armgba.h, pd_gpsp.h, pd_session.c) that named a notes file: the sources that
 externals/pokedaisy_cmake builds and the headers they include, with its LICENSE
 and NOTICE. The rest of its tree (apps, other cores, art) is not here.
+
+For the DS companion (externals/pokedaisy_cmake's pokedaisy_nds), these files of the same commit,
+unmodified, with the shared nds/stub/ folder as the source of pk_nds_stub_gen.h (not built):
+
+  shared/src/commonMain/cpp/nds/pk_nds_field.h
+  shared/src/commonMain/cpp/nds/pk_nds_field.cpp
+  shared/src/commonMain/cpp/nds/pk_nds_field_gpu.cpp
+  shared/src/commonMain/cpp/nds/pk_nds_ports_gen.h
+  shared/src/commonMain/cpp/nds/pk_nds_call.h
+  shared/src/commonMain/cpp/nds/pk_nds_call.cpp
+  shared/src/commonMain/cpp/nds/pk_nds_call_abi.h
+  shared/src/commonMain/cpp/nds/pk_nds_call_memory.h
+  shared/src/commonMain/cpp/nds/pk_nds_call_melonds.cpp
+  shared/src/commonMain/cpp/nds/pk_nds_stub_gen.h
+  shared/src/commonMain/cpp/nds/pk_nds_hm_ports_gen.h
+  shared/src/commonMain/cpp/nds/stub/heartgold_pc.s
+  shared/src/commonMain/cpp/nds/stub/pk_nds_evo5.c
+  shared/src/commonMain/cpp/nds/stub/pk_nds_evo.c
+  shared/src/commonMain/cpp/nds/stub/pk_nds_hm.c
+  shared/src/commonMain/cpp/nds/stub/pk_nds_hook.c
+  shared/src/commonMain/cpp/nds/stub/pk_nds_item5.c
+  shared/src/commonMain/cpp/nds/stub/pk_nds_item.c
+  shared/src/commonMain/cpp/nds/stub/pk_nds_skill.c
+  shared/src/commonMain/cpp/nds/stub/platinum_pc.s
+  linux/dsperate/companion.h
+  linux/dsperate/companion.cpp
+  linux/dsperate/data_gen.h
+  linux/dsperate/map_art.h
+  linux/dsperate/map_art.cpp
+  linux/dsperate/party_view.h
+  linux/dsperate/party_view.cpp
+  linux/dsperate/bag_view.h
+  linux/dsperate/bag_view.cpp
+  linux/dsperate/dex_view.h
+  linux/dsperate/dex_view.cpp
+  linux/dsperate/map_view.h
+  linux/dsperate/map_view.cpp
+  linux/dsperate/guide_view.h
+  linux/dsperate/guide_view.cpp
+  linux/dsperate/browser.h
+  linux/dsperate/touch.h
+  linux/dsperate/companion_style.h
+  linux/libretro-ds/companion_ui.h
+  linux/libretro-ds/companion_ui.cpp
+  linux/libretro-ds/layout.h
+  linux/libretro-ds/layout.cpp
+  linux/pd_fs.h
+  3ds/core/pd_ds_save.h
+  3ds/core/pd_ds_save.c
+  3ds/core/pd_ds_tables_gen.h
+  3ds/core/pd_ds_tables_gen.c
+  3ds/core/pd_save.c
+
+and linux/dsperate/guide_gen.h, which PokeDaisy doesn't commit: the output of its linux/dsperate/gen_guide.py
+over its shared Kotlin data at that commit (externals/pokedaisy_cmake/README.md has the command).

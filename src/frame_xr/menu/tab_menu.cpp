@@ -409,6 +409,9 @@ Row RowFor(Id id, const MenuModel& m) {
     case Id::Pd3dsCompanionLocation:
         segmented(std::clamp(m.pd3ds_companion_location, 0, 1));
         break;
+    case Id::PdCompanionFlat:
+        segmented(std::clamp(m.pd_companion_flat, 0, 1));
+        break;
     case Id::FoveatedRendering: // AzaharVR foveation
         segmented(std::clamp(m.foveated_rendering, 0, 3));
         break;
@@ -1231,6 +1234,7 @@ SettingsSection SectionOf(Id id) {
     case Id::Pd3dsZoom:
     case Id::Pd3dsCompanion:
     case Id::Pd3dsCompanionLocation:
+    case Id::PdCompanionFlat:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
     case Id::KiuBottomHudHeader: // AzaharFrame kiuhud2
@@ -1379,6 +1383,7 @@ bool PerGameSetting(Id id) {
     case Id::Pd3dsZoom:
     case Id::Pd3dsCompanion:
     case Id::Pd3dsCompanionLocation:
+    case Id::PdCompanionFlat:
     case Id::PokeHudUpscaling:
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
     case Id::KiuTalkPortraits: // AzaharFrame kiuaim
@@ -1670,7 +1675,8 @@ std::vector<Id> GameValueRows(const MenuModel& model, Tab tab, SettingsSection s
     } else if (tab == Tab::Mods) {
         if (mods_segment == ModsSegment::PokeDaisy) {
             for (const Id id : {Id::Pd3dsCamera, Id::Pd3dsZoom, Id::Pd3dsCompanion,
-                                Id::Pd3dsCompanionLocation, Id::PokeHudUpscaling}) {
+                                Id::Pd3dsCompanionLocation, Id::PdCompanionFlat,
+                                Id::PokeHudUpscaling}) {
                 add(id);
             }
         } else { // AzaharFrame kiu132: the Angel's Aim page's
@@ -1880,7 +1886,8 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kChoices{"MMPX", "xBRZ", "Same as Game", "Off"};
         return kChoices;
     }
-    case Id::Pd3dsCompanion: {
+    case Id::Pd3dsCompanion:
+    case Id::PdCompanionFlat: {
         static const std::vector<std::string> kChoices{"Off", "On"};
         return kChoices;
     }
@@ -2163,6 +2170,10 @@ int BackgroundValue(bool passthrough_ok, int index) {
     return !passthrough_ok && i == 1 ? 2 : i;
 }
 
+std::string BackgroundOptionTip(bool passthrough_ok, int index) {
+    return ExplainOption(Id::Background, BackgroundValue(passthrough_ok, index));
+}
+
 Lock SeeThroughSkyLock(bool passthrough_ok, int background) {
     return BackgroundIndex(passthrough_ok, background) == 0 ? Lock::BackgroundBlack : Lock::None;
 }
@@ -2255,6 +2266,8 @@ std::string LabelFor(Id id) {
         return "Recentre at Edge";
     case Id::UseDevice:
         return "Use This Device";
+    case Id::ShareButtons: // draft
+        return "Share Buttons";
     case Id::CursorSpeed:
         return "Cursor Speed";
     case Id::EditControls:
@@ -2276,7 +2289,7 @@ std::string LabelFor(Id id) {
     case Id::Background:
         return "Background";
     case Id::KeyColor: // AzaharVR passthrough
-        return "Key Color";
+        return "Key Colour"; // owner 2026-12-09
     case Id::SeeThroughSky:
         return "See-Through Sky";
     case Id::UseAllCpuCores: // AzaharVR cpuwide: text not approved yet
@@ -2404,6 +2417,8 @@ std::string LabelFor(Id id) {
         return kPd3dsCompanionRow;
     case Id::Pd3dsCompanionLocation:
         return kPd3dsCompanionWhereRow;
+    case Id::PdCompanionFlat:
+        return kPdCompanionFlatRow;
     case Id::Pd3dsZoom:
         return kPd3dsZoomRow;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
@@ -2768,6 +2783,32 @@ std::string LabelFor(Id id) {
 }
 
 std::string ExplainOption(Id id, int index) {
+    if (id == Id::Background) { // owner 2026-12-09 (Boto VR's, with "screens")
+        switch (index) {
+        case 0:
+            return "A black space around the screens.";
+        case 1:
+            return "The headset's cameras show your room around the screens.";
+        case 2:
+            return "One flat colour around the screens, for Virtual Desktop or OBS to remove.";
+        default:
+            break;
+        }
+    }
+    if (id == Id::FastForwardAudio) { // owner 2026-12-09, in kFastForwardAudio's order
+        switch (index) {
+        case 0:
+            return "The sound plays faster and higher.";
+        case 1:
+            return "The sound plays faster at its own pitch.";
+        case 2:
+            return "The sound plays at normal speed.";
+        case 3:
+            return "No sound while fast forwarding.";
+        default:
+            break;
+        }
+    }
     if (id == Id::ControllersInFront) { // AzaharFrame ctrlfront; drafts
         switch (index) {
         case 0:
@@ -2953,7 +2994,8 @@ std::string ExplainOption(Id id, int index) {
 }
 
 bool HasOptionTips(Id id) {
-    return id == Id::AccurateImageCopies || id == Id::MatchCamera ||
+    return id == Id::Background || id == Id::FastForwardAudio || // owner 2026-12-09
+           id == Id::AccurateImageCopies || id == Id::MatchCamera ||
            id == Id::ScaleMode || // AzaharFrame fovscale
            id == Id::ControllersInFront || // AzaharFrame ctrlfront
            id == Id::TriggerLayout ||      // AzaharFrame kiufire
@@ -3018,6 +3060,8 @@ std::string ExplainFor(Id id) {
         return "Moves the immersive screen to fit your lenses, in every game.";
     case Id::ShowStats:
         return "Shows the stats while you play.";
+    case Id::ShareButtons: // draft (the owner's text)
+        return "Lets one button press several controls instead of swapping them.";
     case Id::StatsPosition:
         return "Where the stats show: in front of you, or on your left wrist.";
     case Id::Background:
@@ -3057,13 +3101,14 @@ std::string ExplainFor(Id id) {
     case Id::DioramaAutoDepth: // draft
         return "Sets each layer's depth from what it shows.";
     case Id::HudDepth:
-        return "How far in front of the game the HUD sits.";
+        return "How far in front of or behind the screen the HUD sits."; // owner 2026-12-09
     case Id::Convergence:
         return "Moves the whole 3D picture closer or farther.";
     case Id::EyeTrackedConvergence:
         return "Puts the 3D focus where you're looking.";
     case Id::HoloWindow: // draft
-        return "Move your head sideways to see around objects, like through a window.";
+        return "Moving your head sideways slides near things against far ones, like looking "
+               "through a window."; // owner 2026-12-09
     case Id::EyeConvergenceSpeed:
         return "How fast the focus follows your eyes.";
     case Id::StereoDebugTint:
@@ -3167,7 +3212,7 @@ std::string ExplainFor(Id id) {
     case Id::ControllersInFront: // AzaharFrame ctrlfront
         return "Shows the controllers in front of a screen when they are nearer to you than it.";
     case Id::WindowScale:
-        return "Makes text and buttons in Azahar's window bigger.";
+        return "The size of text and buttons in Azahar's window."; // owner 2026-12-09
     case Id::Depth3d:
         return Immersive::Names::kDepth3dTip; // AzaharFrame natural
     case Id::InternalResolution: // AzaharFrame menuux
@@ -3186,7 +3231,7 @@ std::string ExplainFor(Id id) {
                    ? "How fast Menu + Right Trigger runs the game."
                    : "How fast View + Right Trigger runs the game.";
     case Id::FastForwardAudio:
-        return "How the sound plays while fast forwarding. Normal Pitch keeps the pitch. Normal Speed (Experimental) plays at real speed.";
+        return "How the sound plays while fast forwarding."; // owner 2026-12-09: choices have their own
     case Id::ImmersiveMode:
         return "Wide draws a wider view that stays in the room: turn your head to look around "
                "it. Full also moves the game camera with your head.";
@@ -3305,6 +3350,8 @@ std::string ExplainFor(Id id) {
         return kPd3dsCompanionTip;
     case Id::Pd3dsCompanionLocation:
         return kPd3dsCompanionWhereTip;
+    case Id::PdCompanionFlat:
+        return kPdCompanionFlatTip;
     case Id::Pd3dsZoom:
         return kPd3dsZoomTip;
     case Id::KiuHideOffHand: // AzaharFrame kiuhands
@@ -3740,7 +3787,9 @@ void TabMenu::DrawRail(Kit& kit, const MenuModel& model, const MenuView& view) {
         const Rect r{0.0f, y, kRailW, y + item_h};
         const Target t{Id::TabButton, i};
         const bool active = static_cast<int>(view.tab) == i;
-        const char* label = static_cast<Tab>(i) == Tab::Mods && !model.core.has_mods
+        // (a DS game with PokeDaisy's segment keeps the name Mods)
+        const char* label = static_cast<Tab>(i) == Tab::Mods && !model.core.has_mods &&
+                                    !model.mods.pokedaisy.shown
                                 ? "Cheats"
                                 : kTabs[static_cast<std::size_t>(i)].label;
         kit.RailItem(r, kTabs[static_cast<std::size_t>(i)].icon, label, active, StateOf(view, t));
@@ -4537,10 +4586,24 @@ void TabMenu::DrawEditControls(Kit& kit, const MenuModel& model, const MenuView&
     // AzaharFrame padsui: Use This Device at the end of the row, for every device but the Frame
     // Controllers (always used).
     float right = slot.x1;
+    // Share Buttons (global, every device with buttons): a switch at the end of the row, then
+    // Use This Device before it. Its tooltip is ExplainFor.
+    if (sel && buttons) {
+        const std::string& label = LabelFor(Id::ShareButtons);
+        const float w = kit.TextWidth(Type::Label, label) + 12.0f + 52.0f;
+        const Rect sw{right - w, slot.y0, right, slot.y1};
+        const State st = StateOf(view, {Id::ShareButtons});
+        kit.StateLayer({sw.x0 - 12.0f, sw.y0, sw.x1 + 8.0f, sw.y1}, 16.0f, Tok::kOnSurface, st);
+        kit.TextMid(sw.x0, sw.Cy(), Type::Label, Tok::kOnSurface, label);
+        kit.Switch(sw, model.share_buttons, st);
+        AddHit({sw.x0 - 12.0f, sw.y0, sw.x1, sw.y1}, {Id::ShareButtons}, pane);
+        anchors.push_back({Id::ShareButtons, sw.x0, sw.y0 - 4.0f, Lock::None});
+        right = sw.x0 - 12.0f - 16.0f;
+    }
     if (sel && dev.kind != DeviceKind::Frame) {
         const std::string& label = LabelFor(Id::UseDevice);
         const float w = kit.TextWidth(Type::Label, label) + 12.0f + 52.0f;
-        const Rect sw{slot.x1 - w, slot.y0, slot.x1, slot.y1};
+        const Rect sw{right - w, slot.y0, right, slot.y1};
         const State st = StateOf(view, {Id::UseDevice});
         kit.StateLayer({sw.x0 - 12.0f, sw.y0, sw.x1 + 8.0f, sw.y1}, 16.0f, Tok::kOnSurface, st);
         kit.TextMid(sw.x0, sw.Cy(), Type::Label, Tok::kOnSurface, label);
@@ -5303,7 +5366,9 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
                                            (e[static_cast<std::size_t>(i)] +
                                             e[static_cast<std::size_t>(i + 1)]) *
                                                0.5f,
-                                           ExplainOption(r.id, i)});
+                                           r.id == Id::Background
+                                               ? BackgroundOptionTip(model.passthrough_ok, i)
+                                               : ExplainOption(r.id, i)});
                     }
                 }
             }
@@ -5437,6 +5502,11 @@ void TabMenu::DrawOpenMenu(Kit& kit, const MenuModel& model, const MenuView& vie
             AddHit({box.x0, box.y0 + 8.0f + item * static_cast<float>(i), box.x1,
                     box.y0 + 8.0f + item * static_cast<float>(i + 1)},
                    {view.open_menu, i}, everything);
+            if (HasOptionTips(view.open_menu)) { // a choice's own tooltip, over its item
+                anchors.push_back({view.open_menu, box.x0,
+                                   box.y0 + 8.0f + item * static_cast<float>(i) + 6.0f, Lock::None, i,
+                                   (box.x0 + box.x1) * 0.5f, ExplainOption(view.open_menu, i)});
+            }
         }
     }
 }
@@ -5482,7 +5552,10 @@ void TabMenu::DrawScrollbar(Kit& kit, const MenuView& view, const Rect& list, fl
 
 void TabMenu::DrawTooltip(Kit& kit, const MenuModel& model, const MenuView& view,
                           const Rect& pane) {
-    if (view.tooltip == Id::None || view.open_menu != Id::None) {
+    // An open menu covers the rows: only its own items' tooltips (HasOptionTips) show then.
+    if (view.tooltip == Id::None ||
+        (view.open_menu != Id::None &&
+         (view.tooltip != view.open_menu || view.tooltip_index < 0))) {
         return;
     }
     // AzaharFrame xfergpu: the anchor of the index the beam rests on (a segment's own tooltip)

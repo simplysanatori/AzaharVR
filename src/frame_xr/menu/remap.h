@@ -83,6 +83,8 @@ public:
                    ///< keyboard: a key for one direction, and waits for the next)
         Moved,     ///< the 3DS button took a control no other 3DS button had
         Swapped,   ///< the 3DS button took another's control, which took its old one
+        Added,     ///< Share Buttons: the 3DS button took the control, no other one lost it
+        Removed,   ///< Share Buttons: the 3DS button had the control and gave it up
         Cancelled, ///< listening ended with no change
         Reset,     ///< back to the default profile
         Done,      ///< edit mode ended
@@ -131,6 +133,15 @@ public:
                const RemapKeys& key_defaults = kNoKeys);
     RemapSource Source() const {
         return source;
+    }
+    /// Share Buttons: with it on, a pressed control is added to the listening 3DS button and no
+    /// other 3DS button loses it; the one it already has is removed. Off swaps (the default).
+    /// Kept across Begin.
+    void SetShare(bool on) {
+        share = on;
+    }
+    bool Share() const {
+        return share;
     }
     bool Editing() const {
         return view.editing;
@@ -209,6 +220,7 @@ private:
     RemapExtras before_extras = kNoExtras;
     RemapKeys before_keys = kNoKeys;
     bool key_swapped = false;
+    bool share = false; ///< Share Buttons
     Input::StickPush up_push;
     RemapView view;
     RemapSource source = RemapSource::Frame;

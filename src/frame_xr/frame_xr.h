@@ -488,6 +488,7 @@ enum class MenuSetting {
     Pd3dsCamera, ///< Optional PokeDaisy 3DS mod: `value` index: Off, On (vr_pd3ds_camera)
     Pd3dsCompanion,         ///< `value`: Off, On (vr_pd3ds_companion)
     Pd3dsCompanionLocation, ///< `value`: 0 Secondary Screen, 1 Side Panel
+    PdCompanionFlat,        ///< `value`: Off, On (pd_companion_flat)
     Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: `value` index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
     PokeHudUpscaling, ///< PokeDaisy's HUD: 0 MMPX, 1 xBRZ, 2 Same as Game, 3 Off
     KiuHideOffHand, ///< AzaharFrame kiuhands: `value` index: Off, On (vr_kiu_hide_off_hand)
@@ -554,6 +555,7 @@ enum class MenuSetting {
     CameraZoom,     ///< `value`: 100..160 % experimental 3DS 3D Camera Zoom (per game)
     CameraPullback, ///< `value`: -100..+300 cm Immersive Full (6DoF) Camera Pullback (per game)
     GazeDimAmount,  ///< `value`: 10..90 % Gaze-Dim Secondary Screen's dimming (vr_gaze_dim_amount, per game)
+    ShareButtons,   ///< `value`: 0 Off, 1 On: Edit Controls adds a button instead of swapping (vr_share_buttons, global)
 };
 struct MenuRequest {
     MenuCommand command = MenuCommand::Continue;

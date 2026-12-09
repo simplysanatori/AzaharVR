@@ -876,3 +876,26 @@ TEST_CASE("Gamepads: Flat with another pad driving (SetFlatDriver)", "[frame_xr]
     rig.Step();
     REQUIRE(rig.Step(true, 100 * kMs).buttons[static_cast<std::size_t>(start_control)]);
 }
+
+TEST_CASE("Gamepads: a pad button shared by two 3DS buttons survives the mapping file",
+          "[frame_xr]") {
+    // Share Buttons: the pad's south button drives the 3DS's A and D-pad down.
+    GamepadMapping m = DefaultGamepadMapping(PadType::PS4, true);
+    m.buttons[NB::A] = P(PadInput::South);
+    m.buttons[NB::Down] = P(PadInput::South);
+    MappingFile file;
+    file.Set(kDs4Guid, {m, 0x054c, 0x09cc, "Wireless Controller"});
+    MappingFile back;
+    back.Parse(file.Format());
+    const MappingEntry* e = back.Find(kDs4Guid, 0, 0, "");
+    REQUIRE(e);
+    REQUIRE(e->mapping == m);
+    REQUIRE(e->mapping.buttons[NB::A] == P(PadInput::South));
+    REQUIRE(e->mapping.buttons[NB::Down] == P(PadInput::South));
+    // And the pad's one press reaches both 3DS buttons.
+    PadInputs pad;
+    pad.pressed[P(PadInput::South)] = true;
+    const ThreeDsPadState three = ApplyGamepadMapping(pad, e->mapping);
+    REQUIRE(three.buttons[NB::A]);
+    REQUIRE(three.buttons[NB::Down]);
+}

@@ -22,8 +22,7 @@ AboutDialog::AboutDialog(QWidget* parent)
     ui->labelLinks->setText(
         ui->labelLinks->text() +
         QStringLiteral("<p>Based on PokeDaisy by Lidor Itzhari - "
-                       "<a href=\"https://github.com/lidor30/pokedaisy\">"
-                       "https://github.com/lidor30/pokedaisy</a> (now at "
+                       "<a href=\"https://pokedaisy.com\">https://pokedaisy.com</a> (source: "
                        "<a href=\"https://gitlab.com/pokedaisy/pokedaisy\">"
                        "https://gitlab.com/pokedaisy/pokedaisy</a>)</p>"));
 #endif

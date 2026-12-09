@@ -103,10 +103,9 @@ static int row_at(const struct pd_menu* m, int x, int y, int rows, int w) {
     return i < m->count ? i : -1;
 }
 
-int pd_menu_touch(struct pd_menu* m, int x, int y, bool down) {
-    // The bottom screen is the canvas these rows were drawn on: 320x240.
-    int rows = (240 - LIST_Y - MARGIN - 2 * LIST_FRAME - 4) / ROW_H;
-    int row = row_at(m, x, y, rows, 320 - 2 * MARGIN);
+int pd_menu_touch_canvas(struct pd_menu* m, int x, int y, bool down, int w, int h) {
+    int rows = (h - LIST_Y - MARGIN - 2 * LIST_FRAME - 4) / ROW_H;
+    int row = row_at(m, x, y, rows, w - 2 * MARGIN);
     if (down) {
         if (!m->touching) {
             m->touching = true;
@@ -122,6 +121,11 @@ int pd_menu_touch(struct pd_menu* m, int x, int y, bool down) {
     m->pressed = -1;
     if (picked >= 0) m->selected = picked;
     return picked;
+}
+
+int pd_menu_touch(struct pd_menu* m, int x, int y, bool down) {
+    // The bottom screen is the canvas these rows were drawn on: 320x240.
+    return pd_menu_touch_canvas(m, x, y, down, 320, 240);
 }
 
 void pd_splash_draw(struct pd_canvas* c, const char* line1, const char* line2, const char* line3) {

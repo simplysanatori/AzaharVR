@@ -42,6 +42,8 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
     frame_flat.h # AzaharFrame
     frame_product.h # AzaharVR
     hash.h
+    pokedaisy_companion.cpp # AzaharVR: the 3DS and DS games' one PokeDaisy Companion
+    pokedaisy_companion.h
     hacks/hack_list.h
     hacks/hack_list.cpp
     hacks/hack_manager.h

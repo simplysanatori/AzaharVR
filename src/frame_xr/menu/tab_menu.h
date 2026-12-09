@@ -367,7 +367,8 @@ enum class Id : int {
     Pd3dsCamera, ///< Optional PokeDaisy 3DS mod: index: Off, On (vr_pd3ds_camera)
     Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
     Pd3dsCompanion,         ///< PokeDaisy 3DS: Off, On (vr_pd3ds_companion)
-    Pd3dsCompanionLocation, ///< PokeDaisy 3DS: Secondary Screen, Side Panel
+    Pd3dsCompanionLocation, ///< PokeDaisy 3DS / DS: Secondary Screen, Side Panel
+    PdCompanionFlat,        ///< PokeDaisy DS: Off, On (pd_companion_flat)
     PokeHudUpscaling, ///< PokeDaisy (GBA/GB): MMPX, xBRZ, Same as Game, Off (vr_pokedaisy_hud_upscaling)
     KiuHideOffHand, ///< AzaharFrame kiuhands: index: Off, On (vr_kiu_hide_off_hand)
     KiuPowerMenu, ///< AzaharFrame kiuaim: index: Off, Off Hand, Health Bar, Middle, Score (vr_kiu_power_menu)
@@ -470,6 +471,8 @@ enum class Id : int {
     /// AzaharVR: Position's Move Screens (PC schemes only): the menu goes, the grips grab the
     /// screens until B (docs/PCVR_PLAN.md 3.4)
     MoveScreensMode,
+    /// Edit Controls: Share Buttons (global): a pressed button is added, nothing swaps (draft label)
+    ShareButtons,
     Count
 };
 constexpr int kIdCount = static_cast<int>(Id::Count);
@@ -604,6 +607,7 @@ struct MenuModel {
     bool immersive_offset_set = false;
     // Stats
     bool show_stats = false;
+    bool share_buttons = false; ///< Edit Controls' Share Buttons (vr_share_buttons)
     int stats_position = 0; ///< 0 In Front, 1 On Wrist (AzaharFrame statspos)
     /// AzaharVR statsorder: the stats panel's rows, a list per group, in order (stats_rows.h).
     std::vector<std::vector<std::pair<std::string, std::string>>> stats;
@@ -695,6 +699,7 @@ struct MenuModel {
     int poke_hud_upscaling = 0; ///< PokeDaisy's HUD (vr_pokedaisy_hud_upscaling)
     int pd3ds_companion = 0;          ///< vr_pd3ds_companion
     int pd3ds_companion_location = 0; ///< vr_pd3ds_companion_location
+    int pd_companion_flat = 0;        ///< pd_companion_flat
     int kiu_hide_off_hand = 1; ///< AzaharFrame kiuhands (vr_kiu_hide_off_hand)
     int kiu_talk_portraits = 1; ///< AzaharFrame kiuaim (vr_kiu_talk_portraits)
     int kiu_talk_portraits_opacity = 50; ///< percent, 20 to 100 (vr_kiu_talk_portraits_opacity)
@@ -1000,6 +1005,9 @@ int SecondScreenIndex(const CoreCaps& core, int value);
 /// value (Passthrough where it is not offered shows as Black, which is what it shows).
 std::vector<std::string> BackgroundOptions(bool passthrough_ok);
 int BackgroundValue(bool passthrough_ok, int index);
+/// The tooltip of Background's segment `index` as drawn: Passthrough is not drawn where it is
+/// not offered, so Chroma Key's segment keeps Chroma Key's tip.
+std::string BackgroundOptionTip(bool passthrough_ok, int index);
 int BackgroundIndex(bool passthrough_ok, int value);
 /// AzaharVR passthrough: See-Through Sky's lock: BackgroundBlack while the Background shows black
 /// (Black, or Passthrough where the runtime does not offer it), else None.

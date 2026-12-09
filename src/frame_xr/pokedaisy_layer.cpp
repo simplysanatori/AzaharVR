@@ -2,7 +2,7 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 #include "frame_xr/pokedaisy_layer.h"
 
@@ -11,7 +11,7 @@
 #include <numbers>
 
 #include "frame_xr/input/geometry.h"
-#include "frame_xr/pokedaisy_3ds.h"
+#include "common/pokedaisy_companion.h"
 #include "frame_xr/session.h"
 
 namespace FrameXr {
@@ -47,9 +47,11 @@ XrPosef SidePanelPose(const XrPosef& top_pose, const XrExtent2Df& top_size,
 
 } // namespace
 
+namespace PD = Common::PokeDaisyCompanion;
+
 void PokeDaisyLayer::Destroy() {
-    PokeDaisy3ds::ClearRenderer(&companion_);
     chain_.Destroy();
+    pixels_ = {};
     create_failed_ = false;
     rendered_gen_ = UINT64_MAX;
     last_side_panel_ = {};
@@ -57,7 +59,7 @@ void PokeDaisyLayer::Destroy() {
 }
 
 void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input) {
-    if (!have_input || !last_side_panel_.visible || !PokeDaisy3ds::ShouldShowSidePanel()) {
+    if (!have_input || !last_side_panel_.visible || !PD::ShouldShowSidePanel()) {
         side_trigger_down_ = {false, false};
         return;
     }
@@ -74,7 +76,7 @@ void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input
             continue;
         }
         if (rising) {
-            PokeDaisy3ds::OnCompanionTap(hit.u, hit.v);
+            PD::Tap(hit.u, hit.v);
         }
         if (pressed) {
             hand.trigger = 0.0f;
@@ -85,7 +87,8 @@ void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input
 PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
     Out out;
     last_side_panel_ = {};
-    if (!in.playing || !PokeDaisy3ds::CompanionEnabled()) {
+    PD::NoteXrFrame(); // the game is in VR: no companion over the window's Secondary Screen
+    if (!in.playing || !PD::CompanionEnabled()) {
         if (chain_.Valid()) {
             Destroy();
         }
@@ -96,8 +99,7 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         create_failed_ = !chain_.Create(rt.session, rt.vulkan->Device(),
                                         rt.vulkan->PhysicalDevice(), rt.vulkan->QueueFamily(),
                                         rt.queue_lock, rt.swapchain_format,
-                                        Menu::PokeDaisyCompanion::kWidth,
-                                        Menu::PokeDaisyCompanion::kHeight);
+                                        PD::kWidth, PD::kHeight);
     }
     if (!chain_.Valid()) {
         return out;
@@ -105,11 +107,12 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
 
     chain_.Poll();
 
-    const uint64_t gen = PokeDaisy3ds::CompanionGeneration();
-    const bool sec_mode = PokeDaisy3ds::CompanionOnSecondaryScreen();
+    const uint64_t gen = PD::Generation();
+    const bool sec_mode = PD::OnSecondaryScreen();
     if ((gen != rendered_gen_ || sec_mode != last_secondary_mode_) && !chain_.Busy()) {
-        if (PokeDaisy3ds::RenderCompanion(companion_)) {
-            chain_.Upload(companion_.Pixels());
+        pixels_.resize(std::size_t{PD::kWidth} * PD::kHeight);
+        if (PD::Render(pixels_.data())) {
+            chain_.Upload(reinterpret_cast<const uint8_t*>(pixels_.data()));
             rendered_gen_ = gen;
             last_secondary_mode_ = sec_mode;
         }
@@ -119,10 +122,10 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         return out;
     }
 
-    const bool replace_sec = PokeDaisy3ds::ShouldReplaceSecondary() && in.bottom_shown &&
+    const bool replace_sec = PD::ShouldReplaceSecondary() && in.bottom_shown &&
                              in.bottom_size.width > 0.0f && in.bottom_size.height > 0.0f;
     const bool side_panel =
-        PokeDaisy3ds::ShouldShowSidePanel() && in.top_valid && in.top_size.width > 0.0f;
+        PD::ShouldShowSidePanel() && in.top_valid && in.top_size.width > 0.0f;
 
     if (!replace_sec && !side_panel) {
         return out;

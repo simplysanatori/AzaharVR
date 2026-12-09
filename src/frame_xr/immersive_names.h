@@ -82,10 +82,10 @@ inline constexpr const char* kFoveationMiddleRadiusTip =
     "Outer edge of the middle ring. Everything beyond uses the outer resolution.";
 inline constexpr const char* kFoveationMiddleRate = "Middle Ring Resolution";
 inline constexpr const char* kFoveationMiddleRateTip =
-    "Detail level in the middle ring. Lower fractions save more GPU time.";
+    "Detail in the middle ring. Lower fractions save more GPU time.";
 inline constexpr const char* kFoveationOuterRate = "Outer Ring Resolution";
 inline constexpr const char* kFoveationOuterRateTip =
-    "Detail level at the far edges. 1/16 is the lowest detail and fastest.";
+    "Detail past the middle ring. Lower fractions save more GPU time.";
 /// AzaharFrame fovaxis: Fill View (VR menu, under Scale Mode): sets the screen's size and
 /// Horizontal Scale once so the screen fills most of the view across (Layout::FillView, 1.2.0:
 /// across only; Vertical Scale stays); the toast is Layout::FillToast.
