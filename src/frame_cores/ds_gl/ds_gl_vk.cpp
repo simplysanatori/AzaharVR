@@ -87,6 +87,22 @@ size_t PaddedSize(size_t bytes, u32 stride) {
     return stride == 0 ? 0 : (bytes + stride - 1) / stride * PaddedStride(stride);
 }
 
+bool UnflattenIndex(std::string& vs, std::string& fs) {
+    static constexpr std::string_view out_decl = "flat out int fSpriteIndex;";
+    static constexpr std::string_view in_decl = "flat in int fSpriteIndex;";
+    const size_t out_at = vs.find(out_decl);
+    const size_t in_at = fs.find(in_decl);
+    if (out_at == std::string::npos || in_at == std::string::npos) {
+        return false;
+    }
+    vs.replace(out_at, out_decl.size(),
+               "smooth out float dsgl_SpriteIndex;\nint fSpriteIndex;");
+    fs.replace(in_at, in_decl.size(),
+               "smooth in float dsgl_SpriteIndex;\n"
+               "#define fSpriteIndex int(dsgl_SpriteIndex + 0.5)");
+    return true;
+}
+
 void PadVertices(const u8* from, size_t bytes, u32 stride, u8* to) {
     if (stride == 0) {
         return;
@@ -397,6 +413,7 @@ public:
     bool healthy = true;
     VkPhysicalDeviceMemoryProperties memprops{};
     VkPhysicalDeviceProperties props{};
+    static inline bool unflatten_index = true; ///< UnflattenIndex done
     bool pad_vertices = true; ///< vertex data off 4 byte steps copied onto them (PaddedStride)
     VkCommandPool pool = VK_NULL_HANDLE;
     VkFormat ds_format = VK_FORMAT_D24_UNORM_S8_UINT;
@@ -468,12 +485,15 @@ public:
             // A test switch (test-switches.txt too), read again at each DS game's start.
             const auto sw = Common::FrameTestSwitches::Value("AZAHARFRAME_DS_GL_PAD_VERTICES");
             pad_vertices = !(sw && !sw->empty() && (*sw)[0] == '0');
+            const auto flat = Common::FrameTestSwitches::Value("AZAHARFRAME_DS_GL_FLAT_INDEX");
+            unflatten_index = !(flat && !flat->empty() && (*flat)[0] == '1');
             const u32 dv = props.driverVersion;
             Log(1, "device %s, Vulkan %u.%u.%u, driver 0x%08x (%u.%u.%u); vertices on 4 byte "
-                   "steps: %s",
+                   "steps: %s; sprite index: %s",
                 props.deviceName, VK_API_VERSION_MAJOR(props.apiVersion),
                 VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_PATCH(props.apiVersion), dv,
-                dv >> 22, (dv >> 12) & 0x3FF, dv & 0xFFF, pad_vertices ? "on" : "off");
+                dv >> 22, (dv >> 12) & 0x3FF, dv & 0xFFF, pad_vertices ? "on" : "off",
+                unflatten_index ? "float" : "flat");
         }
         VkPhysicalDeviceFeatures feats{};
         VKD.vkGetPhysicalDeviceFeatures(d.physical, &feats);
@@ -1241,6 +1261,7 @@ public:
     }
 
     static void Dialect(std::string& vs, std::string& fs) {
+        const bool index = unflatten_index && UnflattenIndex(vs, fs);
         // layout(location=) came with 330, which has all of 140's core
         for (std::string* src : {&vs, &fs}) {
             const size_t at = src->find("#version 140");
@@ -1251,7 +1272,9 @@ public:
         // OpenGL's depth is -w..w, Vulkan's 0..w
         const size_t eol = vs.find('\n') + 1;
         vs = vs.substr(0, eol) + "#define main dsgl_main\n" + vs.substr(eol) +
-             "\n#undef main\nvoid main() { dsgl_main(); gl_Position.z = (gl_Position.z + "
+             "\n#undef main\nvoid main() { dsgl_main(); " +
+             (index ? "dsgl_SpriteIndex = float(fSpriteIndex); " : "") +
+             "gl_Position.z = (gl_Position.z + "
              "gl_Position.w) * 0.5; }\n";
     }
 

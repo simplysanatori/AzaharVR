@@ -42,4 +42,12 @@ size_t PaddedSize(size_t bytes, uint32_t stride);
 /// the gaps zeroed (a last, partial vertex copied as far as it goes).
 void PadVertices(const uint8_t* from, size_t bytes, uint32_t stride, uint8_t* to);
 
+/// melonDS's sprite programs give the fragment shader the sprite's number as a flat int, next to the
+/// coordinate in the sprite. Suspected (not confirmed) of the VIVE XR Elite's driver: it takes the
+/// coordinate as flat too, so the sprite is one colour. This sends the number as a float, the same
+/// at every vertex. True: both sources changed; the vertex shader's last line is then
+/// `dsgl_SpriteIndex = float(fSpriteIndex);`. AZAHARFRAME_DS_GL_FLAT_INDEX=1 (environment or
+/// test-switches.txt) leaves it flat (to compare).
+bool UnflattenIndex(std::string& vertex, std::string& fragment);
+
 } // namespace DsGl

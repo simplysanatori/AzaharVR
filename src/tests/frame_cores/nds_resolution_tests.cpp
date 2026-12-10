@@ -39,6 +39,9 @@ namespace {
 #include "OpenGL_shaders/2DCompositorFS.h"
 #include "OpenGL_shaders/2DCompositorVS.h"
 #include "OpenGL_shaders/2DSpriteFS.h"
+#include "OpenGL_shaders/2DSpritePreFS.h"
+#include "OpenGL_shaders/2DSpritePreVS.h"
+#include "OpenGL_shaders/2DSpriteVS.h"
 #include "OpenGL_shaders/3DClearBitmapFS.h"
 #include "OpenGL_shaders/3DClearBitmapVS.h"
 #include "OpenGL_shaders/3DClearFS.h"
@@ -1270,4 +1273,26 @@ TEST_CASE("DS resolution: sprite vertices are read on 4 byte steps", "[frame_cor
     DsGl::PadVertices(part, 8, 6, to.data());
     const uint8_t want[16] = {1, 2, 3, 4, 5, 6, 0, 0, 7, 8, 0, 0, 0, 0, 0, 0};
     CHECK(std::memcmp(to.data(), want, 16) == 0);
+}
+
+TEST_CASE("DS resolution: the sprite number is not flat beside the coordinate", "[frame_cores]") {
+    for (const auto& [vertex, fragment] : {std::pair{k2DSpritePreVS, k2DSpritePreFS},
+                                           std::pair{k2DSpriteVS, k2DSpriteFS}}) {
+        std::string vs{vertex}, fs_{fragment};
+        REQUIRE(vs.find("flat out") != std::string::npos);
+        REQUIRE(DsGl::UnflattenIndex(vs, fs_));
+        CHECK(vs.find("flat ") == std::string::npos);
+        CHECK(fs_.find("flat ") == std::string::npos);
+        CHECK(vs.find("smooth out vec2 fTexcoord;") != std::string::npos);
+        // as it is drawn with, the number written
+        std::string log;
+        const bool compiles = DsGl::Compiles(vertex, fragment, log);
+        INFO(log);
+        CHECK(compiles);
+    }
+    // nothing else has one
+    std::string vs{k2DCompositorVS}, fs_{k2DCompositorFS};
+    CHECK_FALSE(DsGl::UnflattenIndex(vs, fs_));
+    CHECK(vs == k2DCompositorVS);
+    CHECK(fs_ == k2DCompositorFS);
 }
