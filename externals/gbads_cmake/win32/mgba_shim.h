@@ -1,7 +1,9 @@
 /* AzaharVR: forced into mGBA's files on Windows, and part of win32_posix.h. mGBA's common.h defines
  * snprintf as _snprintf for MSVC, which neither ends a cut string nor returns the length it needed;
- * the C runtime's own has been the standard's for years. */
+ * the C runtime's own has been the standard's for years.
+ * PokeDaisy's files for DS games get win32_posix.h too, without mGBA: there is nothing to undo. */
 #pragma once
+#if __has_include(<mgba-util/common.h>)
 #include <mgba-util/common.h>
 #undef snprintf
 
@@ -26,3 +28,4 @@
     __atomic_compare_exchange_n(&DST, &EXPECTED, SRC, true, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)
 #define ATOMIC_STORE_PTR(DST, SRC) ATOMIC_STORE(DST, SRC)
 #define ATOMIC_LOAD_PTR(DST, SRC) ATOMIC_LOAD(DST, SRC)
+#endif
