@@ -4,6 +4,7 @@
 // Refer to the license.txt file included.
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -13,6 +14,7 @@
 #include "NDS.h"
 
 #include "common/logging/log.h"
+#include "common/stall_telemetry.h"
 #include "frame_cores/ds_gl/ds_gl_vk.h"
 #include "frame_cores/ds_gl/nds_gl_captures.h"
 #include "frame_cores/nds_gl_stereo.h"
@@ -81,6 +83,7 @@ public:
         eyes_alive = {};
         melonDS::RendererSettings settings{};
         settings.ScaleFactor = static_cast<int>(scale);
+        scale_now = scale;
         SetRenderSettings(settings);
         if (!std::exchange(has_captures, true)) {
             const melonDS::GPU& gpu = GPU;
@@ -124,16 +127,35 @@ public:
         return StereoGl::Shift();
     }
 
+    void SetWaiting(const std::function<bool()>* waiting) override {
+        StereoGl::SetWaiting(waiting);
+    }
+
+    bool Unshown() const override {
+        return StereoGl::Unshown();
+    }
+
     bool GetScreens(Vulkan::AltScreenImage& top, Vulkan::AltScreenImage& bottom) override {
         DsGl::Flush(false);
-        DsGl::Texture texture;
-        if (!DsGl::Healthy() || !DsGl::GetTexture(Output(), texture) || texture.layers < 2) {
-            return false;
+        std::array<DsGl::Texture, 2> textures; // by screen
+        for (uint32_t screen = 0; screen < 2; screen++) {
+            if (!DsGl::Healthy() || !DsGl::GetTexture(OwnPicture(static_cast<int>(screen)),
+                                                      textures[screen]) ||
+                textures[screen].layers < 2) {
+                return false;
+            }
         }
+        Publish();
         alive = std::make_shared<char>(); // of this image
         eyes_alive = {};
-        Show(top, texture, 0, alive);
-        Show(bottom, texture, 1, alive);
+        for (uint32_t screen = 0; screen < 2; screen++) {
+            // The left eye's stands for it: it goes when that one does (SetDepth)
+            const bool own = OwnPicture(static_cast<int>(screen)) == Output();
+            if (!own && !eyes_alive[0]) {
+                eyes_alive[0] = std::make_shared<char>();
+            }
+            Show(screen == 0 ? top : bottom, textures[screen], screen, own ? alive : eyes_alive[0]);
+        }
         return true;
     }
 
@@ -144,7 +166,7 @@ public:
             if (out.image == 0 || out.pixels) {
                 continue; // nothing to read, or read already
             }
-            if (!DsGl::ReadTexture(Output(), i, pixels[i]) ||
+            if (!DsGl::ReadTexture(OwnPicture(static_cast<int>(i)), i, pixels[i]) ||
                 pixels[i].size() != std::size_t{out.width} * out.height) {
                 ok = false;
                 continue;
@@ -167,6 +189,29 @@ private:
         out.alive = alive;
     }
 
+    /// The frame's counts for the XR thread's line a second (Common::StallTelemetry ds_gl_*).
+    void Publish() {
+        const DsGl::Stats& now = DsGl::GetStats();
+        const FlatCounts& flat = Flat();
+        auto& t = Common::StallTelemetry::Get();
+        constexpr auto relaxed = std::memory_order_relaxed;
+        t.ds_gl_frames.fetch_add(1, relaxed);
+        t.ds_gl_scale.store(scale_now, relaxed);
+        t.ds_gl_passes.fetch_add(now.passes - published.passes, relaxed);
+        t.ds_gl_store_bytes.fetch_add(now.store_bytes - published.store_bytes, relaxed);
+        t.ds_gl_gpu_ns.fetch_add(now.gpu_ns - published.gpu_ns, relaxed);
+        t.ds_gl_gpu_buffers.fetch_add(now.gpu_buffers - published.gpu_buffers, relaxed);
+        t.ds_gl_eyes_frames.fetch_add(
+            static_cast<uint32_t>(flat.eyes_frames - published_flat.eyes_frames), relaxed);
+        t.ds_gl_flat_left_out.fetch_add(
+            static_cast<uint32_t>(flat.final_passes_left_out - published_flat.final_passes_left_out),
+            relaxed);
+        t.ds_gl_skipped.fetch_add(static_cast<uint32_t>(flat.skipped - published_flat.skipped),
+                                  relaxed);
+        published = now;
+        published_flat = flat;
+    }
+
     uint32_t Output() {
         void* top = nullptr;
         void* bottom = nullptr;
@@ -175,6 +220,9 @@ private:
     }
 
     bool has_captures = false; ///< those of before it was the console's renderer
+    uint32_t scale_now = 0;
+    DsGl::Stats published{}; ///< the counts at the last Publish
+    FlatCounts published_flat{};
     std::shared_ptr<char> alive;
     std::array<std::shared_ptr<char>, 2> eyes_alive; ///< by Eye
     std::array<std::vector<uint32_t>, 2> pixels;

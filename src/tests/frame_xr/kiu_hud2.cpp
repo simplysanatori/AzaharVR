@@ -399,6 +399,99 @@ TEST_CASE("Kid Icarus bottom HUD: its settings ask for the pieces", "[frame_xr][
     CHECK_FALSE(two_off[at(Piece::Hearts)]);
     CHECK(two_off[at(Piece::Held)]);
     CHECK_FALSE(two_off[at(Piece::Popup)]);
+    CHECK(two_off[at(Piece::Boss)]); // with any of them
+    CHECK_FALSE(Hud2::PiecesWanted(false, false, false)[at(Piece::Boss)]);
+}
+
+TEST_CASE("Kid Icarus bottom HUD: a boss's card", "[frame_xr][kiuhud2]") {
+    using K2::Region;
+    // The runs of the Chapter 1 boss (EUR): the art's two tiles, then an effect over all of it.
+    CHECK(K2::RegionOf(0, 0, 256, 240) == Region::Boss);
+    CHECK(K2::RegionOf(256, 0, 320, 240) == Region::Boss);
+    CHECK(K2::RegionOf(0, 0, 320, 240) == Region::None);
+    CHECK(K2::RegionOf(77, 0, 333, 256) == Region::None); // a portrait
+    CHECK(K2::RegionFor(K2::Piece::Boss) == Region::Boss);
+
+    const auto boss = static_cast<std::size_t>(K2::Piece::Boss);
+    const auto hearts = static_cast<std::size_t>(K2::Piece::Hearts);
+    Memory m = Fields(0x10800000, true, 0.0f, 0, 0.0f);
+    const uint32_t ui = kCtx + Ui::kBottom;
+    m.words[ui + Hud2::kUiBossArt] = 0;
+    m.Float(ui + Hud2::kUiBossShare, 0.8f);
+    const Hud2::Fields f = Hud2::ReadFields(m, kCtx);
+    REQUIRE(f.boss);
+    std::vector<Hud2::Run> runs(2);
+    runs[0].rect = {0, 0, 256, 240};
+    runs[0].texture = 22;
+    runs[1].rect = {256, 0, 320, 240};
+    runs[1].texture = 26;
+    Hud2::Asked asked;
+    asked.on = true;
+    Hud2::Tracker t;
+    Ui::State state = Shown();
+    state.raw_parts = 0xFFFFFFF8; // as they are shown: no health bar
+    const K2::Pieces reveal = t.Update(asked, true, state, f, runs, true);
+    CHECK(reveal.boss == K2::Boss::Shown);
+    CHECK(reveal.alpha[boss] == 0.8f);
+    CHECK(reveal.at[boss] == K2::Box{0, 0, 320, 240});
+    CHECK(reveal.alpha[hearts] == 0.0f);
+    state.raw_parts = 0xFFFFFFFB; // the fight: their name
+    const K2::Pieces fight = t.Update(asked, true, state, f, runs, true);
+    CHECK(fight.boss == K2::Boss::Fight);
+    CHECK(fight.at[boss] == K2::Box{0, 0, 320, 64});
+    asked.piece[boss] = false;
+    CHECK(t.Update(asked, true, state, f, runs, true).boss == K2::Boss::None);
+    CHECK(t.Update(asked, true, state, f, runs, true).alpha[boss] == 0.0f);
+
+    VideoCore::KiuHud::Wanted wanted;
+    const VideoCore::KiuHud::Place hud =
+        VideoCore::KiuHud::PlaceFor(wanted, std::tan(1.1f), std::tan(0.98f), 0.0f);
+    const float px_x = hud.half_across / 200.0f, px_y = hud.half_up / 120.0f;
+    const float foot = hud.score_up + hud.half_up * K2::kGroupBottom;
+    const K2::ScreenRect powers{-0.1f, 0.1f, foot - 0.2f, foot + 0.05f};
+    for (const K2::ScreenRect& p : {K2::ScreenRect{}, powers}) {
+        const K2::Layout without = K2::LayoutFor(hud, p, 1.0f);
+        CHECK(without == K2::LayoutFor(hud, p, 1.0f, K2::Boss::None));
+        CHECK(without.room[boss].box.Empty()); // nothing for it, and nothing drawn
+        CHECK(K2::CutFor(without, K2::Piece::Boss, reveal.at[boss]).dst.Empty());
+        const float row_top = hud.score_up + hud.half_up;
+        for (const K2::Boss when : {K2::Boss::Shown, K2::Boss::Fight}) {
+            const bool shown = when == K2::Boss::Shown;
+            const K2::Layout with = K2::LayoutFor(hud, p, 1.0f, when);
+            const float pw = with.part.right - with.part.left, ph = with.part.up - with.part.down;
+            const auto up_at = [&](float y) { return with.part.up - y * ph; };
+            const K2::Cut c = K2::CutFor(with, K2::Piece::Boss, shown ? reveal.at[boss] : fight.at[boss]);
+            CHECK(c.src.Width() == Approx(320.0f)); // whole
+            CHECK(c.src.Height() == Approx(shown ? 240.0f : 64.0f));
+            CHECK(c.dst.Width() * pw == Approx((shown ? 128.0f : 160.0f) * px_x));
+            CHECK(c.dst.Height() * ph == Approx((shown ? 96.0f : 32.0f) * px_y));
+            if (shown) { // under the row, which is not on view then
+                CHECK(up_at(c.dst.y0) < foot);
+            } else { // above it
+                CHECK(up_at(c.dst.y1) > row_top);
+            }
+            // Every other piece is where it is without it.
+            for (std::size_t i = 0; i < K2::kPieces; ++i) {
+                if (i == boss) {
+                    continue;
+                }
+                const K2::Box& a = without.room[i].box;
+                const K2::Box& b = with.room[i].box;
+                CHECK(with.part.left + b.x0 * pw ==
+                      Approx(without.part.left + a.x0 * (without.part.right - without.part.left))
+                          .margin(1e-5));
+                CHECK(up_at(b.y1) ==
+                      Approx(without.part.up - a.y1 * (without.part.up - without.part.down))
+                          .margin(1e-5));
+            }
+            for (const K2::Room& r : with.room) {
+                CHECK(r.box.x0 >= -1e-5f);
+                CHECK(r.box.x1 <= 1.0f + 1e-5f);
+                CHECK(r.box.y0 >= -1e-5f);
+                CHECK(r.box.y1 <= 1.0f + 1e-5f);
+            }
+        }
+    }
 }
 
 TEST_CASE("Kid Icarus bottom HUD: drawn with the Bottom Screen Off", "[frame_xr][kiuhud2]") {

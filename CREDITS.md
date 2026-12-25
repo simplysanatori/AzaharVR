@@ -26,7 +26,7 @@ AzaharVR builds on Azahar and Citra and bundles the following additional emulati
   - Author: Lidor Itzhari
   - Upstream: https://gitlab.com/pokedaisy/pokedaisy
   - License: GNU General Public License v3.0 with an additional term under section 7(b)
-  - Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy (now at https://gitlab.com/pokedaisy/pokedaisy)
+  - Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com (source: https://gitlab.com/pokedaisy/pokedaisy)
   - License text: [externals/pokedaisy/LICENSE](externals/pokedaisy/LICENSE), [externals/pokedaisy/NOTICE](externals/pokedaisy/NOTICE)
 
 ## Downloaded cheats and mods

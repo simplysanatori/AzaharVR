@@ -149,6 +149,12 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::AccurateImageCopies: // AzaharFrame accxfer
         f(v.image_copy_accuracy);
         return true;
+    case Id::EvenFramePacing: // AzaharVR timing
+        f(v.pace_render_ahead);
+        return true;
+    case Id::New3dsClock: // AzaharVR timing
+        f(v.new_3ds_clock);
+        return true;
     case Id::FastForwardAudio: // AzaharFrame ffaudio
         f(v.fast_forward_audio);
         return true;
@@ -285,8 +291,35 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::GbaMapSplit:
         f(v.gba_map_layer_split);
         return true;
+    case Id::CustomLayers:
+        f(v.gba_custom_layers);
+        return true;
+    case Id::LayerBackground1:
+        f(v.gba_layer_offset_bg0);
+        return true;
+    case Id::LayerBackground2:
+        f(v.gba_layer_offset_bg1);
+        return true;
+    case Id::LayerBackground3:
+        f(v.gba_layer_offset_bg2);
+        return true;
+    case Id::LayerBackground4:
+        f(v.gba_layer_offset_bg3);
+        return true;
+    case Id::LayerSprites:
+        f(v.gba_layer_offset_sprites);
+        return true;
     case Id::TouchpadTouch: // AzaharFrame reticle: the Controls tab's rows
         f(v.vr_touchpad_touch);
+        return true;
+    case Id::TouchpadSide: // AzaharVR input
+        f(v.vr_touchpad_side);
+        return true;
+    case Id::TouchpadTouchLeft:
+        f(v.vr_touchpad_touch_left);
+        return true;
+    case Id::PointerDot:
+        f(v.vr_pointer_dot);
         return true;
     case Id::BottomScreenReticle:
         f(v.vr_bottom_screen_reticle);
@@ -462,6 +495,9 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::KiuStickClick: // AzaharFrame kiucam
         f(v.vr_kiu_stick_click);
         return true;
+    case Id::KiuDodge:
+        f(v.vr_kiu_dodge);
+        return true;
     case Id::Kiu60Fps: // AzaharFrame kiu60
         f(v.vr_kiu_60fps);
         return true;
@@ -470,6 +506,9 @@ bool WithSetting(Menu::Id id, F&& f) {
         return true;
     case Id::Pd3dsCompanionLocation:
         f(v.vr_pd3ds_companion_location);
+        return true;
+    case Id::PdCompanionFlat:
+        f(v.pd_companion_flat);
         return true;
     case Id::Pd3dsCamera:
         f(v.vr_pd3ds_camera);
@@ -497,6 +536,9 @@ bool WithSetting(Menu::Id id, F&& f) {
         return true;
     case Id::KiuTalkPortraitsOpacity:
         f(v.vr_kiu_talk_portraits_opacity);
+        return true;
+    case Id::KiuPortraitsBoth:
+        f(v.vr_kiu_portraits_both);
         return true;
     case Id::KiuPortraitsLinked:
         f(v.vr_kiu_portraits_linked);

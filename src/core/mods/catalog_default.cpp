@@ -8871,6 +8871,49 @@ const char* DefaultCatalogJson() {
       "notes": "Gives every tameable monster a 25% tame rate by replacing the monster parameter file. It could clash with other mods that edit monster data, and the page names no region, so the USA version is listed."
     },
     {
+      "id": "dq11-english-translation",
+      "name": "English Translation",
+      "title": "Dragon Quest XI: Echoes of an Elusive Age (Japan)",
+      "title_ids": [
+        "0004000000199200"
+      ],
+      "author": "World Tree Translation",
+      "author_url": "https://github.com/World-Tree-Translation",
+      "licence": "Not stated",
+      "homepage": "https://github.com/World-Tree-Translation/DragonQuestXI3DSTranslation",
+      "verified": false,
+      "requires": "layerpatches",
+      "version": "v1",
+      "updated": "2026-12-15",
+      "size": 4681419,
+      "source": {
+        "type": "github_release",
+        "repo": "World-Tree-Translation/DragonQuestXI3DSTranslation",
+        "tag": "latest",
+        "asset_pattern": "dqxi-en-*.zip"
+      },
+      "version_chip": {
+        "label": "1.0",
+        "tip": "For the game as released (1.0), without an update.",
+        "code_crc32": [
+          "29accccc"
+        ]
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.bps",
+            "to": "code.bps"
+          },
+          {
+            "from": "romfs/",
+            "to": "romfs/"
+          }
+        ]
+      },
+      "notes": "The whole game in English, from the official Switch script where the two games match and translated by people for the rest. For the Japanese version without the update. It replaces the game's code, so it clashes with other code patches."
+    },
+    {
       "id": "layton-miracle-mask-turkish",
       "name": "Turkish Patch",
       "title": "Professor Layton and the Miracle Mask",
@@ -11126,6 +11169,824 @@ const char* DefaultCatalogJson() {
         ]
       },
       "notes": "Restores Soleil's romantic S-supports with the male characters from the Japanese release (Europe; the game's language must be English)."
+    },
+    {
+      "id": "rf-oot3d-60fps-usa",
+      "name": "60 FPS",
+      "title": "The Legend of Zelda: Ocarina of Time 3D",
+      "title_ids": [
+        "0004000000033500"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000033500/fps60/code.ips",
+        "sha256": "173ea25684ea77a44f6cbf41f7ed618d3cbf69e7ebcd3deae09d65be72e2f819"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x883E8",
+        "exheader_sha256": [
+          "af7cb8f73dd4df1040a56b54c7da0351ed91671265b800d9e4f91ec146e37353"
+        ],
+        "code_sha256": [
+          "ef210566e1d9d16879a746dfb063fcbad232f0171d860de906531ecc526cc020"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-oot3d-60fps-eur",
+      "name": "60 FPS",
+      "title": "The Legend of Zelda: Ocarina of Time 3D",
+      "title_ids": [
+        "0004000000033600"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000033600/fps60/code.ips",
+        "sha256": "2965c57fcd353607e27576071188810029c3626be5f096c8d3f14d0709b972c6"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x883E8",
+        "exheader_sha256": [
+          "33001f5fed4224ab1aba63497623be629a6e45de27685bd02a5d359c7a85b788"
+        ],
+        "code_sha256": [
+          "16a6b0aa4c4784680220a6f780f7f8a73cfb205557aa9f9f0e705179e0613220"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Europe. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-oot3d-60fps-kor",
+      "name": "60 FPS",
+      "title": "The Legend of Zelda: Ocarina of Time 3D",
+      "title_ids": [
+        "000400000008F800"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/000400000008F800/fps60/code.ips",
+        "sha256": "3b030b35def49bb11a775ac9f9232265eb6bc750930149f3c213278983d0cdbb"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x82768",
+        "exheader_sha256": [
+          "4a74e9f1dd1a821263b700ed9ccd79cee4b0c4e486cd007494053b3e70bc122c"
+        ],
+        "code_sha256": [
+          "d3c92811d47bee5fc8f9676c465bf33c563de337f892260cb94d454b851b5b8e"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Korea. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-oot3d-freecam",
+      "name": "Free Camera",
+      "title": "The Legend of Zelda: Ocarina of Time 3D",
+      "title_ids": [
+        "0004000000033500",
+        "0004000000033600"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000033500/freecam/code.ips",
+        "sha256": "5175a1ce3de5b6e116773c5662cbb8202d8c4cc03a79b13e1f1177a8c8cda0d5"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x8DDE0",
+        "exheader_sha256": [
+          "af7cb8f73dd4df1040a56b54c7da0351ed91671265b800d9e4f91ec146e37353",
+          "33001f5fed4224ab1aba63497623be629a6e45de27685bd02a5d359c7a85b788"
+        ],
+        "code_sha256": [
+          "ef210566e1d9d16879a746dfb063fcbad232f0171d860de906531ecc526cc020",
+          "16a6b0aa4c4784680220a6f780f7f8a73cfb205557aa9f9f0e705179e0613220"
+        ]
+      },
+      "notes": "Turns the camera with the C-Stick, at 30 FPS. L-targeting, first person, cutscenes and fixed camera areas keep the game's camera. Conflicts with other code patches, 60 FPS included. Idea from Nessy's OoT3D Standalone Free Cam and the OoT3D Randomizer's free camera, and built on their findings on the game's camera. USA and Europe."
+    },
+    {
+      "id": "rf-oot3d-freecam-kor",
+      "name": "Free Camera",
+      "title": "The Legend of Zelda: Ocarina of Time 3D",
+      "title_ids": [
+        "000400000008F800"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/000400000008F800/freecam/code.ips",
+        "sha256": "f5ac836f30e2f2172e5abb2e77c4178027a273b9dcded8566618c17bfbfaf901"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x87768",
+        "exheader_sha256": [
+          "4a74e9f1dd1a821263b700ed9ccd79cee4b0c4e486cd007494053b3e70bc122c"
+        ],
+        "code_sha256": [
+          "d3c92811d47bee5fc8f9676c465bf33c563de337f892260cb94d454b851b5b8e"
+        ]
+      },
+      "notes": "Turns the camera with the C-Stick, at 30 FPS. L-targeting, first person, cutscenes and fixed camera areas keep the game's camera. Conflicts with other code patches, 60 FPS included. Idea from Nessy's OoT3D Standalone Free Cam and the OoT3D Randomizer's free camera, and built on their findings on the game's camera. Korea."
+    },
+    {
+      "id": "rf-sm3dl-60fps-usa",
+      "name": "60 FPS",
+      "title": "Super Mario 3D Land",
+      "title_ids": [
+        "0004000000054000"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000054000/fps60/code.ips",
+        "sha256": "ea1555a02cf719d6b69c16a8677dafccc863b8d62e2dd3b54b09602627544a92"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x9C684",
+        "exheader_sha256": [
+          "5d2ee437072451b2d3a49bf387305c49932828f592322c678dfa4429bb860742"
+        ],
+        "code_sha256": [
+          "c705711154b1c514d7a0b5d133fabff42834110b198bd4cf86397d0d1c1597e9"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA. Conflicts with other code patches. Wider Culling and No Cutscene Bars can't be used with it."
+    },
+    {
+      "id": "rf-sm3dl-60fps-eur-jpn",
+      "name": "60 FPS",
+      "title": "Super Mario 3D Land",
+      "title_ids": [
+        "0004000000053F00",
+        "0004000000054100"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000053F00/fps60/code.ips",
+        "sha256": "449679d29db01ac77d2cbdeb9a8c23d3de72a49e62039bb69d890680e124b492"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x9C684",
+        "exheader_sha256": [
+          "7a6525640e4970883394b48cef0465168a24d65a40602a6af6cd559ba52fdffd",
+          "f33f22442c60575a3939542784cbcd0d26f394cce20f384c64834cac51685fab"
+        ],
+        "code_sha256": [
+          "e1d7e188ff88467df776c17cec45c44857fadf5b699944baa8cddcae7d939e64",
+          "885dcaed5994076732b1f99e452a6f06493c23464ae0509ebbf44b8c6fd614a7"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Europe and Japan. Conflicts with other code patches. Wider Culling and No Cutscene Bars can't be used with it."
+    },
+    {
+      "id": "rf-sm3dl-60fps-kor-twn",
+      "name": "60 FPS",
+      "title": "Super Mario 3D Land",
+      "title_ids": [
+        "0004000000089D00",
+        "0004000000089E00"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000089D00/fps60/code.ips",
+        "sha256": "fb9dd91c202756e92322300854a09aaf0cca059496d2b4fbf66768aa1be92819"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x97000",
+        "exheader_sha256": [
+          "5675c0090a8fe34d7bd4a3997e473ef16dad13e9b108908b25cdec2ed87bda92",
+          "e6d91b6ed323b7c95187e893d785e60c71701711723e9dcd92c5ebb2acb85ca1"
+        ],
+        "code_sha256": [
+          "820940dc19b86f8d47515973d9f1484c4efc0571a729c294e85b53e5097fda56",
+          "6207415ee0c6d2dff53d65b39cc2b05318a3b25e62e39639ab2a7243d96357f0"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Korea and Taiwan. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-mm3d-60fps-rev1",
+      "name": "60 FPS",
+      "title": "The Legend of Zelda: Majora's Mask 3D",
+      "title_ids": [
+        "0004000000125500",
+        "0004000000125600"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000125500/fps60/code.ips",
+        "sha256": "2a6210aa704ba51ef38a1b0ca0c7d1a92e537ae8218c697fc4ea2d13c2ddd95b"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x13B498",
+        "exheader_sha256": [
+          "afa78204964aeda92bd69d00e72c20e5579cb0ae1fcb15a9690b570f8cf3c6d9",
+          "c0cabcdd1f5e227bb000ce3668655bcca03eeb6730f1198f48ee6ca4d24503d9"
+        ],
+        "code_sha256": [
+          "6eec27b1827eab2c87744ac38066d569ffe6fe75790b1eb3300bd91f5099038d"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA and Europe. Conflicts with other code patches. Can't be used with Project Restoration.",
+      "version_chip": {
+        "label": "Rev 1",
+        "tip": "For the Rev 1 game."
+      }
+    },
+    {
+      "id": "rf-mm3d-60fps-rev0",
+      "name": "60 FPS",
+      "title": "The Legend of Zelda: Majora's Mask 3D",
+      "title_ids": [
+        "0004000000125500",
+        "0004000000125600"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000125500/fps60/code_rev0.ips",
+        "sha256": "623af91d50123ac4e76e787691efdd014cd1ce7260ea8d1fe9d2fc06b9f5f764"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code_rev0.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x13B49C",
+        "exheader_sha256": [
+          "9ab7967e554f12728f6f862659fdd9e4ae7941fccd2c76708641bd3656a65dce",
+          "0f53a3c142cc0c32aa5efc791478659ff36d497eb31a45f4ec59c7a514bbf25c"
+        ],
+        "code_sha256": [
+          "050a58834365187ca67211eef0a29816715e9ab9f7289e8372b06fb906620580"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA and Europe. Conflicts with other code patches. Can't be used with Project Restoration.",
+      "version_chip": {
+        "label": "Rev 0",
+        "tip": "For the original game (Rev 0).",
+        "code_crc32": [
+          "c75021d9"
+        ]
+      }
+    },
+    {
+      "id": "rf-mm3d-60fps-kor",
+      "name": "60 FPS",
+      "title": "The Legend of Zelda: Majora's Mask 3D",
+      "title_ids": [
+        "0004000000185D00"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000185D00/fps60/code.ips",
+        "sha256": "526d9a4193ebfffd3b81e2c4efc311a3780a9f461faca79ae019c8a77a249b9d"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "bss_size": "0x13B49C",
+        "exheader_sha256": [
+          "2bdb6a2b999f4962e82b658e343c0ed1092e05f3994b87227cf86826c1b26213"
+        ],
+        "code_sha256": [
+          "15607c4552f9349dc2a436996283ba0b56f212fa868ec6c2b11850ef333be484"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Korea. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-re-revelations-60fps-usa",
+      "name": "60 FPS",
+      "title": "Resident Evil: Revelations",
+      "title_ids": [
+        "0004000000060200"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000060200/fps60/code.ips",
+        "sha256": "140fc7d63385427c7027b80a24f705607f7b544f44a92f05eb497474f10975c9"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "ac4ee8900d15f166edcb79595ce95c0685108f9e4a3e903741b7dc178cefdf95"
+        ],
+        "code_sha256": [
+          "139471a5a2f7c3bd2b8ba241e7e93194eb734e264bfca0076204793b4b3fb1f7"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-mgs3d-60fps-usa",
+      "name": "60 FPS",
+      "title": "Metal Gear Solid: Snake Eater 3D",
+      "title_ids": [
+        "0004000000081E00"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000081E00/fps60/code.ips",
+        "sha256": "ae6c04d99e8b63411bf7d52779f755fb5995dd30df155d581fa5ee4941d30c79"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "2342e9e5528a23ed60b71f2ddcd34d87f78dd852def282367cd3cf510ca72469"
+        ],
+        "code_sha256": [
+          "10c7d3496a864b340a312593dfe2c44edcf99c42c7829683930d150de1a13df7"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA. Conflicts with other code patches, 30 FPS included."
+    },
+    {
+      "id": "rf-mgs3d-30fps-usa",
+      "name": "30 FPS",
+      "title": "Metal Gear Solid: Snake Eater 3D",
+      "title_ids": [
+        "0004000000081E00"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/0004000000081E00/fps30/code.ips",
+        "sha256": "00022f4fe6616f143a066ee99414035d0682cf351ab6cbdbc99f14c26a61289f"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "2342e9e5528a23ed60b71f2ddcd34d87f78dd852def282367cd3cf510ca72469"
+        ],
+        "code_sha256": [
+          "10c7d3496a864b340a312593dfe2c44edcf99c42c7829683930d150de1a13df7"
+        ]
+      },
+      "notes": "Runs the game at 30 FPS. USA. Conflicts with other code patches, 60 FPS included."
+    },
+    {
+      "id": "rf-msr-60fps",
+      "name": "60 FPS",
+      "title": "Metroid: Samus Returns",
+      "title_ids": [
+        "00040000001BB200",
+        "00040000001BFB00"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/00040000001BB200/fps60/code.ips",
+        "sha256": "fb031f408b308a6ba5717197da7960f47c36af95ac539015520df5e05848b864"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "aa4507a12e4be0802885d6f196b344b2c84247423bd5aaf887d5e378cb22052d",
+          "b3db485c5547b0ea16de949fd753cf0184cfe77c04e78235d875009a89d2f7f4"
+        ],
+        "code_sha256": [
+          "669090e6caeef405aaf4d2b884749460f8f0b868ecd158c7f1943ac235c102c6",
+          "41ec2b6ac078aed182dfae809aec2d0fce899009a705cec6fabc816e3abc1c31"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-msr-60fps-001bfc00",
+      "name": "60 FPS",
+      "title": "Metroid: Samus Returns",
+      "title_ids": [
+        "00040000001BFC00"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/00040000001BFC00/fps60/code.ips",
+        "sha256": "e47002b190cee0832d20f5eb8d206dac3af3f210c61f5bf5a26d372fd324e935"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "3c358286dfdcb712926e9ac3c8b319beaaf30c5b521c01b5764011c293f06d38"
+        ],
+        "code_sha256": [
+          "c7deb58ed9c6abef1a5aff0b2ccf0d618f09e1f367e846b233e954e24908a4d4"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-luigis-mansion-60fps-usa",
+      "name": "60 FPS",
+      "title": "Luigi's Mansion",
+      "title_ids": [
+        "00040000001D1900"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/00040000001D1900/fps60/code.ips",
+        "sha256": "a1411856301d7b6d9a50b8a2106a1160a84c97ef88a37c5fd9da8e654a478833"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "36ad695f8f30edd64917c264b5001078e48285806dd883430f65129e802b1747"
+        ],
+        "code_sha256": [
+          "020d72b197ffa9e076045cc10b51d9a5a6ff012d802392295123195ec57bbb5e"
+        ]
+      },
+      "notes": "Runs the game at 60 FPS. USA. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-theatrhythm-cc-detail-usa",
+      "name": "High Detail Models",
+      "title": "Theatrhythm Final Fantasy: Curtain Call",
+      "title_ids": [
+        "00040000000FD500"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/00040000000FD500/nolod/code.ips",
+        "sha256": "55d1cac6a61af09a24bdb4a7104f8302a6c4a970ac34460065f4b89b47a206d3"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "e66488115e40f50d8a677f23c251a3b5a5336d0c2a6c00affa9083bf46e8e80f"
+        ],
+        "code_sha256": [
+          "6e2b7bbf6e0b379637c34887ad0e93db68f836ae93e9d4a8978b32323787b10c"
+        ]
+      },
+      "notes": "Keeps all four party members as 3D models in Battle Music Stages. USA. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-xenoblade-detail-eur",
+      "name": "High Detail Models",
+      "title": "Xenoblade Chronicles 3D",
+      "title_ids": [
+        "000400000F700200"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/000400000F700200/nolod/code.ips",
+        "sha256": "931347395bd2e5995c8816830ae6c522293437354fce082f3a3c14c5ef8fdb66"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "584a70878e1d1136abcf40ecaf0dbe0b3f9ae39d5b01a4c9bc9ff842dbe5c010"
+        ],
+        "code_sha256": [
+          "c1028103038f1d80b73f11bbdb8d943f792b2b1ebc65073eb0d8bad7ee573813"
+        ]
+      },
+      "notes": "Keeps characters and models at full detail at a distance. Europe. Conflicts with other code patches."
+    },
+    {
+      "id": "rf-xenoblade-detail-jpn",
+      "name": "High Detail Models",
+      "title": "Xenoblade Chronicles 3D",
+      "title_ids": [
+        "000400000F700000"
+      ],
+      "author": "rfandango",
+      "author_url": "https://github.com/rfandango",
+      "licence": "GPL-3.0",
+      "homepage": "https://github.com/rfandango/azahar-rf",
+      "verified": false,
+      "source": {
+        "type": "github_repo_path",
+        "repo": "rfandango/azahar-rf",
+        "ref": "c6b535df8e9e157a91fa0f82ff7ab5872749cd73",
+        "path": "src/android/app/src/main/assets/bundled_mods/000400000F700000/nolod/code.ips",
+        "sha256": "89c6747241caecbf08545b53cdf31f60f5b273ba9d27135960833056c4e5db43"
+      },
+      "install": {
+        "rules": [
+          {
+            "from": "code.ips",
+            "to": "exefs/code.ips"
+          }
+        ]
+      },
+      "requires": "code-manifest",
+      "code_manifest": {
+        "format": 1,
+        "exheader_sha256": [
+          "f18e934dd1e9ff5ef4ff8b5c569269b8fb818a2e5ea1db6e7acca918ac19b4bc"
+        ],
+        "code_sha256": [
+          "8e3f78b20a8011b0394c75769b450dc69e23c10a64dfa2d7ac10e471c6f56530"
+        ]
+      },
+      "notes": "Keeps characters and models at full detail at a distance. Japan. Conflicts with other code patches."
     }
   ],
   "versions": [

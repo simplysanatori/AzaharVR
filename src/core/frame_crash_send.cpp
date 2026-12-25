@@ -16,6 +16,7 @@
 
 #include <fmt/format.h>
 
+#include "common/frame_app.h"
 #include "common/scm_rev.h"
 #include "core/frame_crash_config.h"
 
@@ -27,7 +28,7 @@
 namespace Core::CrashReport {
 
 std::string BuiltInDsn() {
-    return AZAHARFRAME_SENTRY_DSN_VALUE;
+    return Common::FrameApp::Get().send_reports ? AZAHARFRAME_SENTRY_DSN_VALUE : "";
 }
 
 bool CanSend() {
@@ -39,11 +40,12 @@ bool CanSend() {
 }
 
 std::string ReleaseName() {
+    const std::string app = std::string(Common::FrameApp::Get().id) + "@";
     const std::string version = Common::g_build_version;
     if (!version.empty() && version != "0") {
-        return "azaharframe@" + version;
+        return app + version;
     }
-    return "azaharframe@" + std::string(Common::g_scm_rev).substr(0, 9);
+    return app + std::string(Common::g_scm_rev).substr(0, 9);
 }
 
 std::string Environment() {
@@ -165,8 +167,8 @@ void SendEnvelope(sentry_envelope_t* envelope, void* state) {
         }
         const httplib::Headers headers{
             {"X-Sentry-Auth",
-             fmt::format("Sentry sentry_version=7, sentry_client=azaharframe/1, sentry_key={}",
-                         t->dsn.key)},
+             fmt::format("Sentry sentry_version=7, sentry_client={}/1, sentry_key={}",
+                         Common::FrameApp::Get().id, t->dsn.key)},
         };
         const auto res =
             client.Post(t->dsn.path, headers, payload, "application/x-sentry-envelope");
@@ -253,6 +255,10 @@ SendResult Send(const Report& r, const std::string& dsn_text, const std::string&
     SendResult result;
     Transport transport_state;
     transport_state.result = &result;
+    if (!Common::FrameApp::Get().send_reports) { // whatever address it was given
+        result.error = "Sending Is Off";
+        return result;
+    }
     if (!ParseDsn(dsn_text, transport_state.dsn)) {
         result.error = "No Place to Send To";
         return result;
@@ -383,6 +389,10 @@ SendResult SendFeedback(const Feedback& f, const std::string& dsn_text, const st
     SendResult result;
     Transport transport_state;
     transport_state.result = &result;
+    if (!Common::FrameApp::Get().send_reports) { // whatever address it was given
+        result.error = "Sending Is Off";
+        return result;
+    }
     if (!ParseDsn(dsn_text, transport_state.dsn)) {
         result.error = "No Place to Send To";
         return result;

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "common/async_handle.h"
 #include "common/hash.h"
 #include "common/thread_worker.h"
 #include "video_core/pica/regs_pipeline.h"
@@ -13,35 +14,6 @@
 
 #define LAYOUT_HASH static_cast<u64>(sizeof(T)), static_cast<u64>(alignof(T))
 #define FIELD_HASH(x) static_cast<u64>(offsetof(T, x)), static_cast<u64>(sizeof(x))
-
-namespace Common {
-
-struct AsyncHandle {
-public:
-    AsyncHandle(bool is_done_ = false) : is_done{is_done_} {}
-
-    [[nodiscard]] bool IsDone() noexcept {
-        return is_done.load(std::memory_order::relaxed);
-    }
-
-    void WaitDone() noexcept {
-        std::unique_lock lock{mutex};
-        condvar.wait(lock, [this] { return is_done.load(std::memory_order::relaxed); });
-    }
-
-    void MarkDone(bool done = true) noexcept {
-        std::scoped_lock lock{mutex};
-        is_done = done;
-        condvar.notify_all();
-    }
-
-private:
-    std::condition_variable condvar;
-    std::mutex mutex;
-    std::atomic_bool is_done{false};
-};
-
-} // namespace Common
 
 namespace Vulkan {
 
@@ -217,6 +189,7 @@ static_assert(std::is_trivial_v<VertexLayout>);
 struct AttachmentInfo {
     VideoCore::PixelFormat color;
     VideoCore::PixelFormat depth;
+    u8 sample_count;
 
     static consteval u64 StructHash() {
         constexpr u64 STRUCT_VERSION = 0;
@@ -228,7 +201,7 @@ struct AttachmentInfo {
                                    LAYOUT_HASH,
 
                                    // fields
-                                   FIELD_HASH(color), FIELD_HASH(depth));
+                                   FIELD_HASH(color), FIELD_HASH(depth), FIELD_HASH(sample_count));
     }
 };
 static_assert(std::is_trivial_v<AttachmentInfo>);
@@ -274,6 +247,9 @@ struct DynamicPipelineInfo {
 
     Common::Rectangle<u32> scissor;
     Common::Rectangle<s32> viewport;
+    /// Viewport depth bounds; carry the PICA depth range when the shader does not write depth.
+    float depth_min = 0.f;
+    float depth_max = 1.f;
 
     bool operator==(const DynamicPipelineInfo& other) const noexcept {
         return std::memcmp(this, &other, sizeof(DynamicPipelineInfo)) == 0;

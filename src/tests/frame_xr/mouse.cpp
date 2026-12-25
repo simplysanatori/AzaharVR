@@ -202,7 +202,7 @@ TEST_CASE("Mouse: its mapping, defaults and the file", "[frame_xr]") {
     CHECK(o.touch == -1);
     CHECK(o.mode == 0);
     CHECK(o.speed == kCursorSpeedNormal);
-    CHECK(o.recentre);
+    CHECK_FALSE(o.recentre); // AzaharVR input: a touchpad's default now
 }
 
 TEST_CASE("Mouse: the hub keeps its mapping, listens, switches the mode", "[frame_xr]") {

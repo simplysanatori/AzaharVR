@@ -44,8 +44,10 @@
 
 namespace FrameXr::Menu {
 
-/// As Cheats::Online::Source.
-enum class CheatSource : uint8_t { User, Developer, Sharkive };
+/// As Cheats::Online::Source. AzaharVR sm3dl: BuiltIn, the app's own fixes to a game's code
+/// (frame_xr/sm3dl_fixes.h): not in the game's cheat file, never deleted; the Verified chip as
+/// the developer's own.
+enum class CheatSource : uint8_t { User, Developer, Sharkive, BuiltIn };
 
 /// As Cheats::Online::CheatInfo; the index in CheatsModel::cheats is SetCheatEnabled's.
 struct CheatItem {
@@ -57,6 +59,13 @@ struct CheatItem {
     std::string version_note;
     /// "" unless the cheat belongs to a section/folder (e.g. "Party Member 1").
     std::string category;
+    /// AzaharVR sm3dl: shown while the row is hovered ("" none).
+    std::string tooltip;
+    /// AzaharVR sm3dl: can't be used on this copy (its switch disabled, off; `tooltip` says why).
+    bool unavailable = false;
+    /// AzaharVR sm3dl: the Recommended badge after the name (as the Mods list's), and first in
+    /// its section.
+    bool recommended = false;
     bool operator==(const CheatItem&) const = default;
 };
 
@@ -74,6 +83,10 @@ struct CheatsModel {
 
 /// The chip's text from a version note: "for v1.0, this game is v1.1" gives "v1.0".
 std::string VersionChip(const std::string& version_note);
+
+/// AzaharVR sm3dl: the mark after a cheat's name: the Recommended badge when recommended, else
+/// the Verified chip for the developer's own; a built-in fix shows none (name_chip.h NameChip).
+int CheatChip(const CheatItem& cheat);
 
 /// AzaharFrame scroll: a cheat made for another version of the game (it has a version chip).
 bool CheatForOtherVersion(const CheatItem& cheat);
@@ -97,7 +110,8 @@ struct CheatRow {
     bool operator==(const CheatRow&) const = default;
 };
 /// The list: uncategorized this-version cheats, then collapsible category groups (auto-collapsed
-/// when there are > 3 categories, toggled via `toggled_groups`), then For Another Version.
+/// when there are > 3 categories, toggled via `toggled_groups`), then For Another Version. In
+/// each, recommended cheats first.
 std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open,
                                 const std::set<std::string>& toggled_groups);
 std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open);

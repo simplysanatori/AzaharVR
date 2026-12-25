@@ -351,15 +351,15 @@ std::vector<Quad> PowerLayers::UpdateHud2(const In& in) {
         powers_at_hud_ ? K2::ScreenRect{powers_at_.left, powers_at_.right, powers_at_.down,
                                         powers_at_.up}
                        : K2::ScreenRect{};
+    const K2::Pieces pieces = K2::g_live.GetPieces();
     const K2::Layout layout = K2::LayoutFor(
         hud, powers,
-        static_cast<float>(Settings::values.vr_kiu_hud_opacity.GetValue()) / 100.0f);
+        static_cast<float>(Settings::values.vr_kiu_hud_opacity.GetValue()) / 100.0f, pieces.boss);
     K2::g_live.SetLayout(layout);
     if (!layout.on) {
         return quads;
     }
     // Nothing to draw (all the pieces away): no layer (it would count against the runtime's).
-    const K2::Pieces pieces = K2::g_live.GetPieces();
     bool any = false;
     for (std::size_t i = 0; i < K2::kPieces; ++i) {
         any = any || (pieces.alpha[i] * layout.opacity * 1000.0f >= 1.0f &&

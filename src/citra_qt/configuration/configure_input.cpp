@@ -338,6 +338,11 @@ bool ConfigureInput::CheckForDuplicateMap(const Common::ParamPackage& params,
                                           InputBinding this_binding) {
     auto const current_binding = GetMapping(params);
     bool abort = false;
+    // AzaharVR: Share Buttons lets one Frame button drive several 3DS buttons, so no "Key Already
+    // Bound" for the Frame's own buttons then.
+    if (params.Get("engine", "") == "frame_xr" && Settings::values.vr_share_buttons.GetValue() != 0) {
+        return false;
+    }
     if (current_binding.binding_type != InputBindingType::Empty &&
         !(current_binding.binding_type == this_binding.binding_type &&
           current_binding.index == this_binding.index &&

@@ -115,7 +115,9 @@ inline GpuSecond TakeGpuSecond() {
 // Dynamic Resolution's rule with the screens as quads (frame_xr/dynamic_resolution.h XrRules). The
 // owner: on the standalone headsets it runs while Dynamic Resolution is on; off, as before, only
 // with AZAHARFRAME_GPU_BUSY=1. The switch wins: =0 off, =1 on (any other value: off, as before).
-// The Frame and PC: only the switch, as before. Live: frame_xr writes g_on each second (and at
+// The Frame and PC: it runs with Dynamic Resolution too, for a game that stays slow
+// (frame_xr/dynamic_resolution.h SlowRules); XrRules sees its time there only with the switch
+// (GpuBusyJudged). Live: frame_xr writes g_on each second (and at
 // VR's start and stop, and a toggle), the renderer reads it at each command buffer.
 inline std::atomic<bool> g_on{false}; ///< Dynamic Resolution on, in VR (frame_xr writes)
 /// AzaharVR: Optimize is measuring (frame_xr/optimize_probe.h): the timer runs for it too, unless
@@ -128,18 +130,18 @@ constexpr GpuBusySwitch GpuBusySwitchFrom(const char* env) {
     }
     return env[0] == '1' && env[1] == '\0' ? GpuBusySwitch::On : GpuBusySwitch::Off;
 }
+/// Whether it runs now, with Dynamic Resolution `dynamic_on`.
+constexpr bool GpuBusyRuns(GpuBusySwitch sw, bool dynamic_on) {
+    return sw == GpuBusySwitch::On || (sw == GpuBusySwitch::Unset && dynamic_on);
+}
 #ifdef AZAHARVR_QUEST
 inline constexpr bool kGpuBusyWithDynamic = true;
 #else
 inline constexpr bool kGpuBusyWithDynamic = false;
 #endif
-/// Whether the timer may ever run (its query pool is made).
-constexpr bool GpuBusyMayRun(GpuBusySwitch sw, bool with_dynamic = kGpuBusyWithDynamic) {
-    return sw == GpuBusySwitch::On || (sw == GpuBusySwitch::Unset && with_dynamic);
-}
-/// Whether it runs now, with Dynamic Resolution `dynamic_on`.
-constexpr bool GpuBusyRuns(GpuBusySwitch sw, bool dynamic_on,
-                           bool with_dynamic = kGpuBusyWithDynamic) {
+/// Whether XrRules judges by its time, with Dynamic Resolution `dynamic_on`.
+constexpr bool GpuBusyJudged(GpuBusySwitch sw, bool dynamic_on,
+                             bool with_dynamic = kGpuBusyWithDynamic) {
     return sw == GpuBusySwitch::On || (sw == GpuBusySwitch::Unset && with_dynamic && dynamic_on);
 }
 

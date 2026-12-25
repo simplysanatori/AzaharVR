@@ -500,6 +500,9 @@ struct Shared {
     std::atomic<uint64_t> game_swaps{0};
     // Active core's native frame period in microseconds (defaults to 3DS kEmuFrameUs).
     std::atomic<double> emu_frame_us{kEmuFrameUs};
+    // Emulation thread, AzaharVR timing: how long it waited for the headset's pictures (the GPU or
+    // the release thread, one behind) since the frame limiter last took it (NoteEmuWait).
+    std::atomic<int64_t> emu_wait_us{0};
     // XR side.
     std::atomic<bool> lock_switch{true};  ///< AZAHARFRAME_XR_PACE_LOCK (not 0)
     std::atomic<bool> file_off{false};    ///< user/xr_pace_off exists
@@ -526,6 +529,12 @@ struct Shared {
 inline Shared& Get() {
     static Shared shared;
     return shared;
+}
+
+/// AzaharVR timing: the emulation thread waited this long for the headset's pictures: not work
+/// (FrameLimiter::LastIntervalWork).
+inline void NoteEmuWait(int64_t us) {
+    Get().emu_wait_us.fetch_add(us, std::memory_order_relaxed);
 }
 
 /// The frame limiter's half of the lock, once per game frame. The XR side publishes each game

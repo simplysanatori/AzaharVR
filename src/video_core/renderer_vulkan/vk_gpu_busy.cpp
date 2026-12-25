@@ -15,8 +15,7 @@ namespace Vulkan {
 
 GpuBusyTimer::GpuBusyTimer(const Instance& instance) {
     // Off by default (owner decision for 1.2.0): AZAHARFRAME_GPU_BUSY=1 turns it on. AzaharFrame
-    // frameblack: on the standalone headsets also while Dynamic Resolution is on (Begin decides
-    // per command buffer). When it can never run, no query pool is made, so Begin and End write
+    // frameblack: also while Dynamic Resolution is on (Begin decides per command buffer). When it can never run, no query pool is made, so Begin and End write
     // no timestamps.
     namespace DR = VideoCore::DynamicResolution;
     const DR::GpuBusySwitch from = DR::GpuBusySwitchFrom(std::getenv("AZAHARFRAME_GPU_BUSY"));

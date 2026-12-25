@@ -12,6 +12,7 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 #include <QObject>
 
@@ -30,6 +31,10 @@ public:
     /// `menu_open`: whether the in-game menu is open (the list is read again every second
     /// then, for changes made in Azahar's window).
     FrameCheats(Core::System& system, std::function<bool()> menu_open, QObject* parent);
+    /// AzaharVR sm3dl: saves the running game's own settings file (a built-in fix's switch).
+    void SetSaveGameSettings(std::function<void()> save) {
+        save_game_settings = std::move(save);
+    }
     ~FrameCheats() override;
 
     /// The in-game menu opened on this game: read its cheats and publish them.
@@ -60,4 +65,8 @@ private:
     bool published = false;
     std::function<bool()> menu_open;
     bool adding = false; ///< AzaharFrame ui2: Add Cheat's keyboard is open
+    /// AzaharVR sm3dl: the list's entries after the game's own: which built-in fix each is
+    /// (the list as last published), -1 for the game's cheats.
+    std::vector<int> builtin_at;
+    std::function<void()> save_game_settings;
 };

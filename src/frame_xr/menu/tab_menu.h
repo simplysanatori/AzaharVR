@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -87,6 +88,9 @@ enum class Id : int {
     // Controls
     ControlsPage,
     TouchpadTouch,       ///< AzaharFrame menu: the Touchpad row (Tap for Input, Click for Input)
+    TouchpadSide,        ///< AzaharVR input, index: 0 Left, 1 Right, 2 Both
+    TouchpadTouchLeft,   ///< AzaharVR input, with Both: the left one's Tap or Click for Input
+    PointerDot,          ///< AzaharVR input, index: 0 Off, 1 While Touching, 2 Always
     EditControls,        ///< AzaharFrame menu
     RemapChip,           ///< AzaharFrame remap, index: the 3DS button (DsButton) of a chip
     RemapCancel,         ///< AzaharFrame remap: stop listening
@@ -153,6 +157,8 @@ enum class Id : int {
     TextureFilter,      ///< AzaharFrame menuux: texture_filter, per game
     AsyncShaders,       ///< AzaharFrame menuux: async_shader_compilation, per game
     AccurateImageCopies, ///< AzaharFrame accxfer, xfergpu: image_copy_accuracy, per game
+    EvenFramePacing, ///< AzaharVR timing: pace_render_ahead, per game
+    New3dsClock, ///< AzaharVR timing: new_3ds_clock, per game
     FastForwardSpeed,   ///< AzaharFrame menuux: turbo_limit, global
     FastForwardAudio,   ///< AzaharFrame ffaudio: fast_forward_audio, per game (Sped Up, Normal Pitch, Muted)
     ImmersiveMode,
@@ -359,15 +365,18 @@ enum class Id : int {
     KiuSubtitleSize, ///< AzaharFrame kiu140: a slider, 50 to 250 percent (vr_kiu_subtitle_size)
     KiuTalkPortraits, ///< AzaharFrame kiuaim: index: Hidden, Shown (vr_kiu_talk_portraits)
     KiuTalkPortraitsOpacity, ///< AzaharFrame kiuaim: a slider, 20 to 100 percent, while Shown
+    KiuPortraitsBoth, ///< index: Off Hand, Both Sides, while Shown (vr_kiu_portraits_both)
     KiuPortraitsLinked, ///< index: Separate, Linked, while Shown (vr_kiu_portraits_linked)
     KiuPortraitsAcross, ///< a slider, -40 to 40 degrees, while Separate (vr_kiu_portraits_across)
     KiuPortraitsHeight, ///< a slider, -40 to 40 degrees, while Separate (vr_kiu_portraits_height)
     KiuStickClick, ///< AzaharFrame kiucam: index: Switch Camera, Swap Screens (vr_kiu_stick_click)
+    KiuDodge, ///< index: Off, L3, B (vr_kiu_dodge)
     Kiu60Fps, ///< AzaharFrame kiu60: index: Off, On (vr_kiu_60fps)
     Pd3dsCamera, ///< Optional PokeDaisy 3DS mod: index: Off, On (vr_pd3ds_camera)
     Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
     Pd3dsCompanion,         ///< PokeDaisy 3DS: Off, On (vr_pd3ds_companion)
-    Pd3dsCompanionLocation, ///< PokeDaisy 3DS: Secondary Screen, Side Panel
+    Pd3dsCompanionLocation, ///< PokeDaisy 3DS / DS: Secondary Screen, Side Panel
+    PdCompanionFlat,        ///< PokeDaisy DS: Off, On (pd_companion_flat)
     PokeHudUpscaling, ///< PokeDaisy (GBA/GB): MMPX, xBRZ, Same as Game, Off (vr_pokedaisy_hud_upscaling)
     KiuHideOffHand, ///< AzaharFrame kiuhands: index: Off, On (vr_kiu_hide_off_hand)
     KiuPowerMenu, ///< AzaharFrame kiuaim: index: Off, Off Hand, Health Bar, Middle, Score (vr_kiu_power_menu)
@@ -428,6 +437,8 @@ enum class Id : int {
     GamesHeader, ///< the Settings tab's Games rows, with a Games tab only
     DownloadGameCovers, ///< a switch: covers by themselves
     DownloadThumbnails, ///< for the games the Games tab shows
+    CoversRomM,         ///< the player's RomM server: a dialog or the keyboard
+    CoversGridKey,      ///< the player's SteamGridDB key, the same
     LayerDepth,       ///< a slider, 0 to kMaxLevel (layer_depth)
     Ds3dDepth,        ///< DS games: a slider, 0 to 100 % (ds_3d_depth), shown while Layer Depth is on
     InvertDepth,      ///< a switch (invert_depth), shown while Layer Depth is on
@@ -465,11 +476,23 @@ enum class Id : int {
     ColorCorrection,  ///< GB/GBA/DS LCD colour correction (draft label)
     GbPalette,        ///< GB/DMG live colour palette preset (draft label)
     GbaMapSplit,      ///< GBA Depth Layers gen-3 map BG split: Merged / Split All (draft label)
+    CustomLayers,     ///< GBA: a switch (gba_custom_layers); while on, a slider for each layer:
+    LayerBackground1, ///< -100..+100 % from the game's own depth (IsLayerOffset, in this order)
+    LayerBackground2,
+    LayerBackground3,
+    LayerBackground4,
+    LayerSprites,
     CameraZoom,       ///< 3DS experimental 3D world zoom-out: 100..160% (draft label)
     CameraPullback,   ///< Immersive Full (6DoF) camera pullback: -100..+300 cm (draft label)
     /// AzaharVR: Position's Move Screens (PC schemes only): the menu goes, the grips grab the
     /// screens until B (docs/PCVR_PLAN.md 3.4)
     MoveScreensMode,
+    /// Edit Controls: Share Buttons (global): a pressed button is added, nothing swaps (draft label)
+    ShareButtons,
+    /// The Graphics section's pages: each opens the rows behind it (RowBehind; draft labels)
+    More3dSettings,
+    PictureSettings,
+    PerformanceSettings,
     Count
 };
 constexpr int kIdCount = static_cast<int>(Id::Count);
@@ -478,6 +501,14 @@ constexpr int kIdCount = static_cast<int>(Id::Count);
 constexpr int kLabelIndex = -3;
 /// An open menu's own area (no action, but nothing under it is hit).
 constexpr int kMenuAreaIndex = -2;
+
+/// Custom Layer Depth's sliders, and the layer each moves (Common::LayerDepth::LayerOffsets).
+constexpr bool IsLayerOffset(Id id) {
+    return id >= Id::LayerBackground1 && id <= Id::LayerSprites;
+}
+constexpr std::size_t LayerOffsetIndex(Id id) {
+    return static_cast<std::size_t>(id) - static_cast<std::size_t>(Id::LayerBackground1);
+}
 
 /// What the beam points at: an item and, for segmented buttons, menus and slots, the option.
 struct Target {
@@ -604,6 +635,7 @@ struct MenuModel {
     bool immersive_offset_set = false;
     // Stats
     bool show_stats = false;
+    bool share_buttons = false; ///< Edit Controls' Share Buttons (vr_share_buttons)
     int stats_position = 0; ///< 0 In Front, 1 On Wrist (AzaharFrame statspos)
     /// AzaharVR statsorder: the stats panel's rows, a list per group, in order (stats_rows.h).
     std::vector<std::vector<std::pair<std::string, std::string>>> stats;
@@ -622,6 +654,10 @@ struct MenuModel {
     float controls_picture_aspect = 0.0f;
     uint8_t controls_scheme = 0; ///< AzaharVR pchelp: the Input::ControllerScheme they are for
     int touchpad_touch = 0; ///< AzaharFrame menuux: 0 Tap for Input, 1 Click for Input
+    bool two_touchpads = false;  ///< AzaharVR input: a controller with two is connected
+    int touchpad_side = 1;       ///< 0 Left, 1 Right, 2 Both
+    int touchpad_touch_left = 0; ///< 0 Tap for Input, 1 Click for Input
+    int pointer_dot = 1;         ///< 0 Off, 1 While Touching, 2 Always
     int bottom_screen_reticle = 0; ///< AzaharFrame mouse: 0 Off, 1 Left, 2 Right, 3 Headset
     int reticle_at_edge = 0;       ///< AzaharFrame mouse: 0 Follow, 1 Snap to Middle
     int reticle_speed = 20;        ///< AzaharFrame reticle: tenths of 1x (5 to 40)
@@ -689,15 +725,18 @@ struct MenuModel {
     int kiu_subtitle_height = -40; ///< AzaharFrame kiu140 (vr_kiu_subtitle_height)
     int kiu_subtitle_size = 100; ///< AzaharFrame kiu140 (vr_kiu_subtitle_size)
     int kiu_stick_click = 0; ///< AzaharFrame kiucam (vr_kiu_stick_click)
+    int kiu_dodge = 0; ///< (vr_kiu_dodge)
     int kiu_60fps = 0; ///< AzaharFrame kiu60 (vr_kiu_60fps)
     int pd3ds_camera = 0; ///< Optional PokeDaisy 3DS mod (vr_pd3ds_camera)
     int pd3ds_zoom = 0;   ///< Optional PokeDaisy 3DS mod (vr_pd3ds_zoom)
     int poke_hud_upscaling = 0; ///< PokeDaisy's HUD (vr_pokedaisy_hud_upscaling)
     int pd3ds_companion = 0;          ///< vr_pd3ds_companion
     int pd3ds_companion_location = 0; ///< vr_pd3ds_companion_location
+    int pd_companion_flat = 0;        ///< pd_companion_flat
     int kiu_hide_off_hand = 1; ///< AzaharFrame kiuhands (vr_kiu_hide_off_hand)
     int kiu_talk_portraits = 1; ///< AzaharFrame kiuaim (vr_kiu_talk_portraits)
     int kiu_talk_portraits_opacity = 50; ///< percent, 20 to 100 (vr_kiu_talk_portraits_opacity)
+    int kiu_portraits_both = 0; ///< AzaharFrame kiutalkplace (vr_kiu_portraits_both)
     int kiu_portraits_linked = 0; ///< AzaharFrame kiuaim (vr_kiu_portraits_linked)
     int kiu_portraits_across = 12; ///< degrees (vr_kiu_portraits_across)
     int kiu_portraits_height = -25; ///< degrees (vr_kiu_portraits_height)
@@ -726,6 +765,8 @@ struct MenuModel {
     int texture_filter = 0;      ///< index into OptionsFor(Id::TextureFilter)
     bool async_shaders = false;
     int accurate_image_copies = 1; ///< AzaharFrame accxfer, xfergpu: 0 Off, 1 Automatic, 2 On
+    bool even_frame_pacing = true; ///< AzaharVR timing
+    bool new_3ds_clock = false; ///< AzaharVR timing
     int fast_forward_speed = 1;  ///< index into OptionsFor(Id::FastForwardSpeed)
     int fast_forward_audio = 1;  ///< Settings::FastForwardAudio, an index of OptionsFor(Id::FastForwardAudio)
     int immersive_mode = 0;      ///< AzaharFrame kiumode: the stored value, 0 to 4 (4 Angel's Aim)
@@ -818,6 +859,8 @@ struct MenuModel {
     int super_resolution_sharpness = 75; ///< 0..100% sharpness
     int meta_super_resolution = 0; ///< 0 Off, 1 Normal, 2 Quality (Meta Quest MQSR)
     bool has_meta_super_resolution = false; ///< True when XR_FB_composition_layer_settings is active
+    /// AzaharVR: Frame Generation's rows; not on the Quest and the XR Elite (FrameGenOffered)
+    bool frame_gen_row = true;
     int frame_gen = 0;            ///< 0 Off, 1 2x, 2 3x, 3 60, 4 90, 5 120 (LSFG)
     int frame_gen_flow = 75;      ///< 25..100% LSFG optical-flow scale
     int frame_gen_state = 0;      ///< FrameXr::Vis::FrameGenState (live status)
@@ -826,6 +869,9 @@ struct MenuModel {
     int color_correction = 0;     ///< 0 Off, 1 On / DS Lite, 2 DS Phat
     int gb_palette = 0;           ///< 0 Auto, 1..9 curated DMG/GBC palettes
     bool gba_map_split = false;   ///< GBA Depth Layers: false Merged, true Split All
+    bool custom_layers = false;   ///< GBA: Custom Layer Depth
+    std::array<int, 5> layer_offsets{}; ///< its layers', -100..+100 % (LayerOffsetIndex)
+    uint32_t layers_shown = 0;    ///< the layers with a slider, a bit each; 0: all of them
     bool operator==(const MenuModel&) const = default;
 };
 
@@ -839,7 +885,21 @@ std::vector<Tab> RailTabs(const MenuModel& model);
 /// TabApplies, and for the Games tab whether it has a list to show (GamesTabApplies).
 bool TabShown(Tab tab, const MenuModel& model);
 
-enum class Page { Tabs, SaveSlots, LoadSlots };
+/// More3d, Picture and Performance: the Graphics section's rows behind a row (RowBehind).
+enum class Page { Tabs, SaveSlots, LoadSlots, More3d, Picture, Performance, Count };
+/// The page a row opens (Tabs: none), and the row that opens a page (Id::None: not one of these).
+constexpr Page PageOf(Id id) {
+    return id == Id::More3dSettings        ? Page::More3d
+           : id == Id::PictureSettings     ? Page::Picture
+           : id == Id::PerformanceSettings ? Page::Performance
+                                           : Page::Tabs;
+}
+constexpr Id RowOf(Page page) {
+    return page == Page::More3d        ? Id::More3dSettings
+           : page == Page::Picture     ? Id::PictureSettings
+           : page == Page::Performance ? Id::PerformanceSettings
+                                       : Id::None;
+}
 
 /// AzaharFrame autosave: the Settings tab's sections (owner decision, round 2).
 /// AzaharVR: Console (DS, GBA and Game Boy games) drawn first.
@@ -863,9 +923,13 @@ bool SectionShown(SettingsSection section, const MenuModel& model);
 /// The section Settings shows: `section`, or Console when the console changed (`new_console`) to
 /// one that has it, or General when the console does not have `section`.
 SettingsSection OpeningSection(SettingsSection section, const MenuModel& model, bool new_console);
-/// The rows of the Position tab, or of a section of the Settings tab, in order as they show now.
+/// The rows of the Position tab, or of a section of the Settings tab, in order as they show now
+/// (those behind its pages too: DrawnRowIds has them as they are drawn).
 std::vector<Id> RowIds(Tab tab, const MenuModel& model,
                        SettingsSection section = SettingsSection::General);
+/// The Graphics section's rows as `page` draws them: its own list ends with the rows that open its
+/// pages, those with a row behind them. Without pages (GraphicsRowsBehindPages): RowIds.
+std::vector<Id> DrawnRowIds(const MenuModel& model, Page page);
 /// How many of the section's rows come before this one, for the running game's console.
 int RowsBefore(Id id, SettingsSection section, const MenuModel& model);
 /// Per-game settings (Azahar's Properties have most of them too): a change in Per-Game is the
@@ -905,22 +969,25 @@ std::vector<Id> AngelsAimFirstPersonRows(const MenuModel& model);
 /// scope (MenuModel::mods.angels_aim.shown, scope 1); -1 in every other game and in Global.
 int RecommendedModeIndex(const MenuModel& model);
 /// The per-game rows of a tab (the Settings tab: of `section`) the running game has its own
-/// value for, in order: what the Per-Game tooltip counts and Use Global Values for All clears.
+/// value for, in order: what the Per-Game tooltip counts and Use Global Values for All clears. On
+/// one of the Graphics section's pages its rows alone; the section itself has them all.
 std::vector<Id> GameValueRows(const MenuModel& model, Tab tab,
                               SettingsSection section = SettingsSection::General,
-                              ModsSegment mods_segment = ModsSegment::Mods);
+                              ModsSegment mods_segment = ModsSegment::Mods, Page page = Page::Tabs);
 /// The Per-Game tooltip: "No Per-Game Values Set", "1 Per-Game Value Set", "3 Per-Game Values Set".
 std::string GameValueCount(std::size_t n);
 
 /// What the menu looks like now (the host's, changed by the beam and the sticks).
 struct MenuView {
     Tab tab = Tab::Main;
-    Page page = Page::Tabs; ///< the Main tab's slot lists
+    Page page = Page::Tabs; ///< the Main tab's slot lists, the Graphics section's pages
     SettingsSection section = SettingsSection::General; ///< AzaharFrame autosave
     ControlsSection controls_section = ControlsSection::Buttons;
     Target hover;
     Target pressed;
     std::array<float, static_cast<int>(Tab::Count)> scroll{}; ///< dp scrolled down
+    /// The Graphics section's pages have their own, so its list is where it was after one.
+    std::array<float, static_cast<int>(Page::Count)> page_scroll{};
     Id open_menu = Id::None;  ///< a menu button whose menu is open
     Id tooltip = Id::None;    ///< the one-line explanation of a row
     int tooltip_index = -1;   ///< AzaharFrame modcat: which row's (ModVersion, ModNote, PackNote, ModCompat, PackCompat)
@@ -959,12 +1026,34 @@ struct MenuView {
     bool operator==(const MenuView&) const = default;
 };
 
+/// One of the Graphics section's pages shows.
+inline bool OnRowsPage(const MenuView& view) {
+    return view.tab == Tab::Settings && view.section == SettingsSection::Graphics &&
+           RowOf(view.page) != Id::None && GraphicsRowsBehindPages();
+}
+/// The scroll of the list that shows: a page's own, else the tab's (`browser`: a file browser is
+/// over the page, and scrolls with the tab's).
+float& ShownScroll(MenuView& view, bool browser);
+/// Leaves one of the Graphics section's pages when it can't show: another tab or section, or its
+/// rows went (the game ended).
+void RowsPageKeep(const MenuModel& model, MenuView& view);
+/// The Graphics section's file browsers (Custom Shader, Import Lossless.dll) scroll with the tab's
+/// scroll: the list is back where it was when one closes.
+struct BrowserReturn {
+    std::optional<float> list;
+    bool open = false;
+    void Press(MenuView& view);                         ///< the row that opens one was pressed
+    void Update(const ZipModel& zip, MenuView& view); ///< each frame
+};
+
 /// AzaharFrame menuux: Internal Resolution's choices are 1x to kMaxResolution (the XR screens
 /// stop at 8x: renderer_vulkan_xr.cpp); Texture Filter's are these Settings::TextureFilter values
 /// (Anime4K is OpenGL only); Fast Forward Speed's these turbo_limit percentages.
 constexpr int kMaxResolution = 8;
 constexpr std::array<int, 5> kTextureFilters{0, 2, 3, 4, 5};
 constexpr std::array<int, 4> kFastForwardSpeeds{150, 200, 300, 400};
+/// AzaharVR input: the Touchpad row's label: "Right Touchpad" while Left Touchpad has its own row.
+std::string TouchpadLabel(const MenuModel& model);
 /// AzaharFrame menuux: the line under the Touchpad row for its value (0 Tap, 1 Click).
 std::string TouchpadSupporting(int value);
 
@@ -1000,6 +1089,9 @@ int SecondScreenIndex(const CoreCaps& core, int value);
 /// value (Passthrough where it is not offered shows as Black, which is what it shows).
 std::vector<std::string> BackgroundOptions(bool passthrough_ok);
 int BackgroundValue(bool passthrough_ok, int index);
+/// The tooltip of Background's segment `index` as drawn: Passthrough is not drawn where it is
+/// not offered, so Chroma Key's segment keeps Chroma Key's tip.
+std::string BackgroundOptionTip(bool passthrough_ok, int index);
 int BackgroundIndex(bool passthrough_ok, int value);
 /// AzaharVR passthrough: See-Through Sky's lock: BackgroundBlack while the Background shows black
 /// (Black, or Passthrough where the runtime does not offer it), else None.
@@ -1170,7 +1262,8 @@ private:
     /// Returns where the rows end. DrawOpenMenu draws that menu over everything, last.
     float DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& view,
                        const std::vector<Row>& rows, const Rect& c, const Rect& list, float y,
-                       float control_x0, Rect& open_anchor, int& open_selected);
+                       float control_x0, Rect& open_anchor, int& open_selected,
+                       float row_h = kRowH);
     void DrawOpenMenu(Kit& kit, const MenuModel& model, const MenuView& view, const Rect& pane,
                       const Rect& open_anchor, int open_selected);
     /// AzaharFrame kiuaim: `ids` as rows from `y` (the Angel's Aim page's); returns their end.

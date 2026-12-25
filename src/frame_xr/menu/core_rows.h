@@ -35,4 +35,12 @@ std::optional<Common::AltCore::DriverOption> OptionOf(Id id);
 bool RowApplies(Id id, const CoreCaps& core);
 bool TabApplies(Tab tab, const CoreCaps& core); ///< Games: see TabShown (tab_menu.h)
 
+/// Whether the Graphics section keeps most of its rows on pages behind the rows at its end. True
+/// unless a program built from this tree turns it off, before its menu first opens.
+bool GraphicsRowsBehindPages();
+void SetGraphicsRowsBehindPages(bool on);
+/// The row a Graphics row is behind: Id::More3dSettings, PictureSettings or PerformanceSettings.
+/// Id::None: in the section's own list, as any row not named here (a new one always shows).
+Id RowBehind(Id id, const CoreCaps& core);
+
 } // namespace FrameXr::Menu

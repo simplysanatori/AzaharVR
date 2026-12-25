@@ -15,6 +15,8 @@ add_library(frame_cores STATIC EXCLUDE_FROM_ALL
     core_backend.h
     ds_gl/ds_gl.h
     ds_gl/ds_gl_decl.h
+    ds_gl/ds_gl_sprites.cpp
+    ds_gl/ds_gl_sprites.h
     ds_gl/ds_gl_state.h
     ds_gl/ds_gl_vk.cpp
     ds_gl/ds_gl_vk.h
@@ -66,7 +68,7 @@ create_target_directory_groups(frame_cores)
 target_include_directories(frame_cores SYSTEM PRIVATE
     ${CMAKE_SOURCE_DIR}/externals/melonDS/src
     ${CMAKE_SOURCE_DIR}/externals/gba-ds/src
-    ${CMAKE_SOURCE_DIR}/externals/mgba/include
+    ${GBADS_MGBA_INCLUDE_DIR} # externals/gbads_cmake: mGBA with gba-ds's patches
 )
 
 target_link_libraries(frame_cores
@@ -91,6 +93,13 @@ if (TARGET pokedaisy)
     target_sources(frame_cores PRIVATE pokedaisy_driver.cpp pokedaisy_driver.h)
     target_link_libraries(frame_cores PRIVATE pokedaisy)
     target_compile_definitions(frame_cores PUBLIC HAVE_POKEDAISY) # frame_driver.h's declarations
+endif()
+
+# PokeDaisy's DS companion, read only (externals/pokedaisy_cmake's pokedaisy_nds)
+if (TARGET pokedaisy_nds)
+    target_sources(frame_cores PRIVATE pokedaisy_nds.cpp pokedaisy_nds.h)
+    target_link_libraries(frame_cores PRIVATE pokedaisy_nds)
+    target_compile_definitions(frame_cores PUBLIC HAVE_POKEDAISY_DS) # pokedaisy_nds.h
 endif()
 
 if (USE_SYSTEM_FAAD)

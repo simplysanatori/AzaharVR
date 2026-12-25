@@ -340,7 +340,8 @@ TEST_CASE("FrameXr presets: Kid Icarus: Uprising (Japan, 30000) gives starting v
     CHECK(!v.factor_3d.UsingGlobal());
     CHECK(v.async_shader_compilation.GetValue());
     CHECK(!v.async_shader_compilation.UsingGlobal());
-    CHECK(!v.async_shader_compilation.GetValue(true)); // the global value untouched
+    CHECK(v.async_shader_compilation.GetValue(true) ==
+          v.async_shader_compilation.GetDefault()); // the global value untouched
     CHECK(v.vr_motion_clarity_normal.GetValue());
     CHECK(!v.vr_motion_clarity_normal.UsingGlobal());
     CHECK(v.vr_motion_clarity_match_bottom.GetValue());
@@ -828,6 +829,19 @@ Mods::ModInfo MakeMod(std::string id, bool managed, Mods::ModState state = Mods:
     return m;
 }
 } // namespace
+
+TEST_CASE("FrameXr Angel's Aim starts on Direct Aim without the C-Stick mod",
+          "[frame_xr][kiu][presets]") {
+    using FrameXr::Kiu::FirstPerson::DirectAimFromStart;
+    constexpr u64 eur = 0x0004000000030200, usa = 0x0004000000030100, jpn = 0x0004000000030000;
+    CHECK(DirectAimFromStart(false, eur, 4));
+    CHECK(DirectAimFromStart(false, usa, 4));
+    CHECK_FALSE(DirectAimFromStart(false, jpn, 4)); // not made for it
+    CHECK_FALSE(DirectAimFromStart(false, eur, 0)); // another Immersive Mode of the player's
+    CHECK(DirectAimFromStart(true, eur, 0));        // the mod aims there
+    CHECK(DirectAimFromStart(true, jpn, 0));
+    CHECK_FALSE(DirectAimFromStart(false, 0x0004000000054000, 4)); // another game
+}
 
 TEST_CASE("FrameXr CStickModInstalled: catalogue ids and files", "[frame_xr][kiu][kiuedge]") {
     using Mods::ModState;

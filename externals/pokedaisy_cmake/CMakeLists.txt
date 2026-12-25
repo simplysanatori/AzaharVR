@@ -64,6 +64,7 @@ add_library(pokedaisy STATIC EXCLUDE_FROM_ALL
     "${PD_DIR}/3ds/core/pd_stats.c"
     "${PD_DIR}/3ds/core/pd_stats_gen.c"
     "${PD_DIR}/3ds/core/pd_style.c"
+    "${PD_DIR}/3ds/core/pd_save_tables_gen.c" # pd_save.c's tables only (pd_tables.c reads them)
     "${PD_DIR}/3ds/core/pd_tables.c"
     "${PD_DIR}/3ds/core/pd_tables_gen.c"
     "${PD_DIR}/3ds/core/pd_text_gen.c"
@@ -75,9 +76,11 @@ add_library(pokedaisy STATIC EXCLUDE_FROM_ALL
     "${PD_DIR}/3ds/core/pd_ui_battle_gen5.c"
     "${PD_DIR}/3ds/core/pd_ui_boxes.c"
     "${PD_DIR}/3ds/core/pd_ui.c"
+    "${PD_DIR}/3ds/core/pd_ui_achievements.c"
     "${PD_DIR}/3ds/core/pd_ui_card.c"
     "${PD_DIR}/3ds/core/pd_ui_dex.c"
     "${PD_DIR}/3ds/core/pd_ui_guide.c"
+    "${PD_DIR}/3ds/core/pd_ui_home.c"
     "${PD_DIR}/3ds/core/pd_ui_map.c"
     "${PD_DIR}/3ds/core/pd_ui_nuzlocke.c"
     "${PD_DIR}/3ds/core/pd_ui_party.c"
@@ -184,4 +187,83 @@ else()
 endif()
 if (COMMAND target_disable_warnings)
     target_disable_warnings(pokedaisy)
+endif()
+
+# The DS companion (read only): PokeDaisy's field read and the desktop DS companion's pages over the shared
+# pd_ui above. Needs melonds_core for NDS.h (pk_nds_field_gpu.cpp, pk_nds_call_melonds.cpp) and its JIT_ENABLED,
+# so struct layouts match. frame_cores links it for pokedaisy_nds.cpp, with HAVE_POKEDAISY_DS defined.
+set(PD_NDS "${PD_CPP}/nds")
+if (NOT TARGET melonds_core)
+    message(STATUS "PokeDaisy DS: skipped (no melonds_core target)")
+    return()
+endif()
+if (NOT EXISTS "${PD_DIR}/linux/libretro-ds/companion_ui.cpp")
+    message(STATUS "PokeDaisy DS: skipped (externals/pokedaisy has no DS sources)")
+    return()
+endif()
+
+add_library(pokedaisy_nds STATIC EXCLUDE_FROM_ALL
+    "${PD_NDS}/pk_nds_field.cpp"
+    "${PD_NDS}/pk_nds_field_gpu.cpp"
+    "${PD_NDS}/pk_nds_call.cpp"
+    "${PD_NDS}/pk_nds_call_melonds.cpp"
+
+    "${PD_DIR}/linux/dsperate/companion.cpp"
+    "${PD_DIR}/linux/dsperate/map_art.cpp"
+    "${PD_DIR}/linux/dsperate/party_view.cpp"
+    "${PD_DIR}/linux/dsperate/bag_view.cpp"
+    "${PD_DIR}/linux/dsperate/dex_view.cpp"
+    "${PD_DIR}/linux/dsperate/map_view.cpp"
+    "${PD_DIR}/linux/dsperate/guide_view.cpp"
+    "${PD_DIR}/linux/libretro-ds/companion_ui.cpp"
+    "${PD_DIR}/linux/libretro-ds/layout.cpp"
+
+    "${PD_DIR}/3ds/core/pd_ds_save.c"
+    "${PD_DIR}/3ds/core/pd_ds_tables_gen.c"
+    # pd_ds_save.c's box record helpers (pd_box_mon_*, pd_save_is_shiny ...). The GBA side leaves
+    # pd_save.c out (its host supplies the save files); nothing of it opens a file here.
+    "${PD_DIR}/3ds/core/pd_save.c"
+)
+
+# stubs/nds first: libretro.h (the pad ids companion_ui.cpp names) and, one folder up, pd_version.h (companion_ui.cpp
+# includes "../pd_version.h": our build's version, not PokeDaisy's desktop one).
+target_include_directories(pokedaisy_nds
+    PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stubs/nds"
+        "${PROJECT_SOURCE_DIR}/src"
+    PUBLIC
+        "${PD_DIR}/linux/dsperate"
+        "${PD_DIR}/linux/libretro-ds"
+        "${PD_NDS}"
+)
+target_include_directories(pokedaisy_nds SYSTEM INTERFACE
+    "${PD_DIR}/linux/dsperate"
+    "${PD_DIR}/linux/libretro-ds"
+    "${PD_NDS}"
+)
+target_compile_definitions(pokedaisy_nds PUBLIC HAVE_POKEDAISY_DS)
+target_link_libraries(pokedaisy_nds PUBLIC pokedaisy PRIVATE melonds_core)
+if (WIN32) # AzaharVR: mkdir / access / fsync (companion_ui.cpp's settings file)
+    target_link_libraries(pokedaisy_nds PRIVATE win32_posix)
+endif()
+
+set_target_properties(pokedaisy_nds PROPERTIES
+    C_STANDARD 11
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS ON
+    CXX_STANDARD 20
+    CXX_STANDARD_REQUIRED ON
+    # companion_ui.cpp and layout.cpp have unprefixed helpers: keep them out of the binary's symbol table.
+    C_VISIBILITY_PRESET hidden
+    CXX_VISIBILITY_PRESET hidden
+    POSITION_INDEPENDENT_CODE ON
+    INTERPROCEDURAL_OPTIMIZATION FALSE
+)
+if (MSVC)
+    target_compile_options(pokedaisy_nds PRIVATE /W0)
+else()
+    target_compile_options(pokedaisy_nds PRIVATE -w)
+endif()
+if (COMMAND target_disable_warnings)
+    target_disable_warnings(pokedaisy_nds)
 endif()

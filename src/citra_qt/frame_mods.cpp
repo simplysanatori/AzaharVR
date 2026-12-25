@@ -43,6 +43,7 @@
 #include "core/mods/library.h"
 #include "core/mods/zip_install.h" // AzaharFrame zipinstall
 #include "citra_qt/frame_crash_guard.h" // AzaharFrame compat
+#include "citra_qt/frame_dqxi.h" // AzaharVR dqxi
 #include "citra_qt/frame_preload_confirm.h" // AzaharFrame memguard
 #include <cmath>
 #include "common/scm_rev.h"
@@ -594,6 +595,7 @@ void FrameMods::RefreshLoaded() {
     OffThread(
         this, [tid] { return Mods::Default().ListLoaded(tid); },
         [this, tid](const std::vector<Mods::ModInfo>& list) {
+            FrameDqxi::ModsListed(tid, list); // AzaharVR dqxi: its row in the Homebrew tab
             if (tid != title_id) {
                 return;
             }
@@ -1008,6 +1010,10 @@ void FrameMods::PollProgress() {
         text += fmt::format(" {}%", std::min<u64>(100, st.done * 100 / st.total)); // AzaharFrame mega
         // AzaharFrame fixes7: the size too, so a slow start still shows it moving
         text += " \u00b7 " + Menu::ProgressSizeText(st.done, st.total);
+    }
+    // AzaharVR layerpatches: a mod built from the game's own files
+    if (st.phase == Mods::State::Phase::Installing && st.total > 0) {
+        text = fmt::format("Building {}%", std::min<u64>(100, st.done * 100 / st.total));
     }
     if (!text.empty() && text != o->note) {
         o->note = text;

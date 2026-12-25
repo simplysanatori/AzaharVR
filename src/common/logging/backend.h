@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string_view>
 #include "common/logging/filter.h"
 #ifdef HAVE_LIBRETRO
@@ -39,4 +40,8 @@ void SetGlobalFilter(const Filter& filter);
 bool SetRegexFilter(const std::string& regex);
 
 void SetColorConsoleBackendEnabled(bool enabled);
+
+/// AzaharVR stallwatch: lines written to the log file before `until_us` (steady_clock, in
+/// microseconds since its epoch) are flushed as they are written, not once a second.
+void FlushEachLineUntil(std::int64_t until_us);
 } // namespace Common::Log

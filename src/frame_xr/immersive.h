@@ -95,6 +95,10 @@ struct ScreenLayers {
     /// AzaharFrame kiutalk: the characters alone instead, when the image has their strip
     /// (video_core/kiu_talk.h).
     bool bottom_talk = false;
+    /// AzaharFrame kiutalkplace: Portrait Side: Both Sides: a card's share of the talk quad's width,
+    /// one at each end (video_core/kiu_talk.h CellFor); 0: one card. And the off hand's side.
+    float bottom_talk_cell = 0.0f;
+    bool bottom_talk_right = false;
     /// AzaharFrame kiu1s: the bottom screen is Angel's Aim's pause panel, in front, to point at.
     bool pause_panel = false;
     /// AzaharFrame kiu1s: both screens are where the game's menu puts them (Angel's Aim's menu

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <utility>
@@ -15,6 +16,7 @@
 #include "GPU3D_OpenGL.h"
 #include "NDS.h"
 
+#include "common/frame_test_switches.h"
 #include "common/logging/log.h"
 #include "frame_cores/ds_gl/ds_gl_state.h"
 #include "frame_cores/nds_gl_edge.h"
@@ -47,8 +49,20 @@ struct SpriteDispCntTag {};
 struct CompositorTag {};
 struct ClearPlaneTag {};
 struct ClearBitmapTag {};
+struct Framebuffer3DTag {};
 struct Wide {};
 struct Small {};
+struct LayersLineTag {};
+struct SpritesLineTag {};
+struct FinalLineTag {};
+struct CaptureLineTag {};
+struct AllLayersTag {};
+struct AllLayerFbsTag {};
+struct LayersVramTag {};
+struct LayersPaletteTag {};
+struct AtlasTag {};
+struct AtlasFbTag {};
+struct SpritesDirtyTag {};
 constexpr auto Open(ScanlinesTag);
 constexpr auto Open(LayersTag);
 constexpr auto Open(OamTag);
@@ -57,8 +71,20 @@ constexpr auto Open(SpriteDispCntTag);
 constexpr auto Open(CompositorTag);
 constexpr auto Open(ClearPlaneTag);
 constexpr auto Open(ClearBitmapTag);
+constexpr auto Open(Framebuffer3DTag);
 constexpr auto Open(Wide);
 constexpr auto Open(Small);
+constexpr auto Open(LayersLineTag);
+constexpr auto Open(SpritesLineTag);
+constexpr auto Open(FinalLineTag);
+constexpr auto Open(CaptureLineTag);
+constexpr auto Open(AllLayersTag);
+constexpr auto Open(AllLayerFbsTag);
+constexpr auto Open(LayersVramTag);
+constexpr auto Open(LayersPaletteTag);
+constexpr auto Open(AtlasTag);
+constexpr auto Open(AtlasFbTag);
+constexpr auto Open(SpritesDirtyTag);
 template struct Opened<&melonDS::GLRenderer2D::ScanlineConfig, ScanlinesTag>;
 template struct Opened<&melonDS::GLRenderer2D::LayerConfig, LayersTag>;
 template struct Opened<&melonDS::GLRenderer2D::OAM, OamTag>;
@@ -67,8 +93,20 @@ template struct Opened<&melonDS::GLRenderer2D::SpriteDispCnt, SpriteDispCntTag>;
 template struct Opened<&melonDS::GLRenderer2D::CompositorShader, CompositorTag>;
 template struct Opened<&melonDS::GLRenderer3D::ClearShaderPlain, ClearPlaneTag>;
 template struct Opened<&melonDS::GLRenderer3D::ClearShaderBitmap, ClearBitmapTag>;
+template struct Opened<&melonDS::GLRenderer3D::MainFramebuffer, Framebuffer3DTag>;
 template struct Opened<&melonDS::GLRenderer::CaptureOutput256FB, Wide>;
 template struct Opened<&melonDS::GLRenderer::CaptureOutput128FB, Small>;
+template struct Opened<&melonDS::GLRenderer2D::LastLine, LayersLineTag>;
+template struct Opened<&melonDS::GLRenderer2D::LastSpriteLine, SpritesLineTag>;
+template struct Opened<&melonDS::GLRenderer::LastLine, FinalLineTag>;
+template struct Opened<&melonDS::GLRenderer::LastCapLine, CaptureLineTag>;
+template struct Opened<&melonDS::GLRenderer2D::AllBGLayerTex, AllLayersTag>;
+template struct Opened<&melonDS::GLRenderer2D::AllBGLayerFB, AllLayerFbsTag>;
+template struct Opened<&melonDS::GLRenderer2D::VRAMTex_BG, LayersVramTag>;
+template struct Opened<&melonDS::GLRenderer2D::PalTex_BG, LayersPaletteTag>;
+template struct Opened<&melonDS::GLRenderer2D::SpriteTex, AtlasTag>;
+template struct Opened<&melonDS::GLRenderer2D::SpriteFB, AtlasFbTag>;
+template struct Opened<&melonDS::GLRenderer2D::SpriteDirty, SpritesDirtyTag>;
 
 /// Of the layer's states, the game's own renderer has the first.
 struct InState {
@@ -160,6 +198,8 @@ public:
     void RenderFrame() override {
         seal.Add(GPU3D, GetScaleFactor());
         GLRenderer3D::RenderFrame();
+        // Depth and attributes: for its own fog and edges alone, and drawn over by the next.
+        DsGl::Discard(this->*Open(Framebuffer3DTag{}));
         seal.Remove(GPU3D);
     }
 
@@ -174,6 +214,50 @@ private:
 class StereoGl::Eye2D final : public melonDS::GLRenderer2D {
 public:
     using melonDS::GLRenderer2D::GLRenderer2D;
+
+    ~Eye2D() override {
+        if (flat_sprites) {
+            this->*Open(AtlasTag{}) = own_atlas;
+            this->*Open(AtlasFbTag{}) = own_atlas_fb;
+        }
+        if (shares_layers) {
+            // The game's own renderer's: it deletes them
+            std::fill(std::begin(this->*Open(AllLayersTag{})),
+                      std::end(this->*Open(AllLayersTag{})), 0u);
+        }
+    }
+
+    /// After Init. The backgrounds melonDS prerenders from video memory and palettes, before
+    /// they are scrolled, are the same for every renderer: the eye samples those of the game's own
+    /// renderer (`flat`, the same engine), which draws each line after the eyes (DrawScanline), and
+    /// draws, loads and keeps none of its own. Its prerendering draws into no framebuffer and its
+    /// loads go to no texture: ds_gl leaves both out.
+    void ShareLayers(melonDS::GLRenderer2D& flat) {
+        GLuint(&layers)[22] = this->*Open(AllLayersTag{});
+        GLuint(&fbs)[22] = this->*Open(AllLayerFbsTag{});
+        GLuint& vram = this->*Open(LayersVramTag{});
+        GLuint& palette = this->*Open(LayersPaletteTag{});
+        glDeleteFramebuffers(22, fbs);
+        glDeleteTextures(22, layers);
+        glDeleteTextures(1, &vram);
+        glDeleteTextures(1, &palette);
+        const GLuint(&flat_layers)[22] = flat.*Open(AllLayersTag{});
+        std::copy(std::begin(flat_layers), std::end(flat_layers), std::begin(layers));
+        std::fill(std::begin(fbs), std::end(fbs), 0u);
+        vram = 0;
+        palette = 0;
+        shares_layers = true;
+    }
+
+    /// After Init. Where the eye's sprites make the same list as the game's own renderer's
+    /// (NdsDepth::SameSpriteList) and both prerender them on the same line, the eye samples that
+    /// renderer's atlas and draws none (DrawScanline); elsewhere it prerenders its own, so its
+    /// sprites' video memory and palettes stay its own.
+    void ShareSprites(melonDS::GLRenderer2D& flat) {
+        flat_sprites = &flat;
+        own_atlas = this->*Open(AtlasTag{});
+        own_atlas_fb = this->*Open(AtlasFbTag{});
+    }
 
     /// Between frames.
     void Set(bool draw_, NdsDepth::Eye eye, const NdsDepth::LayerShifts& depth,
@@ -207,9 +291,32 @@ public:
     }
 
     void DrawScanline(u32 line) override {
-        if (draw) {
+        if (!draw) {
+            return;
+        }
+        if (!flat_sprites) {
             GLRenderer2D::DrawScanline(line);
             MoveBackgrounds(line);
+            return;
+        }
+        // The game's own renderer draws this line after the eye: the atlas the eye samples is still
+        // the one of the lines before, and the one it prerenders now is for the lines after.
+        bool& dirty = this->*Open(SpritesDirtyTag{});
+        const bool flat_dirty = flat_sprites->*Open(SpritesDirtyTag{});
+        if (flat_dirty && !dirty && this->*Open(AtlasTag{}) != own_atlas) {
+            dirty = true; // its sprites up to this line, before that atlas is drawn over
+        }
+        const bool prerenders = dirty;
+        const bool shared =
+            prerenders && flat_dirty &&
+            NdsDepth::SameSpriteList(flat_sprites->*Open(OamTag{}), this->*Open(OamTag{}));
+        if (prerenders) {
+            this->*Open(AtlasFbTag{}) = shared ? 0u : own_atlas_fb;
+        }
+        GLRenderer2D::DrawScanline(line);
+        MoveBackgrounds(line);
+        if (prerenders) {
+            this->*Open(AtlasTag{}) = shared ? flat_sprites->*Open(AtlasTag{}) : own_atlas;
         }
     }
 
@@ -289,11 +396,34 @@ private:
     }
 
     bool draw = false;
+    bool shares_layers = false;
+    const melonDS::GLRenderer2D* flat_sprites = nullptr; ///< ShareSprites
+    GLuint own_atlas = 0;
+    GLuint own_atlas_fb = 0;
     NdsDepth::LayerShifts shifts{};
     Common::LayerDepth::EdgeMode edge_mode = Common::LayerDepth::EdgeMode::Black;
     NdsDepth::DominantEye dominant = NdsDepth::DominantEye::Balanced;
     bool sky_key = false; ///< AzaharVR passthrough: the compositor's uSkyKey
     u32 flat_captures = 0;
+};
+
+/// An engine's layers for the game's own picture. Its lines are drawn as melonDS draws them; what
+/// is put together at line 192 can be left out (NdsDepth::DrawsFlat).
+class StereoGl::Flat2D final : public melonDS::GLRenderer2D {
+public:
+    using melonDS::GLRenderer2D::GLRenderer2D;
+
+    void VBlank() override {
+        if (draw) {
+            GLRenderer2D::VBlank();
+            return;
+        }
+        // What VBlank leaves for the next frame, which starts its sprites and layers at line 0
+        this->*Open(SpritesLineTag{}) = 0;
+        this->*Open(LayersLineTag{}) = 0;
+    }
+
+    bool draw = true; ///< at line 192
 };
 
 /// The polygons, before the renderer among the bases, which reads them.
@@ -314,6 +444,18 @@ public:
 
     NdsEye3D& Scene() {
         return *scene;
+    }
+
+    /// Engine A's and engine B's of the game's own renderer (Eye2D::ShareLayers).
+    void ShareLayers(melonDS::GLRenderer2D& flat_a, melonDS::GLRenderer2D& flat_b) {
+        static_cast<Eye2D&>(*Rend2D_A).ShareLayers(flat_a);
+        static_cast<Eye2D&>(*Rend2D_B).ShareLayers(flat_b);
+    }
+
+    /// Eye2D::ShareSprites.
+    void ShareSprites(melonDS::GLRenderer2D& flat_a, melonDS::GLRenderer2D& flat_b) {
+        static_cast<Eye2D&>(*Rend2D_A).ShareSprites(flat_a);
+        static_cast<Eye2D&>(*Rend2D_B).ShareSprites(flat_b);
     }
 
     void Set(int engine, bool draw, const NdsDepth::LayerShifts& depth,
@@ -403,7 +545,23 @@ void StereoGl::Unseen::Swap(melonDS::GPU& gpu) {
 }
 
 StereoGl::StereoGl(melonDS::NDS& nds) : melonDS::GLRenderer(nds, false) {
+    Rend2D_A = std::make_unique<Flat2D>(GPU.GPU2D_A, *this);
+    Rend2D_B = std::make_unique<Flat2D>(GPU.GPU2D_B, *this);
     Rend3D = std::make_unique<SealedGl3D>(GPU.GPU3D, *this);
+    // A test switch, read again each time a DS game goes over 1x
+    const auto skip = Common::FrameTestSwitches::Value("AZAHARFRAME_DS_FLAT_SKIP");
+    keep_flat = skip && *skip == "0";
+    // A test switch, read again each time a DS game goes over 1x
+    const auto share = Common::FrameTestSwitches::Value("AZAHARFRAME_DS_SHARE_LAYERS");
+    share_layers = !(share && *share == "0");
+    if (!share_layers) {
+        LOG_INFO(Core, "NdsCore: AZAHARFRAME_DS_SHARE_LAYERS=0: each eye prerenders its own "
+                       "backgrounds");
+    }
+    if (keep_flat) {
+        LOG_INFO(Core, "NdsCore: AZAHARFRAME_DS_FLAT_SKIP=0: the game's own picture is drawn whole "
+                       "with Layer Depth too");
+    }
 }
 
 StereoGl::~StereoGl() {
@@ -450,6 +608,12 @@ bool StereoGl::MakeEyes() {
         if (!ok) {
             break;
         }
+        if (share_layers) {
+            of.renderer->ShareLayers(static_cast<melonDS::GLRenderer2D&>(*Rend2D_A),
+                                     static_cast<melonDS::GLRenderer2D&>(*Rend2D_B));
+            of.renderer->ShareSprites(static_cast<melonDS::GLRenderer2D&>(*Rend2D_A),
+                                      static_cast<melonDS::GLRenderer2D&>(*Rend2D_B));
+        }
         of.renderer->Reset();
         of.renderer->SetRenderSettings(settings);
         of.renderer->SetBackBuffer(BackBuffer);
@@ -489,6 +653,8 @@ void StereoGl::DropEyes() {
     ready = {};
     complete = {};
     flat_captures = 0;
+    flat_whole = flat_shown = {true, true};
+    next_skip = skip = ended_skip = unshown = false;
 }
 
 /// A bank of the captures of one renderer to another's.
@@ -515,6 +681,17 @@ bool StereoGl::SetDepth(const NdsDepth::Depth& depth) {
         return true;
     }
     return HasEyes() || MakeEyes();
+}
+
+GLuint StereoGl::OwnPicture(int screen) {
+    void* top = nullptr;
+    void* bottom = nullptr;
+    GetFramebuffers(&top, &bottom);
+    const EyeState& left = Of(NdsDepth::Eye::Left);
+    if (flat_shown[static_cast<std::size_t>(screen)] || !left.renderer) {
+        return *static_cast<const GLuint*>(top);
+    }
+    return left.renderer->Output();
 }
 
 GLuint StereoGl::Picture(NdsDepth::Eye eye, int screen) const {
@@ -552,6 +729,12 @@ void StereoGl::Forget() {
     complete = {};
     ready = {};
     flat_captures = 0;
+    if (skip && HasEyes()) {
+        draws = shown_draws; // the lines up to the next frame's start are drawn for them again
+        SetEyes();
+    }
+    next_skip = skip = ended_skip = unshown = false;
+    skip_unseen.in_row = 0;
 }
 
 void StereoGl::PostSavestate() {
@@ -583,6 +766,12 @@ void StereoGl::SetRenderSettings(melonDS::RendererSettings& to) {
 
 /// Line 215, for the frame that begins at 262.
 void StereoGl::StartScene() {
+    // Whether that frame is drawn without the eyes' pictures (SkipUnseen): only here, at line 215
+    // itself (a renderer made or changed between frames draws the next frame's 3D ahead too), and
+    // not in a game whose frames end without line 262, where a frame begins.
+    const bool allowed = waiting && *waiting && GPU.VCount == 215 && !ends_early;
+    next_skip = skip_unseen.Decide(allowed, (GPU.CaptureCnt & (1u << 31)) != 0,
+                                   [this] { return (*waiting)(); });
     const bool needed = watch.SceneNeeded(GPU.ScreenSwap, wanted.screens);
     const int screen = watch.NextOnTop() ? 0 : 1;
     next_scene = false;
@@ -611,6 +800,14 @@ void StereoGl::StartScene() {
             if (ends && at.end < NdsDepth::kWidth) {
                 now.end = std::max(1, at.end + moved);
             }
+            if (next_skip) {
+                // Prepared, as the view follows the game's over frames; not drawn. Where the
+                // game's scene is the one before, the eye's last still stands for it.
+                if (last && *last == now && GPU.GPU3D.RenderFrameIdentical) {
+                    of.drawn = last;
+                }
+                continue;
+            }
             of.drawn = now;
             eye_scene.Scene().RenderFrameIdentical =
                 last && *last == now && GPU.GPU3D.RenderFrameIdentical;
@@ -636,6 +833,7 @@ void StereoGl::BeginFrame() {
     if (!begun) {
         watch.BeginFrame(GPU.ScreenSwap);
         scene = std::exchange(next_scene, false);
+        skip = std::exchange(next_skip, false);
         ended_shift = next_shift;
     }
     begun = true;
@@ -646,7 +844,14 @@ void StereoGl::BeginFrame() {
     a_on_top = watch.a_on_top;
     lines = 0;
     no_scene = false;
-    draws = shown_depth.Note(wanted, GPU, a_on_top, true);
+    draws = shown_draws = shown_depth.Note(wanted, GPU, a_on_top, true);
+    if (skip) {
+        draws = {}; // nor anything else of the eyes' until the frame has ended (SwapBuffers)
+    }
+    SetEyes();
+}
+
+void StereoGl::SetEyes() {
     for (const NdsDepth::Eye eye : kEyes) {
         const InState state{eye};
         for (int engine = 0; engine < 2; ++engine) {
@@ -654,6 +859,10 @@ void StereoGl::BeginFrame() {
                                   wanted.edge_mode, wanted.dominant, flat_captures);
         }
     }
+}
+
+std::array<bool, 2> StereoGl::Whole() const {
+    return NdsDepth::WholeScreens(lines == kLines, draws, no_scene, a_on_top);
 }
 
 void StereoGl::DrawSprites(u32 line) {
@@ -665,33 +874,39 @@ void StereoGl::DrawSprites(u32 line) {
     if (line == 0) {
         // At line 262, before SwapBuffers: sprites are drawn a line ahead, so a frame starts here
         if (!begun) {
-            const bool all = lines == kLines;
-            const bool a = all && draws[0] && !no_scene;
-            const bool b = all && draws[1];
-            complete = {a_on_top ? a : b, a_on_top ? b : a};
+            complete = Whole();
+            ended_skip = skip;
         }
         BeginFrame();
     }
-    WithEyes([line](EyeRenderer& eye) { eye.DrawSprites(line); });
+    if (!skip) {
+        WithEyes([line](EyeRenderer& eye) { eye.DrawSprites(line); });
+    }
 }
 
 void StereoGl::DrawScanline(u32 line) {
     NoteUnseen();
-    const Windows windows = ReadWindows(GPU);
-    GLRenderer::DrawScanline(line);
     if (!HasEyes()) {
+        GLRenderer::DrawScanline(line);
         return;
     }
     begun = false;
-    const Windows after = ReadWindows(GPU);
-    const u16 scroll = GPU.GPU3D.RenderXPos;
-    for (const NdsDepth::Eye eye : kEyes) {
+    // The eyes first: what they put together of the lines before samples the backgrounds the game's
+    // own renderer prerendered for those (Eye2D::ShareLayers), before it prerenders this line's.
+    // Left out, they take up the next frame's at its line 0 (melonDS's renderers draw nothing at
+    // line 0 but what is of that line).
+    if (!skip) {
+        const Windows windows = ReadWindows(GPU);
+        const u16 scroll = GPU.GPU3D.RenderXPos;
+        for (const NdsDepth::Eye eye : kEyes) {
+            WriteWindows(GPU, windows);
+            GPU.GPU3D.RenderXPos = NdsDepth::ScrollScene(scroll, Of(eye).scene_offset);
+            With(eye, [line](EyeRenderer& renderer) { renderer.DrawScanline(line); });
+        }
+        GPU.GPU3D.RenderXPos = scroll;
         WriteWindows(GPU, windows);
-        GPU.GPU3D.RenderXPos = NdsDepth::ScrollScene(scroll, Of(eye).scene_offset);
-        With(eye, [line](EyeRenderer& renderer) { renderer.DrawScanline(line); });
     }
-    GPU.GPU3D.RenderXPos = scroll;
-    WriteWindows(GPU, after);
+    GLRenderer::DrawScanline(line);
 
     const bool bg0_on = (GPU.GPU2D_A.LayerEnable & 1) != 0;
     no_scene |= draws[0] && !scene && NdsDepth::LineShowsScene(GPU.GPU2D_A.DispCnt, bg0_on);
@@ -704,11 +919,36 @@ void StereoGl::DrawScanline(u32 line) {
 
 void StereoGl::VBlank() {
     NoteUnseen();
-    GLRenderer::VBlank();
+    // The frame's lines are all drawn: what shows the eyes' pictures is known (as at line 262)
+    const NdsDepth::FlatDraws flat =
+        NdsDepth::DrawsFlat(HasEyes(), GPU.CaptureEnable, keep_flat, a_on_top, Whole());
+    auto& flat_a = static_cast<Flat2D&>(*Rend2D_A);
+    auto& flat_b = static_cast<Flat2D&>(*Rend2D_B);
+    flat_a.draw = flat.engines[0];
+    flat_b.draw = flat.engines[1];
+    if (flat.final_pass) {
+        GLRenderer::VBlank();
+    } else {
+        // As GLRenderer::VBlank, without the screens' final pass (no capture: it would draw them)
+        Rend2D_A->VBlank();
+        Rend2D_B->VBlank();
+        this->*Open(FinalLineTag{}) = 0;
+        this->*Open(CaptureLineTag{}) = 0;
+    }
+    flat_a.draw = flat_b.draw = true;
+    flat_whole = flat.screens;
     if (!HasEyes()) {
         return;
     }
-    WithEyes([](EyeRenderer& eye) { eye.VBlank(); });
+    skip_unseen.NoteFrame(GPU.CaptureEnable);
+    if (skip) {
+        ++flat_counts.skipped;
+    } else {
+        ++flat_counts.eyes_frames;
+        flat_counts.final_passes_left_out += flat.final_pass ? 0 : 1;
+        flat_counts.engines_left_out += (flat.engines[0] ? 0 : 1) + (flat.engines[1] ? 0 : 1);
+        WithEyes([](EyeRenderer& eye) { eye.VBlank(); });
+    }
     if (GPU.CaptureEnable) {
         const u32 bank = (GPU.CaptureCnt >> 16) & 3;
         const u32 part = (GPU.CaptureCnt >> 18) & 3;
@@ -743,7 +983,7 @@ void StereoGl::VBlank() {
 
 void StereoGl::VBlankEnd() {
     GLRenderer::VBlankEnd();
-    if (HasEyes()) {
+    if (HasEyes() && !skip) {
         WithEyes([](EyeRenderer& eye) { eye.VBlankEnd(); });
     }
 }
@@ -757,12 +997,38 @@ void StereoGl::AllocCapture(u32 bank, u32 start, u32 len) {
 
 void StereoGl::SwapBuffers() {
     GLRenderer::SwapBuffers();
+    for (std::size_t screen = 0; screen < 2; ++screen) {
+        if (!flat_whole[screen] && !complete[screen]) {
+            // A frame that ended at line 511 (VCOUNT set past 262 after line 192): no line 262, so
+            // the eyes' pictures are not shown, and the left eye's stands for the own one. Such a
+            // game gets its own picture whole from here on.
+            if (flat_counts.missed++ == 0) {
+                LOG_WARNING(Core, "NdsCore: a frame ended without line 262: the game's own picture "
+                                  "is the left eye's there, and drawn whole from now on");
+            }
+            keep_flat = true;
+        }
+    }
+    flat_shown = std::exchange(flat_whole, {true, true});
+    ++flat_counts.frames;
     if (HasEyes()) {
         for (const EyeState& of : eyes) {
             of.renderer->SwapBuffers();
         }
         ready = std::exchange(complete, {});
         shown_shift = ended_shift;
+    }
+    unshown = std::exchange(ended_skip, false);
+    if (HasEyes() && !begun) {
+        // A frame that ended without line 262 (VCOUNT set past it): no frame begins, the next one
+        // is drawn with this one's screens. None is left out from then on.
+        ends_early = true;
+        if (skip) {
+            unshown = true;
+            skip = false;
+            draws = shown_draws;
+            SetEyes();
+        }
     }
 }
 

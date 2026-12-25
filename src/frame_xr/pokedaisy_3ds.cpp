@@ -2,12 +2,14 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 #include "frame_xr/pokedaisy_3ds.h"
 
 #include <atomic>
 #include <chrono>
+#include <cstring>
+#include <memory>
 #include <cstdlib>
 #include <mutex>
 #include <thread>
@@ -15,6 +17,7 @@
 #include "common/frame_emu_poll.h"
 #include "common/frame_test_switches.h"
 #include "common/logging/log.h"
+#include "common/pokedaisy_companion.h"
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/file_sys/romfs_reader.h"
@@ -32,7 +35,6 @@ namespace PD = Input::PokeDaisy3ds;
 
 constexpr const char* kSwitchCamera = "AZAHARFRAME_PD3DS_CAMERA";
 constexpr const char* kSwitchZoom = "AZAHARFRAME_PD3DS_ZOOM";
-constexpr const char* kSwitchCompanion = "AZAHARFRAME_PD3DS_COMPANION";
 constexpr int64_t kStaleStickNs = 200'000'000;
 
 int64_t NowNs() {
@@ -61,10 +63,7 @@ float SwitchZoomFactor() {
 }
 
 bool SwitchCompanionOn() {
-    if (const auto v = Common::FrameTestSwitches::Value(kSwitchCompanion)) {
-        return *v == "1";
-    }
-    return Settings::values.vr_pd3ds_companion.GetValue();
+    return Common::PokeDaisyCompanion::CompanionOn();
 }
 
 class GuestMemory final : public PD::Reader, public PD::Writer {
@@ -126,6 +125,8 @@ std::atomic<bool> g_cancel_load{false};
 PD::CompanionSample g_sample;
 PD::BattleSnapshot g_battle;
 Menu::CompanionViewState g_view;
+// The companion's renderer: made at the first draw (the VR layer's thread), kept while the game runs.
+std::unique_ptr<Menu::PokeDaisyCompanion> g_renderer;
 Menu::PokeDaisyCompanion* g_last_renderer = nullptr;
 std::atomic<uint64_t> g_comp_gen{0};
 std::atomic<bool> g_supported{false};
@@ -331,7 +332,7 @@ void OnVBlank(int64_t /*ticks*/) {
                 if (g_run_serial == serial) {
                     const bool was_active = g_battle.active;
                     g_battle = std::move(next_battle);
-                    if (g_battle.active && !was_active && !CompanionOnSecondaryScreen()) {
+                    if (g_battle.active && !was_active && !Common::PokeDaisyCompanion::OnSecondaryScreen()) {
                         g_view.tab = Menu::CompanionTab::Battle;
                     }
                     g_comp_gen.fetch_add(1, std::memory_order_release);
@@ -349,6 +350,71 @@ void OnVBlank(int64_t /*ticks*/) {
         }
     }
 }
+
+} // namespace
+
+namespace {
+
+bool CompanionTap(float u, float v) {
+    std::lock_guard lock(g_mutex);
+    if (!g_last_renderer) {
+        return false;
+    }
+    g_view.secondary_mode = Common::PokeDaisyCompanion::OnSecondaryScreen();
+    g_view.user_yield_requested = false;
+    const bool changed = g_last_renderer->OnTap(u, v, g_view);
+    if (g_view.user_yield_requested) {
+        g_user_yielded.store(true, std::memory_order_release);
+    }
+    if (changed) {
+        g_comp_gen.fetch_add(1, std::memory_order_release);
+    }
+    return changed;
+}
+
+bool CompanionRender(uint32_t* rgba) {
+    uint64_t title_id = 0;
+    std::shared_ptr<const PD::CartDatabase> db;
+    PD::CompanionSample sample;
+    PD::BattleSnapshot battle;
+    Menu::CompanionViewState view;
+    Menu::PokeDaisyCompanion* renderer = nullptr;
+    {
+        std::lock_guard lock(g_mutex);
+        if (!g_renderer) {
+            g_renderer = std::make_unique<Menu::PokeDaisyCompanion>();
+        }
+        renderer = g_renderer.get();
+        g_view.secondary_mode = Common::PokeDaisyCompanion::OnSecondaryScreen();
+        g_last_renderer = renderer;
+        title_id = g_title_id;
+        db = g_db;
+        sample = g_sample;
+        battle = g_battle;
+        view = g_view;
+    }
+    static const PD::CartDatabase kEmptyDb{};
+    renderer->Draw(title_id, db ? *db : kEmptyDb, sample, battle, view);
+    std::memcpy(rgba, renderer->Pixels(),
+                std::size_t{Common::PokeDaisyCompanion::kWidth} *
+                    Common::PokeDaisyCompanion::kHeight * 4);
+    return true;
+}
+
+static_assert(Menu::PokeDaisyCompanion::kWidth == Common::PokeDaisyCompanion::kWidth &&
+              Menu::PokeDaisyCompanion::kHeight == Common::PokeDaisyCompanion::kHeight);
+
+const Common::PokeDaisyCompanion::Source kSource{
+    Common::PokeDaisyCompanion::System::N3ds,
+    [] { return g_supported.load(std::memory_order_acquire); },
+    [] {
+        return g_auto_yielded.load(std::memory_order_acquire) ||
+               g_user_yielded.load(std::memory_order_acquire);
+    },
+    [] { return g_comp_gen.load(std::memory_order_acquire); },
+    &CompanionRender,
+    &CompanionTap,
+};
 
 } // namespace
 
@@ -390,9 +456,15 @@ void OnGameBoot(uint64_t title_id, std::shared_ptr<FileSys::RomFSReader> romfs) 
     g_supported.store(cfg != nullptr, std::memory_order_release);
     Common::FrameEmuPoll::SetPokeDaisy(cfg != nullptr ? &OnVBlank : nullptr);
     Common::FrameEmuPoll::SetBeforeSaveState(cfg != nullptr ? &RestoreForSaveState : nullptr);
+    if (cfg != nullptr) {
+        Common::PokeDaisyCompanion::Set(&kSource);
+    } else {
+        Common::PokeDaisyCompanion::Clear(&kSource);
+    }
 }
 
 void OnGameStop() {
+    Common::PokeDaisyCompanion::Clear(&kSource);
     Common::FrameEmuPoll::SetPokeDaisy(nullptr);
     Common::FrameEmuPoll::SetBeforeSaveState(nullptr);
     g_supported.store(false, std::memory_order_release);
@@ -417,37 +489,12 @@ void Shutdown() {
     JoinRomFsThread();
 }
 
-void ClearRenderer(const Menu::PokeDaisyCompanion* renderer) {
-    std::lock_guard lock(g_mutex);
-    if (g_last_renderer == renderer) {
-        g_last_renderer = nullptr;
-    }
-}
-
 bool SupportedGameRunning() {
     return g_supported.load(std::memory_order_acquire);
 }
 
 bool CameraEnabled() {
     return SupportedGameRunning() && SwitchCameraOn();
-}
-
-bool CompanionEnabled() {
-    return SupportedGameRunning() && SwitchCompanionOn();
-}
-
-bool CompanionOnSecondaryScreen() {
-    return Settings::values.vr_pd3ds_companion_location.GetValue() == 0;
-}
-
-bool ShouldReplaceSecondary() {
-    return CompanionEnabled() && CompanionOnSecondaryScreen() &&
-           !g_auto_yielded.load(std::memory_order_acquire) &&
-           !g_user_yielded.load(std::memory_order_acquire);
-}
-
-bool ShouldShowSidePanel() {
-    return CompanionEnabled() && !CompanionOnSecondaryScreen();
 }
 
 void PublishStick(float right_x, float right_y) {
@@ -479,51 +526,6 @@ void RestoreForSaveState() {
     }
     GuestMemory mem(system.Memory(), *process);
     g_camera.RestoreVanilla(*g_config, mem, mem);
-}
-
-bool OnCompanionTap(float u, float v) {
-    std::lock_guard lock(g_mutex);
-    if (!g_last_renderer) {
-        return false;
-    }
-    g_view.secondary_mode = CompanionOnSecondaryScreen();
-    g_view.user_yield_requested = false;
-    const bool changed = g_last_renderer->OnTap(u, v, g_view);
-    if (g_view.user_yield_requested) {
-        g_user_yielded.store(true, std::memory_order_release);
-    }
-    if (changed) {
-        g_comp_gen.fetch_add(1, std::memory_order_release);
-    }
-    return changed;
-}
-
-uint64_t CompanionGeneration() {
-    return g_comp_gen.load(std::memory_order_acquire);
-}
-
-bool RenderCompanion(Menu::PokeDaisyCompanion& renderer) {
-    if (!CompanionEnabled()) {
-        return false;
-    }
-    uint64_t title_id = 0;
-    std::shared_ptr<const PD::CartDatabase> db;
-    PD::CompanionSample sample;
-    PD::BattleSnapshot battle;
-    Menu::CompanionViewState view;
-    {
-        std::lock_guard lock(g_mutex);
-        g_view.secondary_mode = CompanionOnSecondaryScreen();
-        g_last_renderer = &renderer;
-        title_id = g_title_id;
-        db = g_db;
-        sample = g_sample;
-        battle = g_battle;
-        view = g_view;
-    }
-    static const PD::CartDatabase kEmptyDb{};
-    renderer.Draw(title_id, db ? *db : kEmptyDb, sample, battle, view);
-    return true;
 }
 
 } // namespace FrameXr::PokeDaisy3ds

@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 /**
@@ -20,6 +21,10 @@ void UseState(int state);
 /// Deletes what was made in the states 1 and 2 and is still there, and forgets them. State 0 is in
 /// use after that.
 void FreeState();
+
+/// What was drawn in all but the first colour of a framebuffer is not needed any more: it is not
+/// kept, if the pass that drew it has not ended.
+void Discard(uint32_t framebuffer);
 
 /// What is done to a shader's source before it is compiled, from here on. nullptr: nothing.
 using ShaderPatch = void (*)(std::string& source);

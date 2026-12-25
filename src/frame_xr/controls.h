@@ -16,6 +16,7 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,7 @@
 #include "frame_xr/swkbd_panel.h"           // AzaharFrame kbd
 #include "frame_xr/overlays.h"
 #include "frame_xr/qt_mirror/mirror_panel.h"
+#include "frame_xr/side_panel_place.h" // AzaharVR sidepanel
 #include "frame_xr/startup_escape.h" // AzaharFrame memguard
 #include "frame_xr/vis/visuals.h" // AzaharFrame vrvis
 #include "frame_xr/vis/panel_hold.h" // AzaharFrame kiu140
@@ -106,8 +108,9 @@ public:
         visuals.SetOccluders(std::move(occluders));
     }
     /// AzaharFrame projscreen (vis/proj_screen.h), app.cpp: before Frame; after the screens.
-    void SetScreensInProjection(bool on, float scale) {
-        visuals.SetScreensInProjection(on, scale);
+    /// `diorama`, `frame_gen`: the projection path was chosen for the 3D Diorama, Frame Generation.
+    void SetScreensInProjection(bool on, float scale, bool diorama, bool frame_gen) {
+        visuals.SetScreensInProjection(on, scale, diorama, frame_gen);
         in_projection = on; // AzaharFrame kiucam
     }
     /// AzaharFrame kiucam, app.cpp: the fade round a camera switch in Angel's Aim, 1 to 0.
@@ -218,6 +221,12 @@ private:
     void SavePlacement(const char* why);
     void ErasePlacement();
     void WritePlacementFile();
+    /// AzaharVR sidepanel: the PokeDaisy Side Panel held by a grip (its beam on it), once a frame
+    /// in a game: moves and sizes it, saves it when let go, and takes that grip and stick out of
+    /// `in` until the grip is let go.
+    void HoldSidePanel(Runtime& rt, const FrameInfo& info, Input::InputFrame& in);
+    /// This game's place into side-panel.txt (none: out of it).
+    void SaveSidePanel();
     /// Both bumpers + View + Menu outside a game (the mapper finds it in a game): once per chord.
     bool ModeChord(const Input::InputFrame& in);
     /// Asks the Qt side to switch between VR and flat (FrontendHooks::toggle_vr).
@@ -260,6 +269,15 @@ private:
     bool seen_free_pos = false;
     Input::ScreenRig::PlacementFile placement_file;
     bool placement_file_read = false;
+    // AzaharVR sidepanel: the Side Panel's place in this game (none: beside the Primary Screen),
+    // the file, the hand holding it (-1 none), the grips' hysteresis and the grips taken from the
+    // game until let go. XR thread only.
+    std::optional<SidePanel::Place> side_place;
+    SidePanel::PlaceFile side_file;
+    SidePanel::Grab side_grab;
+    int side_hand = -1;
+    std::array<bool, 2> side_grip_down{};
+    std::array<bool, 2> side_grip_taken{};
     bool actions_ok = false;
     /// AzaharVR: the controller scheme of the interaction profile in use (the Frame's on the
     /// Frame's build, and until a profile is known), the profile-change count it was looked up

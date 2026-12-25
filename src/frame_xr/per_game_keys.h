@@ -96,6 +96,8 @@ void ForEachMenuKey(F&& f) {
     f(v.texture_filter);
     f(v.async_shader_compilation);
     f(v.image_copy_accuracy); // AzaharFrame accxfer
+    f(v.pace_render_ahead); // AzaharVR timing
+    f(v.new_3ds_clock); // AzaharVR timing
     f(v.fast_forward_audio);  // AzaharFrame ffaudio
     f(v.autosave_enabled);    // AzaharFrame autosave
     f(v.autosave_every);
@@ -112,6 +114,9 @@ void ForEachMenuKey(F&& f) {
     Settings::ForEachConsoleSetting(f); // each console group's own four (settings.h)
     // Controls (AzaharFrame reticle)
     f(v.vr_touchpad_touch);
+    f(v.vr_touchpad_side); // AzaharVR input
+    f(v.vr_touchpad_touch_left);
+    f(v.vr_pointer_dot);
     f(v.vr_bottom_screen_reticle);
     f(v.vr_reticle_at_edge);
     f(v.vr_reticle_speed);
@@ -151,6 +156,7 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_kiu_bottom_opacity);
     f(v.vr_kiu_talk_portraits); // AzaharFrame kiu1s
     f(v.vr_kiu_talk_portraits_opacity);
+    f(v.vr_kiu_portraits_both);
     f(v.vr_kiu_portraits_linked);
     f(v.vr_kiu_portraits_across);
     f(v.vr_kiu_portraits_height);
@@ -185,12 +191,17 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_kiu_game_camera); // AzaharFrame kiu133
     f(v.vr_kiu_pit_opacity);
     f(v.vr_kiu_stick_click); // AzaharFrame kiucam
+    f(v.vr_kiu_dodge);
     f(v.vr_kiu_60fps); // AzaharFrame kiu60
+    f(v.vr_sm3dl_wider_culling);    // AzaharVR sm3dl
+    f(v.vr_sm3dl_no_cutscene_bars); // AzaharVR sm3dl
+    f(v.vr_dq8_culling_follows_head); // AzaharVR dq8
     f(v.vr_pd3ds_camera);
     f(v.vr_pd3ds_zoom);
     f(v.vr_pokedaisy_hud_upscaling);
     f(v.vr_pd3ds_companion);
     f(v.vr_pd3ds_companion_location);
+    f(v.pd_companion_flat);
     f(v.vr_controls_preset_done);
     // Mode 3's two registers, which a game's preset sets at boot (presets.cpp) and no row
     // writes: the read put them back to Auto, so the first change made in the menu took Mario

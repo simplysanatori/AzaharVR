@@ -33,6 +33,8 @@
 #include "frame_xr/immersive.h"
 #include "frame_xr/immersive_layout.h"
 #include "frame_xr/immersive_names.h" // AzaharFrame kiu
+#include "frame_xr/sm3dl_hooks.h"     // AzaharVR sm3dl
+#include "frame_xr/cull_turn.h"       // AzaharVR dq8
 #include "frame_xr/ipd_smoother.h" // AzaharFrame ipd
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiuvr
 #include "frame_xr/kiu_powers_live.h" // AzaharFrame kiupowers
@@ -1692,6 +1694,9 @@ void OnFrame(const FrameInfo& info) {
                                           eye_shift, options, g.offset);
         }
         g.fill = {true, screen_fov, cam.aspect, eye_shift}; // AzaharFrame fovaxis: Fill View
+        // AzaharVR sm3dl: the margin drawn, for Super Mario 3D Land's Wider Culling (it counts as
+        // 1 when this stops for 120 VBlanks: Flat, or a mode that draws none).
+        Sm3dl::PublishDrawFactor(g.engaged ? std::max(g.solved.factor, g.solved.factor_y) : 1.0f);
         if (info.screens_live) {
             LogScaleSplit(menu_weight);
         }
@@ -1732,14 +1737,20 @@ void OnFrame(const FrameInfo& info) {
         wanted.subtitle_height = static_cast<float>(v.vr_kiu_subtitle_height.GetValue());
         const float tan_x = g.solved.tan_half_y * g.solved.aspect, tan_y = g.solved.tan_half_y;
         const bool battle = Kiu::FirstPerson::Battle(), page = Kiu::FirstPerson::BattlePage();
+        const VideoCore::KiuHud::Place in_battle =
+            VideoCore::KiuHud::PlaceFor(wanted, tan_x, tan_y, g.solved.pitch_rad);
+        // AzaharFrame kiutip: WithWords: a page's tip is where the battle's words are.
         if (battle && page) { // AzaharFrame kiu1s: the results as they start
-            hud_place = VideoCore::KiuHud::PagePlaceInBattle(tan_x, tan_y);
+            hud_place = VideoCore::KiuHud::WithWords(
+                VideoCore::KiuHud::PagePlaceInBattle(tan_x, tan_y), in_battle);
         } else if (Kiu::FirstPerson::MenuPage()) { // AzaharFrame kiuhud: the hub: in its room
             hud_place = VideoCore::KiuHud::PageInView(wanted, tan_x, tan_y);
+            hud_place.words = false;
         } else if (!battle) { // a page, over the game's own frame
-            hud_place = VideoCore::KiuHud::PagePlace(g.solved.factor, g.solved.factor_y);
+            hud_place = VideoCore::KiuHud::WithWords(
+                VideoCore::KiuHud::PagePlace(g.solved.factor, g.solved.factor_y), in_battle);
         } else {
-            hud_place = VideoCore::KiuHud::PlaceFor(wanted, tan_x, tan_y, g.solved.pitch_rad);
+            hud_place = in_battle;
         }
         static bool logged = false;
         if (!logged) {
@@ -1896,6 +1907,15 @@ void OnFrame(const FrameInfo& info) {
         }
     }
     VideoCore::Immersive::Publish(data);
+    { // AzaharVR dq8: what the picture is drawn with, for a game's own culling (cull_turn.h):
+      // the margins, and the turn mode 3 gives the game's view.
+        const s32 matrix_mode = data.mode > 9 ? data.mode % 10 : data.mode;
+        FrameXr::CullTurn::Publish(g.engaged ? data.factor : 1.0f, g.engaged ? data.factor_y : 1.0f,
+                                   g.engaged && matrix_mode == 3 && g.view.valid ? &data.inv_view
+                                                                                  : nullptr);
+        Sm3dl::PublishTurn(g.engaged && matrix_mode == 3 && g.view.valid ? &data.inv_view
+                                                                          : nullptr); // AzaharVR sm3dl
+    }
     KiuFirstPersonFrame(mode); // AzaharFrame kiuvr
 
     // AzaharFrame doubling: the per-second picture age line (Full modes, engaged).
@@ -2552,10 +2572,29 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
                              static_cast<float>(v.vr_kiu_portraits_across.GetValue()),
                              static_cast<float>(v.vr_kiu_portraits_height.GetValue()));
             const float size = portraits_up ? 1.0f : Kiu::FirstPerson::kPortraitShrunk;
-            if (Kiu::FirstPerson::WordsPlane()) { // AzaharFrame kiuhs3a: where the words are
-                const Kiu::FirstPerson::InPlane at = Kiu::FirstPerson::ToPlane(
-                    p, g.solved.pitch_rad, g.solved.tan_half_y * g.solved.aspect,
+            // AzaharFrame kiutalkplace: Portrait Side: Both Sides (the characters alone only).
+            const bool cutout = Kiu::Talk::CutoutWanted();
+            const bool both = cutout && Kiu::FirstPerson::PortraitsBoth();
+            Kiu::FirstPerson::BothSides sides;
+            if (both) {
+                sides = Kiu::FirstPerson::PortraitsBothPlace(
+                    Kiu::FirstPerson::PortraitAsideDeg(
+                        right, linked ? 0.0f
+                                      : static_cast<float>(v.vr_kiu_portraits_across.GetValue())),
+                    linked ? static_cast<float>(v.vr_kiu_subtitle_height.GetValue())
+                           : Kiu::FirstPerson::kPortraitWordsDeg,
+                    linked ? 0.0f : static_cast<float>(v.vr_kiu_portraits_height.GetValue()),
+                    g.solved.pitch_rad, g.solved.tan_half_y * g.solved.aspect,
                     g.solved.tan_half_y);
+            }
+            out.bottom_talk_cell = 0.0f;
+            if (Kiu::FirstPerson::WordsPlane()) { // AzaharFrame kiuhs3a: where the words are
+                const Kiu::FirstPerson::InPlane at =
+                    both ? sides.plane
+                         : Kiu::FirstPerson::ToPlane(p, g.solved.pitch_rad,
+                                                     g.solved.tan_half_y * g.solved.aspect,
+                                                     g.solved.tan_half_y);
+                out.bottom_talk_cell = both ? sides.cell : 0.0f;
                 for (int eye = 0; eye < 2; eye++) {
                     const XrPosef screen = out.top_space == view_space
                                                ? Compose(g.view.head, out.top_pose[eye])
@@ -2569,12 +2608,16 @@ ScreenLayers Screens(XrSpace local_space, XrSpace view_space, const ScreenPlacem
                 }
                 in_plane = true;
             } else {
+                const Kiu::FirstPerson::PanelInView& at = both ? sides.panel : p;
                 out.bottom_pose =
-                    Compose(g.view.head, XrPosef{{p.qx, p.qy, p.qz, p.qw}, {p.x, p.y, p.z}});
-                out.bottom_size = {p.width * size, p.height * size};
+                    Compose(g.view.head, XrPosef{{at.qx, at.qy, at.qz, at.qw}, {at.x, at.y, at.z}});
+                out.bottom_size = {at.width * size, at.height * size};
+                out.bottom_talk_cell =
+                    both ? Kiu::FirstPerson::PanelCell(sides, p.width) : 0.0f;
             }
+            out.bottom_talk_right = right;
             out.bottom_cut = cut;
-            out.bottom_talk = Kiu::Talk::CutoutWanted(); // AzaharFrame kiutalk
+            out.bottom_talk = cutout; // AzaharFrame kiutalk
             out.show_bottom = true;
             out.bottom_pointable = false;
             out.bottom_alpha = Kiu::FirstPerson::PortraitAlpha(); // its own opacity

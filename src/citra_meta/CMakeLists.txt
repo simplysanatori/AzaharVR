@@ -104,6 +104,14 @@ if (ENABLE_QT AND MSVC)
     qt_bundle_target_in_place(citra_meta)
 endif()
 
+# AzaharVR: the Linux PC package has a Qt of its own in lib/ beside the program (pc/stage-bundle.sh).
+# An RPATH, not a RUNPATH: it also serves the libraries and plugins that Qt loads, which have no search
+# path of their own. Without a lib/ beside the program the system's Qt is found, the same as before.
+if (LINUX AND AZAHARVR_PC AND CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+    set_target_properties(citra_meta PROPERTIES SKIP_BUILD_RPATH TRUE)
+    target_link_options(citra_meta PRIVATE "LINKER:--disable-new-dtags" "LINKER:-rpath,$ORIGIN/lib")
+endif()
+
 if(UNIX AND NOT APPLE)
     install(TARGETS citra_meta RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}/bin")
 endif()

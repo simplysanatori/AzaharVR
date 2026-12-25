@@ -6,14 +6,15 @@
 // player presses Download (in "Download Thumbnails?") or turns Download Game Covers on (off by
 // default). Covers on disk show whatever the setting says.
 //
-// The one source: the libretro-thumbnails repositories on GitHub, whose files are named exactly as
+// The source here: the libretro-thumbnails repositories on GitHub, whose files are named exactly as
 // No-Intro names the game. A game is looked up by its file's name only, so a ROM hack (named
-// otherwise) never gets its base game's cover. Another source would be another SourceFor and
-// another folder beside kLibretro's.
+// otherwise) never gets its base game's cover. The player's RomM server and SteamGridDB, with the
+// player's logins, are in core/frame_cover_sources.h.
 //
 // The covers folder, one file per game (Game::Id: the per-game key and the file's name):
 //   libretro-thumbnails/<system>/<id>-<art>.png   downloaded
 //   libretro-thumbnails/missing.txt               the names not found there, and when
+//   romm/, steamgriddb/                           the same of these two, box art only
 //   own/<system>/<id>.png                         the player's own images
 //   choices.txt                                   what the player chose for a game
 //   known.txt                                     the games the list had, by id (NewGames)
@@ -32,6 +33,7 @@
 #include <string_view>
 #include <vector>
 
+#include "common/cover_strings.h"
 #include "common/game_system.h"
 #include "core/cheats/online.h"
 
@@ -45,6 +47,11 @@ constexpr std::time_t kIndexAge = 14 * 24 * 3600;       ///< the name list is as
 
 /// The pictures the source has of a game. Box is the cover shown unless the player chose another.
 enum class Art { Box, Title, Snap };
+
+/// Where covers come from, in the order a box is looked for and shown. The other two pictures are
+/// libretro-thumbnails' alone.
+enum class Site { RomM, Libretro, SteamGridDB };
+using Sites = Common::CoverText::Sites;
 
 /// What the player chose for a game.
 enum class Choice { Automatic, None, Own, Title, Snap };
@@ -127,16 +134,27 @@ public:
     /// Use My Own Image: its copy, and the choice. "" when done, else why not.
     std::string SetOwn(const Game& game, const std::string& bytes);
 
+    /// The logins there are: with them RomM and SteamGridDB are asked too.
+    void SetLogins(bool romm, bool steamgriddb);
+    /// Whether the picture is there, from any site.
     bool Has(const Game& game, Art art) const;
-    /// Whether a download could bring the game its cover: none shown, none chosen, a name the
-    /// source can have, and not missing there lately.
+    /// The sites that could bring the picture: a login, a name the site can have, and not missing
+    /// there lately.
+    Sites Asked(const Game& game, Art art, std::time_t now) const;
+    /// Whether a download could bring the game its cover: none shown, none chosen, a site to ask.
     bool Wanted(const Game& game, std::time_t now) const;
+    /// Of libretro-thumbnails, as Store and MarkMissing without a site.
     bool KnownMissing(const Game& game, Art art, std::time_t now) const;
     /// The source's names of `system`'s box art: the copy kept, asked for again after kIndexAge
     /// (one GitHub API request). Empty when it cannot be had.
     std::vector<std::string> Names(const Get& get, Common::GameSystem system, std::time_t now);
     bool Store(const Game& game, Art art, const std::string& bytes);
     void MarkMissing(const Game& game, Art art, std::time_t now);
+    /// A box from RomM or SteamGridDB.
+    bool StoreBox(Site site, const Game& game, const std::string& bytes);
+    void MarkBoxMissing(Site site, const Game& game, std::time_t now);
+    /// Another server or key: what was not there is looked for again.
+    void ForgetMissing(Site site);
 
     /// The files the list had (NewGames). No scan was noted yet: HasKnown is false.
     bool HasKnown() const;
@@ -144,15 +162,20 @@ public:
     void AddKnown(const std::vector<Game>& games);
 
 private:
-    std::string FileOf(const Game& game, Art art) const;
+    std::string FileOf(const Game& game, Art art, Site site = Site::Libretro) const;
+    /// The box on disk, by the sites' order ("" none).
+    std::string BoxOf(const Game& game) const;
     std::string OwnOf(const Game& game) const;
     void SaveChoices() const;
     void SaveMissing() const;
+    void SaveBoxMissing(Site site) const;
 
     std::string dir;
     mutable std::mutex mutex;
     std::map<std::string, Choice> choices;      ///< by Game::Id
     std::map<std::string, std::time_t> missing; ///< by Source::path, when
+    std::map<Site, std::map<std::string, std::time_t>> box_missing; ///< by Game::Id, when
+    bool romm = false, steamgriddb = false; ///< there is a login
     std::set<std::string> known; ///< Game::Id
     bool has_known = false;
     std::map<Common::GameSystem, std::vector<std::string>> names; ///< this run's name lists

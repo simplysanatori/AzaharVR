@@ -47,7 +47,7 @@ public:
 
     void GetSystemBatteryState(float& percentage, bool& charging) override;
 
-    bool GetTouchpad(TouchpadSample& sample) override; // AzaharFrame touchpad
+    bool GetTouchpad(TouchpadSample& sample, TouchpadSample* left) override; // AzaharFrame touchpad
     std::uint64_t GetPadGeneration() override; // AzaharFrame pads
     std::uint64_t GetPumpCount() override;     // AzaharFrame flat
     void GetPadInfos(std::vector<SDLPadInfo>& out) override;

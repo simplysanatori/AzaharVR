@@ -148,6 +148,16 @@ Remap::Event Remap::Press(int control) {
     view.countdown = 0;
     view.rev++;
     const int8_t old = slot(target);
+    if (share) {
+        // Share Buttons: the control goes to this 3DS button alone; the others keep theirs, and
+        // pressing the one it has takes it back off.
+        if (old == control) {
+            slot(target) = -1;
+            return Event::Removed;
+        }
+        slot(target) = static_cast<int8_t>(control);
+        return Event::Added;
+    }
     if (old == control) {
         return Event::Cancelled;
     }
@@ -187,7 +197,7 @@ Remap::Event Remap::PressStickKey(int control) {
     const int8_t old = mine;
     if (old != control) {
         const auto take_old = [&](int8_t& other) {
-            if (&other != &mine && other == control) {
+            if (!share && &other != &mine && other == control) {
                 other = old;
                 key_swapped = key_swapped || old >= 0;
             }

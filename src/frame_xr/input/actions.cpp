@@ -2,11 +2,12 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
-#include "common/frame_product.h" // AzaharVR
+#include "common/frame_app.h"
 #include "common/logging/log.h"
 #include "frame_xr/input/actions.h"
 #include "frame_xr/input/pose_guard.h" // AzaharFrame ctrlglitch: TrackBits
@@ -210,7 +211,7 @@ bool Actions::Create(XrInstance instance, bool has_frame_controller, bool has_fo
     XrActionSetCreateInfo set_info{XR_TYPE_ACTION_SET_CREATE_INFO};
     std::strcpy(set_info.actionSetName, "azaharframe_input");
     std::snprintf(set_info.localizedActionSetName, sizeof(set_info.localizedActionSetName), "%s",
-                  Common::FrameProduct::kName); // AzaharVR
+                  Common::FrameApp::Get().name); // AzaharVR
     if (XR_FAILED(xrCreateActionSet(instance, &set_info, &action_set_))) {
         LOG_ERROR(Input, "xrCreateActionSet failed");
         return false;
@@ -683,6 +684,19 @@ bool Actions::Sync(XrSession session, XrSpace base, XrTime time, InputFrame& out
             LOG_INFO(Input, "xr: Menu action pressed ({} of the first 5)", said);
         }
         was_down = frame.menu;
+        // And the first times both sticks are clicked at once: held 1 s, the way to the menu where
+        // the runtime keeps that button (not while a stick is pushed over, pc_scheme.h).
+        static bool both_was_down = false;
+        static int both_said = 0;
+        const bool both = frame.hand[0].stick_click && frame.hand[1].stick_click;
+        if (both && !both_was_down && both_said < 5) {
+            both_said++;
+            LOG_INFO(Input,
+                     "xr: both sticks clicked ({} of the first 5), pushed over {:.2f} and {:.2f}",
+                     both_said, std::hypot(frame.hand[0].stick.x, frame.hand[0].stick.y),
+                     std::hypot(frame.hand[1].stick.x, frame.hand[1].stick.y));
+        }
+        both_was_down = both;
     }
     frame.view = GetBool(session, s.view, XR_NULL_PATH);
     frame.dpad_up = GetBool(session, s.dpad_up, XR_NULL_PATH);

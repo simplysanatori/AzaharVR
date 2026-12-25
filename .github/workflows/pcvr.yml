@@ -61,6 +61,9 @@ jobs:
           mkdir -p artifacts/azahar-vr/art artifacts/azahar-vr/shaders
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* artifacts/azahar-vr/art/
           cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp artifacts/azahar-vr/shaders/
+          # its own Qt, so that it starts whatever Qt the player's system has
+          pc/stage-bundle.sh artifacts/azahar-vr
+          pc/check-bundle.sh artifacts/azahar-vr
           OUT_NAME="azahar-vr${RELEASE_VERSION:+-$RELEASE_VERSION}-linux-x86_64.tar.gz"
           tar -C artifacts -czf "artifacts/$OUT_NAME" azahar-vr
           (cd artifacts && sha256sum "$OUT_NAME" > SHA256SUMS-linux.txt)

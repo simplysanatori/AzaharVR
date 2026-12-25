@@ -1415,19 +1415,48 @@ void GameList::PopulateAsync(QVector<UISettings::GameDir>& game_dirs) {
     // Update the columns in case UISettings has changed
     UpdateColumnVisibility();
 
+    // Stop the old worker first. Entries it already queued still arrive after Cancel() (a queued
+    // call is not dropped by disconnecting), so each worker's signals carry its generation and the
+    // ones of a replaced worker are dropped below, before they touch the rows deleted here.
+    emit ShouldCancelWorker();
+    const u32 generation = ++populate_generation;
+    LOG_INFO(Frontend, "game list: scanning the folders (scan {})", generation); // AzaharVR
+
     // Delete any rows that might already exist if we're repopulating
     item_model->removeRows(0, item_model->rowCount());
     search_field->clear();
 
-    emit ShouldCancelWorker();
-
     GameListWorker* worker = new GameListWorker(game_dirs, compatibility_list, play_time_manager);
 
-    connect(worker, &GameListWorker::EntryReady, this, &GameList::AddEntry, Qt::QueuedConnection);
-    connect(worker, &GameListWorker::DirEntryReady, this, &GameList::AddDirEntry,
-            Qt::QueuedConnection);
-    connect(worker, &GameListWorker::Finished, this, &GameList::DonePopulating,
-            Qt::QueuedConnection);
+    connect(
+        worker, &GameListWorker::EntryReady, this,
+        [this, generation](QList<QStandardItem*> entry_items, GameListDir* parent) {
+            if (generation != populate_generation) {
+                qDeleteAll(entry_items); // never reached the model, nothing else owns them
+                return;
+            }
+            AddEntry(entry_items, parent);
+        },
+        Qt::QueuedConnection);
+    connect(
+        worker, &GameListWorker::DirEntryReady, this,
+        [this, generation](GameListDir* entry_items) {
+            if (generation != populate_generation) {
+                delete entry_items;
+                return;
+            }
+            AddDirEntry(entry_items);
+        },
+        Qt::QueuedConnection);
+    connect(
+        worker, &GameListWorker::Finished, this,
+        [this, generation](const QStringList& watch_list) {
+            if (generation != populate_generation) {
+                return;
+            }
+            DonePopulating(watch_list);
+        },
+        Qt::QueuedConnection);
     // Use DirectConnection here because worker->Cancel() is thread-safe and we want it to
     // cancel without delay.
     connect(this, &GameList::ShouldCancelWorker, worker, &GameListWorker::Cancel,
@@ -1462,6 +1491,7 @@ const QStringList GameList::supported_file_extensions = {
     QStringLiteral("3dsx"), QStringLiteral("elf"),  QStringLiteral("axf"),   QStringLiteral("cci"),
     QStringLiteral("cxi"),  QStringLiteral("app"),  QStringLiteral("z3dsx"), QStringLiteral("zcci"),
     QStringLiteral("zcxi"), QStringLiteral("bcci"), QStringLiteral("3ds"),
+    QStringLiteral("bcxi"),
 #ifdef ENABLE_ALT_CORES
     QStringLiteral("nds"),  QStringLiteral("dsi"),  QStringLiteral("gba"),   QStringLiteral("gb"),
     QStringLiteral("gbc"),  QStringLiteral("zip"),

@@ -214,8 +214,10 @@ std::string SaveStateMismatchTitle(std::string_view version, std::string_view ou
 
 std::string SaveStateMismatchBody(std::string_view version) {
     const std::string made = version.empty()
-                                 ? std::string("It was made with another version of Azahar.")
-                                 : "It was made with Azahar for Frame " + std::string(version) + ".";
+                                 ? std::string("It was made with another version of ") +
+                                       Common::FrameApp::Get().short_name + "."
+                                 : std::string("It was made with ") + Common::FrameApp::Get().long_name +
+                                       " " + std::string(version) + ".";
     return made + " It may not load, and it could corrupt this game's progress. Save states are "
                   "NOT a replacement for saving in the game.";
 }

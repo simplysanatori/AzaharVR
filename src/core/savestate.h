@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "common/frame_app.h"
 #include "common/frame_product.h"
 #include "common/common_types.h"
 #include "common/transient_memory.h"
@@ -60,10 +61,13 @@ inline constexpr std::string_view kFrameBuildTag = "AZF ";
 
 /// Shown once, the first time a state is saved or loaded.
 inline constexpr const char* kSaveStatesAboutTitle = "About Save States";
-inline constexpr const char* kSaveStatesAboutBody =
-    "Save states are NOT a replacement for saving in the game. They only load in the version of "
-    "Azahar for Frame that made them, so after an update older ones may not load. Save in the "
-    "game before you update.";
+inline std::string SaveStatesAboutBody() {
+    return std::string("Save states are NOT a replacement for saving in the game. They only load "
+                       "in the version of ") +
+           Common::FrameApp::Get().long_name +
+           " that made them, so after an update older ones may not load. Save in the game before "
+           "you update.";
+}
 inline constexpr const char* kSaveStatesAboutButton = "Got It";
 /// A state from another build: Cancel, Load Anyway.
 inline constexpr const char* kLoadAnywayButton = "Load Anyway";

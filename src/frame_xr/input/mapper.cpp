@@ -229,8 +229,8 @@ MapperOutput Mapper::Update(const InputFrame& frame, const PanelGeometry& panels
     // ---- Fast forward: View first (as for Quick Save), then the Right Trigger, let go ----
     {
         const HandInput& right = frame.hand[1];
-        const bool down = Hysteresis(ff_trigger_prev_, right.trigger, config_.trigger_press,
-                                     config_.trigger_release);
+        const bool down = Hysteresis(ff_trigger_prev_, right.AnyTrigger(), // AzaharVR scframe
+                                     config_.trigger_press, config_.trigger_release);
         const bool edge = down && !ff_trigger_prev_;
         ff_trigger_prev_ = down;
         if (!down) {
@@ -459,9 +459,11 @@ MapperOutput Mapper::Update(const InputFrame& frame, const PanelGeometry& panels
         HandState& state = hands_[static_cast<std::size_t>(h)];
         const HandInput& input = frame.hand[static_cast<std::size_t>(h)];
         const bool swallowed = h == 1 && swallow_trigger_r_; // the fast forward pull
-        const bool pressed = input.active && !swallowed &&
-                             Hysteresis(state.trigger_down, input.trigger, config_.trigger_press,
-                                        config_.trigger_release);
+        // AzaharVR scframe: a Steam Controller's trigger (pad_trigger) counts with no aim.
+        const bool pad_pull = input.pad_trigger > input.trigger;
+        const bool pressed = (input.active || pad_pull) && !swallowed &&
+                             Hysteresis(state.trigger_down, input.AnyTrigger(),
+                                        config_.trigger_press, config_.trigger_release);
         const bool was_pressed = state.trigger_down;
         state.trigger_down = pressed;
         const Ray ray = RayFromPose(input.aim);
@@ -470,8 +472,10 @@ MapperOutput Mapper::Update(const InputFrame& frame, const PanelGeometry& panels
             // The hand that pulled last is the pointing hand.
             preferred_hand_ = hand;
             // AzaharFrame kiuaim3: a controller whose aim Direct Aim holds touches nothing.
-            const PanelHit target =
-                input.active && !input.aim_locked ? NearestInBounds(ray, panels) : PanelHit{};
+            // AzaharVR scframe: a Steam Controller's pull has no aim: ZL/ZR.
+            const PanelHit target = input.active && !input.aim_locked && !pad_pull
+                                        ? NearestInBounds(ray, panels)
+                                        : PanelHit{};
             if (target.panel == Panel::Bottom && !touch_active_) {
                 state.gesture = Gesture::Touch;
                 touch_active_ = true;
@@ -544,6 +548,7 @@ MapperOutput Mapper::Update(const InputFrame& frame, const PanelGeometry& panels
             drag_panel_ = Panel::None;
         }
         if (state.grip_down && !state.dragging && !drag_active_ && input.active &&
+            !input.grip_from_pad && // AzaharVR scframe: no aim, no grab
             !grip_was_down_[static_cast<std::size_t>(h)]) {
             const PanelHit target = NearestInBounds(ray, panels);
             // AzaharFrame kiuwrist: not the wrist screen (it goes with the hand).

@@ -3,6 +3,7 @@
 // Refer to the license.txt file included.
 
 #include <algorithm>
+#include <cmath>
 #include <random>
 #include <tuple>
 #include "common/assert.h"
@@ -44,8 +45,59 @@ s64 Timing::GenerateBaseTicks() {
 }
 
 void Timing::UpdateClockSpeed(u32 cpu_clock_percentage) {
+    clock_percentage = cpu_clock_percentage;
     for (auto& timer : timers) {
-        timer->cpu_clock_scale = 100.0 / cpu_clock_percentage;
+        timer->cpu_clock_scale = 100.0 / (cpu_clock_percentage * processor_clock_granted);
+        timer->carry_fraction = processor_clock_multiplier > 1;
+        if (!timer->carry_fraction) {
+            timer->tick_remainder = 0.0;
+        }
+    }
+}
+
+void Timing::SetProcessorClockMultiplier(u32 multiplier) {
+    multiplier = std::max<u32>(multiplier, 1);
+    if (multiplier == processor_clock_multiplier) {
+        return;
+    }
+    LOG_INFO(Core_Timing, "Processor clock: {} MHz", 268 * multiplier);
+    processor_clock_multiplier = multiplier;
+    processor_clock_granted = multiplier;
+    processor_clock_logged = multiplier;
+    clock_governor.Reset();
+    UpdateClockSpeed(clock_percentage);
+}
+
+void Timing::GovernProcessorClock(std::chrono::microseconds emulated,
+                                  std::chrono::microseconds host_work, double speed_limit,
+                                  bool reproducible) {
+    if (processor_clock_multiplier <= 1) {
+        return;
+    }
+    const double asked = processor_clock_multiplier;
+    double granted = asked;
+    if (reproducible) {
+        clock_governor.Reset();
+    } else {
+        granted = clock_governor.StepVBlank(
+            processor_clock_granted, asked, emulated.count(), host_work.count(), speed_limit,
+            timers.size(), [this](std::size_t core, u64& ticks, u64& idle_ticks) {
+                ticks = timers[core]->GetTicks();
+                idle_ticks = timers[core]->GetTotalIdleTicks();
+            });
+    }
+    if (granted == processor_clock_granted) {
+        return;
+    }
+    processor_clock_granted = granted;
+    UpdateClockSpeed(clock_percentage);
+    // Said when it has moved by a good part, and when it is back to all that was asked for
+    if (std::abs(granted - processor_clock_logged) >= 0.25 ||
+        (granted == asked && processor_clock_logged != asked)) {
+        processor_clock_logged = granted;
+        LOG_INFO(Core_Timing,
+                 "Processor clock: {:.0f} MHz of the {:.0f} MHz asked for is what the host manages",
+                 268.0 * granted, 268.0 * asked);
     }
 }
 
@@ -176,7 +228,16 @@ u64 Timing::Timer::GetTicks() const {
 }
 
 void Timing::Timer::AddTicks(u64 ticks) {
-    downcount -= static_cast<u64>(ticks * cpu_clock_scale);
+    if (!carry_fraction) {
+        downcount -= static_cast<u64>(ticks * cpu_clock_scale);
+        return;
+    }
+    // AzaharVR timing: dropped, what is left of a tick would let a loop of a few instructions take
+    // no time at all at a fast clock, and one that waits for an event would never see it come.
+    const double scaled = static_cast<double>(ticks) * cpu_clock_scale + tick_remainder;
+    const u64 whole = static_cast<u64>(scaled);
+    tick_remainder = scaled - static_cast<double>(whole);
+    downcount -= whole;
 }
 
 u64 Timing::Timer::GetIdleTicks() const {
@@ -247,6 +308,7 @@ void Timing::Timer::SetNextSlice(s64 max_slice_length) {
 
 void Timing::Timer::Idle() {
     idled_cycles += downcount;
+    total_idle_ticks += static_cast<u64>(std::max<s64>(downcount, 0)); // AzaharVR timing
     downcount = 0;
 }
 

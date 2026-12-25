@@ -28,7 +28,7 @@ namespace FrameXr::Kiu::Ui {
 using Input::KiuTurn::CodeWord;
 
 /// The code that says what the fields are; any other word and the UI is not read.
-inline constexpr std::array<CodeWord, 30> kCodeEur{{
+inline constexpr std::array<CodeWord, 33> kCodeEur{{
     {0xA33F48, 0xE5904140}, // ldr r4, [r0, #0x140] (the battle UI's 2D context)
     {0x60D53C, 0xE2805A03}, // add r5, r0, #0x3000 (the top pass)
     {0x60D548, 0xE59501B8}, // ldr r0, [r5, #0x1B8] (the pass's flags)
@@ -59,8 +59,11 @@ inline constexpr std::array<CodeWord, 30> kCodeEur{{
     {0x9E2D68, 0xE3100403}, // tst r0, #0x3000000 (their flags: not drawn)
     {0x9E2D70, 0xE5970008}, // ldr r0, [r7, #8] (their four places)
     {0x9E2D74, 0xE210100F}, // ands r1, r0, #0xF
+    {0x725820, 0xE5950270}, // ldr r0, [r5, #0x270] (the dialogs' top pass: their flags)
+    {0x725824, 0xE2001301}, // and r1, r0, #0x4000000 (Midstage Loading)
+    {0x72A2A8, 0xE3110002}, // tst r1, #2 (drawn at all)
 }};
-inline constexpr std::array<CodeWord, 30> kCodeUsaRev1{{
+inline constexpr std::array<CodeWord, 33> kCodeUsaRev1{{
     {0xA33CC4, 0xE5904140},
     {0x60D3F0, 0xE2805A03},
     {0x60D3FC, 0xE59501B8},
@@ -91,6 +94,9 @@ inline constexpr std::array<CodeWord, 30> kCodeUsaRev1{{
     {0x9E2BD0, 0xE3100403},
     {0x9E2BD8, 0xE5970008},
     {0x9E2BDC, 0xE210100F},
+    {0x725688, 0xE5950270},
+    {0x72568C, 0xE2001301},
+    {0x72A110, 0xE3110002},
 }};
 
 /// Data and bss are at the same place in both builds.
@@ -104,6 +110,8 @@ inline constexpr uint32_t kPage = 0x218C, kPageShown = 1;
 inline constexpr uint32_t kPause = 0x243C, kPauseShown = 0x801;
 inline constexpr uint32_t kMessage = 0x3124;
 inline constexpr uint32_t kFlags = 0x31B8, kFlagShown = 1, kFlagPages = 0x10100;
+/// Which of the top screen's pieces it draws (+0x31BC): the health bar (out while a boss is shown).
+inline constexpr uint32_t kPartHealth = 1;
 /// The pass draws the bottom screen's other UI instead (its flags).
 inline constexpr uint32_t kFlagOtherBottom = 0x400;
 // The bottom screen's UI in the context: flags, the portraits' object, the illustration's share of
@@ -179,6 +187,24 @@ bool Pictures(const Reader& m, uint32_t ctx, bool* illustration_up = nullptr) {
     return portraits >= 0x08000000u && portraits < 0x40000000u && (portraits & 3u) == 0 &&
            m.Read32(portraits, state) && (state & kPortraitsHidden) == 0 &&
            m.Read32(portraits + kPlaces, places) && (places & kPlacesAny) != 0;
+}
+
+// AzaharFrame kiutip: the dialogs' 2D context (the pause's question, the battery, Midstage Loading):
+// there from the title on, in one object; its flags say what its passes draw.
+inline constexpr uint32_t kDialogs = 0xE703E4, kDialogsContext = 0x154, kDialogsFlags = 0x270;
+inline constexpr uint32_t kDialogsDrawn = 2, kDialogsLoading = 0x4000000;
+/// Midstage Loading is drawn: between a chapter's air, land and boss, by the game's own flag.
+template <class Reader>
+bool MidstageLoading(const Reader& m) {
+    uint32_t object = 0, wide = 0, high = 0, flags = 0;
+    if (!m.Read32(kDialogs, object) || object < 0x08000000u || object >= 0x40000000u ||
+        (object & 3u) != 0) {
+        return false;
+    }
+    const uint32_t ctx = object + kDialogsContext;
+    return m.Read32(ctx + kWide, wide) && m.Read32(ctx + kHigh, high) &&
+           (wide == 400 || wide == 320) && high == 240 && m.Read32(ctx + kDialogsFlags, flags) &&
+           (flags & kDialogsDrawn) != 0 && (flags & kDialogsLoading) != 0;
 }
 
 struct State {

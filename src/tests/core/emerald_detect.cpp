@@ -359,6 +359,29 @@ TEST_CASE("Emerald detect: a copy from another computer, with no state.json", "[
     }
 }
 
+TEST_CASE("Emerald detect: the language an update keeps", "[emhb]") {
+    const E::RomProfile& en = *E::FindRom(kEnSha1);
+    const E::RomProfile& de = *E::FindRom(kDeSha1);
+    Scratch s("language");
+    const E::Paths p = s.Paths();
+    Write(p.three_dsx, ThreeDsx(EmeraldSmdh()));
+    Write(p.pak, Pak(kEnSha1));
+    // A copy made from the English ROM may be the Portuguese one: asked, never taken for English
+    CHECK(E::UpdateLanguage(E::Detect(s.Input()), en).empty());
+    Write(p.pak, Pak(kDeSha1));
+    CHECK(E::UpdateLanguage(E::Detect(s.Input()), de) == "de");
+    // The ROM of another language does not change the copy's
+    CHECK(E::UpdateLanguage(E::Detect(s.Input()), en) == "de");
+    CHECK(E::UpdateLanguage({}, de) == "de");
+    // An install this program made knows it
+    E::State st;
+    st.tag = "v0.6.0";
+    st.language = "pt";
+    st.rom_sha1 = kEnSha1;
+    Write(p.state_file, E::SerializeState(st));
+    CHECK(E::UpdateLanguage(E::Detect(s.Input()), en) == "pt");
+}
+
 TEST_CASE("Emerald detect: an installed title alone, and a .cia", "[emhb]") {
     Scratch s("title");
     const std::string title = s.TitleRoot() + "00040000/0e3d5000/";

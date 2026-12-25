@@ -146,6 +146,10 @@ public:
     PathWhy Why() const {
         return why_;
     }
+    /// AzaharVR: the reason the path was chosen for: Held keeps the one before it.
+    PathWhy ChosenFor() const {
+        return chosen_;
+    }
     /// True once after each change of path (for the log).
     bool TakeChanged() {
         const bool c = changed_;
@@ -160,12 +164,38 @@ private:
         }
         projection_ = projection;
         why_ = why;
+        chosen_ = why;
     }
 
     bool projection_ = false;
     PathWhy why_ = PathWhy::Start;
+    PathWhy chosen_ = PathWhy::Start;
     int64_t off_since_ = -1;
     bool changed_ = false;
 };
+
+/// AzaharVR: whether the models' pass draws the top screen on the projection path. `standalone`
+/// (Quest, XR Elite): the screens stay the compositor's quads there, but the 3D Diorama's layers are
+/// drawn only by the pass: without it a Diorama is a flat picture. `frame_gen`: the path was chosen
+/// for Frame Generation, which runs only in the pass; there only with its test switch
+/// (frame_gen_logic.h FrameGenOffered), so by default nothing changes on the standalone headsets.
+constexpr bool PassDrawsScreens(bool projection, bool diorama, bool standalone,
+                                bool frame_gen = false) {
+    return projection && (diorama || frame_gen || !standalone);
+}
+
+/// AzaharVR: Background: Chroma Key with the top screen in the projection layer. The key quad goes
+/// out first, but SteamVR draws every quad over the projection layer whatever the order
+/// (model_plane.h), so there it covered the screen: the pass gets the key colour behind the screen
+/// instead. Other runtimes keep the quad.
+constexpr bool PassCarriesKey(bool chroma_key, bool steamvr) {
+    return chroma_key && steamvr;
+}
+/// The key quad is sent unless the projection layer on view has the key colour in it
+/// (`layer_keyed`): until then (the pass made again, its first image not done) the screens are quads
+/// over the key quad.
+constexpr bool KeyQuadWanted(bool chroma_key, bool layer_keyed) {
+    return chroma_key && !layer_keyed;
+}
 
 } // namespace FrameXr::Vis

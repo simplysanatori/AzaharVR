@@ -48,6 +48,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vulkan_bridge.h
     watchdog.cpp
     watchdog.h
+    stall_watch.cpp # AzaharVR stallwatch
+    stall_watch.h
     xr_calls.h
     xr_includes.h
     platform.h # AzaharVR
@@ -87,6 +89,7 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     input/flat_pads.h # AzaharFrame flat
     input/flat_vr_hold.h # AzaharFrame flat
     instance_policy.h # AzaharFrame flat2
+    local_origin.h # AzaharVR pcfloor
     input/mapper.cpp
     input/pc_scheme.cpp # AzaharVR
     input/pc_scheme.h # AzaharVR
@@ -111,11 +114,23 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     pokedaisy_3ds.h
     pokedaisy_layer.cpp
     pokedaisy_layer.h
+    side_panel_place.h # AzaharVR sidepanel
     input/pokedaisy_3ds.h
     input/pokedaisy_3ds_romfs.h
     input/kiu_trigger_layout.h # AzaharFrame kiufire
+    input/kiu_dodge.h
     kiu_hooks.cpp # AzaharFrame kiuhook
     kiu_hooks.h
+    sm3dl_fixes.cpp # AzaharVR sm3dl
+    sm3dl_fixes.h
+    sm3dl_hooks.cpp
+    sm3dl_hooks.h
+    cull_turn.cpp # AzaharVR dq8
+    cull_turn.h
+    dq8_fixes.cpp
+    dq8_fixes.h
+    dq8_hooks.cpp
+    dq8_hooks.h
     input/kiu_hooks.h
     input/kiu_hooks_stubs.h
     input/kiu_model.h
@@ -227,13 +242,17 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/proj_path.h # AzaharFrame projdef
     vis/proj_screen.h # AzaharFrame projscreen
     vis/proj_screen_layer.h
+    vis/diorama_draw.h
     vis/diorama_renderer.cpp
     vis/diorama_renderer.h
     vis/frame_gen_logic.h
+    vis/frame_gen_place.h
     vis/frame_gen.cpp
     vis/frame_gen.h
     vis/lsfg/lsfg.h
     vis/lsfg/lsfg_dll.c
+    vis/lsfg/lsfg_dxbc.c
+    vis/lsfg/lsfg_dxbc.h
     vis/lsfg/lsfg_chain.c
     vis/lsfg_import.cpp
 )

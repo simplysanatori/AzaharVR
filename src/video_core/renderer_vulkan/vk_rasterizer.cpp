@@ -15,6 +15,7 @@
 #include "core/loader/loader.h"
 #include "core/memory.h"
 #include "video_core/pica/pica_core.h"
+#include "video_core/draw_savings.h" // AzaharVR
 #include "video_core/kiu_view_tap.h" // AzaharFrame kiuvr
 #include "video_core/vr_immersive.h" // AzaharFrame oot
 #include "video_core/renderer_vulkan/pica_to_vk.h"
@@ -177,6 +178,12 @@ void RasterizerVulkan::LoadDefaultDiskResources(
     if (callback) {
         callback(VideoCore::LoadCallbackStage::Prepare, 0, 0, "");
     }
+    LOG_INFO(Render_Vulkan, "draw savings: vr_draw_skip_copy_blend {}, vr_draw_viewport_depth {}, "
+             "vr_draw_depth_only_shader {}, vr_draw_skip_black_lights {}",
+             VideoCore::DrawSavings::g_skip_copy_blend.load(),
+             VideoCore::DrawSavings::g_viewport_depth.load(),
+             VideoCore::DrawSavings::g_depth_only_shader.load(),
+             VideoCore::DrawSavings::g_skip_black_lights.load());
 
     pipeline_cache.SetAccurateMul(accurate_mul);
     if (pipeline_cache.LoadCacheCrashed(program_id)) {
@@ -468,7 +475,8 @@ bool RasterizerVulkan::SetupGeometryShader() {
 
 bool RasterizerVulkan::AccelerateDrawBatch(bool is_indexed) {
     // AzaharFrame kiu131: Reticle Size scales it on the CPU; kiu140: the HUD, the cloud sheets
-    if (ReticleDraw() || HudDraw() != VideoCore::KiuHud::As::Not || HudCensusDraw() ||
+    if (ReticleDraw() || ScopeMaskDraw() || HudDraw() != VideoCore::KiuHud::As::Not ||
+        HudCensusDraw() ||
         (is_indexed && SheetDraw())) {
         return false;
     }
@@ -1289,6 +1297,7 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     pipeline_info.state.attachments.depth = framebuffer->Format(SurfaceType::Depth);
     renderpass_cache.PrepareDensity(framebuffer, draw_rect); // AzaharVR foveation: may submit
     pipeline_info.density = static_cast<bool>(renderpass_cache.Density(framebuffer));
+    pipeline_info.state.attachments.sample_count = framebuffer->Samples();
 
     // Update scissor uniforms
     const auto [scissor_x1, scissor_y2, scissor_x2, scissor_y1] = fb_helper.Scissor();
@@ -1321,7 +1330,35 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
     SyncUtilityTextures(framebuffer);
 
     // Sync and bind the shader
-    pipeline_cache.UseFragmentShader(regs, user_config);
+    // AzaharVR: with Z-buffering the viewport applies the PICA depth range, the shader writes no
+    // depth and the GPU can reject hidden fragments early (video_core/draw_savings.h). The same
+    // range goes to the draws made again from pipeline_info (True 3D's right eye, the sky kept).
+    const auto depth_range = VideoCore::DrawSavings::DepthRangeOf(
+        regs.rasterizer, shadow_rendering,
+        instance.GetDriverID() == vk::DriverIdKHR::eMesaTurnip);
+    VideoCore::DrawSavings::Note(depth_range.path);
+    // A draw that writes no colour (a stencil mask, depth-only geometry) still has the scene's
+    // lighting and combiner state set. Unless the alpha test can drop fragments by it, or the
+    // shader writes a shadow map itself, what that state computes goes nowhere: such a draw
+    // gets a shader without it (Azahar RF). No colour attachment is bound for it either, so
+    // nothing drawn again from pipeline_info can turn its colour back on.
+    const auto& alpha_test = regs.framebuffer.output_merger.alpha_test;
+    const bool color_unused =
+        !write_color_fb && !shadow_rendering &&
+        (alpha_test.enable == 0 ||
+         alpha_test.func == Pica::FramebufferRegs::CompareFunc::Always) &&
+        VideoCore::DrawSavings::g_depth_only_shader.load(std::memory_order_relaxed);
+    if (color_unused) {
+        VideoCore::DrawSavings::g_colorless_draws.fetch_add(1, std::memory_order_relaxed);
+    }
+    pipeline_cache.UseFragmentShader(regs, user_config,
+                                     {.depth_from_viewport = depth_range.FromViewport(),
+                                      .color_unused = color_unused,
+                                      .skip_black_lights =
+                                          VideoCore::DrawSavings::g_skip_black_lights.load(
+                                              std::memory_order_relaxed)});
+    pipeline_info.dynamic_info.depth_min = depth_range.min;
+    pipeline_info.dynamic_info.depth_max = depth_range.max;
 
     // Sync the LUTs within the texture buffer
     SyncAndUploadLUTs();
@@ -1330,9 +1367,23 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
         vs_data.vr_hud_shift = hud; // Next-gen 3D: HUD Depth, this draw's eye
         vs_data_dirty = true;
     }
+    { // Next-gen 3D: True 3D's sky (vr_sky_draw.h)
+        static const bool wanted =
+            VideoCore::SkyDraw::Wanted(std::getenv("AZAHARVR_TRUE3D_SKY"));
+        const u32 vertices = accelerate ? static_cast<u32>(regs.pipeline.num_vertices)
+                                        : static_cast<u32>(vertex_batch.size());
+        sky_draw = wanted && Settings::values.vr_synthetic_3d.GetValue() == 2 &&
+                   using_color_fb && !shadow_rendering &&
+                   sky_pictures.Draw(
+                       fb_color_addr, fb_depth_addr,
+                       regs.framebuffer.output_merger.depth_test_enable.Value() != 0, vertices);
+    }
     SyncLeftEyeShift(framebuffer); // AzaharVR holo: Window Parallax with True 3D
     UploadUniforms(accelerate);
     // AzaharFrame oot: a draw through the game's patched world camera (vr_immersive.h).
+    if (accelerate && vr_screen_texture) {
+        NoteScreenTexture(); // AzaharVR
+    }
     if (accelerate && vr_world_uniforms) {
         VideoCore::Immersive::OnWorldDraw(vr_world_tan_half_y, vr_world_aspect,
                                           vr_world_far_valid, vr_world_far_ndc,
@@ -1620,7 +1671,8 @@ void RasterizerVulkan::SyncLeftEyeShift(const Framebuffer* framebuffer) {
                     vs_data_dirty = true;
                 }
             };
-            set(vs_data.vr_eye_conv, runtime.GetDepthShift().Convergence(draw_wbuffer));
+            set(vs_data.vr_eye_conv,
+                sky_draw ? 0.0f : runtime.GetDepthShift().Convergence(draw_wbuffer));
             set(vs_data.vr_eye_reversed,
                 depth && VideoCore::DepthShift::Reversed(depth->sky_clear_depth) ? 1.0f : 0.0f);
             set(vs_data.vr_eye_depth_scale, fs_data.depth_scale);
@@ -1740,7 +1792,8 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
         regs.rasterizer.depthmap_enable == Pica::RasterizerRegs::DepthBuffering::WBuffering;
     vs_data.vr_eye_shift =
         post_process_reads_right ? 0.0f : (2.0f + parallax_holo) * TrueThreeDEyeNdc(depth_pct);
-    vs_data.vr_eye_conv = runtime.GetDepthShift().Convergence(draw_wbuffer);
+    // Without a convergence depth EyeShift moves everything as the far plane: the sky
+    vs_data.vr_eye_conv = sky_draw ? 0.0f : runtime.GetDepthShift().Convergence(draw_wbuffer);
     vs_data.vr_eye_reversed =
         depth && VideoCore::DepthShift::Reversed(depth->sky_clear_depth) ? 1.0f : 0.0f;
     vs_data.vr_eye_depth_scale = fs_data.depth_scale;
@@ -2016,6 +2069,7 @@ void RasterizerVulkan::ClearAll(bool flush) {
 }
 
 bool RasterizerVulkan::AccelerateDisplayTransfer(const Pica::DisplayTransferConfig& config) {
+    sky_pictures.Sent(config.GetPhysicalInputAddress()); // Next-gen 3D: True 3D's sky
     kiu_hud_fade.Finish(); // AzaharFrame kiuhs3a
     return res_cache.AccelerateDisplayTransfer(config);
 }
@@ -2030,6 +2084,7 @@ bool RasterizerVulkan::AccelerateFill(const Pica::MemoryFillConfig& config) {
     if (VideoCore::KiuClear::g_on.load(std::memory_order_relaxed)) { // AzaharFrame kiuhs3
         kiu_pictures.Fill(config.GetStartAddress(), config.GetEndAddress());
     }
+    sky_pictures.Cleared(config.GetStartAddress(), config.GetEndAddress()); // True 3D's sky
     return res_cache.AccelerateFill(config);
 }
 

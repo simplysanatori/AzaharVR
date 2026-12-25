@@ -83,6 +83,40 @@ inline void RunPatch(int64_t ticks) {
     }
 }
 
+/// AzaharVR sm3dl: Super Mario 3D Land's built-in fixes (frame_xr/sm3dl_hooks.h), at each
+/// VBlank. Set when that game first boots.
+inline std::atomic<Hook>& GameFixSlot() {
+    static std::atomic<Hook> hook{nullptr};
+    return hook;
+}
+
+inline void SetGameFix(Hook hook) {
+    GameFixSlot().store(hook, std::memory_order_release);
+}
+
+inline void RunGameFix(int64_t ticks) {
+    if (const Hook hook = GameFixSlot().load(std::memory_order_acquire)) {
+        hook(ticks);
+    }
+}
+
+/// AzaharVR dq8: Dragon Quest VIII's built-in fix (frame_xr/dq8_hooks.h), at each VBlank. Set
+/// when that game first boots; its own slot, so a session that runs both games keeps both.
+inline std::atomic<Hook>& Dq8FixSlot() {
+    static std::atomic<Hook> hook{nullptr};
+    return hook;
+}
+
+inline void SetDq8Fix(Hook hook) {
+    Dq8FixSlot().store(hook, std::memory_order_release);
+}
+
+inline void RunDq8Fix(int64_t ticks) {
+    if (const Hook hook = Dq8FixSlot().load(std::memory_order_acquire)) {
+        hook(ticks);
+    }
+}
+
 /// Optional PokeDaisy 3DS mod hook (frame_xr/pokedaisy_3ds.h), at each VBlank for supported
 /// Pokémon 3DS titles. Null for all other games.
 inline std::atomic<Hook>& PokeDaisySlot() {

@@ -128,12 +128,14 @@ struct GamepadMapping {
     AnalogTable analogs{};
     /// AzaharFrame padsui: the mouse's (its buttons and analogs above hold MouseInputs): the
     /// input that touches the bottom screen (Pointer: clicks), the one that opens the menu, its
-    /// Mouse Mode and speed. Recentre at Edge is the mouse's and a touchpad's.
+    /// Mouse Mode and speed. Recentre at Edge is the mouse's (on by default, DefaultMouseMapping)
+    /// and a touchpad's (AzaharVR input: off by default, so the pad is the bottom screen one to
+    /// one).
     int8_t touch = -1;
     int8_t open_menu = -1;
     uint8_t mode = 0;  ///< MouseMode
     uint8_t speed = kCursorSpeedNormal; ///< Cursor Speed, 0 to kNumCursorSpeeds - 1
-    bool recentre = true;
+    bool recentre = false;
     /// Use This Device: off, the device reaches nothing (Edit Controls still edits it). The
     /// Frame's is always on.
     bool enabled = true;
@@ -219,6 +221,26 @@ bool IsValveGamepad(uint16_t vendor, uint16_t product);
 /// A pad that is the Frame's own controllers seen through SDL (Valve's vendor id and not one of
 /// Valve's gamepads): never listed, never merged.
 bool IsFrameOwnPad(const InputCommon::SDLPadInfo& info);
+
+/// AzaharVR scframe: Valve's Steam Controller (2026) (wired, Bluetooth, its dongles). It has the
+/// Frame controllers' controls in one pad, so it drives the Frame controls themselves
+/// (AddPadToFrame) instead of a 3DS mapping of its own: the controls profile, Share Buttons and
+/// every gesture of the Frame then work on it. Not the older Steam Controller (trackpads for
+/// the right stick and the D-pad, two back buttons) or the Steam Deck.
+bool DrivesFrameControls(uint16_t vendor, uint16_t product);
+
+/// AzaharVR scframe: adds a pad's raw SDL state to the Frame controllers' frame, one to one by
+/// position (SDL's numbering is the Frame's: SDL's A, the bottom button, is the Frame's A).
+/// A, B, X, Y, the D-pad, View (Back), Menu (Start), the bumpers and the stick clicks are ORed
+/// in; a stick replaces the Frame's when it is pushed further; the triggers go to
+/// HandInput::pad_trigger (the further one); a back button gives its side a full grip with
+/// grip_from_pad (left: Paddle2 or Paddle4, right: Paddle1 or Paddle3, as ControlOfPadInput).
+/// With `gestures_only` (Azahar's windows have the gamepads, frame_pad_nav.h) only Menu, View,
+/// the bumpers, the stick clicks and the grips: the windows' moves, A, B, X, Y, the triggers and
+/// the right stick are read once, by the windows, and the VR / Flat chord still works. (The
+/// windows also read the bumpers, as tabs, and a View tap, as the menu bar; on the Frame's side
+/// those only count in the chord there.)
+void AddPadToFrame(const InputCommon::SDLPadState& raw, InputFrame& frame, bool gestures_only);
 
 // ---- Pointer devices --------------------------------------------------------------------
 
@@ -338,10 +360,12 @@ std::array<bool, kNumPadInputs> FrameAsPad(const InputFrame& frame);
 ///   <key> buttons=<21 values> analogs=<2 values> vendor=<hex> product=<hex> name=<name>
 /// values comma separated (PadInput / PadStick numbers), -1 for none; the name runs to the end
 /// of the line. Lines starting with # are comments. AzaharFrame padsui: the mouse is the line
-/// "mouse" (MouseInputs), with touch=, menu=, mode=, speed= (Cursor Speed, 0 to 4); recentre=0
-/// turns Recentre at Edge off, use=0 Use This Device. Each is written only when it is not the
-/// plain value (touch and menu -1, mode 0, speed 2, recentre and use 1), and a line without them
-/// reads as those, so older files read the same.
+/// "mouse" (MouseInputs), with touch=, menu=, mode=, speed= (Cursor Speed, 0 to 4); recentre= is
+/// Recentre at Edge, use=0 turns Use This Device off. Each is written only when it is not the
+/// plain value (touch and menu -1, mode 0, speed 2, use 1, recentre 1 for the mouse), and a line
+/// without them reads as those. AzaharVR input: a gamepad's plain recentre is 0. Older files have
+/// recentre=0 where a player turned it off (still off) and nothing where it was on, which was the
+/// default whether chosen or not: a touchpad takes the new default there, the mouse stays on.
 /// AzaharFrame keys: the keyboard is the line "keyboard" with only what differs from
 /// DefaultKeyboardMapping, so a later default reaches every key the owner never changed:
 ///   keyboard a=57 zl=-1 circle=17,31,30,32 c_stick=... modifier= menu= use=0 name=Keyboard
@@ -429,6 +453,7 @@ struct DeviceInfo {
     uint16_t vendor = 0;
     uint16_t product = 0;
     bool has_touchpad = false;
+    int touchpads = 0; ///< AzaharVR input: how many
     /// Gamepads seen earlier in this run stay listed, not connected.
     bool connected = true;
     /// Behind Steam Input (a Steam virtual pad).
@@ -444,10 +469,17 @@ inline constexpr const char* kKeyboardDeviceId = "keyboard"; ///< AzaharFrame ke
 
 /// What the hub gives the touch for a frame.
 struct TouchpadPick {
-    PadSample pad;
+    PadSample pad;  ///< the only touchpad, or the right one of two
+    PadSample left; ///< AzaharVR input: the left one of two
     std::string id; ///< the device it came from, "" none
-    bool recentre = true; ///< AzaharFrame padsui: its Recentre at Edge
+    bool recentre = false; ///< AzaharFrame padsui: its Recentre at Edge
 };
+/// AzaharVR input: the pads of `pick` that are the bottom screen, and how each touches, into a
+/// touch frame: a controller with one pad always with `mode`; with two, `side`
+/// (Settings::values.vr_touchpad_side: 0 Left, 1 Right, 2 Both). One pad chosen uses `mode`; with
+/// Both the left one uses `left_mode`. A pad not chosen touches nothing and has no dot.
+void PickTouchpads(const TouchpadPick& pick, uint32_t side, TouchpadMode mode,
+                   TouchpadMode left_mode, TouchpadFrame& frame);
 
 /// The registry and the merge. Thread-safe: every call locks.
 class GamepadHub {
@@ -490,8 +522,10 @@ public:
     /// The pad whose touchpad Touchpad Touch follows; empty: whichever is touched.
     void SetTouchpadDevice(const std::string& id);
     std::string TouchpadDevice();
-    /// The touchpad of one device now (the Pointer Test), present false without one.
-    PadSample Touchpad(const std::string& id);
+    /// The touchpads of one device now (the Pointer Test), present false without one.
+    TouchpadPick Touchpad(const std::string& id);
+    /// AzaharVR input: a connected gamepad in use has two touchpads.
+    bool TwoTouchpads();
 
     void SetFaceButtonsByPosition(bool by_position);
     /// Turns the merge off altogether (AZAHARFRAME_PADS=0).
@@ -519,6 +553,20 @@ public:
     bool Listening();
     /// AzaharFrame qtfit: the pad with this SDL id was found to be Steam's echo of the Frame.
     bool IsEchoPad(int sdl_id);
+    /// AzaharVR scframe: VR, the Frame's scheme: every connected Steam Controller (2026)
+    /// (DrivesFrameControls) with Use This Device on adds its state to `frame`
+    /// (AddPadToFrame), before the mapper and the gestures read it. Only the gestures while
+    /// Azahar's windows have the pads; nothing from a pad Edit Controls listens to, or with the
+    /// merge off. What the windows held when they let go stays away until released (A, B, X,
+    /// Y, the D-pad, the triggers). The next Merge skips a pad added here (no second press
+    /// through its 3DS mapping); one not added (another scheme) plays through its 3DS mapping
+    /// as before. A Steam virtual pad that echoes it is told apart from `frame` as from the
+    /// Frame's own presses. True when one added something.
+    bool AddFramePads(InputFrame& frame);
+    /// AzaharVR scframe: Flat: the pad with this SDL id drives the Frame controls (connected,
+    /// DrivesFrameControls, Use This Device on, the merge on). True also marks it for the next
+    /// Merge to skip: Flat's frame is that pad's.
+    bool DrivesFrame(int sdl_id);
     /// AzaharFrame qtfit: Azahar's windows have the gamepads (citra_qt/frame_pad_nav.h):
     /// DesktopPads gives the game nothing meanwhile, and what is held when they let go stays
     /// away from it until released.
@@ -548,15 +596,21 @@ private:
         std::string id;  ///< DeviceInfo::id
         PadType type = PadType::Unknown;
         bool frame_own = false;
+        bool drives_frame = false; ///< AzaharVR scframe: DrivesFrameControls
+        /// AzaharVR scframe: its state went into the Frame controls' frame since the last
+        /// Merge (AddFramePads, or Flat's DrivesFrame): Merge skips it, once.
+        bool in_frame = false;
         bool by_label = false;
         bool connected = false;
         uint64_t order = 0;
         PadInputs inputs;
         std::array<bool, kNumPadInputs> raw{};
+        InputCommon::SDLPadState state; ///< AzaharVR scframe: SDL's, for AddPadToFrame
         std::array<bool, kNumPadInputs> swallowed{};
         EchoGuard echo;
         EchoGuard::Verdict logged = EchoGuard::Verdict::Unknown;
         InputCommon::TouchpadSample touch;
+        InputCommon::TouchpadSample touch_left; ///< AzaharVR input: of two
     };
 
     void RefreshLocked();
@@ -568,6 +622,7 @@ private:
     GamepadMapping MappingLocked(const Pad& pad);
     GamepadMapping DefaultLocked(const Pad& pad) const;
     TouchpadPick PickTouchpadLocked();
+    TouchpadPick SampleLocked(const Pad& pad); ///< AzaharVR input
     GamepadMapping MouseMappingLocked();
     bool SetMouseMappingLocked(const GamepadMapping& mapping);
     GamepadMapping KeyboardMappingLocked(); ///< AzaharFrame keys

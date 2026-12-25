@@ -156,7 +156,7 @@ std::vector<int> GamesShown(const GamesList& list, SystemFilter chip, GamesSort 
 
 const char* ChipName(SystemFilter chip) {
     static constexpr std::array<const char*, Common::kSystemFilters> kNames{
-        "All", "3DS", "DS", "GBA", "Game Boy / Color"};
+        "All", "3DS", "DS", "GBA", "GB/GBC"};
     return kNames[static_cast<std::size_t>(chip)];
 }
 
@@ -166,10 +166,10 @@ const char* SystemName(GameSystem system) {
         return "DS";
     case GameSystem::GBA:
         return "GBA";
-    case GameSystem::GB:
-        return "Game Boy";
+    case GameSystem::GB: // owner 2026-12-09: short in the VR menu, full names in Qt
+        return "GB";
     case GameSystem::GBC:
-        return "Game Boy Color";
+        return "GBC";
     default:
         return "3DS";
     }

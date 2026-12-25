@@ -80,7 +80,7 @@ enum class Piece : u8 {
     Work,           ///< user/emerald3ds/work/ (a build's downloads and output)
     FollowersCache, ///< user/emerald3ds/followers-cache/
     Choices,        ///< user/emerald3ds/fallback-choices.json
-    Temp,           ///< a half-written "*.new" or "*.tmp" of the above
+    Temp,           ///< a half-written "*.new" or "*.tmp" of the above, or a replaced "*.old"
 };
 
 struct Found {
@@ -128,6 +128,11 @@ struct Detection {
 };
 
 Detection Detect(const DetectInput& input);
+
+/// The game language an update keeps. "": the files do not say and `rom` builds more than one (a
+/// copy with no state.json, made from the English ROM: English or Português (Brasil)), so the
+/// player is asked.
+std::string UpdateLanguage(const Detection& detection, const RomProfile& rom);
 
 /// The release variant whose .3dsx has this SHA-256 (an imported copy's release and language).
 const Variant* FindVariantByThreeDsx(const Manifest& manifest, std::string_view sha256);

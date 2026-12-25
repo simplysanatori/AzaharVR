@@ -74,6 +74,11 @@ public:
     const std::string& Selected() const {
         return selected;
     }
+    /// Share Buttons (the global setting): a pressed button is added to the 3DS button, not
+    /// swapped; read by the page when it opens and when the setting changes.
+    void SetShare(bool on) {
+        remap.SetShare(on);
+    }
     /// A 3DS button or stick was clicked: it listens (again: it stops).
     Remap::Event Choose(int target);
     /// Reset to Default: the pad's default, saved.

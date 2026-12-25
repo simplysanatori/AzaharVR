@@ -162,8 +162,11 @@ constexpr float DioramaProjScale(uint32_t factor) {
     }
     return factor == 3 ? 1.5f : kDioramaProjScale;
 }
-inline float ProjScaleFor(float test_scale, bool diorama, uint32_t resolution_factor = 1) {
-    const float want = DioramaProjScale(resolution_factor);
+/// `standalone` (Quest, XR Elite): about the panel at most, whatever the Internal Resolution: the
+/// headset's own GPU draws the pass.
+inline float ProjScaleFor(float test_scale, bool diorama, uint32_t resolution_factor = 1,
+                          bool standalone = false) {
+    const float want = standalone ? kDioramaProjScale : DioramaProjScale(resolution_factor);
     return diorama && test_scale < want ? want : test_scale;
 }
 

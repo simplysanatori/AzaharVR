@@ -142,6 +142,8 @@ option(USE_SYSTEM_TEAKRA "Use system teakra lib (instead of the bundled one)" OF
 option(ENABLE_QT "Enable the Qt frontend" ON)
 option(ENABLE_QT_TRANSLATION "Enable translations for the Qt frontend" ON)
 option(ENABLE_QT_UPDATE_CHECKER "Enable built-in update checker for the Qt frontend" OFF)
+# AzaharVR: off for the Linux PC package, which carries its own Qt without Multimedia (pc/stage-bundle.sh)
+option(ENABLE_QT_CAMERA "Use the computer's cameras for the 3DS camera (needs Qt Multimedia)" ON)
 
 CMAKE_DEPENDENT_OPTION(ENABLE_TESTS "Enable generating tests executable" ON "NOT IOS AND NOT ANDROID" OFF)
 CMAKE_DEPENDENT_OPTION(ENABLE_ROOM "Enable dedicated room functionality" ON "NOT ANDROID AND NOT IOS" OFF)
@@ -459,6 +461,12 @@ if (ENABLE_LIBRETRO)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 endif()
 
+# GNU unique symbols keep a libretro core from ever being unloaded, so a frontend
+# that loads it again for the next game would run that game in the last one's state
+if (ENABLE_LIBRETRO AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-gnu-unique>)
+endif()
+
 # System imported libraries
 # ======================
 
@@ -478,7 +486,10 @@ if (ENABLE_QT)
         download_qt(6.10.3)
     endif()
 
-    find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Concurrent)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent)
+    if (ENABLE_QT_CAMERA)
+        find_package(Qt6 REQUIRED COMPONENTS Multimedia)
+    endif()
 
     if (UNIX AND NOT APPLE AND NOT ANDROID)
         find_package(Qt6 REQUIRED COMPONENTS DBus)

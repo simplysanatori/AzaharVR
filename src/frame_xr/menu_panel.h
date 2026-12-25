@@ -14,8 +14,8 @@
 // next frame; the Qt side sets it again and saves it (per game when Per-Game is chosen).
 //
 // Controls: Trigger or A clicks (on release, where it was pressed); a held slider follows the
-// beam. B closes an open drop-down menu, then a slot list, then the menu (Continue). Either
-// stick up or down scrolls a list (faster the further it is pushed and the longer it is held; a
+// beam. B closes an open drop-down menu, then a slot list or a page of Graphics, then the menu
+// (Continue). Either stick up or down scrolls a list (faster the further it is pushed and the longer it is held; a
 // tap moves a row); a press that moves drags the list, and the scrollbar can be held and dragged
 // or clicked to page (AzaharFrame scroll, menu/list_scroll.h). A beam that rests 0.6 s on a
 // setting shows a one-line tooltip.
@@ -165,6 +165,7 @@ private:
     XrPosef pose{{0, 0, 0, 1}, {0, 0, -1}};
     float width_m = 1.0f;
     bool open = false;
+    uint32_t layers_shown = 0; ///< MenuModel::layers_shown, since the menu opened
     Menu::MenuModel model;
     Menu::MenuView view;
     Menu::MenuLayout layout; ///< as last drawn
@@ -198,6 +199,10 @@ private:
     float press_s = 0.0f; ///< seconds the press has held (the drag's clock)
     Menu::Tab scroll_tab = Menu::Tab::Main;
     float scroll_seen = 0.0f; ///< the scroll as the last frame left it
+    /// What `layout` was drawn for: a page just opened or left isn't drawn yet.
+    Menu::Page layout_page = Menu::Page::Tabs;
+    bool layout_browser = false;
+    Menu::BrowserReturn browser_return;
     /// The Cheats list's For Another Version section, open or not, per game (by title) for
     /// this session only (never saved).
     std::map<std::string, bool> cheats_other_open;

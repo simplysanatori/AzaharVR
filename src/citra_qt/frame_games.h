@@ -23,6 +23,7 @@
 #include <QString>
 #include <QTimer>
 
+#include "core/frame_cover_logins.h"
 #include "core/frame_covers.h"
 #include "core/mods/transfer.h"
 #include "frame_xr/menu/games_snapshot.h"
@@ -51,6 +52,8 @@ public:
         std::function<bool()> covers_on;          ///< Download Game Covers
         std::string covers_dir;                   ///< the covers folder (core/frame_covers.h)
         Core::Covers::Get covers_get;             ///< empty: the network; a test's own
+        /// The player's RomM server and SteamGridDB key (null: neither); it outlives this.
+        Core::Covers::Logins* cover_logins = nullptr;
         /// FrameAsk: the open menu's dialog, else the window's.
         std::function<void(const QString& title, const QString& body, const QString& confirm,
                            const QString& cancel, std::function<void(bool)> answer)>
@@ -83,6 +86,8 @@ public:
     void UseOwnImage(const std::string& path, const QString& file);
     /// Download Game Covers was turned on or off.
     void CoverSettingChanged();
+    /// A login came, went, or was answered.
+    void CoverLoginsChanged();
 
 private:
     enum class File { Good, Missing, Unreadable };
@@ -94,7 +99,7 @@ private:
     /// One press's downloads, counted on the GUI thread.
     struct CoverBatch {
         int left = 0, found = 0;
-        std::atomic_bool stopped = false; ///< no network or a limit: the rest is left out
+        Core::Covers::Sites failed; ///< written by the thread, read after its last job
     };
     struct CoverJob {
         std::string path;
@@ -118,6 +123,7 @@ private:
     void CoverThread();
     void CoverFound(const std::string& path, std::shared_ptr<const FrameXr::Menu::GameIcon> cover);
     void BatchStep(const std::shared_ptr<CoverBatch>& batch, bool found);
+    QString FailedText(const Core::Covers::Sites& failed) const;
 
     Hooks hooks;
     Core::Covers::Library library;
@@ -126,6 +132,7 @@ private:
     QTimer covers_publish; ///< found covers show together, at most once a second
     std::set<std::string> covers_loaded;    ///< games (id and path) looked for on disk this run
     std::set<std::string> covers_automatic; ///< and asked for by themselves
+    std::uint32_t romm_serial = 0, grid_serial = 0; ///< the logins looked with
     std::mutex cover_mutex;
     std::condition_variable cover_cv;
     std::deque<CoverJob> cover_jobs;

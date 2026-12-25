@@ -4,6 +4,9 @@
 
 #include <QDirIterator>
 #include "citra_qt/configuration/configure_ui.h"
+#if defined(ENABLE_ALT_CORES) && defined(ENABLE_FRAME_XR)
+#include "citra_qt/frame_cover_logins.h"
+#endif
 #include "citra_qt/uisettings.h"
 #include "common/cover_strings.h"
 #include "ui_configure_ui.h"
@@ -17,6 +20,14 @@ ConfigureUi::ConfigureUi(QWidget* parent)
         ui->theme_combobox->addItem(QString::fromUtf8(theme.first),
                                     QString::fromUtf8(theme.second));
     }
+
+#if defined(ENABLE_ALT_CORES) && defined(ENABLE_FRAME_XR) // AzaharVR: the logins for covers
+    if (QWidget* const rows = MakeCoverLoginRows(this)) {
+        ui->verticalLayout_3->addWidget(rows);
+        connect(FrameCoverLogins::Instance(), &FrameCoverLogins::Changed, this,
+                &ConfigureUi::ShowCoverSites);
+    }
+#endif
 
     SetConfiguration();
 }
@@ -71,10 +82,19 @@ void ConfigureUi::SetConfiguration() {
         UISettings::values.show_advanced_frametime_info.GetValue());
 #if defined(ENABLE_ALT_CORES) && defined(ENABLE_FRAME_XR) // AzaharVR: the Games tab's covers
     ui->toggle_download_covers->setText(QString::fromUtf8(Common::CoverText::kSetting));
-    ui->toggle_download_covers->setToolTip(QString::fromUtf8(Common::CoverText::kSettingTip));
+    ShowCoverSites();
     ui->toggle_download_covers->setChecked(UISettings::values.download_covers.GetValue());
 #else
     ui->toggle_download_covers->hide();
+#endif
+}
+
+void ConfigureUi::ShowCoverSites() {
+#if defined(ENABLE_ALT_CORES) && defined(ENABLE_FRAME_XR)
+    const FrameCoverLogins* const logins = FrameCoverLogins::Instance();
+    ui->toggle_download_covers->setToolTip(QString::fromStdString(Common::CoverText::SettingTip(
+        logins != nullptr && Common::CoverText::Usable(logins->RomM()),
+        logins != nullptr && Common::CoverText::Usable(logins->GridKey()))));
 #endif
 }
 

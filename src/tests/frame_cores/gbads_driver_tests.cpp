@@ -584,7 +584,7 @@ struct MadeGame {
             return emu_audio_read(&emu, out, max_frames);
         };
         s.rumble = [this] { return emu_rumble_level(&emu); };
-        s.picture = [this] { return DriverPicture{emu.fb, GBA_W, GBA_H, GBA_W}; };
+        s.picture = [this] { return DriverPicture{emu_fb(&emu), GBA_W, GBA_H, GBA_W}; };
         return s;
     }
     std::unique_ptr<GbaDsDriver> Make() {
@@ -728,7 +728,7 @@ TEST_CASE("gba-ds's game.c: a HUD game", "[frame_cores]") {
             }
             emu_frame(&game.emu, 0);
         }
-        CHECK((game.emu.fb[3 * GBA_W + 40] | 0xFF000000u) == kBar);
+        CHECK((emu_fb(&game.emu)[3 * GBA_W + 40] | 0xFF000000u) == kBar);
     }
 }
 
@@ -796,6 +796,177 @@ TEST_CASE("gba-ds's game.c: Layer Depth with the HUD on the other screen", "[fra
     eyes.Detach();
     ++game.scroll;
     emu_frame(&game.emu, 0); // the core goes on without either
+}
+
+TEST_CASE("Custom Layer Depth: a GBA game's layers, each moved by itself", "[frame_cores]") {
+    MadeGame game("ZZZE");
+    REQUIRE(game.open);
+    GbaEyes eyes;
+    REQUIRE(eyes.Attach(game.emu.core));
+    auto& shared = Common::LayerDepth::Get();
+    struct Restore {
+        ~Restore() {
+            auto& s = Common::LayerDepth::Get();
+            s.custom = false;
+            for (auto& offset : s.offsets) {
+                offset = 0;
+            }
+        }
+    } restore;
+    // Background 2 (BG1), priority 1: a red block at x 80. Background 3 (BG2), priority 2: a green
+    // one at 120, and Background 4 (BG3), of the same priority, a blue one at 160. A white sprite
+    // of priority 0 at 40. Eight lines each, from 16 on.
+    game.Write16(0x04000000, 0x1E40);
+    game.Write16(0x0400000A, 0x1001); // map 0x8000
+    game.Write16(0x0400000C, 0x1102); // map 0x8800
+    game.Write16(0x0400000E, 0x1202); // map 0x9000
+    game.Write16(0x05000000, 0);
+    game.Write16(0x05000002, 0x001F);
+    game.Write16(0x05000004, 0x03E0);
+    game.Write16(0x05000006, 0x7C00);
+    game.Write16(0x05000202, 0x7FFF);
+    for (uint32_t t = 1; t < 4; ++t) {
+        game.SolidTile(0x06000000, t, t);
+    }
+    game.SolidTile(0x06010000, 1, 1);
+    game.Write16(0x06008000 + (2 * 32 + 10) * 2, 1);
+    game.Write16(0x06008800 + (2 * 32 + 15) * 2, 2);
+    game.Write16(0x06009000 + (2 * 32 + 20) * 2, 3);
+    for (uint32_t i = 1; i < 128; ++i) {
+        game.Write16(0x07000000 + i * 8, 0x0200); // not shown
+    }
+    game.Write16(0x07000000, 16);
+    game.Write16(0x07000002, 40);
+    game.Write16(0x07000004, 1);
+    const auto frame = [&] {
+        eyes.BeginFrame();
+        emu_frame(&game.emu, 0);
+        eyes.EndFrame();
+    };
+    // How far apart the eyes have the block of this colour, on a line of it
+    const auto apart = [&](uint32_t color) {
+        const auto start = [&](Eye eye) {
+            const DriverPicture picture = eyes.Picture(eye);
+            for (int x = 0; x < GBA_W; ++x) {
+                if ((At(picture, static_cast<uint32_t>(x), 20) & 0xF8F8F8u) == color) {
+                    return x;
+                }
+            }
+            return -1000;
+        };
+        return start(Eye::Right) - start(Eye::Left);
+    };
+    constexpr uint32_t kRed = 0x0000F8, kGreen = 0x00F800, kBlue = 0xF80000, kWhite = 0xF8F8F8;
+    const auto all = [&] {
+        return std::array{apart(kWhite), apart(kRed), apart(kGreen), apart(kBlue)};
+    };
+
+    SECTION("Stereo Screen") {
+        eyes.SetDepth(4); // 4 pixels a priority, 12 the farthest
+        frame();
+        frame();
+        CHECK(all() == std::array{0, 4, 8, 8});
+        shared.offsets[Common::LayerDepth::kSpriteLayer] = 50;
+        frame();
+        CHECK(all() == std::array{0, 4, 8, 8}); // off: nothing moves
+        CHECK(shared.in_use == 0b11110u); // Background 1 has nothing on it
+        game.Write16(0x04000000, 0x0640); // Background 4 and the sprites go
+        for (int i = 0; i < 590; ++i) {
+            frame();
+        }
+        CHECK(shared.in_use == 0b11110u);
+        for (int i = 0; i < 20; ++i) {
+            frame();
+        }
+        CHECK(shared.in_use == 0b00110u);
+        game.Write16(0x04000000, 0x1E40);
+        frame();
+        CHECK(shared.in_use == 0b11110u);
+        shared.custom = true;
+        frame();
+        CHECK(all() == std::array{6, 4, 8, 8});
+        shared.offsets[1] = -100;
+        shared.offsets[3] = 100; // of two backgrounds of one priority, only this one
+        frame();
+        CHECK(all() == std::array{6, 0, 8, 12});
+        shared.custom = false;
+        frame();
+        CHECK(all() == std::array{0, 4, 8, 8});
+    }
+    SECTION("Diorama") {
+        eyes.SetDepth(4);
+        eyes.SetExtractLayers(true);
+        // Where the layer with this colour in it is
+        const auto depth = [&](uint32_t color) {
+            Common::Diorama::StackView stack;
+            REQUIRE(eyes.ExportDiorama(stack));
+            for (uint32_t i = 0; i < stack.count; ++i) {
+                const auto& layer = stack.layers[i];
+                const uint32_t* line = layer.pixels + 20 * layer.stride_pixels;
+                if (std::any_of(line, line + GBA_W, [&](uint32_t c) {
+                        return (c >> 24) != 0 && (c & 0xF8F8F8u) == color;
+                    })) {
+                    return layer.depth_norm;
+                }
+            }
+            return -1.0f;
+        };
+        frame();
+        frame();
+        const std::array<float, 4> own{depth(kWhite), depth(kRed), depth(kGreen), depth(kBlue)};
+        CHECK(shared.in_use == 0b11110u);
+        CHECK(own[1] < own[2]);
+        CHECK(own[2] == own[3]);
+        CHECK(own[0] < own[1]);
+        // Something behind a layer doesn't take it off its plane: blue behind all of red's block
+        // and the sprite
+        const auto depth_at = [&](int x) {
+            Common::Diorama::StackView stack;
+            REQUIRE(eyes.ExportDiorama(stack));
+            for (uint32_t i = 0; i < stack.count; ++i) {
+                const auto& layer = stack.layers[i];
+                if ((layer.pixels[20 * layer.stride_pixels + x] >> 24) != 0) {
+                    return layer.depth_norm;
+                }
+            }
+            return -1.0f;
+        };
+        game.Write16(0x06009000 + (2 * 32 + 10) * 2, 3);
+        game.Write16(0x06009000 + (2 * 32 + 5) * 2, 3);
+        frame();
+        CHECK(depth_at(84) == own[1]);
+        CHECK(depth_at(44) == own[0]);
+        // See-through: on the plane of the layer that shows more
+        game.Write16(0x04000050, 0x0842); // red over blue
+        game.Write16(0x04000052, 0x040C);
+        frame();
+        CHECK(depth_at(84) == own[1]);
+        game.Write16(0x04000052, 0x0C04);
+        frame();
+        CHECK(depth_at(84) == own[3]);
+        game.Write16(0x04000050, 0);
+        game.Write16(0x06009000 + (2 * 32 + 10) * 2, 0);
+        game.Write16(0x06009000 + (2 * 32 + 5) * 2, 0);
+        frame();
+        shared.custom = true;
+        frame();
+        CHECK(std::array{depth(kWhite), depth(kRed), depth(kGreen), depth(kBlue)} == own);
+        shared.offsets[Common::LayerDepth::kSpriteLayer] = 10;
+        shared.offsets[1] = -100;
+        shared.offsets[3] = 100;
+        frame();
+        CHECK(depth(kWhite) > own[0] + 0.09f);
+        CHECK(depth(kWhite) < own[0] + 0.11f);
+        CHECK(depth(kRed) == 0.0f);
+        CHECK(depth(kGreen) == own[2]);
+        CHECK(depth(kBlue) > own[3]);
+        CHECK(depth(kBlue) < 1.0f); // in front of the backdrop
+        shared.custom = false;
+        frame();
+        CHECK(std::array{depth(kWhite), depth(kRed), depth(kGreen), depth(kBlue)} == own);
+    }
+    eyes.Detach();
+    CHECK(shared.in_use == 0u);
 }
 
 TEST_CASE("gba-ds's game.c: frames drawn again are not the game's", "[frame_cores]") {
@@ -1037,7 +1208,7 @@ TEST_CASE("gba-ds's logo.c: a title screen's logo", "[frame_cores]") {
     game.MakeGameDir();
     const unsigned long opened = game.emu.frames;
     const uint32_t counted = game.emu.core->frameCounter(game.emu.core);
-    const std::vector<uint32_t> fb(game.emu.fb, game.emu.fb + kPixels);
+    const std::vector<uint32_t> fb(emu_fb(&game.emu), emu_fb(&game.emu) + kPixels);
     emu_audio_read(&game.emu, game.scratch.data(), game.scratch.size() / 2);
 
     auto driver = game.Make();
@@ -1061,7 +1232,7 @@ TEST_CASE("gba-ds's logo.c: a title screen's logo", "[frame_cores]") {
         CHECK(game.steps == 0);
         CHECK(game.emu.frames == opened);
         CHECK(game.emu.core->frameCounter(game.emu.core) == counted);
-        CHECK(std::equal(fb.begin(), fb.end(), game.emu.fb));
+        CHECK(std::equal(fb.begin(), fb.end(), emu_fb(&game.emu)));
         CHECK(emu_audio_read(&game.emu, game.scratch.data(), game.scratch.size() / 2) == 0);
     }
 

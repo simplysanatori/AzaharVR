@@ -5,10 +5,12 @@
 #include <cstdarg>
 #include <cstring>
 #include <mutex>
+#include <string>
 #include <vector>
 #include <cubeb/cubeb.h>
 #include "audio_core/audio_types.h"
 #include "audio_core/cubeb_sink.h"
+#include "common/frame_app.h" // AzaharVR appnames
 #include "common/logging/log.h"
 #include "common/settings.h"
 
@@ -17,6 +19,7 @@ namespace AudioCore {
 struct CubebSink::Impl {
     cubeb* ctx = nullptr;
     cubeb_stream* stream = nullptr;
+    std::string name; ///< in the volume mixer
 
     std::function<void(s16*, std::size_t)> cb;
 
@@ -27,7 +30,8 @@ struct CubebSink::Impl {
 };
 
 CubebSink::CubebSink(std::string_view target_device_name) : impl(std::make_unique<Impl>()) {
-    if (cubeb_init(&impl->ctx, "Azahar Output", nullptr) != CUBEB_OK) {
+    impl->name = std::string(Common::FrameApp::Get().short_name) + " Output";
+    if (cubeb_init(&impl->ctx, impl->name.c_str(), nullptr) != CUBEB_OK) {
         LOG_CRITICAL(Audio_Sink, "cubeb_init failed");
         return;
     }
@@ -172,7 +176,9 @@ std::vector<std::string> ListCubebSinkDevices() {
     std::vector<std::string> device_list;
     cubeb* ctx;
 
-    if (cubeb_init(&ctx, "Azahar Output Device Enumerator", nullptr) != CUBEB_OK) {
+    const std::string name =
+        std::string(Common::FrameApp::Get().short_name) + " Output Device Enumerator";
+    if (cubeb_init(&ctx, name.c_str(), nullptr) != CUBEB_OK) {
         LOG_CRITICAL(Audio_Sink, "cubeb_init failed");
         return {};
     }

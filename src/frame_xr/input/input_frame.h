@@ -26,6 +26,13 @@ struct HandInput {
     float trigger = 0.0f;
     /// Squeeze (grip), 0..1.
     float grip = 0.0f;
+    /// AzaharVR scframe: a Steam Controller's trigger on this side, 0..1 (gamepads.h
+    /// AddPadToFrame). It has no aim, so the mapper takes it as ZL/ZR (or the fast forward
+    /// pull), never as a touch or a beam's click; only the mapper and FrameAsPad read it.
+    float pad_trigger = 0.0f;
+    /// AzaharVR scframe: `grip` is held by a Steam Controller's back button: every grip chord
+    /// works, but the mapper grabs no screen with it (no aim).
+    bool grip_from_pad = false;
     bool bumper = false;
     Vec2f stick;
     bool stick_click = false;
@@ -51,6 +58,11 @@ struct HandInput {
     /// and points at nothing on the bottom screen (its trigger is ZL/ZR, which fires). Its grip
     /// frees the aim (Grip Frees Aim), and then it points and touches as usual.
     bool aim_locked = false;
+    /// AzaharVR scframe: the trigger, the Frame's or a Steam Controller's, whichever is pulled
+    /// further.
+    float AnyTrigger() const {
+        return trigger > pad_trigger ? trigger : pad_trigger;
+    }
 };
 
 /// AzaharFrame kiu140: one hand's finger joints (OpenXR's 26, in its order), in the base space.

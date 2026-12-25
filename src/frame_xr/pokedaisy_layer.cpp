@@ -2,16 +2,14 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 #include "frame_xr/pokedaisy_layer.h"
 
 #include <algorithm>
-#include <cmath>
-#include <numbers>
 
 #include "frame_xr/input/geometry.h"
-#include "frame_xr/pokedaisy_3ds.h"
+#include "common/pokedaisy_companion.h"
 #include "frame_xr/session.h"
 
 namespace FrameXr {
@@ -28,28 +26,13 @@ XrPosef ToXr(const Input::Posef& p) {
             {p.position.x, p.position.y, p.position.z}};
 }
 
-/// Places the Side Panel to the right of the Primary Screen, angled 15 deg inward toward the user.
-XrPosef SidePanelPose(const XrPosef& top_pose, const XrExtent2Df& top_size,
-                      const XrExtent2Df& panel_size) {
-    const Input::Posef top = ToInput(top_pose);
-    constexpr float kGapM = 0.05f;
-    constexpr float kInwardDeg = -15.0f;
-    const float half_rad =
-        static_cast<float>(kInwardDeg * (std::numbers::pi / 180.0)) * 0.5f;
-    const Input::Quatf yaw{0.0f, std::sin(half_rad), 0.0f, std::cos(half_rad)};
-
-    const float dx = 0.5f * top_size.width + kGapM + 0.5f * panel_size.width * std::cos(half_rad * 2.0f);
-    const float dz = 0.5f * panel_size.width * std::sin(std::abs(half_rad * 2.0f));
-    const Input::Vec3f pos = Input::Transform(top, {dx, 0.0f, dz});
-    const Input::Quatf ori = Input::Multiply(top.orientation, yaw);
-    return ToXr({ori, pos});
-}
-
 } // namespace
 
+namespace PD = Common::PokeDaisyCompanion;
+
 void PokeDaisyLayer::Destroy() {
-    PokeDaisy3ds::ClearRenderer(&companion_);
     chain_.Destroy();
+    pixels_ = {};
     create_failed_ = false;
     rendered_gen_ = UINT64_MAX;
     last_side_panel_ = {};
@@ -57,7 +40,7 @@ void PokeDaisyLayer::Destroy() {
 }
 
 void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input) {
-    if (!have_input || !last_side_panel_.visible || !PokeDaisy3ds::ShouldShowSidePanel()) {
+    if (!have_input || !last_side_panel_.visible || !PD::ShouldShowSidePanel()) {
         side_trigger_down_ = {false, false};
         return;
     }
@@ -74,7 +57,7 @@ void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input
             continue;
         }
         if (rising) {
-            PokeDaisy3ds::OnCompanionTap(hit.u, hit.v);
+            PD::Tap(hit.u, hit.v);
         }
         if (pressed) {
             hand.trigger = 0.0f;
@@ -85,7 +68,8 @@ void PokeDaisyLayer::HandleSidePanelInput(Input::InputFrame& in, bool have_input
 PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
     Out out;
     last_side_panel_ = {};
-    if (!in.playing || !PokeDaisy3ds::CompanionEnabled()) {
+    PD::NoteXrFrame(); // the game is in VR: no companion over the window's Secondary Screen
+    if (!in.playing || !PD::CompanionEnabled()) {
         if (chain_.Valid()) {
             Destroy();
         }
@@ -96,8 +80,7 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         create_failed_ = !chain_.Create(rt.session, rt.vulkan->Device(),
                                         rt.vulkan->PhysicalDevice(), rt.vulkan->QueueFamily(),
                                         rt.queue_lock, rt.swapchain_format,
-                                        Menu::PokeDaisyCompanion::kWidth,
-                                        Menu::PokeDaisyCompanion::kHeight);
+                                        PD::kWidth, PD::kHeight);
     }
     if (!chain_.Valid()) {
         return out;
@@ -105,11 +88,12 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
 
     chain_.Poll();
 
-    const uint64_t gen = PokeDaisy3ds::CompanionGeneration();
-    const bool sec_mode = PokeDaisy3ds::CompanionOnSecondaryScreen();
+    const uint64_t gen = PD::Generation();
+    const bool sec_mode = PD::OnSecondaryScreen();
     if ((gen != rendered_gen_ || sec_mode != last_secondary_mode_) && !chain_.Busy()) {
-        if (PokeDaisy3ds::RenderCompanion(companion_)) {
-            chain_.Upload(companion_.Pixels());
+        pixels_.resize(std::size_t{PD::kWidth} * PD::kHeight);
+        if (PD::Render(pixels_.data())) {
+            chain_.Upload(reinterpret_cast<const uint8_t*>(pixels_.data()));
             rendered_gen_ = gen;
             last_secondary_mode_ = sec_mode;
         }
@@ -119,10 +103,10 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         return out;
     }
 
-    const bool replace_sec = PokeDaisy3ds::ShouldReplaceSecondary() && in.bottom_shown &&
+    const bool replace_sec = PD::ShouldReplaceSecondary() && in.bottom_shown &&
                              in.bottom_size.width > 0.0f && in.bottom_size.height > 0.0f;
     const bool side_panel =
-        PokeDaisy3ds::ShouldShowSidePanel() && in.top_valid && in.top_size.width > 0.0f;
+        PD::ShouldShowSidePanel() && in.top_valid && in.top_size.width > 0.0f;
 
     if (!replace_sec && !side_panel) {
         return out;
@@ -143,11 +127,14 @@ PokeDaisyLayer::Out PokeDaisyLayer::Update(Runtime& rt, const In& in) {
         out.quad = q;
     } else if (side_panel) {
         // Always size relative to the Primary Screen (never in.bottom_size, which can be a tiny
-        // wrist screen) so the Side Panel stays legible next to the main screen.
-        const float h = std::clamp(in.top_size.height * 0.65f, 0.28f, 1.10f);
-        q.size = {h * (4.0f / 3.0f), h};
-        q.pose = SidePanelPose(in.top_pose, in.top_size, q.size);
-        last_side_panel_ = {ToInput(q.pose), q.size.width, q.size.height, true, 0.0f};
+        // wrist screen) so the Side Panel stays legible next to the main screen. At the player's
+        // own place for this game, else beside the Primary Screen (side_panel_place.h).
+        primary_ = ToInput(in.top_pose);
+        primary_height_ = in.top_size.height;
+        last_side_panel_ = SidePanel::QuadFor(primary_, in.top_size.width, in.top_size.height,
+                                              place_);
+        q.size = {last_side_panel_.width_m, last_side_panel_.height_m};
+        q.pose = ToXr(last_side_panel_.pose);
         out.show_side_panel = true;
         out.quad = q;
     }

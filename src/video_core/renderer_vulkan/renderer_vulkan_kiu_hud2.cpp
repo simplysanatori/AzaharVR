@@ -118,6 +118,7 @@ void RendererVulkan::DrawKiuHud2(u32 width, u32 height, vk::DescriptorSet pictur
              static_cast<u32>(std::max<s32>(
                  0, static_cast<s32>(std::ceil(cut.dst.y1 * ph)) - top))}};
         const K2::Region region = K2::RegionFor(piece);
+        const float share = piece == K2::Piece::Boss ? std::min(pieces.alpha[i], 1.0f) : 1.0f;
         for (std::size_t n = 0; n < sprites.size(); ++n) {
             const KiuHud2Draws::Sprite& sp = sprites[n];
             if (sp.region != region || !sp.plain || !draws.Keep(sp) ||
@@ -127,16 +128,19 @@ void RendererVulkan::DrawKiuHud2(u32 width, u32 height, vk::DescriptorSet pictur
             for (u32 k = 0; k < 4; ++k) {
                 // The hearts' card (white at 0.8: grey over a dark sky) opaque, its rim as it is
                 // (the texture's alpha); the marks and numbers on it as the game has them.
-                const u32 color = region == K2::Region::Hearts && sp.quad.color[k] == K2::kHeartsCard
-                                      ? 0xFFFFFFFFu
-                                      : sp.quad.color[k];
+                // A boss's card in its own colours (dimmed behind the talk by the game), by its share.
+                const u32 color =
+                    (region == K2::Region::Hearts && sp.quad.color[k] == K2::kHeartsCard) ||
+                            region == K2::Region::Boss
+                        ? 0xFFFFFFFFu
+                        : sp.quad.color[k];
                 vertices.push_back(ox + sp.quad.x[k] * sx);
                 vertices.push_back(oy + sp.quad.y[k] * sy);
                 vertices.push_back(sp.quad.u[k]);
                 vertices.push_back(sp.quad.v[k]);
                 for (u32 c = 0; c < 4; ++c) {
                     float f = static_cast<float>(color >> (8 * c) & 0xFF) / 255.0f;
-                    vertices.push_back(c == 3 ? f * opacity : f); // HUD Opacity
+                    vertices.push_back(c == 3 ? f * opacity * share : f); // HUD Opacity
                 }
             }
             items.push_back({n, scissor});

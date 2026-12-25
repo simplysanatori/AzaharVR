@@ -33,8 +33,10 @@
 
 #include "citra_qt/frame_test_env.h"
 #include "citra_qt/frame_mode.h"
+#include "common/frame_app.h"
 #include "common/logging/log.h"
 #include "frame_xr/input/flat_pads.h"
+#include "frame_xr/input/devices.h"  // AzaharVR scframe: Hub().DrivesFrame
 #include "frame_xr/input/gamepads.h" // AzaharFrame qtfit: IsFrameOwnPad
 #include "input_common/main.h"
 
@@ -342,9 +344,11 @@ bool ReadGamepad(FrameXr::Input::InputFrame& frame) {
     // game buttons go through its own mapping (FlatFrame, GamepadHub::SetFlatDriver).
     frame.flat_pad = active;
     frame.flat_pad_is_frame = false;
+    // AzaharVR scframe: a Steam Controller (2026) drives the Frame controls, as the Frame's own.
+    const bool drives_frame = FrameXr::Input::Devices::Hub().DrivesFrame(active);
     for (const auto& info : pads.infos) {
         if (info.id == active) {
-            frame.flat_pad_is_frame = FrameXr::Input::IsFrameOwnPad(info);
+            frame.flat_pad_is_frame = FrameXr::Input::IsFrameOwnPad(info) || drives_frame;
         }
     }
     // SDL_GameControllerButton and SDL_GameControllerAxis numbers (input_common/main.h).
@@ -363,6 +367,10 @@ bool ReadGamepad(FrameXr::Input::InputFrame& frame) {
         kButton_DPAD_DOWN = 12,
         kButton_DPAD_LEFT = 13,
         kButton_DPAD_RIGHT = 14,
+        kButton_PADDLE1 = 16, // AzaharVR scframe: the back buttons
+        kButton_PADDLE2 = 17,
+        kButton_PADDLE3 = 18,
+        kButton_PADDLE4 = 19,
     };
     enum Axis : std::size_t {
         kAxis_LEFTX = 0,
@@ -397,6 +405,10 @@ bool ReadGamepad(FrameXr::Input::InputFrame& frame) {
     left.trigger = std::max(0.0f, axis(kAxis_TRIGGERLEFT));
     right.trigger = std::max(0.0f, axis(kAxis_TRIGGERRIGHT));
     left.grip = right.grip = 0.0f;
+    if (drives_frame) { // AzaharVR scframe: its back buttons are the grips (gamepads.h)
+        left.grip = button(kButton_PADDLE2) || button(kButton_PADDLE4) ? 1.0f : 0.0f;
+        right.grip = button(kButton_PADDLE1) || button(kButton_PADDLE3) ? 1.0f : 0.0f;
+    }
     left.active = right.active = false;
     return true;
 }
@@ -411,7 +423,8 @@ static QString LauncherDataDir() {
     }
     QString home = qEnvironmentVariable("AZAHARFRAME_HOME");
     if (home.isEmpty()) {
-        home = QDir::homePath() + QStringLiteral("/.local/share/AzaharFrame");
+        home = QDir::homePath() + QStringLiteral("/.local/share/") +
+               QString::fromUtf8(Common::FrameApp::Get().data_folder);
     }
     return home;
 }
@@ -709,9 +722,10 @@ private:
         if (!window) {
             return;
         }
-        LOG_INFO(Frontend, "xr: window {} (visible {}, exposed {}, active {}, opacity {:.0f})",
+        LOG_INFO(Frontend,
+                 "xr: window {} (visible {}, exposed {}, active {}, minimized {}, opacity {:.0f})",
                  what, window->isVisible(), window->isExposed(), window->isActive(),
-                 window->opacity());
+                 window->windowStates().testFlag(Qt::WindowMinimized), window->opacity());
     }
 
     QPointer<QWindow> window;

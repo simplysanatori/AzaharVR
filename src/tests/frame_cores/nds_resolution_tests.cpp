@@ -26,6 +26,7 @@
 #include "core/autosave.h"
 #include "core/frontend/alt_screens.h"
 #include "frame_cores/alt_core_host.h"
+#include "frame_cores/ds_gl/ds_gl_sprites.h"
 #include "frame_cores/ds_gl/ds_gl_state.h"
 #include "frame_cores/nds_core.h"
 #include "frame_cores/nds_gl_edge.h"
@@ -39,6 +40,9 @@ namespace {
 #include "OpenGL_shaders/2DCompositorFS.h"
 #include "OpenGL_shaders/2DCompositorVS.h"
 #include "OpenGL_shaders/2DSpriteFS.h"
+#include "OpenGL_shaders/2DSpritePreFS.h"
+#include "OpenGL_shaders/2DSpritePreVS.h"
+#include "OpenGL_shaders/2DSpriteVS.h"
 #include "OpenGL_shaders/3DClearBitmapFS.h"
 #include "OpenGL_shaders/3DClearBitmapVS.h"
 #include "OpenGL_shaders/3DClearFS.h"
@@ -1230,4 +1234,46 @@ TEST_CASE("DS resolution: a game's setting, its states and its sizes", "[frame_c
     REQUIRE(host.StepFrames(2));
     CHECK(host.LastFrame().primary.scale == 1);
     host.Stop();
+}
+
+TEST_CASE("DS resolution: sprites are drawn by where the pixel is", "[frame_cores]") {
+    const auto has = [](const std::string& source, const char* text) {
+        return source.find(text) != std::string::npos;
+    };
+    std::string log;
+
+    // The atlas: nothing comes from the vertices
+    std::string atlas{k2DSpritePreFS};
+    REQUIRE(DsGl::PositionSpriteAtlas(atlas));
+    CHECK_FALSE(has(atlas, "smooth in"));
+    CHECK_FALSE(has(atlas, "flat in"));
+    const bool atlas_compiles = DsGl::Compiles(k2DSpritePreVS, atlas, log);
+    INFO(log);
+    CHECK(atlas_compiles);
+
+    // To the screen: the sprite's number alone does
+    std::string draw_vertex{k2DSpriteVS}, draw{k2DSpriteFS};
+    REQUIRE(DsGl::PositionSprites(draw_vertex, draw));
+    CHECK_FALSE(has(draw_vertex, "fTexcoord"));
+    CHECK_FALSE(has(draw_vertex, "bvec2")); // the flip is a number, no choice by bool
+    CHECK_FALSE(has(draw_vertex, "mix("));
+    CHECK_FALSE(has(draw, "bvec2"));
+    CHECK_FALSE(has(draw, "smooth in"));
+    CHECK_FALSE(has(draw, "fTexcoord"));
+    CHECK_FALSE(has(draw, "Rotscale != -1"));
+    CHECK(has(draw, DsGl::kSpriteScale));
+    const bool draw_compiles = DsGl::Compiles(draw_vertex, draw, log);
+    INFO(log);
+    CHECK(draw_compiles);
+
+    // Each once, and the other shaders not at all
+    for (const std::string& source : {atlas, draw, std::string{k2DCompositorFS},
+                                      std::string{k3DRenderFS}, std::string{kFinalPassFS}}) {
+        std::string same = source;
+        CHECK_FALSE(DsGl::PositionSpriteAtlas(same));
+        std::string vertex{k2DSpriteVS};
+        CHECK_FALSE(DsGl::PositionSprites(vertex, same));
+        CHECK(vertex == k2DSpriteVS);
+        CHECK(same == source);
+    }
 }

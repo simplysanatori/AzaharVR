@@ -30,6 +30,15 @@ constexpr TouchpadMode TouchpadModeFrom(uint32_t value) {
     return value == 1 ? TouchpadMode::Touch : value == 2 ? TouchpadMode::Click : TouchpadMode::Off;
 }
 
+/// AzaharVR input: Settings::values.vr_pointer_dot, when a touchpad's and the mouse's dot shows.
+/// While Touching: a finger on the pad (in Click mode it only aims), the mouse for kMouseIdleNs
+/// after it moved (it has no touch to go by). Always: it stays where it last was.
+enum class PointerDot : int { Off = 0, WhileTouching = 1, Always = 2 };
+
+constexpr PointerDot PointerDotFrom(uint32_t value) {
+    return value == 0 ? PointerDot::Off : value == 2 ? PointerDot::Always : PointerDot::WhileTouching;
+}
+
 /// A gamepad touchpad. x and y are 0..1 from the top left (SDL's).
 struct PadSample {
     bool present = false; ///< a controller with a touchpad is connected
@@ -71,11 +80,17 @@ struct ReticleSample {
     ReticleEdgeBand edge_band;
 };
 
-enum class TouchSource : int { None = 0, Beam, Pad, Mouse, Cursor, Reticle };
+/// Pad: the only touchpad or the right one of two. PadLeft (AzaharVR input): the left one of two.
+enum class TouchSource : int { None = 0, Beam, Pad, Mouse, Cursor, Reticle, PadLeft };
 
 struct TouchpadFrame {
     TouchpadMode mode = TouchpadMode::Off;
     PadSample pad;
+    /// AzaharVR input: the left one of two pads, with its own mode. The last pad touched owns the
+    /// touch until it lets go, as between any two sources.
+    TouchpadMode left_mode = TouchpadMode::Off;
+    PadSample left_pad;
+    PointerDot dot = PointerDot::WhileTouching; ///< not the reticle's
     MouseSample mouse;
     CursorSample cursor; ///< AzaharFrame padsui
     /// AzaharFrame mouse: touches whether the bottom screen is shown or not (the game is aimed,
@@ -184,6 +199,9 @@ private:
     void Drop(TouchpadResult& out, TouchSource who);
     void Follow(TouchpadResult& out, TouchSource who, float px, float py);
     bool Engage(Source& s, bool engaged);
+    /// AzaharVR input: one touchpad through the pipeline.
+    void PadStep(TouchpadResult& out, CursorTrack& t, const PadSample& pad, TouchpadMode mode,
+                 bool on, bool recentre, TouchSource who, int64_t now);
 
     TouchSource owner_ = TouchSource::None;
     bool touching_ = false; ///< the sink has been told of a touch
@@ -191,6 +209,13 @@ private:
     float sent_py_ = 0.0f;
     // AzaharFrame padsui: the touchpad's and the mouse's cursors, one pipeline.
     CursorTrack pad_;
+    CursorTrack pad_left_; ///< AzaharVR input
+    /// AzaharVR input: the pad a finger came to last, whether each has one, and the source the dot
+    /// was at last (Pointer Dot: Always).
+    TouchSource recent_pad_ = TouchSource::Pad;
+    bool pad_contact_ = false;
+    bool left_contact_ = false;
+    TouchSource last_dot_ = TouchSource::None;
     CursorTrack cursor_;
     CursorTrack reticle_; ///< AzaharFrame mouse
     Source mouse_;

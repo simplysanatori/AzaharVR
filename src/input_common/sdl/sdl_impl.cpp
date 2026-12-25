@@ -1285,9 +1285,40 @@ SDLState::Pollers SDLState::GetPollers(InputCommon::Polling::DeviceType type) {
     return pollers;
 }
 
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+// AzaharVR input: a controller's touchpads: `right` the only one or the right one of two (SDL's
+// second), `left` the left one of two. Under the joystick map lock.
+static void ReadTouchpads(const SDLJoystick& joystick, SDL_GameController* controller,
+                          TouchpadSample& right, TouchpadSample& left) {
+    right = {};
+    left = {};
+    const int pads = SDL_GameControllerGetNumTouchpads(controller);
+    if (pads <= 0) {
+        return;
+    }
+    // SDL 3's SDL_GAMEPAD_BUTTON_MISC2, one past SDL 2's last button: sdl2-compat hands the number
+    // on as it is, and SDL 2 itself knows no such binding and says not pressed.
+    constexpr int kMisc2 = 21;
+    static_assert(kMisc2 == SDL_CONTROLLER_BUTTON_TOUCHPAD + 1);
+    const bool two = pads >= 2;
+    const TouchpadClickPair click = TouchpadClicks(
+        pads, SDL_GameControllerGetVendor(controller),
+        SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_TOUCHPAD) != 0,
+        two && SDL_GameControllerGetButton(controller,
+                                           static_cast<SDL_GameControllerButton>(kMisc2)) != 0);
+    const auto [x, y, down] = joystick.GetTouch(two ? 1 : 0);
+    right = {true, down != 0.0f, click.right, x, y};
+    if (two) {
+        const auto [lx, ly, ldown] = joystick.GetTouch(0);
+        left = {true, ldown != 0.0f, click.left, lx, ly};
+    }
+}
+#endif
+
 // AzaharFrame touchpad: the first controller with a touchpad; with two (Steam Controller: left,
-// right) the last one, the right pad. Needs SDL 2.0.14 for the touchpad calls.
-bool SDLState::GetTouchpad(TouchpadSample& sample) {
+// right) the last one, the right pad (AzaharVR input: and the left one). Needs SDL 2.0.14 for the
+// touchpad calls.
+bool SDLState::GetTouchpad(TouchpadSample& sample, TouchpadSample* left) {
 #if SDL_VERSION_ATLEAST(2, 0, 14)
     // AzaharFrame flat: SDL's joystick lock first, as everywhere else in this file. The SDL
     // calls below take it, and the event watcher holds it while it takes ours (AB-BA).
@@ -1297,17 +1328,15 @@ bool SDLState::GetTouchpad(TouchpadSample& sample) {
         if (!controller) {
             continue;
         }
-        const int pads = SDL_GameControllerGetNumTouchpads(controller);
-        if (pads <= 0) {
+        TouchpadSample right_pad, left_pad;
+        ReadTouchpads(*joystick, controller, right_pad, left_pad);
+        if (!right_pad.present) {
             continue;
         }
-        const int pad = pads >= 2 ? 1 : 0;
-        const auto [x, y, down] = joystick->GetTouch(pad);
-        sample.present = true;
-        sample.contact = down != 0.0f;
-        sample.click = SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_TOUCHPAD) != 0;
-        sample.x = x;
-        sample.y = y;
+        sample = right_pad;
+        if (left) {
+            *left = left_pad;
+        }
         return true;
     }
 #endif
@@ -1400,7 +1429,8 @@ void SDLState::ReadPadInfos(std::vector<SDLPadInfo>& out) {
         info.steam_virtual = guid_vendor == 0x28de && guid_product == 0x11ff;
 #endif
 #if SDL_VERSION_ATLEAST(2, 0, 14)
-        info.has_touchpad = SDL_GameControllerGetNumTouchpads(controller) > 0;
+        info.touchpads = std::max(0, SDL_GameControllerGetNumTouchpads(controller));
+        info.has_touchpad = info.touchpads > 0;
 #endif
         out.push_back(std::move(info));
     }
@@ -1440,18 +1470,9 @@ void SDLState::ReadPadStates(std::vector<SDLPadState>& out) {
                 -1.0f, 1.0f);
         }
         state.touchpad = {};
+        state.touchpad_left = {};
 #if SDL_VERSION_ATLEAST(2, 0, 14)
-        const int pads = SDL_GameControllerGetNumTouchpads(controller);
-        if (pads > 0) {
-            const int pad = pads >= 2 ? 1 : 0; // the Steam Controller's right pad, as GetTouchpad
-            const auto [x, y, down] = joystick->GetTouch(pad);
-            state.touchpad.present = true;
-            state.touchpad.contact = down != 0.0f;
-            state.touchpad.click =
-                SDL_GameControllerGetButton(controller, SDL_CONTROLLER_BUTTON_TOUCHPAD) != 0;
-            state.touchpad.x = x;
-            state.touchpad.y = y;
-        }
+        ReadTouchpads(*joystick, controller, state.touchpad, state.touchpad_left);
 #endif
     }
     out.resize(count);

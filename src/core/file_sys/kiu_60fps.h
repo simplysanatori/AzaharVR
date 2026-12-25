@@ -21,10 +21,18 @@
 //                                                 other wait (40 a second)
 //     updates   add r6, r1, r0 lsr 1 -> add r6, r1, r0   one update per VBlank
 //     length    2.0f                -> 1.0f       an update is 1/60 s of game time
-// These five changes, places and values, are the same as UprisingHack's 60 FPS patch for USA Rev 1
-// (patricksmill/UprisingHack, GPL-3.0-or-later: kiu/scripts/make_60fps_ips.py and
-// kiu/analysis/FINDINGS.md "Frame rate"), checked here against both games' code. The touch's words
-// below, the context words and the rest of this file are our own.
+//     lip       bics r0, r8, r0 lsr 31 -> movs r0, r8   (0x57AA5C) a character's move is lifted over
+//                                                 a step and held under a ceiling; the game skips
+//                                                 the hold the update after one passed a one-way
+//                                                 floor from below. At 60 one pass doesn't get Pit
+//                                                 over the lip (Chapter 8's jump pad), so he fell
+//                                                 back: held every update he moves
+// These six changes, places and values, are UprisingHack's 60 FPS patch for USA Rev 1
+// (patricksmill/UprisingHack, MIT: THIRD_PARTY_NOTICES.md; kiu/scripts/make_60fps_ips.py and
+// kiu/analysis/FINDINGS.md "Frame rate" and "One-way lips"), checked here against both games' code.
+// The touch's words below, the context words and the rest of this file are our own.
+// The lip came later: a save state of an older version, or an older mod's code.ips, has the
+// others only. That is still 60, and the lip is put in at the next VBlank (LipTo).
 //
 // The touch (0x7DAC34; V): each update the game takes the stylus's speed over that update's touch
 // samples (one a VBlank), keeps the last two, and uses the newest one that is not zero; the speed,
@@ -53,6 +61,7 @@
 namespace FileSys::Kiu60 {
 
 constexpr const char* kSwitch = "AZAHARFRAME_KIU_60FPS"; ///< =1 or =0, read when a game loads
+constexpr const char* kSwitchLip = "AZAHARFRAME_KIU_60FPS_LIP"; ///< =0: without the lip's (live)
 
 constexpr uint32_t kCodeBase = 0x100000; ///< the address of code.bin's first byte
 
@@ -68,7 +77,7 @@ struct Word {
     uint32_t ours; ///< equal to `game`: context, only checked
 };
 
-// The five and their context.
+// The changes and their context.
 constexpr uint32_t kRate30 = 0xE3A0001E, kRate60 = 0xE3A0003C;       // mov r0, #30 | #60
 constexpr uint32_t kInterval2 = 0xE3A00002, kInterval1 = 0xE3A00001; // mov r0, #2 | #1
 constexpr uint32_t kParity = 0xE2022001, kNoParity = 0xE3A02000; // and r2, r2, #1 | mov r2, #0
@@ -113,12 +122,15 @@ constexpr Word kTouch[] = {
     {0x3C0, 0xED9F8A52, 0xED9F8A52},
 };
 constexpr std::size_t kTouchWords = sizeof(kTouch) / sizeof(kTouch[0]);
-constexpr std::size_t kChanged = 5 + 25; ///< words that differ
+constexpr uint32_t kLipGame = 0xE1D80FA0, kLipOurs = 0xE1B00008; // bics r0, r8, r0, lsr #31 | movs r0, r8
+constexpr std::size_t kChanged = 5 + 25 + 1; ///< words that differ
+constexpr std::size_t kLength = 7;           ///< the update's length's place in Build::words
+constexpr std::size_t kLip = 13 + kTouchWords; ///< the lip's, its context after it
 
 struct Build {
     uint64_t title;
     const char* name;
-    std::array<Word, 13 + kTouchWords> words;
+    std::array<Word, 13 + kTouchWords + 4> words;
 };
 
 struct Places {
@@ -129,6 +141,7 @@ struct Places {
     uint32_t sampler; ///< vadd s1, s5, s6: the touch's time, 1/60 s a sample
     uint32_t reticle; ///< the reticle's update: where the C-Stick mods have their hooks
     uint32_t hook_a, hook_b; ///< what is there (branches: each build its own)
+    uint32_t lip;            ///< the one-way floor's test in the character's move
 };
 
 constexpr Build MakeBuild(uint64_t title, const char* name, const Places& p) {
@@ -150,14 +163,20 @@ constexpr Build MakeBuild(uint64_t title, const char* name, const Places& p) {
     for (std::size_t i = 0; i < kTouchWords; ++i) {
         b.words[13 + i] = {p.touch + kTouch[i].address, kTouch[i].game, kTouch[i].ours};
     }
+    b.words[kLip] = {p.lip, kLipGame, kLipOurs};
+    b.words[kLip + 1] = {p.lip - 8, 0xE5D400B0, 0xE5D400B0}; // ldrb r0, [r4, #0xb0]
+    b.words[kLip + 2] = {p.lip - 4, 0xE1A00E80, 0xE1A00E80}; // lsl r0, r0, #29
+    b.words[kLip + 3] = {p.lip + 4, 0x0A000004, 0x0A000004}; // beq: past the hold
     return b;
 }
 
 constexpr std::array<Build, 2> kBuilds{{
     MakeBuild(0x0004000000030200ull, "Europe",
-              {0x48A87C, 0x9105B4, 0x828FC8, 0x7DAD90, 0x4DBAD0, 0x6D219C, 0xEB05512B, 0xEB10FF21}),
+              {0x48A87C, 0x9105B4, 0x828FC8, 0x7DAD90, 0x4DBAD0, 0x6D219C, 0xEB05512B, 0xEB10FF21,
+               0x57AA5C}),
     MakeBuild(0x0004000000030100ull, "USA Rev 1",
-              {0x48A7E4, 0x91041C, 0x828E30, 0x7DABF8, 0x4DBA00, 0x6D2050, 0xEB055118, 0xEB10FED4}),
+              {0x48A7E4, 0x91041C, 0x828E30, 0x7DABF8, 0x4DBA00, 0x6D2050, 0xEB055118, 0xEB10FED4,
+               0x57A98C}),
 }};
 
 constexpr const Build* BuildFor(uint64_t title) {
@@ -172,7 +191,7 @@ constexpr const Build* BuildFor(uint64_t title) {
 /// What the code is.
 enum class Code {
     Game,    ///< every word the game's
-    Ours,    ///< every word that changes ours
+    Ours,    ///< every word that changes ours, the lip's ours or still the game's
     Differs, ///< a word is neither, or some of each (another build, a mod)
 };
 
@@ -189,7 +208,9 @@ Look LookAt(const Build& build, Read&& read) {
     std::size_t ours = 0, game = 0;
     for (const Word& w : build.words) {
         const std::optional<uint32_t> v = read(w.address);
-        const bool changes = w.game != w.ours;
+        // The lip's may be missing from ours, never ours alone.
+        const bool changes = w.game != w.ours && (w.address != build.words[kLip].address ||
+                                                  (v && *v == w.ours));
         if (!v || (*v != w.game && *v != w.ours) ||
             (changes && (*v == w.ours ? game != 0 : ours != 0))) {
             out.address = w.address;
@@ -307,7 +328,7 @@ template <typename Read, typename WriteCode, typename WriteData>
 Turned TurnTo(const Build& build, bool sixty, Read&& read, WriteCode&& write_code,
               WriteData&& write_data) {
     // One read a VBlank: the update's length says which the code is.
-    const Word& length = build.words[7];
+    const Word& length = build.words[kLength];
     const std::optional<uint32_t> now = read(length.address);
     if (!now || *now == (sixty ? length.ours : length.game)) {
         return Turned::No;
@@ -333,6 +354,19 @@ Turned TurnTo(const Build& build, bool sixty, Read&& read, WriteCode&& write_cod
     write_data(*manager + kManagerRate, sixty ? 60u : 30u);
     write_data(*manager + kManagerInterval, sixty ? 1u : 2u);
     return Turned::Yes;
+}
+
+/// The lip's word where the rest is 60 already (an older version's save state or mod), or taken
+/// out for a look at the game without it (kSwitchLip). Returns whether it was written.
+template <typename Read, typename WriteCode>
+bool LipTo(const Build& build, bool wanted, Read&& read, WriteCode&& write_code) {
+    const Word& lip = build.words[kLip];
+    const std::optional<uint32_t> now = read(lip.address);
+    if (!now || *now != (wanted ? lip.game : lip.ours) || LookAt(build, read).code != Code::Ours) {
+        return false;
+    }
+    write_code(lip.address, wanted ? lip.ours : lip.game);
+    return true;
 }
 
 /// AzaharFrame kiuhs3a: the toast that the setting, changed in a run, counts from the next start:

@@ -16,6 +16,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
@@ -26,6 +27,7 @@
 #include "frame_cores/core_backend.h"
 #include "frame_cores/nds_core.h"
 #include "frame_cores/nds_depth.h"
+#include "frame_cores/nds_skip_unseen.h"
 
 namespace fs = std::filesystem;
 using namespace FrameCores::NdsDepth;
@@ -48,6 +50,156 @@ constexpr int SpriteX(uint16_t attr1) {
 }
 
 } // namespace
+
+TEST_CASE("NDS Layer Depth: frames left out unseen", "[frame_cores]") {
+    const auto yes = [] { return true; };
+    const auto no = [] { return false; };
+
+    SECTION("only while a picture waits, and allowed") {
+        SkipUnseen skip;
+        CHECK(skip.Decide(true, false, yes));
+        skip = {};
+        CHECK_FALSE(skip.Decide(true, false, no));
+        CHECK_FALSE(skip.Decide(false, false, yes)); // off, paused, no XR session, drawn ahead
+        CHECK(skip.in_row == 0);
+    }
+
+    SECTION("never more than kMostInRow in a row, then one drawn") {
+        SkipUnseen skip;
+        std::vector<bool> got;
+        for (int f = 0; f < 2 * (SkipUnseen::kMostInRow + 1); ++f) { // not behind yet
+            got.push_back(skip.Decide(true, false, yes));
+            skip.NoteFrame(false);
+        }
+        int run = 0;
+        for (const bool left_out : got) {
+            run = left_out ? run + 1 : 0;
+            REQUIRE(run <= SkipUnseen::kMostInRow);
+        }
+        // a waiting picture all along: kMostInRow left out, one drawn, again
+        CHECK(std::count(got.begin(), got.end(), false) == 2);
+        CHECK(got[SkipUnseen::kMostInRow] == false);
+        CHECK(got[0]);
+        // a frame drawn starts the count again
+        SkipUnseen again;
+        CHECK(again.Decide(true, false, yes));
+        CHECK_FALSE(again.Decide(true, false, no));
+        for (int i = 0; i < SkipUnseen::kMostInRow; ++i) {
+            CHECK(again.Decide(true, false, yes));
+        }
+        CHECK_FALSE(again.Decide(true, false, yes));
+    }
+
+    SECTION("behind: kMostBehind in a row at most, however long a picture waits") {
+        SkipUnseen skip;
+        int run = 0, most = 0, drawn = 0;
+        for (int f = 0; f < 600; ++f) {
+            run = skip.Decide(true, false, yes) ? run + 1 : 0;
+            most = std::max(most, run);
+            drawn += run == 0;
+            skip.NoteFrame(false);
+        }
+        CHECK(skip.Behind());
+        CHECK(most == SkipUnseen::kMostBehind);
+        CHECK(drawn >= 600 / (SkipUnseen::kMostBehind + 1));
+    }
+
+    SECTION("behind: the frame after a drawn one is left out, so about one is drawn for each shown") {
+        // As the host has it: at line 215 the frame before is not handed over yet. The headset
+        // takes the waiting picture at each of its own frames, 18 to 60 of the game's.
+        SkipUnseen skip;
+        bool queued = false, pending = false;
+        int drawn = 0, shown = 0, clock = 0;
+        for (int f = 0; f < 1200; ++f) {
+            const bool left_out = skip.Decide(true, false, [&] { return queued; });
+            skip.NoteFrame(false);
+            queued |= std::exchange(pending, !left_out);
+            clock += 18;
+            if (clock >= 60) {
+                clock -= 60;
+                shown += f >= 600 && queued;
+                queued = false;
+            }
+            drawn += f >= 600 && !left_out;
+        }
+        CHECK(skip.Behind());
+        CHECK(shown >= 170); // of 180
+        CHECK(drawn <= shown + shown / 10);
+    }
+
+    SECTION("a late picture now and then is not behind") {
+        SkipUnseen skip;
+        int left_out = 0;
+        for (int f = 0; f < 600; ++f) {
+            left_out += skip.Decide(true, false, [&] { return f % 10 == 0; }); // 6 a second
+            skip.NoteFrame(false);
+            REQUIRE_FALSE(skip.Behind());
+        }
+        CHECK(left_out == 60);
+    }
+
+    SECTION("behind ends soon after the last waiting picture") {
+        SkipUnseen skip;
+        for (int f = 0; f < 600; ++f) {
+            skip.Decide(true, false, yes);
+        }
+        for (int f = 0; f < SkipUnseen::kMostLevel - SkipUnseen::kBehind + 1; ++f) {
+            skip.Decide(true, false, no);
+        }
+        CHECK_FALSE(skip.Behind());
+        CHECK_FALSE(skip.Decide(true, false, no));
+    }
+
+    SECTION("not in a game that captures") {
+        SkipUnseen skip;
+        // a capture asked for the coming frame (DISPCAPCNT bit 31 at line 215)
+        CHECK_FALSE(skip.Decide(true, true, yes));
+        // a frame that captured, and the kAfterCapture after it
+        skip.NoteFrame(true);
+        for (int f = 0; f < SkipUnseen::kAfterCapture; ++f) {
+            REQUIRE_FALSE(skip.Decide(true, false, yes));
+            skip.NoteFrame(false);
+        }
+        CHECK(skip.Decide(true, false, yes));
+        // a game that captures every frame (3D on both screens, motion blur), or every other one
+        for (const int every : {1, 2}) {
+            SkipUnseen often;
+            for (int f = 0; f < 3 * SkipUnseen::kAfterCapture; ++f) {
+                const bool left_out = often.Decide(true, false, yes);
+                REQUIRE((f == 0 || !left_out)); // the first, before any capture was seen
+                often.NoteFrame(f % every == 0);
+            }
+        }
+    }
+
+    SECTION("the waiting picture is asked only when nothing else says no") {
+        int asked = 0;
+        const auto count = [&asked] {
+            ++asked;
+            return true;
+        };
+        SkipUnseen skip;
+        skip.Decide(false, false, count);
+        skip.Decide(true, true, count);
+        CHECK(asked == 0);
+        skip.Decide(true, false, count);
+        CHECK(asked == 1);
+    }
+
+    SECTION("the test switch") {
+        CHECK(SkipUnseenOn(std::string("1"), false));
+        CHECK_FALSE(SkipUnseenOn(std::string("0"), true));
+        CHECK(SkipUnseenOn(std::nullopt, true));
+        CHECK_FALSE(SkipUnseenOn(std::nullopt, false));
+        CHECK(SkipUnseenOn(std::string("yes"), true));
+        CHECK_FALSE(SkipUnseenOn(std::string(""), false));
+#ifdef AZAHARVR_QUEST
+        CHECK(kSkipUnseenDefault); // the standalone headsets
+#else
+        CHECK_FALSE(kSkipUnseenDefault); // the Frame and PC: as before
+#endif
+    }
+}
 
 TEST_CASE("NDS Layer Depth: text backgrounds", "[frame_cores]") {
     CHECK(ShiftScroll(100, 0) == 100);
@@ -439,6 +591,130 @@ TEST_CASE("NDS Layer Depth: which lines and frames have a right picture", "[fram
         CHECK_FALSE(KeepsRightPicture(true, true, true));   // engine A's frames are drawn
         CHECK_FALSE(KeepsRightPicture(false, false, true)); // no picture of engine A's to keep
         CHECK_FALSE(KeepsRightPicture(false, true, false)); // another picture: engine B's layers
+    }
+}
+
+TEST_CASE("NDS Layer Depth over 1x: the game's own picture only for what shows it",
+          "[frame_cores]") {
+    using Pair = std::array<bool, 2>;
+    SECTION("the screens whose eyes' pictures are whole") {
+        CHECK(WholeScreens(true, {true, true}, false, true) == Pair{true, true});
+        // engine B on top: the screens are the other way round
+        CHECK(WholeScreens(true, {true, false}, false, false) == Pair{false, true});
+        CHECK(WholeScreens(true, {true, false}, false, true) == Pair{true, false});
+        // a line of engine A with 3D the eyes have none of: its screen only
+        CHECK(WholeScreens(true, {true, true}, true, true) == Pair{false, true});
+        CHECK(WholeScreens(true, {true, true}, true, false) == Pair{true, false});
+        // screens changed during the frame, or the first frame: neither
+        CHECK(WholeScreens(false, {true, true}, false, true) == Pair{false, false});
+    }
+
+    SECTION("drawn whole without eyes, with a capture, or when kept") {
+        for (const bool a_on_top : {false, true}) {
+            for (const auto& [eyes, capture, keep] :
+                 {std::array{false, false, false}, std::array{true, true, false},
+                  std::array{true, false, true}, std::array{false, true, true}}) {
+                const FlatDraws draws = DrawsFlat(eyes, capture, keep, a_on_top, {true, true});
+                CHECK(draws.engines == Pair{true, true});
+                CHECK(draws.final_pass);
+                CHECK(draws.screens == Pair{true, true});
+            }
+        }
+    }
+
+    SECTION("both screens with the eyes' pictures: nothing at line 192") {
+        const FlatDraws draws = DrawsFlat(true, false, false, true, {true, true});
+        CHECK(draws.engines == Pair{false, false});
+        CHECK_FALSE(draws.final_pass);
+        CHECK(draws.screens == Pair{false, false});
+    }
+
+    SECTION("one screen with them: the other screen's engine and the final pass") {
+        // depth on the top screen, engine A on it
+        FlatDraws draws = DrawsFlat(true, false, false, true, {true, false});
+        CHECK(draws.engines == Pair{false, true});
+        CHECK(draws.final_pass);
+        CHECK(draws.screens == Pair{false, true});
+        // engine A below: engine B is the one left out
+        draws = DrawsFlat(true, false, false, false, {true, false});
+        CHECK(draws.engines == Pair{true, false});
+        CHECK(draws.screens == Pair{false, true});
+    }
+
+    SECTION("a screen is whole on its own only where its eyes' pictures are not") {
+        for (int bits = 0; bits < 64; ++bits) {
+            const bool eyes = bits & 1, capture = bits & 2, keep = bits & 4, a_on_top = bits & 8;
+            const Pair whole{(bits & 16) != 0, (bits & 32) != 0};
+            const FlatDraws draws = DrawsFlat(eyes, capture, keep, a_on_top, whole);
+            for (std::size_t screen = 0; screen < 2; ++screen) {
+                const std::size_t engine = (screen == 0) == a_on_top ? 0 : 1;
+                // never a screen with neither picture
+                REQUIRE((draws.screens[screen] || (eyes && whole[screen])));
+                // a whole picture has its engine and the final pass
+                if (draws.screens[screen]) {
+                    REQUIRE(draws.engines[engine]);
+                    REQUIRE(draws.final_pass);
+                }
+            }
+            if (capture) {
+                REQUIRE(draws.engines == Pair{true, true}); // the game reads it
+            }
+        }
+    }
+}
+
+TEST_CASE("NDS Layer Depth over 1x: an eye's sprites make the game's own list", "[frame_cores]") {
+    std::array<uint16_t, 512> own{};
+    for (std::size_t i = 0; i < own.size(); i += 4) {
+        own[i] = 0x0200; // disabled
+    }
+    own[0] = 0x0010;              // y 16, 8 by 8
+    own[1] = 0x0020;              // x 32
+    own[2] = 0x0401;              // tile 1, priority 1
+    own[4] = 0x4030;              // y 48, wide
+    own[5] = 0xC000 | 0x0005;     // 64 by 32 at x 5
+    own[6] = 0x0002;              // tile 2, priority 0
+    const auto moved = [&](const LayerShifts& shifts) {
+        std::array<uint16_t, 512> eye = own;
+        for (std::size_t i = 0; i < eye.size(); i += 4) {
+            eye[i + 1] = ShiftSprite(eye[i], eye[i + 1], eye[i + 2], shifts);
+        }
+        return eye;
+    };
+
+    SECTION("moved on the screen: the same") {
+        CHECK(SameSpriteList(own.data(), own.data()));
+        CHECK(SameSpriteList(own.data(), moved({3, -4, 2, 1}).data()));
+    }
+
+    SECTION("moved wholly off the left edge: not") {
+        CHECK_FALSE(SameSpriteList(own.data(), moved({0, -40, 0, 0}).data())); // x -8, 8 wide
+        CHECK(SameSpriteList(own.data(), moved({0, -39, 0, 0}).data()));
+        CHECK_FALSE(SameSpriteList(own.data(), moved({-69, 0, 0, 0}).data())); // x -64, 64 wide
+    }
+
+    SECTION("a double-size sprite is twice as wide") {
+        own[4] |= 0x0300; // rotated, double size
+        CHECK(SameSpriteList(own.data(), moved({-69, 0, 0, 0}).data()));
+        CHECK_FALSE(SameSpriteList(own.data(), moved({-133, 0, 0, 0}).data()));
+    }
+
+    SECTION("anything else that differs: not") {
+        std::array<uint16_t, 512> eye = own;
+        eye[2] ^= 0x0001; // another tile
+        CHECK_FALSE(SameSpriteList(own.data(), eye.data()));
+        eye = own;
+        eye[1] ^= 0x1000; // flipped
+        CHECK_FALSE(SameSpriteList(own.data(), eye.data()));
+        eye = own;
+        eye[8] = 0x0010; // turned on
+        CHECK_FALSE(SameSpriteList(own.data(), eye.data()));
+    }
+
+    SECTION("a disabled sprite's x does not count") {
+        std::array<uint16_t, 512> eye = own;
+        eye[9] = 0x01F0;
+        CHECK(SameSpriteList(own.data(), eye.data()));
     }
 }
 
@@ -2318,4 +2594,14 @@ TEST_CASE("NDS Layer Depth: DominantEye and OrthoVirtualW", "[frame_cores]") {
         CHECK(OrthoVirtualW(0x500000, 0x200000, 0x800000) == kOneW + (3 * kOneW) / 2);
         CHECK(OrthoVirtualW(0x800000, 0x200000, 0x800000) == 4 * kOneW);
     }
+}
+
+TEST_CASE("3D Diorama: See-Through Sky keeps a DS line that is no layers", "[frame_cores][diorama]") {
+    using FrameCores::NdsDepth::LineHasLayers;
+    CHECK(LineHasLayers(0x10000, true, false));        // its layers
+    CHECK_FALSE(LineHasLayers(0x20000, true, false));  // VRAM display
+    CHECK_FALSE(LineHasLayers(0x30000, true, false));  // main memory display
+    CHECK_FALSE(LineHasLayers(0x00000, true, false));  // screen off
+    CHECK_FALSE(LineHasLayers(0x10000, false, false)); // engine off
+    CHECK_FALSE(LineHasLayers(0x10000, true, true));   // forced blank
 }

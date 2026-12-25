@@ -7,7 +7,11 @@
 // change for a pause or a Quick Load.
 
 #include <catch2/catch_test_macros.hpp>
+#include <optional>
+#include <string>
+#include <utility>
 #include "common/settings.h"
+#include "frame_xr/vis/frame_gen_logic.h"
 #include "frame_xr/vis/proj_path.h"
 
 namespace {
@@ -170,4 +174,43 @@ TEST_CASE("Projection path: the setting's key, and a config without it", "[frame
     PathInputs in = Game(true, false, 0);
     in.in_projection = fresh.GetValue();
     CHECK(p.Next(in));
+}
+
+// AzaharVR: Frame Generation on the Quest and the XR Elite (frame_gen_logic.h FrameGenOffered): a
+// stored mode is Off there, so the path and the pass are as without it; its test switch offers it
+// (the path, and the models' pass for it). PC and the Frame as before.
+TEST_CASE("Projection path: Frame Generation on the standalone headsets",
+          "[frame_xr][projdef][framegen]") {
+    using namespace FrameXr::Vis;
+    CHECK(FrameGenStandaloneFrom(std::string("1")));
+    CHECK_FALSE(FrameGenStandaloneFrom(std::string("0")));
+    CHECK_FALSE(FrameGenStandaloneFrom(std::string("")));
+    CHECK_FALSE(FrameGenStandaloneFrom(std::nullopt));
+    CHECK(FrameGenOffered(false, false));
+    CHECK(FrameGenOffered(false, true));
+    CHECK_FALSE(FrameGenOffered(true, false));
+    CHECK(FrameGenOffered(true, true));
+    CHECK(FrameGenModeIn(4, true) == 4);
+    CHECK(FrameGenModeIn(4, false) == 0);
+    CHECK(FrameGenModeIn(0, true) == 0);
+    // The pass: PC and the Frame whatever chose the path; standalone for the Diorama or Frame
+    // Generation (only chosen there with the switch)
+    CHECK(PassDrawsScreens(true, false, false, true));
+    CHECK(PassDrawsScreens(true, false, true, true));
+    CHECK_FALSE(PassDrawsScreens(true, false, true, false));
+    CHECK_FALSE(PassDrawsScreens(false, false, true, true));
+    // A DS game (no Full mode) with Target 90 stored, as app.cpp feeds the path and the pass
+    const auto run = [](bool standalone, bool test_switch) {
+        PathChoice choice;
+        PathInputs in = Game(false, false, 0);
+        in.frame_gen = FrameGenModeIn(4, FrameGenOffered(standalone, test_switch)) != 0;
+        const bool projection = choice.Next(in);
+        const bool pass =
+            PassDrawsScreens(projection, choice.ChosenFor() == PathWhy::Diorama, standalone,
+                             choice.ChosenFor() == PathWhy::FrameGen);
+        return std::pair{projection, pass};
+    };
+    CHECK(run(false, false) == std::pair{true, true}); // PC, the Frame: as before
+    CHECK(run(true, false) == std::pair{false, false}); // standalone: the quads, as with it Off
+    CHECK(run(true, true) == std::pair{true, true});    // the switch: the pass for it
 }

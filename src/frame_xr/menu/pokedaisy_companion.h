@@ -2,7 +2,7 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 //
 // 640x480 (4:3) CPU-rendered 3DS Companion panel (Party + Summary, Bag, Wild, Battle Hints),
 // driven by live RAM snapshots + RomFS CartDatabase. Renders into premultiplied RGBA8 via

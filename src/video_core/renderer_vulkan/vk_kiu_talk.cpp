@@ -241,6 +241,8 @@ void main() {
     } else if (tev == 6) { // AzaharFrame kiuhud2: an icon on white: alpha twice its 1 - red, 1 - green
         c.rgb *= t.rgb;
         c.a *= min(2.0 * min(2.0 - t.r - t.g, 1.0), 1.0);
+    } else if (tev == 7) { // AzaharFrame kiubosscard: a boss's card: opaque, its texture's alpha unused
+        c.rgb *= t.rgb;
     } else if (tev == 2) {
         c.rgb *= 1.0 - clamp((1.0 - t.rgb) * constant.rgb, 0.0, 1.0);
         // A texture pack's black may be a step or two off (4 of 255 in the HD pack: a faint square

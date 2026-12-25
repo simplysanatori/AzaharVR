@@ -11,7 +11,7 @@ The VR settings are in the **VR** group at the bottom of the **Graphics** tab.
 
 While a game with its own value runs, **Configure** still changes that row's global value; the game keeps its own, and pointing at the box says so.
 
-The in-game menu's **Settings** tab has three sections, **General**, **Graphics** and **Immersive**; with a DS, Game Boy Advance or Game Boy game, **Console** comes first. The **Settings**, **Controls** and **Position** tabs and [Angel's Aim](#angels-aim)'s page have a **Global | Per-Game** switch at the top right, which opens on **Per-Game** while a game runs. **Global** changes every game. Pointing at **Per-Game** while it is picked shows how many values on the tab are set for this game (on **Settings**, in this section), and **Use Global Values for All**, in the **⋮** menu next to it, puts them back on the global values.
+The in-game menu's **Settings** tab has three sections, **General**, **Graphics** and **Immersive**; with a DS, Game Boy Advance or Game Boy game, **Console** comes first. **Graphics** is a short list; its other rows are behind **More 3D Settings**, **Picture** and **Performance** at its end. The **Settings**, **Controls** and **Position** tabs and [Angel's Aim](#angels-aim)'s page have a **Global | Per-Game** switch at the top right, which opens on **Per-Game** while a game runs. **Global** changes every game. Pointing at **Per-Game** while it is picked shows how many values on the tab are set for this game (on **Settings**, in this section), and **Use Global Values for All**, in the **⋮** menu next to it, puts them back on the global values.
 
 **Detach Screens**, **Touchpad**, **Bottom Screen Reticle**, **Reticle Speed**, **At Edge**, **Aim Only While Pressed**, **Right Stick Moves Touch** and [Angel's Aim](#angels-aim)'s rows are only in the in-game menu. **Mouse Mode** and **Recentre at Edge** belong to a device and are on its **Edit Controls** page; they are kept in `user/controller-mappings.txt`.
 
@@ -32,6 +32,9 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Screen Layout](#screen-layout) | **Stacked**, **Side by Side**, **Wrist** | Stacked | global and per game | at once |
 | [Detach Screens](#detach-screens) | **Off**, **Secondary**, **Both** | Off | global | at once |
 | [Touchpad](#touchpad) | **Tap for Input**, **Click for Input** | Tap for Input | global and per game | at once |
+| [Touchpad Side](#touchpad) | **Left**, **Right**, **Both** | Right | global and per game | at once |
+| [Left Touchpad](#touchpad) | **Tap for Input**, **Click for Input** | Tap for Input | global and per game | at once |
+| [Pointer Dot](#pointer-dot) | **Off**, **While Touching**, **Always** | While Touching | global and per game | at once |
 | [Bottom Screen Reticle](#bottom-screen-reticle) | **Off**, **Left Controller**, **Right Controller**, **Headset** | Off (Kid Icarus: Uprising: Headset) | global and per game | at once |
 | [Reticle Speed](#reticle-speed) | 0.5x to 4.0x, in 0.1x steps | 2.0x | global and per game | at once |
 | [At Edge](#at-edge) | **Follow**, **Snap to Middle** | Follow | global and per game | at once |
@@ -56,7 +59,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Horizontal Turn Speed](#angels-aim) | 0.2x to 4.0x | 1.0x | global and per game | at once |
 | [Vertical Turn Speed](#angels-aim) | 0.2x to 4.0x | 0.4x | global and per game | at once |
 | [Mouse Mode](#mouse-mode) | **Secondary Screen**, **Pointer** | Secondary Screen | the mouse | at once |
-| [Recentre at Edge](#recentre-at-edge) | on or off | on | the mouse, each touchpad | at once |
+| [Recentre at Edge](#recentre-at-edge) | on or off | on for the mouse, off for a touchpad | the mouse, each touchpad | at once |
 | [Autosave](#autosave) | on or off | off | global and per game | at once |
 | [Every](#autosave) | **1**, **2**, **5**, **10**, **15** minutes | 5 | global and per game | at once |
 | [Keep](#autosave) | 1 to 10 | 3 | global and per game | at once |
@@ -127,7 +130,7 @@ It can be set for one game on the in-game menu's **Controls** tab, in **Motion**
 
 ## Show Controllers
 
-Shows the Frame controllers in your hands, with their buttons and sticks moving. A controller you put down fades out after 30 seconds.
+Shows the Frame controllers in your hands, with their buttons and sticks moving. A controller you put down fades out after 30 seconds. On the Steam Frame, off also hides the Steam Controller that Controller Utils draws; its tracking stays on.
 
 ## Controllers in Front of Screen
 
@@ -155,6 +158,12 @@ Lets the screens in VR move apart. **Off**: a grip moves both screens together, 
 ## Touchpad
 
 How a gamepad's touchpad touches the Secondary Screen in VR. The pad covers the whole screen, and a dot shows where your finger is. **Tap for Input**: a finger on the pad touches the screen. **Click for Input**: pressing the pad touches it, and holding it down drags. Turn Steam Input off for that controller, or Steam keeps the touchpad. It is on the in-game menu's **Controls** tab, and on a touchpad's **Edit Controls** page. See [CONTROLS.md](CONTROLS.md#touchpad).
+
+A controller with two touchpads also gets **Touchpad Side**: which one touches the screen. With **Both**, the last one you touch has the screen until you let go, and **Left Touchpad** and **Right Touchpad** each have their own choice.
+
+## Pointer Dot
+
+The dot that shows where a touchpad or the mouse points on the Secondary Screen. **Off**: no dot. **While Touching**: it shows while your finger is on the pad, and for 2 seconds after the mouse moves. **Always**: it stays where you last pointed. It is on the in-game menu's **Controls** tab.
 
 ## Bottom Screen Reticle
 
@@ -190,7 +199,7 @@ What a mouse does in VR. **Secondary Screen**: it moves a cursor on the Secondar
 
 ## Recentre at Edge
 
-For the mouse in **Secondary Screen** mode and for touchpads. A drag that runs into an edge of the Secondary Screen lets go and touches again in the middle, so you can keep turning a camera that follows the touch screen.
+For the mouse in **Secondary Screen** mode and for touchpads. A drag that runs into an edge of the Secondary Screen lets go and touches again in the middle, so you can keep turning a camera that follows the touch screen. It is off for a touchpad, so the pad matches the screen point for point.
 
 ## Screen Curve
 
@@ -218,7 +227,7 @@ The Full modes have their own 3D Depth: **Immersive 3D Depth** in Azahar's windo
 
 ## Dynamic Resolution
 
-In the VR menu's **Settings** tab, in **Graphics**; global. While the GPU cannot keep up, it lowers the resolution a step at a time, and it raises it again once the GPU can. It never goes below your **Internal Resolution** setting, except in Kid Icarus: Uprising at 60 FPS, where it may go down to 2x. The immersive modes draw up to two steps above that setting, so that is where it has room; outside them, and at an Internal Resolution of 1x, it has nothing to do and the row is greyed out. It does not lower the resolution for slowdowns the GPU is not causing, and it is not judged while the game is paused or the menu is open.
+In the VR menu's **Settings** tab, in **Graphics** > **Performance**; global. While the GPU cannot keep up, it lowers the resolution a step at a time, and it raises it again once the GPU can. It never goes below your **Internal Resolution** setting, except in Kid Icarus: Uprising at 60 FPS, where it may go down to 2x. The immersive modes draw up to two steps above that setting, so that is where it has room; outside them, and at an Internal Resolution of 1x, it has nothing to do and the row is greyed out. It does not lower the resolution for slowdowns the GPU is not causing, and it is not judged while the game is paused or the menu is open.
 
 It steps down after 5 seconds in a row that the GPU cannot keep up, and up after 10 seconds with room for the next step. Whether there is room is judged from what each level has cost in this game so far, and what the step cost the last time it stepped up, so it comes back where the higher level fits. A Load keeps what it learned; another game starts afresh. If it has to step down again within a minute of a step up, that level waits 3 minutes before it is tried again, then 9 minutes, and after a third time not again in that game. It remembers the level each game settles at, so starting the game or loading a state starts there instead of at the highest level. The levels are kept in `user/dynamic-resolution.txt`; deleting it starts every game from the top again.
 

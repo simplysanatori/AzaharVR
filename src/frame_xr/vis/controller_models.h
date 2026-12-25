@@ -147,7 +147,9 @@ public:
     /// AzaharFrame projscreen: AZAHARFRAME_XR_SCREENS_IN_PROJECTION (proj_screen.h). XR thread,
     /// before Frame. On: the pass is made at the eye buffer's full size (times `scale`), Frame only
     /// reads the hands and the next draw waits for FrameScreens; a change makes the pass again.
-    void SetScreensMode(bool on, float scale);
+    /// AzaharVR: on the standalone headsets only for the 3D Diorama, or Frame Generation with its
+    /// test switch (proj_path.h PassDrawsScreens).
+    void SetScreensMode(bool on, float scale, bool diorama, bool frame_gen = false);
     /// AzaharFrame projscreen: XR thread, after Frame and once the frame's screens are placed
     /// (app.cpp, under the screens lock): draws the top screen and then the models (depth tested)
     /// for this refresh's views and gives the layer, which shows the image released last at the

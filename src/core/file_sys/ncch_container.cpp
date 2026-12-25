@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <span>
@@ -13,6 +14,7 @@
 #include "common/logging/log.h"
 #include "common/tar_file.h"
 #include "core/core.h"
+#include "core/file_sys/code_manifest.h" // AzaharVR timing
 #include "core/file_sys/layered_fs.h"
 #include "core/file_sys/mod_skip.h" // AzaharFrame kiu132
 #include "core/file_sys/ncch_container.h"
@@ -21,6 +23,8 @@
 #include "core/hw/aes/key.h"
 #include "core/hw/unique_data.h"
 #include "core/loader/loader.h"
+#include "core/memory.h"
+#include "core/mods/library.h" // AzaharVR timing
 
 namespace FileSys {
 
@@ -154,8 +158,12 @@ std::unique_ptr<FileUtil::IOFileBase> NCCHContainer::AutoOpenNCCHNCSD(
     if (auto tar = FileUtil::TarArchive::OpenTarArchive(file->OpenCopy())) {
         auto files = tar->GetFileList();
         for (const auto& f : files) {
-            if (f.name.ends_with(".cci") || f.name.ends_with(".zcci") || f.name.ends_with(".3ds") ||
-                f.name.ends_with(".cxi") || f.name.ends_with(".zcxi") || f.name.ends_with(".app")) {
+            // clang-format off
+            // ^- clang-format makes this condition fugly.
+            if (f.name.ends_with(".3ds")  || f.name.ends_with(".app") ||
+                f.name.ends_with(".cci")  || f.name.ends_with(".cxi") ||
+                f.name.ends_with(".zcci") || f.name.ends_with(".zcxi")) {
+                // clang-format on
                 file = tar->OpenSubFile(f.name);
                 if (has_ncch_magic(file.get())) {
                     return std::move(file);
@@ -311,6 +319,10 @@ Loader::ResultStatus NCCHContainer::Load() {
             const auto mods_path =
                 fmt::format("{}mods/{:016X}/", FileUtil::GetUserPath(FileUtil::UserPath::LoadDir),
                             GetModId(ncch_header.program_id));
+            // AzaharVR timing: the game's own, for a mod's manifest, which leaves an exheader.bin
+            // beside it unread (code_manifest.h)
+            exheader_hash = CodeManifest::ExheaderHash(exheader_header);
+            const bool has_code_manifest = !CodeManifestPath().empty();
             const std::array<std::string, 2> exheader_override_paths{{
                 mods_path + "exheader.bin",
                 filepath + ".exheader",
@@ -318,6 +330,9 @@ Loader::ResultStatus NCCHContainer::Load() {
 
             bool has_exheader_override = false;
             for (const auto& path : exheader_override_paths) {
+                if (has_code_manifest && path == exheader_override_paths[0]) { // AzaharVR timing
+                    continue;
+                }
                 if (ModSkip::Skipped(path)) { // AzaharFrame kiu132: left out of this run
                     LOG_INFO(Service_FS, "File {} left out of this run", path);
                     continue;
@@ -529,6 +544,80 @@ Loader::ResultStatus NCCHContainer::LoadSectionExeFS(const char* name, std::vect
         }
     }
     return Loader::ResultStatus::ErrorNotUsed;
+}
+
+// AzaharVR timing (code_manifest.h)
+std::string NCCHContainer::CodeManifestPath() const {
+    const auto mods_path =
+        fmt::format("{}mods/{:016X}/", FileUtil::GetUserPath(FileUtil::UserPath::LoadDir),
+                    GetModId(ncch_header.program_id));
+    for (const char* dir : {"exefs/", ""}) {
+        const std::string path = mods_path + dir + CodeManifest::kFileName;
+        if (!ModSkip::Skipped(path) && FileUtil::Exists(path)) {
+            return path;
+        }
+    }
+    return {};
+}
+
+NCCHContainer::ManifestResult NCCHContainer::CheckCodeManifest(const std::vector<u8>& code,
+                                                               u32& bss_size) const {
+    const std::string path = CodeManifestPath();
+    if (path.empty()) {
+        return ManifestResult::None;
+    }
+    std::string text, error;
+    FileUtil::ReadFileToString(false, path, text);
+    const auto manifest = CodeManifest::Parse(text, &error);
+    const u64 title_id = GetModId(ncch_header.program_id);
+    std::optional<u32> grown;
+    std::string code_hash;
+    if (manifest) {
+        code_hash = CodeManifest::CodeHash(code);
+        if (!CodeManifest::Matches(*manifest, exheader_hash, code_hash)) {
+            error = "made for another build of the game";
+        } else {
+            const auto& data = exheader_header.codeset_info.data;
+            grown = CodeManifest::BssSize(*manifest, bss_size,
+                                          data.address +
+                                              data.num_max_pages * Memory::CITRA_PAGE_SIZE);
+            if (!grown) {
+                error = "its .bss doesn't fit";
+            }
+        }
+    }
+    if (grown) {
+        LOG_INFO(Service_FS, "File {} matches the game; .bss 0x{:X} -> 0x{:X}", path, bss_size,
+                 *grown);
+        bss_size = *grown;
+        return ManifestResult::Applies;
+    }
+
+    // The whole mod is left out of this run, its game files too; the mod library is unchanged. The
+    // code patch belongs to the same mod as the manifest: the library lets only one in.
+    const std::string mods_path = fmt::format(
+        "{}mods/{:016X}/", FileUtil::GetUserPath(FileUtil::UserPath::LoadDir), title_id);
+    const std::string rel = path.substr(mods_path.size());
+    std::vector<std::string> files{"exefs/code.json", "exefs/code.ips", "exefs/code.bps",
+                                   "code.json",       "code.ips",       "code.bps"};
+    std::string name = "Mod";
+    for (const auto& mod : Mods::Default().ListLoaded(title_id)) {
+        if (std::find(mod.files.begin(), mod.files.end(), rel) != mod.files.end()) {
+            files.insert(files.end(), mod.files.begin(), mod.files.end());
+            if (mod.id.rfind(Mods::kUnmanagedPrefix, 0) != 0) {
+                name = mod.name;
+            }
+            break;
+        }
+    }
+    ModSkip::Add(mods_path, files);
+    LOG_WARNING(Service_FS,
+                "File {}: {}: {} is left out of this run (the game's exheader is {}, its code {})",
+                path, error, name, exheader_hash, code_hash);
+    CodeManifest::SetNotice(manifest && !CodeManifest::Matches(*manifest, exheader_hash, code_hash)
+                                ? name + " Not Applied: Made for Another Build of the Game"
+                                : name + " Not Applied: Bad code.json");
+    return ManifestResult::LeftOut;
 }
 
 Loader::ResultStatus NCCHContainer::ApplyCodePatch(std::vector<u8>& code) const {

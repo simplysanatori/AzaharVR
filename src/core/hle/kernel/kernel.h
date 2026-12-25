@@ -370,9 +370,11 @@ public:
         return memory_mode;
     }
 
-    void SetRunning804MHz(bool enable) {
-        running_804MHz = enable;
-    }
+    void SetRunning804MHz(bool enable);
+
+    /// AzaharVR timing: gives the timing the clock the running title gets (the setting may have
+    /// changed)
+    void UpdateProcessorClock();
 
     bool GetRunning804MHz() const {
         return running_804MHz;

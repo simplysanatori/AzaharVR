@@ -11,9 +11,12 @@
 #include "common/file_util.h"
 #include "common/logging/log.h"
 #include "frame_xr/session.h"
+#include "frame_xr/vis/frame_gen_place.h"
 #include "frame_xr/vis/lsfg/lsfg.h"
 
 namespace FrameXr::Vis {
+
+static_assert(kFramePlacedMaxGenerations == LSFG_MAX_GENERATIONS);
 
 namespace {
 
@@ -181,6 +184,11 @@ struct FrameGen::Impl {
     int64_t next_dll_probe_ns = 0;
     lsfg_modules mods{};
     std::array<EyeChain, 2> eyes{};
+    // Uneven cadences place the frames at the refreshes (frame_gen_place.h, from PSXR's frame
+    // gen); even ones keep the pacer's. One for both eyes: the first eye processed decides.
+    FrameGenPlacement place{};
+    bool show_refresh = true; ///< this refresh may take a new game frame
+    int place_pick = 0;       ///< placed: this refresh's slot (the first eye's)
     FrameGenRateCounter rate_counter{};
     uint32_t chain_builds = 0;
     uint32_t stats_windows = 0;
@@ -343,6 +351,7 @@ struct FrameGen::Impl {
         for (EyeChain& e : eyes) {
             DestroyEye(e);
         }
+        place.Reset();
     }
 
     bool EnsureEye(EyeChain& e, uint32_t width, uint32_t height, uint32_t flow_pct) {
@@ -416,7 +425,7 @@ struct FrameGen::Impl {
     }
 
     bool ProcessEye(vk::CommandBuffer cb, EyeChain& e, ProjScreenEye& se, int64_t now_ns,
-                    uint32_t mode, uint32_t flow_pct, float display_hz, bool track_stats) {
+                    uint32_t mode, uint32_t flow_pct, float display_hz, bool lead) {
         const uint32_t w = static_cast<uint32_t>(std::max(0, se.rect.extent.width));
         const uint32_t h = static_cast<uint32_t>(std::max(0, se.rect.extent.height));
         if (w < 32 || h < 32 || se.image == VK_NULL_HANDLE) {
@@ -426,10 +435,29 @@ struct FrameGen::Impl {
             return false;
         }
         const uint64_t fid = se.content_serial != 0 ? se.content_serial : se.serial;
-        const bool new_frame = (fid != e.last_serial) || (e.count == 0);
+        // Placed frames a rate k refreshes apart take a new game frame only on a show refresh.
+        const bool new_frame =
+            ((fid != e.last_serial) && show_refresh) || (e.count == 0);
         if (new_frame) {
-            const int ngen = std::clamp(e.pacer.OnGameFrame(now_ns, mode, display_hz), 0,
-                                        static_cast<int>(LSFG_MAX_GENERATIONS));
+            int ngen = std::clamp(e.pacer.OnGameFrame(now_ns, mode, display_hz), 0,
+                                  static_cast<int>(LSFG_MAX_GENERATIONS));
+            if (lead && place.OnGameFrame(now_ns, mode, static_cast<double>(e.pacer.interval_ns),
+                                          display_hz)) {
+                LOG_INFO(Frontend, "xr: lsfg: {:.1f} fps at {:.0f} Hz: {}",
+                         1e9 / static_cast<double>(e.pacer.interval_ns), display_hz,
+                         place.placed ? "frames placed at the refreshes" : "the pacer's placement");
+            }
+            if (place.placed) {
+                ngen = place.ngen;
+            }
+            // The previous submit is done (one in flight), so the slot's blocks are free.
+            for (int g = 0; g < ngen; g++) {
+                lsfg_chain_set_timestamp(e.chain, static_cast<size_t>(ngen),
+                                         static_cast<size_t>(g),
+                                         place.placed ? place.alpha[g]
+                                                      : static_cast<float>(g + 1) /
+                                                            static_cast<float>(ngen + 1));
+            }
             const vk::Image src_img{se.image};
             const vk::Image dst_in{lsfg_chain_input(e.chain, e.count)};
             const vk::ImageCopy region{
@@ -514,20 +542,35 @@ struct FrameGen::Impl {
             e.last_serial = fid;
         }
 
-        const int cur_ngen = e.pacer.cur_ngen;
-        const bool ready = e.count >= 2 && cur_ngen > 0 && e.out[0].initialized;
-        const int slot = e.pacer.PickSlot(now_ns, ready);
+        // The slot for the middle of the refresh, not its start: when the frames are a whole
+        // number of refreshes apart (60 -> 120) the start lands on a slot boundary and timing
+        // noise picks the slot before about half the time (a frame shown twice, the next one
+        // skipped). From PSXR's frame gen.
+        const int64_t half_refresh =
+            static_cast<int64_t>(FrameGenPlacement::HalfRefreshNs(display_hz));
+        int cur_ngen = e.pacer.cur_ngen;
+        bool ready = e.count >= 2 && cur_ngen > 0 && e.out[0].initialized;
+        int slot = e.pacer.PickSlot(now_ns + half_refresh, ready);
+        if (place.placed) {
+            cur_ngen = place.ngen;
+            ready = e.count >= 2;
+            if (lead) {
+                place_pick = place.Pick(now_ns, display_hz, show_refresh, ready);
+            }
+            slot = std::min(place_pick, cur_ngen);
+        }
         const bool is_gen = ready && slot < cur_ngen && e.out[slot].initialized;
-        if (track_stats && (is_gen || e.real_cur.initialized)) {
+        if (lead && (is_gen || e.real_cur.initialized)) {
             if (rate_counter.NotePresented(now_ns, e.count, is_gen ? slot : cur_ngen, is_gen)) {
                 SetFrameGenLiveStats(rate_counter.published.generated_fps,
                                      rate_counter.published.total_fps);
                 if (++stats_windows % 5 == 1) {
                     LOG_INFO(Frontend,
                              "xr: lsfg: {} frames/s shown, {} generated, {} per game frame, "
-                             "{} chain builds",
+                             "{} chain builds{}",
                              rate_counter.published.total_fps, rate_counter.published.generated_fps,
-                             cur_ngen, chain_builds);
+                             cur_ngen, chain_builds,
+                             place.placed ? "; placed at the refreshes" : "");
                 }
             }
         }
@@ -600,6 +643,7 @@ void FrameGen::Process(vk::CommandBuffer cb, ProjScreens& screens, int64_t now_n
         screens.eye[0].rect.extent.width == screens.eye[1].rect.extent.width &&
         screens.eye[0].rect.extent.height == screens.eye[1].rect.extent.height;
 
+    impl->show_refresh = impl->place.ShowRefresh(now_ns, display_hz);
     bool ok = false;
     if (screens.eye[0].shown) {
         impl->ProcessEye(cb, impl->eyes[0], screens.eye[0], now_ns, mode, flow_pct, display_hz,
@@ -615,7 +659,7 @@ void FrameGen::Process(vk::CommandBuffer cb, ProjScreens& screens, int64_t now_n
         screens.eye[1].rect = screens.eye[0].rect;
     } else if (screens.eye[1].shown) {
         impl->ProcessEye(cb, impl->eyes[1], screens.eye[1], now_ns, mode, flow_pct, display_hz,
-                         false);
+                         !screens.eye[0].shown);
         ok |= impl->eyes[1].chain != nullptr;
     }
     SetState(ok ? FrameGenState::Active : FrameGenState::Error);

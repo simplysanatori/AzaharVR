@@ -30,6 +30,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include "common/alt_core_types.h"
+#include "common/diorama_layers.h"
 #include "common/layer_depth.h"
 #include "common/xr_pacer.h"
 #include "common/zstd_compression.h"
@@ -3172,4 +3173,49 @@ TEST_CASE("3D Diorama: a GBA sprite stands on the background right behind it", "
     CHECK(FrameCores::GbaDioramaPlane(2, 2, true, true) == 2);
     CHECK(FrameCores::GbaDioramaPlane(2, 1, true, true) == 3);
     CHECK(FrameCores::GbaDioramaPlane(0, 0, true, true) == 5);
+}
+
+TEST_CASE("3D Diorama: a still GBA picture keeps each line's layers", "[frame_cores][diorama]") {
+    // MakeDeepRom's setup, then nothing more (b . for its loop): no line changes after the first
+    // frame, so mGBA draws none of them again
+    const auto rom = Patched(MakeDeepRom(true), 0xE3A08000u, 0xEAFFFFFEu);
+    auto& shared = Common::Diorama::Get();
+    struct Restore {
+        ~Restore() {
+            Common::Diorama::Get().style = Common::Diorama::StereoStyle::FlatStereo;
+            Common::Diorama::Get().depth_level = 0;
+            Common::Diorama::Get().mailbox.Clear();
+        }
+    } restore;
+    DepthGame plain(true, rom, 0);
+    shared.style = Common::Diorama::StereoStyle::Diorama3D;
+    shared.depth_level = 3;
+    DepthGame game(true, rom, 0);
+    for (int i = 0; i < 8; ++i) {
+        game.Run();
+    }
+    Common::Diorama::OwnedStack stack{};
+    REQUIRE(shared.mailbox.Snapshot(stack));
+    REQUIRE(stack.count > 3);
+    // Background 1 (priority 3) on plane 1, under background 0's noise: lines differ. Each line
+    // had the last line's layers before (mGBA's row of flags is the last line drawn)
+    const auto& far = stack.layers[1].pixels;
+    std::vector<std::vector<bool>> rows;
+    for (uint32_t y = 0; y < stack.height; ++y) {
+        std::vector<bool> row(stack.width);
+        for (uint32_t x = 0; x < stack.width; ++x) {
+            row[x] = (far[y * stack.width + x] >> 24) != 0;
+        }
+        if (std::find(rows.begin(), rows.end(), row) == rows.end()) {
+            rows.push_back(row);
+        }
+    }
+    CHECK(rows.size() > 1);
+    // The picture is the game's own, as with the Diorama off
+    shared.style = Common::Diorama::StereoStyle::FlatStereo;
+    shared.depth_level = 0;
+    for (int i = 0; i < 8; ++i) {
+        plain.Run();
+    }
+    CHECK(game.Own() == plain.Own());
 }

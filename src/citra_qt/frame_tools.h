@@ -10,6 +10,7 @@
 //   --frame-steam-shortcut find|add|update|remove|remove-named ...   the library entry
 //   --frame-weapon-models GAME [OUTDIR]                              AzaharFrame kiuguns: Kid Icarus:
 //                                    Uprising's weapon models from the player's own game
+//   --frame-hide-pad-model FD        AzaharVR padmodel: started by the app itself (steam_pad_model.h)
 
 #pragma once
 

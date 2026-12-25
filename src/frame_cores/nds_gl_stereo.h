@@ -6,12 +6,15 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 
 #include "GPU_OpenGL.h"
 
 #include "frame_cores/nds_depth.h"
+#include "frame_cores/nds_skip_unseen.h"
 #include "frame_cores/nds_stereo_3d.h"
 
 namespace FrameCores {
@@ -33,6 +36,15 @@ namespace FrameCores {
  * Only an engine whose screen has depth (NdsDepth::Screens, ShownDepth) is drawn for the eyes. A
  * frame without all of their pictures (the first one, or one whose engines changed screens in it)
  * has none.
+ *
+ * The game's own picture is put together at line 192 only for what shows it (NdsDepth::DrawsFlat):
+ * a screen without the eyes' pictures of the frame, or a frame that captures. Where it is left out
+ * the left eye's picture stands for it (OwnPicture), for whoever reads it after the frame.
+ *
+ * A frame can be drawn without the eyes' pictures, and is then not to be shown (SetWaiting,
+ * NdsDepth::SkipUnseen): its own picture is whole, and what the eyes have not seen of the game's
+ * memory waits for their next frame (Unseen). Their 3D, which follows the game's view over frames
+ * (NdsEye3D::Prepare), is still prepared, only not drawn.
  */
 class StereoGl : public melonDS::GLRenderer {
 public:
@@ -50,6 +62,36 @@ public:
     /// The screen's picture is one for each eye, also in a frame without them (ShownDepth).
     bool ShowsDepth(int screen) const {
         return shown_depth[screen];
+    }
+
+    /// The texture whose layer `screen` has the last frame's picture of the game's own: melonDS's,
+    /// or where that was not drawn (both eyes had theirs), the left eye's.
+    GLuint OwnPicture(int screen);
+
+    /// Frames over 1x, and of them those whose own picture was left out at line 192.
+    struct FlatCounts {
+        uint64_t frames = 0;
+        uint64_t eyes_frames = 0; ///< with the eyes' pictures drawn
+        uint64_t final_passes_left_out = 0;
+        uint64_t engines_left_out = 0; ///< both engines of a frame count
+        uint64_t missed = 0; ///< screens left out whose eyes' pictures were not shown after all
+        uint64_t skipped = 0; ///< drawn without the eyes' pictures (SkipUnseen), not shown
+    };
+    const FlatCounts& Flat() const {
+        return flat_counts;
+    }
+
+    /// Between frames: what says a picture of the game's drawn before is still waiting to be shown,
+    /// asked at line 215 for the coming frame (NdsDepth::SkipUnseen); null: never. It must outlive
+    /// the next frame.
+    void SetWaiting(const std::function<bool()>* waiting_) {
+        waiting = waiting_;
+    }
+
+    /// The last frame was drawn without the eyes' pictures (SkipUnseen): it is not to be shown, and
+    /// the picture shown before stays.
+    bool Unshown() const {
+        return unshown;
     }
 
     /// The farthest layer's shift between them, in pixels: they are drawn a frame after SetDepth.
@@ -77,6 +119,7 @@ private:
     struct HasScene;
     class EyeRenderer;
     class Eye2D;
+    class Flat2D;
 
     /// What of the game's memory has changed since a renderer looked. melonDS has this once, and
     /// whoever looks first takes it: this is one eye's.
@@ -133,6 +176,8 @@ private:
     void Forget();
     void StartScene();
     void BeginFrame();
+    void SetEyes();
+    std::array<bool, 2> Whole() const;
 
     std::array<EyeState, 2> eyes; ///< by Eye
     melonDS::RendererSettings settings{};
@@ -142,6 +187,7 @@ private:
     bool begun = false;          ///< a frame, none of whose lines is drawn yet
     bool a_on_top = false;       ///< engine A, this frame
     std::array<bool, 2> draws{}; ///< engine A, engine B: for the eyes too, this frame
+    std::array<bool, 2> shown_draws{}; ///< the same, had the frame not been left out (SkipUnseen)
     int next_shift = 0;          ///< of this frame's farthest layer
     int ended_shift = 0;         ///< the one's before
     int shown_shift = 0;         ///< the last frame's
@@ -154,6 +200,18 @@ private:
     bool saving = false;
     std::array<bool, 2> ready{}; ///< the last frame's
     melonDS::u32 flat_captures = 0; ///< bits 0..3: wide banks; bits 4..19: small blocks copied flat
+    bool keep_flat = false; ///< always drawn whole: AZAHARFRAME_DS_FLAT_SKIP=0, or a frame missed
+    bool share_layers = true; ///< ShareLayers, ShareSprites; AZAHARFRAME_DS_SHARE_LAYERS=0: off
+    std::array<bool, 2> flat_whole{true, true}; ///< this frame's own picture, by screen
+    std::array<bool, 2> flat_shown{true, true}; ///< the last frame's
+    FlatCounts flat_counts{};
+    const std::function<bool()>* waiting = nullptr; ///< SetWaiting
+    NdsDepth::SkipUnseen skip_unseen{};
+    bool next_skip = false;  ///< the coming frame is drawn without the eyes' pictures
+    bool skip = false;       ///< this frame is
+    bool ended_skip = false; ///< the frame that ends (at line 262, before the next one begins)
+    bool unshown = false;    ///< the last frame's: not shown
+    bool ends_early = false; ///< a frame ended without line 262
 };
 
 } // namespace FrameCores

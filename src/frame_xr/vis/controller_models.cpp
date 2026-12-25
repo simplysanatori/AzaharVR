@@ -19,6 +19,7 @@
 #include <string>
 
 #include "common/file_util.h"
+#include "common/frame_product.h"
 #include "common/frame_test_switches.h" // AzaharFrame kiuguns
 #include "common/logging/log.h"
 #include "common/settings.h" // AzaharFrame kiufix: Weapon Size
@@ -29,6 +30,7 @@
 #include "common/dynamic_depth_router.h"
 #include "frame_xr/vis/controller_models.h"
 #include "common/settings.h"
+#include "frame_xr/vis/diorama_draw.h"
 #include "frame_xr/vis/diorama_renderer.h"
 #include "frame_xr/vis/frame_gen.h"
 #include "video_core/vr_see_through.h"
@@ -37,6 +39,7 @@
 #include "frame_xr/vis/pit_hand_shader.h" // AzaharFrame kiu140
 #include "frame_xr/vis/see_through.h" // AzaharFrame kiuopacity
 #include "frame_xr/vis/model_shaders.h"
+#include "frame_xr/vis/proj_path.h"
 #include "frame_xr/vis/proj_screen.h" // AzaharFrame projscreen
 #include "frame_xr/vis/weapon_fit.h" // AzaharFrame kiuguns
 #include "frame_xr/kiu_first_person.h" // AzaharFrame kiu130: Third Person
@@ -472,12 +475,15 @@ struct ControllerModels::Gpu {
     FrameGen frame_gen;
     Common::Diorama::OwnedStack diorama_stack{};
     Common::Diorama::DynamicDepthRouter diorama_router{};
+    SayOnChange<std::pair<DioramaDraw, bool>> diorama_said; ///< and without its backdrop
     vk::Format screen_format = vk::Format::eUndefined;
     std::vector<vk::ImageView> screen_views; ///< made for the draw in flight; destroyed after it
     /// The pass's GPU time each second (ctrlfront's timestamps): screens mode, or
     /// AZAHARFRAME_XR_MODELS_GPU_TIME=1 for the default pass.
     bool time_log = false;
     bool drawn_screen = false, shown_screen = false;
+    /// AzaharVR: and has the key colour behind everything (ProjScreens::key).
+    bool drawn_keyed = false, shown_keyed = false;
     uint64_t drawn_serial = 0, shown_serial = 0;
     // Per second, for the log line.
     std::chrono::steady_clock::time_point stats_since{};
@@ -1604,6 +1610,7 @@ void ControllerModels::TryRelease() {
         g.shown_plane = g.drawn_plane; // AzaharFrame ctrlfront
         g.shown_canvas = g.drawn_canvas; // AzaharFrame ctrlglitch
         g.shown_screen = g.drawn_screen; // AzaharFrame projscreen
+        g.shown_keyed = g.drawn_keyed;
         g.shown_serial = g.drawn_serial;
     }
     // AzaharFrame projscreen: the views made for the draw that is done; ctrlfront: its GPU time
@@ -1718,11 +1725,8 @@ void ControllerModels::DrawBlankSecond() {
     g.drawn_blank = true;
 }
 
-void ControllerModels::SetScreensMode(bool on, float scale) {
-#ifdef AZAHARVR_QUEST
-    on = false; // the screens stay the compositor's quads
-#endif
-    screens_mode = on;
+void ControllerModels::SetScreensMode(bool on, float scale, bool diorama, bool frame_gen) {
+    screens_mode = PassDrawsScreens(on, diorama, Common::FrameProduct::kQuest, frame_gen);
     screens_scale = scale;
 }
 
@@ -1787,6 +1791,7 @@ ProjLayer ControllerModels::FrameScreens(Runtime& rt, const ProjScreens& screens
                 g.in_flight = true;
                 g.drawn_views = pending_views;
                 g.drawn_screen = screens.Any();
+                g.drawn_keyed = screens.key.has_value();
                 g.drawn_serial = screens.eye[0].shown ? screens.eye[0].serial : screens.eye[1].serial;
                 g.stat_draws++;
                 g.stat_screen_draws += g.drawn_screen ? 1 : 0;
@@ -1812,6 +1817,7 @@ ProjLayer ControllerModels::FrameScreens(Runtime& rt, const ProjScreens& screens
             layer_ready = true;
             out.layer = Layer();
             out.has_screen = g.shown_screen;
+            out.keyed = g.shown_keyed;
             g.stat_layers += out.has_screen ? 1 : 0;
         }
     }
@@ -1881,8 +1887,20 @@ void ControllerModels::Setup(Runtime& rt) {
     sci.faceCount = 1;
     sci.arraySize = 1;
     sci.mipCount = 1;
-    const XrResult r =
+    XrResult r =
         g.queue_lock->With([&] { return xr.xrCreateSwapchain(rt.session, &sci, &g.swapchain); });
+    // AzaharVR: the Diorama on a standalone headset: half the size rather than a flat picture, where
+    // the runtime has no image this wide (the XR Elite's names a 1600x1600 limit).
+    if (XR_FAILED(r) && Common::FrameProduct::kQuest && g.screens) {
+        LOG_WARNING(Frontend, "xr: the screens' pass at {}x{}: xrCreateSwapchain: {}; at half of it",
+                    sci.width, sci.height, ResultName(r));
+        g.eye_w = std::max(200u, g.eye_w / 2);
+        g.eye_h = std::max(200u, g.eye_h / 2);
+        sci.width = g.eye_w * 2;
+        sci.height = g.eye_h;
+        r = g.queue_lock->With(
+            [&] { return xr.xrCreateSwapchain(rt.session, &sci, &g.swapchain); });
+    }
     if (XR_FAILED(r)) {
         g.swapchain = XR_NULL_HANDLE;
         throw std::runtime_error(std::string{"xrCreateSwapchain: "} + ResultName(r));
@@ -2354,6 +2372,7 @@ void ControllerModels::Setup(Runtime& rt) {
             .addressModeW = vk::SamplerAddressMode::eClampToEdge,
             .maxLod = 0.0f,
         });
+        // False: logged there, and Record draws the normal screen.
         g.diorama.Init(g.device, g.physical, g.render_pass, g.samples);
         g.frame_gen.Init(g.physical, g.device, g.queue, rt.vulkan->QueueFamily(), g.queue_lock);
     }
@@ -3582,18 +3601,28 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
     // for each eye, and the images moved to SHADER_READ_ONLY for the pass and back after it.
     std::vector<vk::Image> screen_images;
     const bool draw_screens = screens && screens->Any() && g.screen_pipeline;
-    const bool draw_diorama = draw_screens && g.diorama.Ready() &&
-                              Common::Diorama::Get().IsDioramaActive() &&
-                              Common::Diorama::Get().mailbox.Snapshot(g.diorama_stack);
-    if (draw_diorama) {
-        g.diorama.Upload(c, g.diorama_stack);
+    const DioramaDraw diorama = DecideDiorama(
+        draw_screens && Common::Diorama::Get().IsDioramaActive(), g.diorama.Ready(),
+        [&g] { return Common::Diorama::Get().mailbox.Snapshot(g.diorama_stack); },
+        [&g, &c] { return g.diorama.Upload(c, g.diorama_stack); });
+    const bool draw_diorama = diorama == DioramaDraw::Drawn;
+    const bool see_through =
+        VideoCore::SeeThrough::CurrentMode() != VideoCore::SeeThrough::Mode::Off;
+    if (draw_screens && g.diorama_said.Take({diorama, draw_diorama && see_through})) {
+        if (draw_diorama) {
+            LOG_INFO(Frontend, "xr: 3D Diorama: drawn, {} layers of {}x{}{}", g.diorama_stack.count,
+                     g.diorama_stack.width, g.diorama_stack.height,
+                     see_through ? ", without the backdrop (See-Through Sky)" : "");
+        } else {
+            LOG_INFO(Frontend, "xr: 3D Diorama: the normal screen is drawn ({})",
+                     DioramaDrawText(diorama));
+        }
     }
     Common::Diorama::Config diorama_cfg =
-        draw_diorama
-            ? Common::Diorama::Get().SnapshotConfig(
-                  Common::LayerDepth::Get().inverted.load(std::memory_order_relaxed),
-                  VideoCore::SeeThrough::CurrentMode() != VideoCore::SeeThrough::Mode::Off)
-            : Common::Diorama::Config{};
+        draw_diorama ? Common::Diorama::Get().SnapshotConfig(
+                           Common::LayerDepth::Get().inverted.load(std::memory_order_relaxed),
+                           see_through)
+                     : Common::Diorama::Config{};
     if (draw_diorama && diorama_cfg.auto_depth != Common::Diorama::AutoDepthMode::Off) {
         const auto auto_bias = g.diorama_router.Update(g.diorama_stack, diorama_cfg.auto_depth);
         for (std::size_t i = 0; i < Common::Diorama::kMaxLayers; ++i) {
@@ -3616,7 +3645,11 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
         const int64_t fg_now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                       std::chrono::steady_clock::now().time_since_epoch())
                                       .count();
-        g.frame_gen.Process(c, fg_screens, fg_now_ns, Settings::values.vr_frame_gen.GetValue(),
+        // AzaharVR: Off where it isn't offered (the Diorama's normal screen on the standalone
+        // headsets comes here too).
+        g.frame_gen.Process(c, fg_screens, fg_now_ns,
+                            FrameGenModeIn(Settings::values.vr_frame_gen.GetValue(),
+                                           FrameGenOfferedHere()),
                             Settings::values.vr_frame_gen_flow.GetValue(), display_hz);
         screens = &fg_screens;
     }
@@ -3683,6 +3716,10 @@ void ControllerModels::Record(const ViewPose& views, const std::array<Hand, 2>& 
     const float filter =
         ProjFilterCode(ProjFilterFrom(Common::FrameTestSwitches::Value(kProjFilterSwitch)));
     std::array<vk::ClearValue, 3> clears{}; // colour: zero, nothing round the models
+    if (screens && screens->key) { // AzaharVR: or the key colour (its channels are 0 or 1)
+        const auto& key = *screens->key;
+        clears[0].color = vk::ClearColorValue{std::array<float, 4>{key[0], key[1], key[2], 1.0f}};
+    }
     clears[1].depthStencil = vk::ClearDepthStencilValue{1.0f, 0};
     c.beginRenderPass({.renderPass = g.render_pass,
                        .framebuffer = g.drawn_side == 1 // AzaharFrame ctrl2

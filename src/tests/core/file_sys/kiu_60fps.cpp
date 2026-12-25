@@ -66,13 +66,15 @@ TEST_CASE("Kid Icarus 60: the words", "[kiu60]") {
     REQUIRE(eur.words[2].address == 0x48A884);
     REQUIRE(eur.words[4].address == 0x9105B4);
     REQUIRE(eur.words[5].address == 0x829024);
-    REQUIRE(eur.words[7].address == 0x828FC8);
+    REQUIRE(eur.words[kLength].address == 0x828FC8);
+    REQUIRE(eur.words[kLip].address == 0x57AA5C);
     const Build& usa = kBuilds[1];
     REQUIRE(usa.words[0].address == 0x48A7E4);
     REQUIRE(usa.words[2].address == 0x48A7EC);
     REQUIRE(usa.words[4].address == 0x91041C);
     REQUIRE(usa.words[5].address == 0x828E8C);
-    REQUIRE(usa.words[7].address == 0x828E30);
+    REQUIRE(usa.words[kLength].address == 0x828E30);
+    REQUIRE(usa.words[kLip].address == 0x57A98C);
     // The touch's words and the C-Stick mods' hook places.
     REQUIRE(eur.words[10].address == 0x6D219C);
     REQUIRE(eur.words[11].address == 0x6D280C);
@@ -233,6 +235,55 @@ TEST_CASE("Kid Icarus 60: a save state made at the other rate", "[kiu60]") {
             REQUIRE(mod.To(b, sixty) == Turned::Differs);
             REQUIRE(mod.writes == 0);
         }
+    }
+}
+
+TEST_CASE("Kid Icarus 60: the lip's word where the rest is there already", "[kiu60]") {
+    for (const Build& b : kBuilds) {
+        const uint32_t lip = b.words[kLip].address;
+        // An older version's 60 (a save state, a mod's code.ips): ours, without the lip.
+        std::vector<uint8_t> code = GameCode(b);
+        for (const Word& w : b.words) {
+            Put(code, w.address, w.address == lip ? w.game : w.ours);
+        }
+        REQUIRE(LookAt(b, [&](uint32_t a) { return ReadWord(code, a); }).code == Code::Ours);
+        REQUIRE(Make(b.title, code).result == Outcome::Already);
+        const auto put = [](Game& g, const Build& build, bool wanted) {
+            return LipTo(
+                build, wanted,
+                [&g](uint32_t a) {
+                    const auto i = g.m.find(a);
+                    return i == g.m.end() ? std::nullopt : std::optional<uint32_t>(i->second);
+                },
+                [&g](uint32_t a, uint32_t v) {
+                    g.m[a] = v;
+                    ++g.writes;
+                });
+        };
+        Game old(b, true);
+        old.m[lip] = b.words[kLip].game;
+        REQUIRE(old.To(b, true) == Turned::No);
+        REQUIRE(put(old, b, true));
+        REQUIRE(old.m == Game(b, true).m);
+        REQUIRE_FALSE(put(old, b, true)); // once
+        REQUIRE(put(old, b, false));      // the switch: out, and nothing else
+        REQUIRE(old.writes == 2);
+        // The same state in a run at 30: all the game's.
+        REQUIRE(old.To(b, false) == Turned::Yes);
+        REQUIRE(old.m == Game(b, false).m);
+        // Never in the game's own code, nor beside a word that is neither.
+        Game thirty(b, false);
+        REQUIRE_FALSE(put(thirty, b, true));
+        REQUIRE(thirty.writes == 0);
+        Game odd(b, true);
+        odd.m[lip] = b.words[kLip].game;
+        odd.m[lip + 4] = 0xE1A00000;
+        REQUIRE_FALSE(put(odd, b, true));
+        REQUIRE(odd.writes == 0);
+        // The lip's word alone in the game's code: somebody else's.
+        std::vector<uint8_t> alone = GameCode(b);
+        Put(alone, lip, b.words[kLip].ours);
+        REQUIRE(Make(b.title, alone).result == Outcome::Differs);
     }
 }
 

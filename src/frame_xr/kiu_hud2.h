@@ -255,6 +255,7 @@ struct Fields {
     bool powers_here = false;    ///< the item box's place, else the power icon's
     float item_alpha = 0.0f, power_alpha = 0.0f;
     bool boss = false;           ///< a boss's art instead of the strip
+    float boss_share = 0.0f;     ///< how much of it shows
     uint32_t popup = 0;          ///< the pop-up's object
     float popup_alpha = 0.0f;
     uint32_t held = 0;           ///< the item held (0: none)
@@ -276,7 +277,8 @@ Fields ReadFields(const Reader& m, uint32_t ctx) {
     f.item_alpha = std::bit_cast<float>(item);
     f.power_alpha = std::bit_cast<float>(power);
     // The strip is left out for a boss's art (the game's test: an art and its share above 0.001).
-    f.boss = static_cast<int32_t>(boss) >= 0 && std::bit_cast<float>(share) > 0.001f;
+    f.boss_share = std::bit_cast<float>(share);
+    f.boss = static_cast<int32_t>(boss) >= 0 && f.boss_share > 0.001f;
     if (f.popup != 0) {
         uint32_t alpha = 0, held_alpha = 0;
         if (f.popup < 0x08000000u || f.popup >= 0x40000000u || (f.popup & 3u) != 0 ||
@@ -308,6 +310,9 @@ using VideoCore::KiuHud2::Pieces;
 /// - the pop-up: texture 2 across the middle (23..301 x 118..191, by the reference, not seen).
 inline std::size_t PieceOf(const Run& r, bool powers_here) {
     const Rect& q = r.rect;
+    if (!r.moved && VideoCore::KiuHud2::IsBossTile(q.x0, q.y0, q.x1, q.y1)) {
+        return static_cast<std::size_t>(Piece::Boss); // AzaharFrame kiubosscard
+    }
     if (r.moved || q.Empty() || q.x1 > 330.0f || q.y1 > 250.0f) {
         return kPieces; // the backdrop, the pictures
     }
@@ -344,15 +349,17 @@ inline bool OnFor(const char* hud2, bool first_person, FirstPerson::BottomScreen
 /// and the item box only without the Power Menu (which shows the same).
 struct Asked {
     bool on = false;
-    std::array<bool, kPieces> piece{true, true, true, true, true};
+    std::array<bool, kPieces> piece{true, true, true, true, true, true};
     bool power_menu = false; ///< the Power Menu shows the powers (the item box's)
     bool power_dots = false; ///< and the special attack's charge (the power icon's)
 };
 
 /// The pieces Bottom Screen HUD's settings ask for: Hearts and Intensity (the strip), Items (the item
-/// box, the power icon, the item held), Treasure Pop-up.
+/// box, the power icon, the item held), Treasure Pop-up. A boss's card has no row of its own
+/// (AZAHARFRAME_KIU_HUD2_BOSS=0 leaves it out).
 inline std::array<bool, kPieces> PiecesWanted(bool hearts, bool items, bool popup) {
-    return {hearts, items, items, items, popup};
+    // AzaharFrame kiubosscard: a boss's card with any of them.
+    return {hearts, items, items, items, popup, hearts || items || popup};
 }
 
 /// Each piece drawn by the game's own tests, where its runs are. A piece drawn whose runs are not
@@ -391,6 +398,10 @@ public:
             alpha[at(Piece::Held)] = f.held != 0 ? std::clamp(f.held_alpha, 0.0f, 1.0f) : 0.0f;
             alpha[at(Piece::Popup)] =
                 f.popup_alpha >= kLeastAlpha ? std::clamp(f.popup_alpha, 0.0f, 1.0f) : 0.0f;
+            alpha[at(Piece::Boss)] = f.boss ? std::clamp(f.boss_share, 0.0f, 1.0f) : 0.0f;
+            out.boss = !f.boss || !asked.piece[at(Piece::Boss)] ? VideoCore::KiuHud2::Boss::None
+                       : (ui.raw_parts & Ui::kPartHealth) != 0  ? VideoCore::KiuHud2::Boss::Fight
+                                                                : VideoCore::KiuHud2::Boss::Shown;
         }
         for (std::size_t i = 0; i < kPieces; ++i) {
             if (!found[i].Empty()) {
@@ -405,6 +416,9 @@ public:
             if (asked.piece[i] && place && alpha[i] * 255.0f >= 1.0f) {
                 out.at[i] = {last_[i].x0, last_[i].y0, last_[i].x1, last_[i].y1};
                 out.alpha[i] = alpha[i];
+                if (i == static_cast<std::size_t>(Piece::Boss)) { // AzaharFrame kiubosscard
+                    out.at[i] = VideoCore::KiuHud2::BossCut(out.boss == VideoCore::KiuHud2::Boss::Fight);
+                }
             }
         }
         return out;

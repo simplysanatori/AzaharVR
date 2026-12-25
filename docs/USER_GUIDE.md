@@ -268,9 +268,9 @@ Global settings, not per game:
 
 ### Angel's Aim (Kid Icarus: Uprising)
 
-Angel's Aim is an alpha. It aims Kid Icarus: Uprising with your controller and puts Pit's weapon in your hand. It needs Darkshade's C-Stick & Gyro mod; the **Angel's Aim** segment on the **Mods** tab shows whether it is installed, suggests the weapon and effect texture packs, and has **Report an Issue** and **Send Report**.
+Angel's Aim is an alpha. It aims Kid Icarus: Uprising with your controller and puts Pit's weapon in your hand. The European and USA (Rev 1) versions don't need a mod. The other versions need Darkshade's C-Stick & Gyro mod. The **Angel's Aim** segment on the **Mods** tab shows whether it is installed, suggests the weapon and effect texture packs, and has **Report an Issue** and **Send Report**.
 
-**Aiming**, on the in-game menu under **Mods** > **Angel's Aim** > **Aiming** and on the **Controls** tab, is **Off**, **Direct Aim** or **Gyro Aim**. Kid Icarus: Uprising starts on **Direct Aim** once the mod is installed. **Direct Aim** puts the game's reticle where your weapon points on the Primary Screen. **Gyro Aim** moves the reticle as you turn your hand. The first time you turn Aiming on, **Angel's Aim Is On** lists what is on, with a button to **Angel's Aim** > **Aiming**. Every row below can be set per game and is under **Mods** > **Angel's Aim**. **Gyro Sensitivity**, **Recoil**, **Laser Sight**, **Keep Reticle on Screen** and **Grip Frees Aim** act in any game and are on the **Controls** tab too.
+**Aiming**, on the in-game menu under **Mods** > **Angel's Aim** > **Aiming** and on the **Controls** tab, is **Off**, **Direct Aim** or **Gyro Aim**. Kid Icarus: Uprising starts on **Direct Aim**; the other versions do once the mod is installed. **Direct Aim** puts the game's reticle where your weapon points on the Primary Screen. **Gyro Aim** moves the reticle as you turn your hand. The first time you turn Aiming on, **Angel's Aim Is On** lists what is on, with a button to **Angel's Aim** > **Aiming**. Every row below can be set per game and is under **Mods** > **Angel's Aim**. **Gyro Sensitivity**, **Recoil**, **Laser Sight**, **Keep Reticle on Screen** and **Grip Frees Aim** act in any game and are on the **Controls** tab too.
 
 - **Gyro Sensitivity**: scales the gyroscope, so the reticle moves more or less as you turn your hand. It scales **Motion Controls** too.
 - **Recoil** (on by default): haptic feedback in the aiming controller on each shot. **Charged Shot** (100%) and **Rapid Fire** (50%) set how strong it is.
@@ -297,7 +297,9 @@ Global, not per game: **100%**, **150%** (default) or **200%**. It makes Azahar'
 
 Global, not per game: **Black** (default), **Passthrough** or **Chroma Key**. Passthrough shows the room behind the screens, through the headset's cameras, when SteamVR (or your headset's own OpenXR runtime) offers it to apps. When SteamVR does not offer it, the choice is greyed out and the background stays black. Chroma Key fills the background with **Key Color** (**Green**, **Blue** or **Magenta**), the colour Virtual Desktop or OBS removes to show your room. The in-game menu's **Settings** tab has both.
 
-**See-Through Sky**, per game, shows the Background where the game draws only its sky, so its world sits in your room. For 3DS games it is in **Settings** > **Graphics**; it works in games that draw their sky behind everything else. For DS, GBA and Game Boy games it is under **Layer Depth** and shows the Background in place of the backmost layer. It is greyed out while the Background is **Black**.
+**Custom Layer Depth**, for GBA games with **Layer Separation** on, is in **Settings** > **Graphics** > **More 3D Settings**. It gives each background and the sprites a slider: plus is farther, minus is closer, and 0 is the game's own place. Only the layers the game is using are listed.
+
+**See-Through Sky**, per game, shows the Background where the game draws only its sky, so its world sits in your room. For 3DS games it is in **Settings** > **Graphics** > **More 3D Settings**; it works in games that draw their sky behind everything else. For DS, GBA and Game Boy games it is there too and shows the Background in place of the backmost layer. It is greyed out while the Background is **Black**.
 
 ### Quick Save and Quick Load
 
@@ -348,7 +350,7 @@ Hold **View** and pull the right trigger to run the game at Azahar's turbo speed
 
 Global only:
 
-- **Show Controllers** (on by default) shows the Frame controllers in your hands, with the buttons and sticks moving. A controller you put down fades out after 30 seconds, and its beam after 4. The models are made from SteamVR's own when you install. If they are missing, the launcher makes them in the background and they show from the next start.
+- **Show Controllers** (on by default) shows the Frame controllers in your hands, with the buttons and sticks moving. A controller you put down fades out after 30 seconds, and its beam after 4. The models are made from SteamVR's own when you install. If they are missing, the launcher makes them in the background and they show from the next start. On the Steam Frame, off also hides the Steam Controller that Controller Utils draws; its tracking stays on.
 - **Controllers in Front of Screen** (**Both** by default) shows the controllers in front of a screen when they are nearer to you than it: the **Primary** Screen, the **Secondary** Screen or **Both**, named as in **Detach Screens**. **Off** keeps them behind the screens and menus, as before.
 - **Show Stats** (off by default) shows the frame rate, the emulation speed, the frame times, the CPU load and the GPU clock while a game runs. **Stats Position** puts them in front of you (grab them with a grip to move them) or on your left wrist. The **Stats** button above Azahar's window switches it as well.
 

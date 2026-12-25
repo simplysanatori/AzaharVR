@@ -10,6 +10,7 @@
 #include "common/memory_detect.h"
 #include "common/microprofile.h"
 #include "common/settings.h"
+#include "common/xr_pacer.h" // AzaharVR timing
 #include "core/core.h"
 #include "core/frontend/emu_window.h"
 #include "video_core/gpu.h"
@@ -1405,7 +1406,7 @@ void RendererVulkan::SwapBuffers() {
             cleared.additional_screen_enabled = false;
             window_timed(cleared);
         }
-        // The XR path paces itself (LimitFramesAheadOfGpu, the release thread): no Finish below.
+        // The XR path paces itself (LimitXrFramesAheadOfGpu, the release thread): no Finish below.
         Core::PerfStats::game_frames_updated = false;
         screenRendered = true;
     } else {
@@ -1440,10 +1441,15 @@ void RendererVulkan::SwapBuffers() {
         secondary_window->PollEvents();
     }
 #endif
+    // Submit the work of a skipped frame without waiting for the GPU.
     if (!screenRendered) {
-        scheduler.Finish();
+        scheduler.Flush();
     }
-    LimitFramesAheadOfGpu();
+#ifndef HAVE_LIBRETRO
+    if (XrShowsScreens()) {
+        LimitXrFramesAheadOfGpu();
+    }
+#endif
 
     system.perf_stats->EndSwap();
     renderpass_cache.NoteFrame(); // AzaharFrame gpupasses: a game frame ends
@@ -1460,8 +1466,20 @@ bool RendererVulkan::XrShowsScreens() const {
 #endif
 
 void RendererVulkan::LimitFramesAheadOfGpu() {
+    if (previous_game_frame_tick != 0) {
+        scheduler.Wait(previous_game_frame_tick);
+    }
+    previous_game_frame_tick = scheduler.CurrentTick() - 1;
+}
+
+void RendererVulkan::LimitXrFramesAheadOfGpu() {
     if (previous_frame_tick != 0) {
+        const auto start = std::chrono::steady_clock::now();
         scheduler.Wait(previous_frame_tick);
+        Common::XrPacer::NoteEmuWait( // AzaharVR timing
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - start)
+                .count());
     }
     previous_frame_tick = scheduler.CurrentTick() - 1;
 }

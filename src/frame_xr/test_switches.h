@@ -47,6 +47,9 @@ inline Apply ApplyFor(std::string_view name) {
         "AZAHARFRAME_XR_PACE_REALIGN", // AzaharFrame cheaprender (pacing.cpp, xr_pacer.h Realign)
         "AZAHARFRAME_XR_FRAME_ENDS", // AzaharFrame frameblack (frame_ends.h)
         "AZAHARFRAME_XR_PASSTHROUGH_ALPHA", // AzaharVR pcpt (kPassthroughAlphaSwitch)
+        "AZAHARFRAME_DS_SKIP_UNSEEN", // AzaharVR (frame_cores/nds_skip_unseen.h)
+        "AZAHARFRAME_SM3DL_FIXES", // AzaharVR sm3dl (sm3dl_hooks.h)
+        "AZAHARFRAME_DQ8_FIXES",   // AzaharVR dq8 (dq8_hooks.h)
     };
     // AzaharFrame imglag: replaced by AZAHARFRAME_XR_IMAGE_LAG.
     constexpr std::string_view kRetired[] = {"AZAHARFRAME_IMMERSIVE_ANCHOR_LAG"};

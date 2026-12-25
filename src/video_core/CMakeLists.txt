@@ -14,6 +14,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     gpu.h
     gpu_debugger.h
     gpu_impl.h
+    heuristics/pacing_policy.h # AzaharVR timing
     pica_types.h
     precompiled_headers.h
     rasterizer_accelerated.cpp
@@ -22,6 +23,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     vr_hud_spacing.h # AzaharFrame hudmove
     vr_view_matrix.h # AzaharFrame
     kiu_clear.h # AzaharFrame kiuhs3
+    draw_savings.h # AzaharVR
     gpu_merge.h # AzaharFrame gpumerge
     surface_sync.h # AzaharFrame eyeshaders
     kiu_sky.h # AzaharVR
@@ -34,7 +36,9 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     kiu_talk.h # AzaharFrame kiutalk
     kiu_hud2.h # AzaharFrame kiuhud2
     kiu_sheets.h # AzaharFrame kiu140
+    scope_mask.h # AzaharVR
     kiu_view_tap.h # AzaharFrame kiuvr
+    load_hold.h # AzaharVR
     vr_dynamic_resolution.h # AzaharFrame menuux
     vr_cache_save.h # AzaharFrame flash3
     rasterizer_interface.h
@@ -118,6 +122,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     texture/texture_decode.h
     utils.h
     vr_depth_shift.h
+    vr_sky_draw.h # Next-gen 3D
     video_core.cpp
     video_core.h
 )

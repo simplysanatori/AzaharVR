@@ -186,7 +186,7 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     key_color_combo->addItem(tr("Green"));
     key_color_combo->addItem(tr("Blue"));
     key_color_combo->addItem(tr("Magenta"));
-    key_color_row = MakeRow(this, QStringLiteral("frame_vr_key_color_row"), tr("Key Color"),
+    key_color_row = MakeRow(this, QStringLiteral("frame_vr_key_color_row"), tr("Key Colour"),
                             tr("The colour Virtual Desktop or OBS removes to show your room."),
                             {key_color_combo});
     layout->addWidget(key_color_row);

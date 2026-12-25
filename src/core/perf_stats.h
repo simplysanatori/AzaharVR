@@ -107,6 +107,9 @@ public:
     /// Gets the host time spent on the last system frame, without the frame limiter wait.
     Clock::duration GetLastSystemFrameTime() const;
 
+    /// Gets the number of game frames since the emulation started.
+    u64 GetGameFrameCount() const;
+
     /**
      * Gets the ratio between walltime and the emulated time of the previous system frame. This is
      * useful for scaling inputs or outputs moving between the two time domains.
@@ -156,6 +159,8 @@ private:
     u32 system_frames = 0;
     /// Cumulative number of game frames (GSP frame submissions) since last reset
     u32 game_frames = 0;
+    /// Number of game frames since the emulation started, without resets.
+    u64 total_game_frames = 0;
     /// Cumulative number of transmitted artic base traffic
     std::atomic<u32> artic_transmitted = 0;
     // System events that affect performance
@@ -219,6 +224,16 @@ public:
 
     void DoFrameLimiting(std::chrono::microseconds current_system_time_us);
 
+    /// AzaharVR timing: the emulated time between the last two calls of DoFrameLimiting (0: none
+    /// to go by), and how long the host worked for it: without the limiter's own waiting and the
+    /// emulation thread's waits for the headset's pictures (Common::XrPacer::NoteEmuWait)
+    std::chrono::microseconds LastIntervalEmulated() const {
+        return last_interval_emulated;
+    }
+    std::chrono::microseconds LastIntervalWork() const {
+        return last_interval_work;
+    }
+
     bool IsFrameAdvancing() const;
     /**
      * Sets whether frame advancing is enabled or not.
@@ -250,6 +265,9 @@ private:
 
     /// Accumulated difference between walltime and emulated time
     std::chrono::microseconds frame_limiting_delta_err{0};
+
+    std::chrono::microseconds last_interval_emulated{0}; // AzaharVR timing
+    std::chrono::microseconds last_interval_work{0};
 
     /// Whether to use frame advancing (i.e. frame by frame)
     std::atomic_bool frame_advancing_enabled;

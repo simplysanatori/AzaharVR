@@ -1076,3 +1076,35 @@ TEST_CASE("FrameXr screen rig: the per-game screen placement file", "[frame_xr]"
         REQUIRE(f.Format().find("0004000000090000") == std::string::npos);
     }
 }
+
+// AzaharVR pcfloor: placements saved while LOCAL began on the floor (frame_xr/local_origin.h).
+TEST_CASE("FrameXr screen rig: placements saved over a floor origin", "[frame_xr]") {
+    Slots lifted; // dragged up to the eyes by hand, 1.6 m over a floor origin
+    lifted.main = {FaceViewer({0.0f, 1.5f, -2.0f}, {0, 0, 0}, {0, 1, 0}), {0.0f, 1.5f, -2.0f}};
+    lifted.second_free = true;
+    lifted.second = {Quatf{}, {0.3f, 1.0f, -1.5f}};
+    const Slots now = FromFloor(lifted, 1.6f);
+    REQUIRE(now.main.position.y == Approx(-0.1f));
+    REQUIRE(now.second.position.y == Approx(-0.6f));
+    REQUIRE(Dot(Rotate(now.main.orientation, Vec3f{0, 0, 1}),
+                Normalized(Vec3f{0.0f, 0.1f, 2.0f})) == Approx(1.0f).margin(1e-4f));
+    // Never lifted (saved on the floor as it came), or no raise (the runtime's origin at the eyes).
+    Slots low;
+    low.main.position = {0.0f, 0.24f, -1.64f};
+    REQUIRE(FromFloor(low, 1.1f).main.position.y == Approx(0.24f));
+    REQUIRE(FromFloor(lifted, 0.0f).main.position.y == Approx(1.5f));
+
+    PlacementFile file;
+    file.Set(0x0004000000030800ull, lifted, true);
+    file.Set(0x0004000000054000ull, low);
+    const std::string text = file.Format();
+    REQUIRE(text.find("0004000000030800 main 0.000 1.500 -2.000") != std::string::npos);
+    REQUIRE(text.find("1.000 eyes\n0004000000054000 main 0.000 0.240 -1.640 0.0000 0.0000 0.0000 "
+                      "1.0000 1.000\n") != std::string::npos);
+    PlacementFile read;
+    read.Parse(text);
+    REQUIRE(read.FromEyes(0x0004000000030800ull));
+    REQUIRE_FALSE(read.FromEyes(0x0004000000054000ull));
+    REQUIRE(read.Get(0x0004000000030800ull)->second_free);
+    REQUIRE(read.Get(0x0004000000030800ull)->main.position.y == Approx(1.5f));
+}

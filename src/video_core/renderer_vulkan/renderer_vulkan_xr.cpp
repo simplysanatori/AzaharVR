@@ -19,6 +19,8 @@
 #include "video_core/vr_see_through.h" // AzaharVR passthrough
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/kiu_hud2.h"   // AzaharFrame kiuhud2
+#include "video_core/load_hold.h"  // AzaharVR
+#include "video_core/pica/pica_core.h"
 #include "video_core/vr_immersive.h" // AzaharFrame doubling
 #include "video_core/vulkan_hooks.h"
 #include "video_core/xr_layer_limit.h" // AzaharVR xrlimit
@@ -175,6 +177,24 @@ void RendererVulkan::DrawKiuPowers(u32 width, u32 height, float alpha) {
     }
 }
 
+/// AzaharVR: after a state load, until the game has drawn what its top screen shows (load_hold.h).
+bool RendererVulkan::HeldAfterLoad() const {
+    auto& hold = VideoCore::g_load_hold;
+    if (!hold.Waiting()) {
+        return false;
+    }
+    const auto& top = pica.regs.framebuffer_config[0];
+    const bool one = top.address_right1 == 0 || top.address_right2 == 0;
+    const bool first = top.active_fb == 0;
+    const PAddr left = first ? top.address_left1 : top.address_left2;
+    const PAddr right = one ? 0 : first ? top.address_right1 : top.address_right2;
+    if (hold.Holds(left, right)) {
+        return true;
+    }
+    LOG_INFO(Render_Vulkan, "xr: the state's first picture shown at VBlank {}", hold.VBlanks());
+    return false;
+}
+
 bool RendererVulkan::RenderToXr() {
     VideoCore::XrScreenSink* sink = VideoCore::GetXrScreenSink();
     if (!sink || !sink->IsActive()) {
@@ -291,6 +311,9 @@ bool RendererVulkan::RenderToXr() {
     if (!xr_target->BeginFrame(targets, VideoCore::Immersive::DrawnContentPose())) {
         return false;
     }
+    // AzaharVR: black meanwhile. Not no picture at all: what the app draws by (the 2D's place) only
+    // comes back with pictures arriving.
+    const bool held = HeldAfterLoad();
     for (u32 screen_id = 0; screen_id < XrPresentTarget::kScreens; screen_id++) {
         XrPresentTarget::Target& target = targets[screen_id];
         if (screen_id == static_cast<u32>(VideoCore::XrScreen::Bottom)) { // AzaharFrame kiupowers
@@ -348,9 +371,11 @@ bool RendererVulkan::RenderToXr() {
         const int interlaced = draw_info.reverse_interlaced;
         draw_info.reverse_interlaced =
             screen_id < 2 ? ST::PresentCode(see_through, key_color) : 0;
-        DrawSingleScreen(screen_id, 0.0f, 0.0f, static_cast<float>(target.width),
-                         static_cast<float>(target.height),
-                         Layout::DisplayOrientation::Landscape);
+        if (!held || screen_id >= 2) {
+            DrawSingleScreen(screen_id, 0.0f, 0.0f, static_cast<float>(target.width),
+                             static_cast<float>(target.height),
+                             Layout::DisplayOrientation::Landscape);
+        }
         draw_info.reverse_interlaced = interlaced;
         if (powers_strip && screen_id == static_cast<u32>(VideoCore::XrScreen::Bottom)) {
             DrawKiuPowers(target.fb_width, target.fb_height, powers_alpha);

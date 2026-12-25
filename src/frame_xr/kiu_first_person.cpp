@@ -451,6 +451,10 @@ bool TalkTopWanted() {
     return TalkTopFor(text ? text->c_str() : nullptr,
                       BottomScreenNow().mode == BottomScreen::Persistent);
 }
+bool PortraitsBoth() {
+    const auto text = Common::FrameTestSwitches::Value("AZAHARFRAME_KIU_PORTRAITS_BOTH");
+    return text ? *text == "1" : Settings::values.vr_kiu_portraits_both.GetValue();
+}
 float PortraitAlpha() {
     return BottomAlphaFor(Settings::values.vr_kiu_talk_portraits_opacity.GetValue());
 }

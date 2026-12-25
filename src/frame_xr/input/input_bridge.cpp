@@ -3,7 +3,10 @@
 // Refer to the license.txt file included.
 
 #include <algorithm>
+#include <utility>
 #include "common/alt_core_types.h"
+#include "common/logging/log.h"
+#include "common/pokedaisy_companion.h"
 #include "common/settings.h"
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/input/devices.h" // AzaharFrame pads
@@ -144,13 +147,16 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     // pass through as they were.
     TouchpadFrame touch;
     touch.mode = touch_mode;
+    touch.dot = PointerDotFrom(Settings::values.vr_pointer_dot.GetValue()); // AzaharVR input
     touch.bottom_visible = panels.bottom.visible;
     touch.time_ns = frame.time_ns;
     touch.beam = last_.touch_events.data();
     touch.beam_count = last_.touch_event_count;
     if (touch.mode != TouchpadMode::Off) {
-        touch.pad = pads.touchpad.pad; // AzaharFrame pads: the chosen pad's, or the touched one's
-        touch.pad_recentre = pads.touchpad.recentre;
+        // AzaharFrame pads: the chosen pad's, or the touched one's. AzaharVR input: of two pads
+        // the left, the right or both.
+        PickTouchpads(pads.touchpad, Settings::values.vr_touchpad_side.GetValue(), touch_mode,
+                      TouchpadModeFrom(Settings::values.vr_touchpad_touch_left.GetValue()), touch);
         // The pointer over the window (a touchpad as a mouse, Steam Input's); not while a real
         // mouse is read directly (AzaharFrame padsui), whose clicks the window also gets.
         if (!mouse_here) {
@@ -170,6 +176,7 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     }
     const TouchpadResult result = touchpad_.Update(touch);
     touchpad_cursor_ = result.cursor;
+    LogTouchSource(touch, pads.touchpad.id); // AzaharVR input
     // AzaharFrame kiu: C-Stick at Edge: the push goes onto the C-Stick (the right stick's, after
     // its dead zone and the other gamepads). AzaharFrame kiu2: the touch pipeline hands the
     // reticle's touch over to it in the edge band (reticle.h ReticleEdgeHandoff).
@@ -220,6 +227,32 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
             gyro_fire_ = true;
         }
     }
+    // Angel's Aim: the dodge button (kiu_dodge.h). The click of a stick leaned over is no gesture
+    // of the app's, so only B is taken from the game.
+    if (gyro_aim) {
+        const auto lean = last_.controls.GetStick(AnalogControl::StickL);
+        const KiuDodge::Button::Out dodge = kiu_dodge_.Update(
+            {.setting = Settings::values.vr_kiu_dodge.GetValue(),
+             .listens = gyro_aim->kiu_dodge,
+             .stick_click =
+                 frame.hand[0].stick_click || last_.controls.Get(Control::StickClickL),
+             .b = last_.controls.Get(Control::B),
+             .x = lean.x,
+             .y = lean.y});
+        if (gyro_aim->kiu_dodge) {
+            kiu_dodge_way_.Update(lean.x, lean.y);
+        } else {
+            kiu_dodge_way_ = {}; // each battle starts with the left
+        }
+        KiuDodge::g_shared.way_x.store(kiu_dodge_way_.x, std::memory_order_relaxed);
+        KiuDodge::g_shared.way_y.store(kiu_dodge_way_.y, std::memory_order_relaxed);
+        if (dodge.press) {
+            KiuDodge::g_shared.presses.fetch_add(1, std::memory_order_relaxed);
+        }
+        if (dodge.take_b) {
+            last_.controls.Set(Control::B, false);
+        }
+    }
     InputCommon::FrameXr::GetPad().SetControls(last_.controls);
     const bool alt_active = FrameXr::HasAltInputSink();
     const Common::AltCore::Capabilities caps =
@@ -227,15 +260,15 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
     const bool alt_touch =
         alt_active &&
         Common::AltCore::TouchEnabled(caps, Settings::values.ds_touch_enabled.GetValue());
-    const bool pd3ds_owns_secondary =
-        !alt_active && FrameXr::PokeDaisy3ds::ShouldReplaceSecondary();
+    // The PokeDaisy Companion in the Secondary Screen's place (a 3DS or a DS game): its taps.
+    const bool companion_owns_secondary = Common::PokeDaisyCompanion::ShouldReplaceSecondary();
     for (int i = 0; i < result.event_count; ++i) {
         const TouchEvent& event = result.events[static_cast<std::size_t>(i)];
-        if (pd3ds_owns_secondary) {
+        if (companion_owns_secondary) {
             if (event.type == TouchEventType::Pressed) {
                 const float u = std::clamp(event.x / kBottomScreenWidthPx, 0.0f, 1.0f);
                 const float v = std::clamp(event.y / kBottomScreenHeightPx, 0.0f, 1.0f);
-                FrameXr::PokeDaisy3ds::OnCompanionTap(u, v);
+                Common::PokeDaisyCompanion::Tap(u, v);
             }
             continue;
         }
@@ -296,6 +329,47 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
         FrameXr::DeliverAltInput(state);
     }
     return last_;
+}
+
+// AzaharVR input: what a controller's trackpad reaches the bottom screen as: SDL's touchpad (one to
+// one) or the window's mouse (a Steam Input layout: one to one only as a Mouse Region).
+void InputBridge::LogTouchSource(const TouchpadFrame& frame, const std::string& pad_id) {
+    const auto once = [this](std::size_t what) {
+        return !std::exchange(touch_logged_[what], true);
+    };
+    if (frame.mouse.inside) {
+        const bool moved = window_mouse_seen_ && (frame.mouse.x != window_mouse_x_ ||
+                                                  frame.mouse.y != window_mouse_y_);
+        window_mouse_seen_ = true;
+        window_mouse_x_ = frame.mouse.x;
+        window_mouse_y_ = frame.mouse.y;
+        if (moved && once(0)) {
+            LOG_INFO(Frontend,
+                     "xr: touch: the window's mouse moves the pointer on the bottom screen "
+                     "(Steam Input's, or the desktop's), at {:.2f}, {:.2f} of the window",
+                     frame.mouse.x, frame.mouse.y);
+        }
+    }
+    switch (touchpad_.owner()) {
+    case TouchSource::Mouse:
+        if (once(1)) {
+            LOG_INFO(Frontend, "xr: touch: first touch by the window's mouse");
+        }
+        break;
+    case TouchSource::Pad:
+        if (once(2)) {
+            LOG_INFO(Frontend, "xr: touch: first touch by the touchpad (the right one of two) of {}",
+                     pad_id);
+        }
+        break;
+    case TouchSource::PadLeft:
+        if (once(3)) {
+            LOG_INFO(Frontend, "xr: touch: first touch by the left touchpad of {}", pad_id);
+        }
+        break;
+    default:
+        break;
+    }
 }
 
 void InputBridge::Release() {

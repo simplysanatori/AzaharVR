@@ -38,6 +38,23 @@ const struct pd_battle_layout pd_battle_layout_team_rocket = {
     .maxHp = 46, .status = 80, .speciesMask = 0xFFFF, .personality = 0x4C, .otId = 0x58,
     .ability = 0x20, .abilityU16 = true, .item = 0x30, .stats = 0x02, .stages = 0x18, .facts = true,
 };
+// Team Rocket Edition 2026's / Ceruleum's (TEAM_ROCKET_V3_BATTLE_MON), Gen 3 Evolved's and RecordKeepers' (Gen3Mon.kt): the
+// expansion's fields, their own struct sizes and otId.
+const struct pd_battle_layout pd_battle_layout_team_rocket_v3 = {
+    .size = 104, .species = 0, .moves = 12, .type1 = 34, .type2 = 35, .pp = 37, .hp = 42, .level = 44,
+    .maxHp = 46, .status = 80, .speciesMask = 0xFFFF, .personality = 0x4C, .otId = 0x60,
+    .ability = 0x20, .abilityU16 = true, .item = 0x30, .stats = 0x02, .stages = 0x18, .facts = true,
+};
+const struct pd_battle_layout pd_battle_layout_gen3_evolved = {
+    .size = 140, .species = 0, .moves = 12, .type1 = 34, .type2 = 35, .pp = 37, .hp = 42, .level = 44,
+    .maxHp = 46, .status = 80, .speciesMask = 0xFFFF, .personality = 0x4C, .otId = 0x84,
+    .ability = 0x20, .abilityU16 = true, .item = 0x30, .stats = 0x02, .stages = 0x18, .facts = true,
+};
+const struct pd_battle_layout pd_battle_layout_recordkeepers = {
+    .size = 108, .species = 0, .moves = 12, .type1 = 34, .type2 = 35, .pp = 37, .hp = 42, .level = 44,
+    .maxHp = 46, .status = 80, .speciesMask = 0xFFFF, .personality = 0x4C, .otId = 0x58,
+    .ability = 0x20, .abilityU16 = true, .item = 0x30, .stats = 0x02, .stages = 0x18, .facts = true,
+};
 const struct pd_battle_layout pd_battle_layout_wishes = {
     .size = 136, .species = 0, .moves = 12, .type1 = 34, .type2 = 35, .pp = 37, .hp = 42, .level = 44,
     .maxHp = 46, .status = 80, .speciesMask = 0xFFFF, .personality = 0x4C, .otId = 0x58,
@@ -118,6 +135,12 @@ const struct pd_party_layout pd_party_layout_rowe = {
     .shinyBelow = 1, .shinyBits = 0x29, .shinyBitsMask = 0x80,
 };
 #include "pd_configs_gen.h"
+
+bool pd_shiny_supported(const struct pd_game* g) {
+    if (!g || !g->cfg) return false;
+    const struct pd_party_layout* l = g->cfg->partyLayout;
+    return g->shinyBelow > 0 || (l && (l->shinyBelow > 0 || l->shinyBitsMask));
+}
 
 const uint8_t* pd_rom_at(const struct pd_game* g, uint32_t addr, size_t len) {
     if (!g->rom || addr < 0x08000000) return NULL;
@@ -592,7 +615,24 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"eb660caffbc26e1f09f86714d03af4c3eccd9e4d", &PD_CONFIG_MONOMYTH_V1_1, PD_GAME_EMERALD, "Pokémon Monomyth",
      PD_GUIDE_MONOMYTH},
     {"742e62ffa5a8d607171fdb8477eb1f417dc36086", &PD_CONFIG_MONOMYTH_V1_2, PD_GAME_EMERALD, "Pokémon Monomyth",
-     PD_GUIDE_MONOMYTH},
+     PD_GUIDE_MONOMYTH_V1_2},
+    {"07f9c0735b2e26778f4844daad29743fdd64dc45", &PD_CONFIG_GEN3_EVOLVED_V1_0_0, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
+     PD_GUIDE_NONE},
+    {"35dd71e1831e39ca6ac5ec1f76a49eaab9812095", &PD_CONFIG_GEN3_EVOLVED_V1_0_17, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
+     PD_GUIDE_NONE},
+    {"558de0902cc92f67d10f0524724a46a37afbe003", &PD_CONFIG_GEN3_EVOLVED, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
+     PD_GUIDE_NONE},
+    {"26d9feea3e8dde937a6f43ebb24758e515be8a61", &PD_CONFIG_GEN3_EVOLVED_V1_0_26, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
+     PD_GUIDE_NONE},
+    {"18624b59e398eb1406d236150bfac2c685e84c45", &PD_CONFIG_HNS_LEGENDS, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
+     PD_GUIDE_NONE},
+    {"6dae8b08bc7b50f294a6e5823bf7d01f636e3354", &PD_CONFIG_HNS_LEGENDS_M8_1B, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
+     PD_GUIDE_NONE},
+    {"2b0b608666cc2d553ce08d88fa76dce1fa577e51", &PD_CONFIG_CERULEUM, PD_GAME_EMERALD, "Pokémon Ceruleum", PD_GUIDE_NONE},
+    {"1e27af00f8969375428a4393faccc87eebb93dca", &PD_CONFIG_CERULEUM_ALT, PD_GAME_EMERALD, "Pokémon Ceruleum", PD_GUIDE_NONE},
+    {"8df1c9720842c668448d5ad880e9c48bb29d7200", &PD_CONFIG_RECORDKEEPERS, PD_GAME_EMERALD, "Pokémon RecordKeepers", PD_GUIDE_NONE},
+    {"4234507f92101a322aa5c0518a6aa1f1fe807832", &PD_CONFIG_OOPS_ALL_EEVEES, PD_GAME_FIRERED, "Pokémon Oops All Eevees!",
+     PD_GUIDE_NONE},
     {"79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", &PD_CONFIG_HEART_AND_SOUL, PD_GAME_EMERALD, "Pokémon Heart and Soul",
      PD_GUIDE_HEART_AND_SOUL},
     {"d0658315da1e8827f66f15c3d3a000fe747e163e", &PD_CONFIG_QUETZAL_V9_0, PD_GAME_EMERALD, "Pokémon Quetzal",
@@ -683,6 +723,7 @@ static void identify(struct pd_game* g) {
     }
     g->shinyBelow = 0;
     g->retail = false;
+    g->guessed = false;
     for (const struct pd_shiny_rom* r = pd_shiny_roms; r->sha1; r++)
         if (!strcmp(r->sha1, g->sha1)) g->shinyBelow = r->below;
 
@@ -721,6 +762,7 @@ static void identify(struct pd_game* g) {
         g->guide = k->guide;
         g->hackMaps = false; // its names: pd_text.mapsecs / mapsecsRom, else its engine's retail ones (the app's activeMapSecData)
         g->unsupported = NULL;
+        g->guessed = strstr(k->title, "(unverified)") != NULL;
         return;
     }
     if (!g->kind || !g->cfg) return; // detect's verdict (a revision past 1, a big hack) stands
@@ -746,6 +788,29 @@ static void identify(struct pd_game* g) {
     g->unsupported = "Not a version the companion knows";
 }
 
+const struct pd_game_entry* pd_game_entry_for(const char* sha1);
+
+// A second build the export never saw (its ROM wasn't in the folder it ran over) that reads like one it did: that one's
+// look, region map and sections, but none of its field-item addresses (the builds' data sits apart). SoulGold v1.2.1's
+// second build had no entry, so its MAP stayed empty and the library called it a hack (two 1.7.0 reports, 3DS and Linux).
+static const struct pd_game_entry* twin_entry(const char* sha1) {
+    static const struct { const char *sha1, *twin; } TWINS[] = {
+        {"dacb6e40e7f572ddefd2dfa10e99c0da6835b062", "32988f918ca09923466ae3bc5bbfe5f2a771c728"}, // SoulGold v1.2.1, both builds
+    };
+    static struct pd_game_entry copy;
+    for (size_t i = 0; i < sizeof TWINS / sizeof TWINS[0]; i++) {
+        if (strcmp(TWINS[i].sha1, sha1)) continue;
+        const struct pd_game_entry* e = pd_game_entry_for(TWINS[i].twin);
+        if (!e) return NULL;
+        copy = *e;
+        copy.sha1 = TWINS[i].sha1;
+        copy.fieldCfg = NULL;
+        copy.boxSwap = NULL;
+        return &copy;
+    }
+    return NULL;
+}
+
 // The app's extras for a ROM (its look, its PC's moves), by SHA-1: pd_games_gen.c's entries are sorted by it.
 const struct pd_game_entry* pd_game_entry_for(const char* sha1) {
     int lo = 0, hi = pd_game_entry_count - 1;
@@ -756,7 +821,7 @@ const struct pd_game_entry* pd_game_entry_for(const char* sha1) {
         if (c < 0) lo = mid + 1;
         else hi = mid - 1;
     }
-    return NULL;
+    return twin_entry(sha1);
 }
 
 // The config with the entry's field items laid over the parts gamedata's leaves empty: FLY (from flyFlagGet to the

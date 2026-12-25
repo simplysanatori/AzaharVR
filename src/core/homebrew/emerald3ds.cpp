@@ -11,12 +11,15 @@
 #include <array>
 #include <cctype>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
+#include <set>
 #include <cryptopp/sha.h>
 #include <fmt/format.h>
 #include <json.hpp>
 #include "common/file_util.h"
 #include "common/logging/log.h"
+#include "common/settings.h"
 
 namespace Homebrew::Emerald3ds {
 
@@ -431,6 +434,16 @@ bool IsEmeraldPath(std::string_view path) {
     return Lower(name) == Lower(kThreeDsxName);
 }
 
+bool FoveationOffForRun() {
+    auto& foveation = Settings::values.vr_foveated_rendering;
+    if (!foveation.UsingGlobal() || foveation.GetValue() == 0) {
+        return false;
+    }
+    foveation.SetGlobal(false);
+    foveation.SetValue(0);
+    return true;
+}
+
 std::vector<std::string> SaveFiles() {
     return {"emerald3ds.sav",         "emerald3ds.clock",    "emerald3ds.clock.tmp",
             "emerald3ds.clock.bak",   "emerald3ds.nuzlocke", "emerald3ds.nuzlocke.tmp",
@@ -456,6 +469,69 @@ RomDirChoice ChooseRomDir(std::size_t game_dirs) {
 
 std::string DefaultRomDir(std::string_view home) {
     return WithSlash(home) + "Documents/ROMs/3DS";
+}
+
+bool PlaceFiles(const std::vector<FileCopy>& files, std::string* failed) {
+    // A game folder may be the SD card's own folder, by another path too
+    std::set<std::filesystem::path> targets;
+    std::vector<FileCopy> todo;
+    for (const FileCopy& f : files) {
+        const std::filesystem::path to = f.to;
+        std::error_code ec;
+        const auto dir = std::filesystem::weakly_canonical(to.parent_path(), ec);
+        if (targets.insert((ec ? to.parent_path() : dir) / to.filename()).second) {
+            todo.push_back(f);
+        }
+    }
+    std::vector<std::pair<std::string, bool>> replaced; // the target, and whether it was there
+    const auto stop = [&](const FileCopy& at) {
+        for (const auto& [to, was_there] : replaced) {
+            if (was_there) {
+                FileUtil::Rename(to + ".old", to);
+                FileUtil::Delete(to + ".old"); // still there when both names are one file
+            } else {
+                FileUtil::Delete(to);
+            }
+        }
+        for (const FileCopy& f : todo) {
+            FileUtil::Delete(f.to + ".new");
+        }
+        if (failed) {
+            *failed = at.to;
+        }
+        return false;
+    };
+    for (const FileCopy& f : todo) {
+        const std::string tmp = f.to + ".new";
+        if (FileUtil::IsDirectory(f.to) || !FileUtil::Delete(tmp) || !FileUtil::Copy(f.from, tmp) ||
+            FileUtil::GetSize(tmp) != FileUtil::GetSize(f.from)) {
+            return stop(f);
+        }
+    }
+    for (const FileCopy& f : todo) {
+        const std::string old = f.to + ".old";
+        const bool was_there = FileUtil::Exists(f.to);
+        if (!FileUtil::Delete(old)) {
+            return stop(f);
+        }
+        if (was_there) {
+            // A second name for the old file, so the target is never missing; a file system with
+            // no links: moved
+            std::error_code ec;
+            std::filesystem::create_hard_link(f.to, old, ec);
+            if (ec && !FileUtil::Rename(f.to, old)) {
+                return stop(f);
+            }
+        }
+        replaced.emplace_back(f.to, was_there);
+        if (!FileUtil::Rename(f.to + ".new", f.to)) {
+            return stop(f);
+        }
+    }
+    for (const auto& [to, was_there] : replaced) {
+        FileUtil::Delete(to + ".old");
+    }
+    return true;
 }
 
 std::string DspPlaceholder() {
@@ -508,6 +584,11 @@ std::optional<State> ParseState(std::string_view json) {
 
 bool CheckDue(s64 last_check, s64 now) {
     return last_check <= 0 || now < last_check || now - last_check >= kCheckInterval;
+}
+
+bool CheckDue(s64 last_check, s64 last_try, s64 now) {
+    return CheckDue(last_check, now) &&
+           (last_try <= 0 || now < last_try || now - last_try >= kCheckRetry);
 }
 
 bool UpdateAvailable(const State& state) {

@@ -130,12 +130,16 @@ void LogSettings() {
     log_setting("Renderer_PicaDebugging", values.pica_debugging.GetValue());
     log_setting("Renderer_UseHwShader", values.use_hw_shader.GetValue());
     log_setting("Renderer_ShadersAccurateMul", values.shaders_accurate_mul.GetValue());
+    log_setting("Renderer_ShadersFastPrecision", values.shaders_fast_precision.GetValue());
     log_setting("Renderer_UseShaderJit", values.use_shader_jit.GetValue());
     log_setting("Renderer_UseResolutionFactor", values.resolution_factor.GetValue());
+    log_setting("Renderer_SampleCount", values.antialiasing.GetValue());
     log_setting("Renderer_UseIntegerScaling", values.use_integer_scaling.GetValue());
     log_setting("Renderer_FrameLimit", values.frame_limit.GetValue());
     log_setting("Renderer_VSyncNew", values.use_vsync.GetValue());
     log_setting("Renderer_SkipDuplicateFrames", values.use_skip_duplicate_frames.GetValue());
+    log_setting("Renderer_UseLimitFramesAheadOfGPU",
+                values.use_limit_frames_ahead_of_gpu.GetValue());
     log_setting("Renderer_PostProcessingShader", values.pp_shader_name.GetValue());
     log_setting("Renderer_FilterMode", values.filter_mode.GetValue());
     log_setting("Renderer_TextureFilter", GetTextureFilterName(values.texture_filter.GetValue()));
@@ -143,6 +147,7 @@ void LogSettings() {
                 GetTextureSamplingName(values.texture_sampling.GetValue()));
     log_setting("Renderer_DelayGameRenderThreadUs", values.delay_game_render_thread_us.GetValue());
     log_setting("Renderer_Simulate3DSGPUTimings", values.simulate_3ds_gpu_timings.GetValue());
+    log_setting("Renderer_PaceRenderAhead", values.pace_render_ahead.GetValue());
     log_setting("Renderer_DisableRightEyeRender", values.disable_right_eye_render.GetValue());
     log_setting("Renderer_ImageCopyAccuracy",
                 GetImageCopyAccuracyName(values.image_copy_accuracy.GetValue()));
@@ -198,12 +203,15 @@ void LogSettings() {
         log_setting("DataStorage_NandDir", FileUtil::GetUserPath(FileUtil::UserPath::NANDDir));
     }
     log_setting("System_IsNew3ds", values.is_new_3ds.GetValue());
+    log_setting("System_New3dsClock", values.new_3ds_clock.GetValue());
     log_setting("System_LLEApplets", values.lle_applets.GetValue());
     log_setting("System_RegionValue", values.region_value.GetValue());
     log_setting("System_PluginLoader", values.plugin_loader_enabled.GetValue());
     log_setting("System_PluginLoaderAllowed", values.allow_plugin_loader.GetValue());
     log_setting("System_ApplyRegionFreePatch", values.apply_region_free_patch.GetValue());
     log_setting("Debugging_DelayStartForLLEModules", values.delay_start_for_lle_modules.GetValue());
+    log_setting("Debugging_DeterministicAsyncOperations",
+                values.deterministic_async_operations.GetValue());
     log_setting("Debugging_UseGdbstub", values.use_gdbstub.GetValue());
     log_setting("Debugging_GdbstubPort", values.gdbstub_port.GetValue());
     log_setting("Debugging_InstantDebugLog", values.instant_debug_log.GetValue());
@@ -243,6 +251,7 @@ void RestoreGlobalState(bool is_powered_on) {
     // Core
     values.cpu_clock_percentage.SetGlobal(true);
     values.is_new_3ds.SetGlobal(true);
+    values.new_3ds_clock.SetGlobal(true); // AzaharVR timing
     values.lle_applets.SetGlobal(true);
 
     // Renderer
@@ -254,15 +263,19 @@ void RestoreGlobalState(bool is_powered_on) {
     values.use_hw_shader.SetGlobal(true);
     values.use_disk_shader_cache.SetGlobal(true);
     values.shaders_accurate_mul.SetGlobal(true);
+    values.shaders_fast_precision.SetGlobal(true);
     values.use_vsync.SetGlobal(true);
     values.use_skip_duplicate_frames.SetGlobal(true);
+    values.use_limit_frames_ahead_of_gpu.SetGlobal(true);
     values.resolution_factor.SetGlobal(true);
+    values.antialiasing.SetGlobal(true);
     values.use_integer_scaling.SetGlobal(true);
     values.frame_limit.SetGlobal(true);
     values.texture_filter.SetGlobal(true);
     values.texture_sampling.SetGlobal(true);
     values.delay_game_render_thread_us.SetGlobal(true);
     values.simulate_3ds_gpu_timings.SetGlobal(true);
+    values.pace_render_ahead.SetGlobal(true); // AzaharVR timing
     values.layout_option.SetGlobal(true);
     values.portrait_layout_option.SetGlobal(true);
     values.secondary_display_layout.SetGlobal(true);
@@ -333,6 +346,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_immersive_hud_spacing_x.SetGlobal(true); // AzaharFrame hudmove
     values.vr_immersive_hud_spacing_y.SetGlobal(true);
     values.vr_face_buttons.SetGlobal(true); // AzaharFrame
+    values.vr_share_buttons.SetGlobal(true); // AzaharVR
     values.vr_pc_face_buttons.SetGlobal(true); // AzaharVR
     values.vr_controller_type.SetGlobal(true); // AzaharVR pchelp
     values.vr_motion_controls.SetGlobal(true); // AzaharFrame
@@ -356,6 +370,9 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_free_screen_position.SetGlobal(true);
     values.vr_secondary_screen_scale.SetGlobal(true);
     values.vr_touchpad_touch.SetGlobal(true);     // AzaharFrame menu
+    values.vr_touchpad_side.SetGlobal(true);      // AzaharVR input
+    values.vr_touchpad_touch_left.SetGlobal(true);
+    values.vr_pointer_dot.SetGlobal(true);
     values.vr_bottom_screen_reticle.SetGlobal(true); // AzaharFrame reticle: per game now
     values.vr_reticle_at_edge.SetGlobal(true);
     values.vr_reticle_speed.SetGlobal(true);
@@ -398,6 +415,7 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_kiu_bottom_hud_hearts.SetGlobal(true); // AzaharFrame kiuhud2
     values.vr_kiu_bottom_hud_items.SetGlobal(true);
     values.vr_kiu_bottom_hud_popup.SetGlobal(true);
+    values.vr_kiu_portraits_both.SetGlobal(true);
     values.vr_kiu_portraits_linked.SetGlobal(true);
     values.vr_kiu_portraits_across.SetGlobal(true);
     values.vr_kiu_portraits_height.SetGlobal(true);
@@ -429,12 +447,17 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_kiu_game_camera.SetGlobal(true); // AzaharFrame kiu133
     values.vr_kiu_pit_opacity.SetGlobal(true);
     values.vr_kiu_stick_click.SetGlobal(true); // AzaharFrame kiucam
+    values.vr_kiu_dodge.SetGlobal(true);
     values.vr_kiu_60fps.SetGlobal(true); // AzaharFrame kiu60
+    values.vr_sm3dl_wider_culling.SetGlobal(true);    // AzaharVR sm3dl
+    values.vr_sm3dl_no_cutscene_bars.SetGlobal(true); // AzaharVR sm3dl
+    values.vr_dq8_culling_follows_head.SetGlobal(true); // AzaharVR dq8
     values.vr_pd3ds_camera.SetGlobal(true);
     values.vr_pd3ds_zoom.SetGlobal(true);
     values.vr_pokedaisy_hud_upscaling.SetGlobal(true);
     values.vr_pd3ds_companion.SetGlobal(true);
     values.vr_pd3ds_companion_location.SetGlobal(true);
+    values.pd_companion_flat.SetGlobal(true);
     values.vr_dynamic_resolution.SetGlobal(true); // AzaharFrame menuux
     values.autosave_enabled.SetGlobal(true);      // AzaharFrame autosave
     values.autosave_every.SetGlobal(true);

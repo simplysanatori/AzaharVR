@@ -2,6 +2,7 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <atomic>
 #include <chrono>
 #include <string>
 #include <boost/algorithm/string/replace.hpp>
@@ -39,6 +40,9 @@
 namespace Common::Log {
 
 namespace {
+
+// AzaharVR stallwatch: FlushEachLineUntil's time (steady_clock microseconds); 0: never.
+std::atomic<std::int64_t> flush_each_until_us{0};
 
 /**
  * Interface for logging backends.
@@ -197,7 +201,10 @@ public:
         // AzaharFrame crashreport: also once a second, so a crash loses at most a second of the
         // log (the next start's crash report sends its last lines)
         const auto now = std::chrono::steady_clock::now();
-        const bool due = now - last_flush > std::chrono::seconds(1);
+        const bool due = now - last_flush > std::chrono::seconds(1) ||
+                         std::chrono::duration_cast<std::chrono::microseconds>(
+                             now.time_since_epoch())
+                                 .count() < flush_each_until_us.load(std::memory_order_relaxed);
         if (entry.log_level >= Level::Error || write_limit_exceeded || due) {
             last_flush = now;
             if (write_limit_exceeded) {
@@ -615,6 +622,10 @@ bool SetRegexFilter(const std::string& regex) {
 
 void SetColorConsoleBackendEnabled(bool enabled) {
     Impl::Instance().SetColorConsoleBackendEnabled(enabled);
+}
+
+void FlushEachLineUntil(std::int64_t until_us) {
+    flush_each_until_us.store(until_us, std::memory_order_relaxed);
 }
 
 void FmtLogMessageImpl(Class log_class, Level log_level, const char* filename,

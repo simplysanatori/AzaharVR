@@ -21,6 +21,7 @@
 #endif
 #include <fmt/format.h>
 #include <json.hpp>
+#include "common/frame_app.h"
 
 namespace fs = std::filesystem;
 
@@ -30,11 +31,18 @@ namespace {
 
 using ojson = nlohmann::ordered_json;
 
-constexpr const char* kId = "azaharframe"; // window class / Qt desktop file name / icon name
-constexpr const char* kAliases[] = {"azahar"}; // the program name, in case the class falls back to it
-constexpr const char* kName = "Azahar for Frame";
+/// The window class / Qt desktop file name / icon name.
+std::string Id() {
+    return Common::FrameApp::Get().id;
+}
+/// The icon's names: Id(), and the program's in case the class falls back to it.
+std::vector<std::string> IconNames() {
+    return {Id(), Common::FrameApp::Get().process};
+}
 constexpr int kSizes[] = {64, 128, 256, 512};
-constexpr const char* kManifest = "azaharframe.vrmanifest";
+std::string ManifestName() {
+    return Id() + ".vrmanifest";
+}
 
 bool g_dry = false;
 
@@ -160,7 +168,7 @@ std::string DesktopText(unsigned long long appid) {
     const unsigned long long gameid = (appid << 32) | 0x02000000ull;
     return fmt::format("[Desktop Entry]\n"
                        "Name={}\n"
-                       "Comment=Azahar 3DS emulator in VR, native on the Steam Frame, through its Steam entry\n"
+                       "Comment={}\n"
                        "Exec=steam steam://rungameid/{}\n"
                        "Icon={}\n"
                        "StartupWMClass={}\n"
@@ -168,11 +176,12 @@ std::string DesktopText(unsigned long long appid) {
                        "Type=Application\n"
                        "Categories=Game;Emulator;\n"
                        "NoDisplay=true\n",
-                       kName, gameid, kId, kId);
+                       Common::FrameApp::Get().long_name, Common::FrameApp::Get().desktop_comment,
+                       gameid, Id(), Id());
 }
 
 std::string ManifestText(const std::string& dest, unsigned long long appid, const std::string& art_src) {
-    const std::string launcher = dest + "/azaharframe.sh";
+    const std::string launcher = dest + "/" + Id() + ".sh";
     const std::string art = dest + "/art";
     ojson app = ojson::object();
     app["app_key"] = fmt::format("steam.app.{}", appid);
@@ -182,7 +191,7 @@ std::string ManifestText(const std::string& dest, unsigned long long appid, cons
     app["working_directory"] = dest;
     app["image_path"] = art + "/icon.png";
     app["is_internal"] = true;
-    app["strings"] = {{"en_us", {{"name", kName}}}};
+    app["strings"] = {{"en_us", {{"name", Common::FrameApp::Get().long_name}}}};
     std::error_code ec;
     if (fs::exists(art_src + "/portrait.png", ec)) {
         app["image_path_capsule"] = art + "/portrait.png";
@@ -235,17 +244,15 @@ int Install(std::string dest, unsigned long long appid, const std::string& art_s
             std::printf("dock icon: %s is missing, skipped\n", src.c_str());
             continue;
         }
-        std::vector<std::string> names{kId};
-        names.insert(names.end(), std::begin(kAliases), std::end(kAliases));
-        for (const auto& name : names) {
+        for (const auto& name : IconNames()) {
             n += WriteIfChanged(fmt::format("{}/icons/hicolor/{}x{}/apps/{}.png", DataHome(), s, s, name), data);
         }
     }
-    n += WriteIfChanged(DataHome() + "/applications/" + kId + ".desktop", DesktopText(appid));
+    n += WriteIfChanged(DataHome() + "/applications/" + Id() + ".desktop", DesktopText(appid));
     std::vector<std::string> out;
     out.push_back(fmt::format("{} icon/desktop file(s) {} ({}.png and {}.png in hicolor, {}.desktop)", n,
-                              g_dry ? "to update" : "updated", kId, kAliases[0], kId));
-    const std::string man = dest + "/" + kManifest;
+                              g_dry ? "to update" : "updated", IconNames()[0], IconNames()[1], Id()));
+    const std::string man = dest + "/" + ManifestName();
     const bool changed = WriteIfChanged(man, ManifestText(dest, appid, art_src));
     const char* env = std::getenv("AZAHARFRAME_VRCMD");
     const std::string vrcmd = env != nullptr && *env != '\0' ? env : "/opt/steamvr/bin/linuxarm64/vrcmd";
@@ -278,9 +285,7 @@ int Install(std::string dest, unsigned long long appid, const std::string& art_s
 int Remove(const std::string& dest) {
     std::error_code ec;
     for (const int s : kSizes) {
-        std::vector<std::string> names{kId};
-        names.insert(names.end(), std::begin(kAliases), std::end(kAliases));
-        for (const auto& name : names) {
+        for (const auto& name : IconNames()) {
             const std::string p = fmt::format("{}/icons/hicolor/{}x{}/apps/{}.png", DataHome(), s, s, name);
             if (fs::exists(p, ec)) {
                 Say("remove " + p);
@@ -290,14 +295,14 @@ int Remove(const std::string& dest) {
             }
         }
     }
-    const std::string desktop = DataHome() + "/applications/" + kId + ".desktop";
+    const std::string desktop = DataHome() + "/applications/" + Id() + ".desktop";
     if (fs::exists(desktop, ec)) {
         Say("remove " + desktop);
         if (!g_dry) {
             fs::remove(desktop, ec);
         }
     }
-    const std::string man = dest + "/" + kManifest;
+    const std::string man = dest + "/" + ManifestName();
     if (!VrServerRunning()) {
         AppConfigEdit("", man);
     }

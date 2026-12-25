@@ -26,6 +26,7 @@
 #include "core/frame_input_profile.h" // the launcher's profile step
 #include "core/frame_weapon_models.h" // AzaharFrame kiuguns
 #include "core/steam_cef.h"
+#include "core/steam_pad_model.h" // AzaharVR padmodel
 
 namespace FrameTools {
 
@@ -73,6 +74,9 @@ std::optional<int> Run(int argc, char* argv[]) {
     }
     if (mode == "--frame-weapon-models") { // AzaharFrame kiuguns: GAME [OUTDIR]
         return FrameWeapons::RunCli(args);
+    }
+    if (mode == "--frame-hide-pad-model") { // AzaharVR padmodel: FD
+        return SteamPadModel::RunCli(args);
     }
     if (mode == "--frame-dock-icon") {
         return FrameDockIcon::RunCli(args);

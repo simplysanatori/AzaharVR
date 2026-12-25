@@ -142,6 +142,24 @@ void TouchpadTouch::CursorStep(TouchpadResult& out, CursorTrack& t, const Cursor
     t.at_edge = engaged && at_edge && !t.gap;
 }
 
+void TouchpadTouch::PadStep(TouchpadResult& out, CursorTrack& t, const PadSample& pad,
+                            TouchpadMode mode, bool on, bool recentre, TouchSource who,
+                            int64_t now) {
+    CursorInput in;
+    in.live = on && pad.present && mode != TouchpadMode::Off;
+    in.absolute = true;
+    // AzaharFrame menuux: Click for Input: a click held keeps its touch and drags with the
+    // finger; should the pad stop reporting the finger while the click is still down, the
+    // touch stays where it was (a pad may report the lifted finger at 0, 0).
+    const bool click_mode = mode == TouchpadMode::Click;
+    const bool held = click_mode && pad.click && owner_ == who && touching_;
+    in.has_point = pad.present && (pad.contact || (pad.click && !held));
+    in.point = {pad.x, pad.y};
+    in.down = click_mode ? pad.click && (in.has_point || held) : pad.contact;
+    in.recentre = recentre;
+    CursorStep(out, t, in, who, now);
+}
+
 TouchpadResult TouchpadTouch::Update(const TouchpadFrame& frame) {
     TouchpadResult out;
 
@@ -168,25 +186,13 @@ TouchpadResult TouchpadTouch::Update(const TouchpadFrame& frame) {
     const bool on = frame.mode != TouchpadMode::Off && frame.bottom_visible;
     const bool cursor_on = frame.bottom_visible && frame.cursor.on; // AzaharFrame padsui
 
-    // The pad. Touch: finger contact is the touch. Click: the click is, contact only aims.
-    // AzaharFrame padsui: the pad and the mouse's cursor share one pipeline (CursorStep): the pad
+    // The pads. Touch: finger contact is the touch. Click: the click is, contact only aims.
+    // AzaharFrame padsui: a pad and the mouse's cursor share one pipeline (CursorStep): the pad
     // gives its point, the mouse its counts.
-    {
-        const PadSample& pad = frame.pad;
-        CursorInput in;
-        in.live = on && pad.present;
-        in.absolute = true;
-        // AzaharFrame menuux: Click for Input: a click held keeps its touch and drags with the
-        // finger; should the pad stop reporting the finger while the click is still down, the
-        // touch stays where it was (a pad may report the lifted finger at 0, 0).
-        const bool click_mode = frame.mode == TouchpadMode::Click;
-        const bool held = click_mode && pad.click && owner_ == TouchSource::Pad && touching_;
-        in.has_point = pad.present && (pad.contact || (pad.click && !held));
-        in.point = {pad.x, pad.y};
-        in.down = click_mode ? pad.click && (in.has_point || held) : pad.contact;
-        in.recentre = frame.pad_recentre;
-        CursorStep(out, pad_, in, TouchSource::Pad, frame.time_ns);
-    }
+    PadStep(out, pad_, frame.pad, frame.mode, on, frame.pad_recentre, TouchSource::Pad,
+            frame.time_ns);
+    PadStep(out, pad_left_, frame.left_pad, frame.left_mode, on, frame.pad_recentre,
+            TouchSource::PadLeft, frame.time_ns);
 
     // AzaharFrame padsui: the mouse in Bottom Screen mode: its counts, scaled by Cursor Speed.
     bool cursor_hover = false;
@@ -267,21 +273,57 @@ TouchpadResult TouchpadTouch::Update(const TouchpadFrame& frame) {
     const bool reticle_shown = frame.bottom_visible && frame.reticle.on; // AzaharFrame mouse
     if ((on || cursor_on || reticle_shown) && owner_ != TouchSource::Beam) {
         const bool pad_hover = frame.pad.present && (frame.pad.contact || frame.pad.click);
+        // AzaharVR input: two pads: the one touched last.
+        const bool left_hover =
+            frame.left_pad.present && (frame.left_pad.contact || frame.left_pad.click);
+        if (pad_hover && !pad_contact_) {
+            recent_pad_ = TouchSource::Pad;
+        }
+        if (left_hover && !left_contact_) {
+            recent_pad_ = TouchSource::PadLeft;
+        }
+        pad_contact_ = pad_hover;
+        left_contact_ = left_hover;
         TouchSource src = TouchSource::None;
-        if (owner_ == TouchSource::Pad || owner_ == TouchSource::Mouse ||
-            owner_ == TouchSource::Cursor || owner_ == TouchSource::Reticle) {
+        if (owner_ != TouchSource::None) {
             src = owner_;
         } else if (reticle_shown && reticle_hover) {
             src = TouchSource::Reticle; // AzaharFrame mouse
+        } else if (pad_hover && left_hover) {
+            src = recent_pad_;
         } else if (pad_hover) {
             src = TouchSource::Pad;
+        } else if (left_hover) {
+            src = TouchSource::PadLeft;
         } else if (cursor_hover) {
             src = TouchSource::Cursor;
         } else if (mouse_hover) {
             src = TouchSource::Mouse;
         }
+        // AzaharVR input: Pointer Dot. Always: with nothing moving or touching, where it last was,
+        // while that source is still there; a mouse that has not moved yet, where it is. A pad has
+        // no point before its first touch. The reticle keeps its own rule.
+        if (src == TouchSource::None && frame.dot == PointerDot::Always) {
+            const bool mouse_here = on && frame.mouse.inside;
+            const bool last_here =
+                (last_dot_ == TouchSource::Pad && on && frame.pad.present) ||
+                (last_dot_ == TouchSource::PadLeft && on && frame.left_pad.present) ||
+                (last_dot_ == TouchSource::Cursor && cursor_on) ||
+                (last_dot_ == TouchSource::Mouse && mouse_here);
+            src = last_here      ? last_dot_
+                  : cursor_on    ? TouchSource::Cursor
+                  : mouse_here   ? TouchSource::Mouse
+                                 : TouchSource::None;
+        }
+        if (src != TouchSource::None && src != TouchSource::Reticle) {
+            last_dot_ = src;
+            if (frame.dot == PointerDot::Off) {
+                src = TouchSource::None;
+            }
+        }
         if (src != TouchSource::None) {
             const Source& s = src == TouchSource::Pad       ? pad_.src
+                              : src == TouchSource::PadLeft ? pad_left_.src
                               : src == TouchSource::Mouse   ? mouse_
                               : src == TouchSource::Reticle ? reticle_.src
                                                             : cursor_.src;
@@ -302,6 +344,10 @@ bool TouchpadTouch::Reset() {
     owner_ = TouchSource::None;
     touching_ = false;
     pad_ = CursorTrack{};
+    pad_left_ = CursorTrack{};
+    recent_pad_ = TouchSource::Pad;
+    pad_contact_ = left_contact_ = false;
+    last_dot_ = TouchSource::None;
     mouse_ = Source{};
     mouse_seen_ = false;
     cursor_ = CursorTrack{};

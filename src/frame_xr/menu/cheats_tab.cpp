@@ -112,6 +112,11 @@ std::string VersionChip(const std::string& note) {
     return v;
 }
 
+int CheatChip(const CheatItem& cheat) {
+    // A built-in fix shows no chip until it is recommended (owner: Recommended, not Verified).
+    return static_cast<int>(ChipFor(cheat.source == CheatSource::Developer, cheat.recommended));
+}
+
 bool CheatForOtherVersion(const CheatItem& cheat) {
     return !VersionChip(cheat.version_note).empty();
 }
@@ -171,6 +176,14 @@ std::vector<CheatRow> CheatRows(const CheatsModel& m, bool other_open,
             }
         }
     }
+    // AzaharVR sm3dl: recommended cheats first in their section (file order otherwise).
+    const auto recommended = [&m](int i) { return m.cheats[static_cast<std::size_t>(i)].recommended; };
+    std::stable_partition(rows.begin(), rows.end(),
+                          [&](const CheatRow& r) { return recommended(r.index); });
+    for (auto& items : cat_items) {
+        std::stable_partition(items.begin(), items.end(), recommended);
+    }
+    std::stable_partition(other.begin(), other.end(), recommended);
     // Small lists (<= 3 groups) start expanded; large multi-folder lists (like DQ IX) start
     // collapsed so players see the clean folder list right away.
     const bool default_open = cats.size() <= 3;
@@ -388,6 +401,9 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
     layout.scroll_step = kItemH;
     const float scroll = std::clamp(view.scroll[static_cast<int>(Tab::Mods)], 0.0f, max_scroll);
     kit.Clip(list);
+    // AzaharVR sm3dl: a row's own tooltip (built-in fixes), drawn after the list.
+    std::string tip;
+    Rect tip_row{};
     for (std::size_t n = 0; n < rows.size(); n++) {
         const float y = list.y0 - scroll + kItemH * static_cast<float>(n);
         if (y + kItemH <= list.y0 || y >= list.y1) {
@@ -446,7 +462,14 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
         const State st = StateOf(view, t);
         kit.StateLayer(row, 12.0f, Tok::kOnSurface, st);
         AddHit(row, t, list);
-        kit.Switch({c.x1 - kSwitchW, row.y0, c.x1, row.y1}, cheat.enabled, st);
+        // AzaharVR sm3dl: a fix this copy can't use: its switch disabled, off.
+        kit.Switch({c.x1 - kSwitchW, row.y0, c.x1, row.y1}, cheat.enabled && !cheat.unavailable,
+                   cheat.unavailable ? State::Disabled : st);
+        if (!cheat.tooltip.empty() && (st == State::Hover || st == State::Pressed) &&
+            row.y0 >= list.y0 && row.y1 <= list.y1) {
+            tip = cheat.tooltip;
+            tip_row = row;
+        }
         float right = c.x1 - kSwitchW - kNameGap; // where the name must end
         const std::string version = VersionChip(cheat.version_note);
         if (!version.empty()) {
@@ -461,9 +484,23 @@ void TabMenu::DrawCheats(Kit& kit, const MenuModel& model, const MenuView& view,
         // AzaharFrame fixd: the developer's own (made for Azahar for Frame): the Verified chip right
         // after the name, as the Mods and Textures lists' verified entries (it was a badge)
         const float left_x = rows[n].indented ? c.x0 + 16.0f : c.x0;
-        NameWithChip(kit, left_x, right, cy, cheat.name, cheat.source == CheatSource::Developer);
+        // AzaharVR sm3dl: recommended: the Mods list's badge (Recommended over Verified).
+        NameWithChip(kit, left_x, right, cy, cheat.name, static_cast<NameChip>(CheatChip(cheat)));
     }
     kit.ClearClip();
+    if (!tip.empty()) {
+        // Over the row (under it at the top of the list), from the names' left edge.
+        const float max_w = std::min(c.W(), 560.0f);
+        const auto lines = kit.TooltipLines(tip, max_w - 20.0f);
+        float widest = 0.0f;
+        for (const auto& l : lines) {
+            widest = std::max(widest, kit.TextWidth(Type::Tooltip, l));
+        }
+        const float h = 20.0f * static_cast<float>(lines.size()) + 10.0f;
+        const bool above = tip_row.y0 - h - 2.0f >= list.y0;
+        kit.TooltipWrapped(c.x0 + (widest + 20.0f) * 0.5f, above ? tip_row.y0 + 2.0f : tip_row.y1 - 2.0f,
+                           tip, above, max_w);
+    }
     DrawScrollbar(kit, view, list, area.x1, content_h, max_scroll, scroll); // AzaharFrame scroll
     // AzaharFrame compat: "This May Not Work" before a cheat for another version turns on
     DrawModsDialog(kit, CompatConfirmDialog(model, view), view);

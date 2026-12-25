@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "frame_xr/immersive_layout.h"
 #include "frame_xr/kiu_cutscene.h"
+#include "video_core/kiu_view_tap.h"
 
 using FrameXr::Kiu::CutsceneWatch;
 
@@ -107,4 +108,15 @@ TEST_CASE("Kid Icarus cutscenes: the closest shot still fills the view", "[frame
     // Closer than that, the picture is smaller than the view.
     REQUIRE(L::SolveKiuFirstPerson(0.5f * deg, 5.0f / 3.0f, view).tan_half_y <
             0.6f * s.tan_half_y);
+}
+
+TEST_CASE("Kid Icarus: the battle's wide camera is never drawn by a scene's factor", "[kiu140]") {
+    using VideoCore::Immersive::WideDrawnWhole;
+    const float wide = 1.468f; // the tangent of half of 111.5 degrees
+    CHECK(WideDrawnWhole(wide, wide, 4.39f));
+    CHECK(WideDrawnWhole(wide * 0.95f, wide, 4.39f));
+    CHECK_FALSE(WideDrawnWhole(0.3346f, wide, 4.39f)); // the scene's own camera, 37 degrees
+    CHECK_FALSE(WideDrawnWhole(wide, wide, 1.0f));
+    CHECK_FALSE(WideDrawnWhole(wide, wide, 1.03f));
+    CHECK_FALSE(WideDrawnWhole(wide, 0.0f, 4.39f)); // no battle
 }

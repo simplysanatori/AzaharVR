@@ -484,6 +484,7 @@ Detection Detect(const DetectInput& input) {
         Add(d, Piece::Choices, choices);
     }
     for (const std::string& f : {p.three_dsx + ".new", p.smdh + ".new", p.pak + ".new",
+                                 p.three_dsx + ".old", p.smdh + ".old", p.pak + ".old",
                                  p.state_file + ".tmp", p.state_file + ".new", choices + ".new"}) {
         if (IsFile(f)) {
             Add(d, Piece::Temp, f);
@@ -574,6 +575,14 @@ Detection Detect(const DetectInput& input) {
         }
     }
     return d;
+}
+
+std::string UpdateLanguage(const Detection& detection, const RomProfile& rom) {
+    if (!detection.language.empty()) {
+        return detection.language;
+    }
+    const std::vector<std::string> languages = LanguagesFor(rom);
+    return languages.size() == 1 ? languages.front() : std::string{};
 }
 
 const Variant* FindVariantByThreeDsx(const Manifest& manifest, std::string_view sha256) {

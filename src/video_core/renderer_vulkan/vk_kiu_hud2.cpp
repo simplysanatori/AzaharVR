@@ -166,6 +166,12 @@ void KiuHud2Draws::Note(const Pica::RegsInternal& regs, Memory::MemorySystem& me
     if (s.sources == 0x0F030FE0 && s.modifiers == 0x00002000 && s.ops == 0x00010000) {
         s.tev = 3;
     }
+    // A boss's card (kiubosscard, the Chapter 1 and 2 bosses): the texture times the colour, alpha the
+    // colour's (the texture's own is a grey copy of the art).
+    if (region == K2::Region::Boss && s.sources == 0x0FE00F03 && s.modifiers == 0 &&
+        s.ops == 0x00000001) {
+        s.tev = 7;
+    }
     // An icon without alpha of its own (ETC1) whose alpha is texture 1's (the pop-up's, the item
     // held's).
     if (icon) {

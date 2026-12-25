@@ -31,6 +31,8 @@
 #include <utility>
 #include <vector>
 
+#include "common/frame_app.h" // AzaharVR appnames
+
 namespace VideoCore::PreloadBudget {
 
 constexpr std::uint64_t kMiB = std::uint64_t{1} << 20;
@@ -337,11 +339,12 @@ struct ConfirmText {
 /// dialog, the title, two sentences, the numbers, a status row, Cancel and Turn On.
 inline ConfirmText MakeConfirmText(const Summary& s) {
     ConfirmText t;
+    const std::string app = Common::FrameApp::Get().short_name;
     t.title = "Preload Textures?";
     // Honest: without the launcher's scope nothing closes Azahar before the Frame runs out.
     t.body = s.memory_max ? "The whole pack loads into memory when the game starts, so textures "
-                            "never pop in. If memory runs low, the preload is skipped, and Azahar "
-                            "closes before your Frame can freeze."
+                            "never pop in. If memory runs low, the preload is skipped, and " +
+                                app + " closes before your Frame can freeze."
                           : "The whole pack loads into memory when the game starts, so textures "
                             "never pop in. If memory runs low, the preload is skipped.";
     if (s.has_pack) {
@@ -349,7 +352,7 @@ inline ConfirmText MakeConfirmText(const Summary& s) {
     }
     t.rows.emplace_back("In Use Now", s.in_use < 0 ? std::string("Unknown")
                                                    : GbNumber(s.in_use) + " of " + GbText(s.total));
-    t.rows.emplace_back("Azahar's Limit", s.memory_max
+    t.rows.emplace_back(app + "'s Limit", s.memory_max
                                               ? GbText(static_cast<std::int64_t>(s.memory_max))
                                               : std::string("No Limit"));
     if (s.has_pack) {
@@ -378,11 +381,12 @@ struct OutOfMemoryText {
 };
 inline OutOfMemoryText MakeOutOfMemoryText(std::uint64_t limit_mib) {
     OutOfMemoryText t;
-    t.title = "Azahar Ran Out of Memory";
+    const std::string app = Common::FrameApp::Get().short_name;
+    t.title = app + " Ran Out of Memory";
     const std::string used =
         limit_mib ? "the " + GbText(static_cast<std::int64_t>(limit_mib * kMiB)) + " it may use"
                   : "the memory it may use";
-    t.body = "Last time, Azahar needed more than " + used +
+    t.body = "Last time, " + app + " needed more than " + used +
              ", so it was closed before your Frame could freeze. A large texture pack is the "
              "usual cause, more so with Preload Textures on. Turn Preload Textures off, or use "
              "Optimize for Frame on the pack.";

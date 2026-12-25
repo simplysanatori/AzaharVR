@@ -27,6 +27,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QTimer>
+#include "citra_qt/frame_open_folder.h"
 #include "citra_qt/frame_texture_pack.h"
 #include "citra_qt/uisettings.h"
 #include "common/file_util.h"
@@ -83,6 +84,11 @@ bool CopyOver(const std::string& from, const std::string& to) {
         return false;
     }
     return true;
+}
+
+/// In VR and in the Frame's Game Mode a picker is Qt's own: the desktop's would not show.
+QFileDialog::Options PickerOptions() {
+    return FrameOpenFolder::UseDialog() ? QFileDialog::DontUseNativeDialog : QFileDialog::Options{};
 }
 
 QStringList CustomGameDirs() {
@@ -159,8 +165,8 @@ void FrameEmerald::Warn(QWidget* parent, const QString& title, const QString& te
     }
 }
 
-std::string FrameEmerald::ChooseLanguage(QWidget* parent, const E::RomProfile& rom,
-                                         const std::string& current) {
+std::string FrameEmerald::ChooseLanguage(QWidget* parent, const QString& title,
+                                         const E::RomProfile& rom, const std::string& current) {
     const std::vector<std::string> langs = E::LanguagesFor(rom);
     if (automatic) {
         const std::string want = qEnvironmentVariable("AZAHARFRAME_HOMEBREW_LANG").toStdString();
@@ -178,8 +184,8 @@ std::string FrameEmerald::ChooseLanguage(QWidget* parent, const E::RomProfile& r
         }
     }
     bool ok = false;
-    const QString name = QInputDialog::getItem(parent, tr("Install Pokémon Emerald 3DS"),
-                                               tr("Game Language"), names, selected, false, &ok);
+    const QString name =
+        QInputDialog::getItem(parent, title, tr("Game Language"), names, selected, false, &ok);
     const auto index = names.indexOf(name);
     return ok && index >= 0 ? langs[static_cast<std::size_t>(index)] : std::string{};
 }
@@ -255,6 +261,9 @@ bool FrameEmerald::ApplyBootSettings(const QString& path) {
         audio.SetValue(Settings::AudioEmulation::HLE);
         LOG_INFO(Frontend, "emerald3ds: audio emulation set to HLE for this run");
     }
+    if (E::FoveationOffForRun()) {
+        LOG_INFO(Frontend, "emerald3ds: Foveated Rendering off for this run (lines in the ground)");
+    }
     return true;
 }
 
@@ -262,9 +271,9 @@ QString FrameEmerald::PickRom(QWidget* parent) const {
     if (automatic) {
         return FrameTestEnv("AZAHARFRAME_HOMEBREW_ROM");
     }
-    return QFileDialog::getOpenFileName(parent, tr("Choose Your Pokémon Emerald ROM"),
-                                        QDir::homePath(),
-                                        tr("GBA ROM (*.gba *.GBA);;All Files (*)"));
+    return QFileDialog::getOpenFileName(
+        parent, tr("Choose Your Pokémon Emerald ROM"), QDir::homePath(),
+        tr("GBA ROM (*.gba *.GBA);;All Files (*)"), nullptr, PickerOptions());
 }
 
 QString FrameEmerald::ChooseRomDir(QWidget* parent) {
@@ -294,7 +303,8 @@ QString FrameEmerald::ChooseRomDir(QWidget* parent) {
     const QString def = QString::fromStdString(E::DefaultRomDir(QDir::homePath().toStdString()));
     const bool made = !QFileInfo::exists(def) && QDir().mkpath(def);
     const QString dir =
-        QFileDialog::getExistingDirectory(parent, tr("Choose a Folder for 3DS Games"), def);
+        QFileDialog::getExistingDirectory(parent, tr("Choose a Folder for 3DS Games"), def,
+                                          QFileDialog::ShowDirsOnly | PickerOptions());
     if (dir.isEmpty()) {
         if (made) {
             QDir().rmdir(def);
@@ -360,7 +370,7 @@ void FrameEmerald::Install(QWidget* parent) {
     LOG_INFO(Frontend, "emerald3ds: ROM {} (SHA-1 {})", check.profile->code, check.sha1);
     // The game's language, when the ROM builds more than one; remembered for updates.
     job.language =
-        ChooseLanguage(parent, *check.profile,
+        ChooseLanguage(parent, title, *check.profile,
                        have_state && check.sha1 == state.rom_sha1 ? state.language : std::string{});
     if (job.language.empty()) {
         return;
@@ -382,10 +392,14 @@ void FrameEmerald::Update(QWidget* parent) {
     }
     Rescan(); // AzaharFrame emhb
     AdoptCopy();
+    const QString title = tr("Update Pokémon Emerald 3DS");
     Job job;
     job.update = true;
-    job.language = state.language;
-    if (FileUtil::Exists(paths.rom_copy) && E::CheckRomFile(paths.rom_copy).ok) {
+    E::RomCheck check;
+    if (FileUtil::Exists(paths.rom_copy)) {
+        check = E::CheckRomFile(paths.rom_copy);
+    }
+    if (check.ok) {
         job.rom = paths.rom_copy;
         job.rom_is_kept = true;
     } else {
@@ -394,19 +408,27 @@ void FrameEmerald::Update(QWidget* parent) {
         if (rom.isEmpty()) {
             return;
         }
-        const E::RomCheck check = E::CheckRomFile(rom.toStdString());
+        check = E::CheckRomFile(rom.toStdString());
         if (!check.ok) {
-            Warn(parent, tr("Update Pokémon Emerald 3DS"), QString::fromStdString(check.error));
+            Warn(parent, title, QString::fromStdString(check.error));
             return;
         }
         job.rom = rom.toStdString();
+    }
+    // The language stays; asked when a copy's files do not say which it is
+    job.language = E::UpdateLanguage(detected, *check.profile);
+    if (job.language.empty()) {
+        job.language = ChooseLanguage(parent, title, *check.profile, {});
+        if (job.language.empty()) {
+            return;
+        }
     }
     const QString dir = ChooseRomDir(parent);
     if (dir.isEmpty()) {
         return;
     }
     job.rom_dir = dir.toStdString();
-    if (!ConfirmSource(parent, tr("Update Pokémon Emerald 3DS"))) {
+    if (!ConfirmSource(parent, title)) {
         return;
     }
     Start(parent, std::move(job));
@@ -415,15 +437,11 @@ void FrameEmerald::Update(QWidget* parent) {
 void FrameEmerald::CheckForUpdate() {
     // AzaharFrame emhb: a copy with no state.json is checked once a day too, its time in memory
     const s64 last = have_state ? state.last_check : imported_checked;
-    if (busy || checking || !GetStatus().installed || !E::CheckDue(last, Now())) {
+    if (busy || checking || !GetStatus().installed || !E::CheckDue(last, check_tried, Now())) {
         return;
     }
-    if (have_state) {
-        state.last_check = Now();
-        SaveState();
-    } else {
-        imported_checked = Now();
-    }
+    // Its time is saved with its answer (Fetch): a try with no network does not use up the day
+    check_tried = Now();
     Fetch();
 }
 
@@ -640,26 +658,28 @@ void FrameEmerald::Start(QWidget* parent, Job job) {
                     }
                     LOG_INFO(Frontend, "emerald3ds: save backed up to {}", dir);
                 }
-                std::vector<std::pair<std::string, std::string>> files{
-                    {p.out_dir + std::string(E::kThreeDsxName), pa.three_dsx},
-                    {p.out_dir + std::string(E::kSmdhName), pa.smdh}};
+                // The game's files and the copy the game list shows (the pack stays on the SD card,
+                // where it is read), all or none: the game refuses another release's pack.
+                FileUtil::CreateFullPath(job.rom_dir + "/");
+                const std::string copy = E::RomDirCopy(job.rom_dir);
+                const std::string three_dsx = p.out_dir + std::string(E::kThreeDsxName);
+                std::vector<E::FileCopy> files;
                 if (p.kind == E::UpdateKind::Full) {
-                    files.emplace_back(p.out_dir + std::string(E::kPakName), pa.pak);
+                    files.push_back({p.out_dir + std::string(E::kPakName), pa.pak});
                 }
-                for (const auto& [from, to] : files) {
-                    if (!CopyOver(from, to)) {
-                        return {"The game files could not be written to the SD card folder", {}};
-                    }
+                files.push_back({three_dsx, pa.three_dsx});
+                files.push_back({p.out_dir + std::string(E::kSmdhName), pa.smdh});
+                files.push_back({three_dsx, copy});
+                std::string failed;
+                if (!E::PlaceFiles(files, &failed)) {
+                    return {failed == copy
+                                ? "The game could not be copied to the game folder"
+                                : "The game files could not be written to the SD card folder",
+                            {}};
                 }
                 // Sound: Azahar's HLE DSP takes any component, so a placeholder; never over a file.
                 if (!FileUtil::Exists(pa.dspfirm)) {
                     FileUtil::WriteStringToFile(false, pa.dspfirm, E::DspPlaceholder());
-                }
-                // The copy the game list shows (the pack stays on the SD card, where it is read).
-                FileUtil::CreateFullPath(job.rom_dir + "/");
-                const std::string copy = E::RomDirCopy(job.rom_dir);
-                if (!CopyOver(pa.three_dsx, copy)) {
-                    return {"The game could not be copied to the game folder", {}};
                 }
                 if (!old.rom_dir_copy.empty() && old.rom_dir_copy != copy) {
                     FileUtil::Delete(old.rom_dir_copy);

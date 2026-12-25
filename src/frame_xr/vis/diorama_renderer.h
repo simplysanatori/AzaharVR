@@ -426,7 +426,8 @@ public:
     bool Ready() const;
 
     /// Uploads `stack`'s active RGBA8888 layers into the 8-layer VK_IMAGE_TYPE_2D array texture.
-    /// Must be called outside a render pass before `Record`.
+    /// Must be called outside a render pass before `Record`. False, and why in the log once: there
+    /// is nothing to draw, so the normal screen has to be (diorama_draw.h).
     bool Upload(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack);
 
     /// Records back-to-front 3D diorama draw calls inside the active projection render pass (the

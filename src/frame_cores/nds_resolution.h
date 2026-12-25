@@ -64,6 +64,15 @@ public:
     virtual bool ReadScreens(Vulkan::AltScreenImage& /*top*/, Vulkan::AltScreenImage& /*bottom*/) {
         return true;
     }
+
+    /// Between two frames, for the next one: what says a picture drawn before is still waiting to
+    /// be shown (NdsDepth::SkipUnseen); null: never asked.
+    virtual void SetWaiting(const std::function<bool()>* /*waiting*/) {}
+    /// After GetScreens: the last frame was drawn without the eyes' pictures for that, and is not
+    /// to be shown.
+    virtual bool Unshown() const {
+        return false;
+    }
 };
 
 /// The same object twice: melonDS's renderer, and the control of it.
@@ -129,6 +138,17 @@ public:
     bool GetEyes(int screen, Vulkan::AltScreenImage& left, Vulkan::AltScreenImage& right);
     bool ShowsDepth(int screen) const;
     int EyesShift() const;
+
+    /// Between two frames, after Apply: NdsHires::SetWaiting of the renderer over 1x.
+    void SetWaiting(const std::function<bool()>* waiting) {
+        if (hires) {
+            hires->SetWaiting(waiting);
+        }
+    }
+    /// After GetScreens: NdsHires::Unshown.
+    bool Unshown() const {
+        return hires && hires->Unshown();
+    }
 
     /// Their pixels, for what is not drawn by the GPU.
     void ReadScreens(Vulkan::AltScreenImage& top, Vulkan::AltScreenImage& bottom);

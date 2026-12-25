@@ -111,7 +111,7 @@ A **Verified** chip marks entries known to work in Azahar VR. A check-mark badge
 
 ## Game-specific fixes
 
-- **Accurate Image Copies** (**Settings** > **Graphics**) fixes the shimmer and glow in the Fire Emblem 3DS games (Echoes, Awakening and Fates) at raised internal resolutions. Its default, **Automatic**, applies it only where a frame needs it.
+- **Accurate Image Copies** (**Settings** > **Graphics** > **Performance**) fixes the shimmer and glow in the Fire Emblem 3DS games (Echoes, Awakening and Fates) at raised internal resolutions. Its default, **Automatic**, applies it only where a frame needs it.
 
 ## Experimental
 
@@ -318,10 +318,11 @@ If you want to support this app or my other Steam Frame ports, such as PrimedFra
 
 - [Azahar](https://github.com/azahar-emu/azahar), which continues [Citra](https://github.com/citra-emu/citra): the emulator
 - [CitraVR](https://github.com/amwatson/CitraVR) by amwatson: the VR modes
+- [Azahar RF](https://github.com/rfandango/azahar-rf) by rfandango: the 60 FPS, free camera and high detail game mods, downloaded from there, and speed and frame pacing work
 - [melonDS](https://github.com/melonDS-emu/melonDS) by the melonDS team: DS and DSi
 - [mGBA](https://github.com/mgba-emu/mgba) by Vicki Pfau (endrift) and contributors: Game Boy Advance, Game Boy and Game Boy Color
 - [gba-ds](https://github.com/kyannon/gba-ds) by kyannon: the second screen of Game Boy Advance games
-- The second screen of Pokémon games: Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy (now at https://gitlab.com/pokedaisy/pokedaisy)
+- The second screen of Pokémon games: Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com (source: https://gitlab.com/pokedaisy/pokedaisy)
 - [TWiLight Menu++](https://github.com/DS-Homebrew/TWiLightMenu) by the DS-Homebrew team: the DS widescreen hacks, downloaded from their own source
 - [Qt](https://www.qt.io), [SDL](https://www.libsdl.org), [OpenXR](https://www.khronos.org/openxr/): window, gamepad, VR
 - [astcenc](https://github.com/ARM-software/astc-encoder) by Arm: the texture pack encoder
@@ -329,6 +330,7 @@ If you want to support this app or my other Steam Frame ports, such as PrimedFra
 - [Sharkive](https://github.com/FlagBrew/Sharkive) by FlagBrew, and my [3ds-game-fixes](https://github.com/simplysanatori/3ds-game-fixes): the cheats
 - [libretro-database](https://github.com/libretro/libretro-database) (CC-BY-SA-4.0), and my [ds-gba-game-fixes](https://github.com/simplysanatori/ds-gba-game-fixes): the DS, GBA and GB/GBC cheats
 - [Emerald 3DS](https://github.com/ZallaxDev/emerald-3ds) by ZallaxDev, and [CTGP-7](https://ctgp-7.github.io/) by PabloMK7: downloaded from their own sources
+- [World Tree Translation](https://github.com/World-Tree-Translation/DragonQuestXI3DSTranslation): the English Dragon Quest XI for 3DS, downloaded from there
 - Mods and texture packs: downloaded from their authors' own pages
 - Azahar logo by angyartanddraw and PabloMK7; backgrounds by GarfieldGaming0624 on [SteamGridDB](https://www.steamgriddb.com/game/5480678)
 - Valve: SteamVR and the Frame

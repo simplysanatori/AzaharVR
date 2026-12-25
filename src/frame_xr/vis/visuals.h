@@ -126,7 +126,7 @@ public:
     /// AzaharFrame projscreen (proj_screen.h): before Frame, AZAHARFRAME_XR_SCREENS_IN_PROJECTION
     /// and the eye buffer's scale; then, once the screens are placed, the layer with the top screen
     /// drawn into it (ControllerModels::FrameScreens). XR thread.
-    void SetScreensInProjection(bool on, float scale);
+    void SetScreensInProjection(bool on, float scale, bool diorama, bool frame_gen = false);
     ProjLayer ProjectionScreens(Runtime& rt, const ProjScreens& screens);
     /// AzaharFrame tabmenu: the stats as the stats panel would show them now (the in-game menu's
     /// Stats tab, as it opens: the last second the game ran), AzaharVR statsorder: a list per

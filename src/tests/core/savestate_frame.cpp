@@ -89,7 +89,7 @@ TEST_CASE("Save states: the mismatch dialog's words", "[savestate_frame]") {
           "game's progress. Save states are NOT a replacement for saving in the game.");
     CHECK(SaveStateFromText("1.1.1") == "From 1.1.1");
     CHECK(SaveStateFromText("") == "From Another Version");
-    CHECK(std::string(kSaveStatesAboutBody).find("NOT a replacement for saving in the game") !=
+    CHECK(SaveStatesAboutBody().find("NOT a replacement for saving in the game") !=
           std::string::npos);
 }
 

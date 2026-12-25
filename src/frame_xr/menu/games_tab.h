@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "common/cover_strings.h"
 #include "frame_xr/menu/games_snapshot.h"
 #include "frame_xr/menu/grid_focus.h"
 
@@ -43,6 +44,8 @@ struct GamesTabModel {
     std::string running; ///< the running game's path in the list ("" none)
     std::string search;  ///< "" none
     bool download_covers = false; ///< Download Game Covers
+    Common::CoverText::Login romm = Common::CoverText::Login::None; ///< the logins for covers
+    Common::CoverText::Login grid_key = Common::CoverText::Login::None;
     bool operator==(const GamesTabModel&) const = default;
 };
 

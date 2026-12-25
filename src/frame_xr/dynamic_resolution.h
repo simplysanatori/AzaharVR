@@ -91,6 +91,10 @@
 // it; every other game, and this one at 30, keep the floor above. The line is the GPU's as before.
 // Its levels are its own (two more, LevelKey), so a run at 30 never starts from one.
 //
+// A game that stays slow (SlowRules), on every product: it runs below its own speed second after
+// second while the GPU is busy most of the time. The GPU behind does not show it (Kid Icarus at 30
+// to 40 of 60 frames a second read 4-7 ms at 120 Hz, under the line).
+//
 // Standalone headsets (kFastSteps, FastRules; every other product is as above): their GPU has so
 // little room that a level that does not fit brings the headset itself to 10-20 frames a second,
 // with too few game frames timed for a bad second (kMinGpuFrames), so it steps on the headset's own
@@ -100,6 +104,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -146,6 +151,11 @@ struct Second {
     bool depth = false;
     /// Standalone headsets: a 3DS game (FloorDrop).
     bool n3ds = false;
+    /// Standalone headsets: a DS game. Its 1x is drawn by the CPU and the factors over it by the
+    /// GPU, which is made ready again at each step between the two (0.7 s of a frame on the XR
+    /// Elite): 1x's GPU time says nothing of 2x's, so a step up from it that fails is not tried
+    /// again in the game (Controller::FailedUp).
+    bool ds = false;
     /// FastRules::BudgetMs, filled by Controller::Judge (0: the display period).
     double budget_ms = 0.0;
     /// AzaharFrame frameblack (XrRules): the projection screens' pass this second, refreshes it
@@ -157,6 +167,11 @@ struct Second {
     /// measured) and the XR pass's GPU time a draw (0: not measured).
     double emu_gpu_ms = 0.0;
     double xr_pass_ms = 0.0;
+    /// SlowRules: the share of the second the GPU worked on the game and the XR pass (0: not
+    /// measured), and the speed the game is meant to run at (1: full speed; Emulation Speed under
+    /// 100 % is less).
+    double gpu_load = 0.0;
+    double speed = 1.0;
 };
 
 /// AzaharFrame frameblack (report 106: one eye flashing in Kid Icarus at 60 FPS while it climbed
@@ -200,6 +215,29 @@ struct XrRules {
     /// The load at `factor` + 1 predicted from this second's (0: not measured).
     static double PredictLoad(const Second& s, int factor);
     /// Room for the step up from `factor`, as far as the XR side says.
+    static bool Room(const Second& s, int factor);
+};
+
+/// A game that stays slow with the GPU the limit, on every product. A pressed second: under
+/// kSlowShare of the game frames its speed asks for (at least kMinGameFrames of them: a loading
+/// screen is no slow game), and the GPU busy for kBusyLoad of it or more. The game waits for its
+/// own last frame before it starts the next, so a GPU that is the limit is never at 100 % (60-95 %
+/// in the seconds the tests replay); a slow game with an idle GPU (6-31 % there) is the emulation
+/// thread's, and a lower resolution does nothing for it.
+///   - kDownSeconds pressed seconds among the last kWindow judged ones step down one, and the level
+///     left waits Controller::kRetryWait; none counts in the seconds XrRules leaves out either;
+///   - a level left for this is gone back to only at full speed and with its load, predicted by the
+///     pixels' ratio, under kBusyLoad (Room).
+/// Nothing changes where the GPU's time is not measured.
+struct SlowRules {
+    static constexpr double kFullRate = 60.0;
+    static constexpr double kSlowShare = 0.95;
+    static constexpr double kMinGameFrames = 10.0;
+    static constexpr double kBusyLoad = 0.6;
+    static constexpr int kWindow = 8;
+    static constexpr int kDownSeconds = 6;
+    static bool Slow(const Second& s);
+    static bool Pressed(const Second& s);
     static bool Room(const Second& s, int factor);
 };
 
@@ -254,6 +292,32 @@ inline constexpr bool kFastSteps = false;
 inline constexpr int kStandaloneFloor3ds = 2;
 constexpr int FloorDrop(int base, int max_drop, bool n3ds) {
     return n3ds ? std::min(max_drop, std::max(0, base - kStandaloneFloor3ds)) : max_drop;
+}
+/// Standalone headsets: a DS game over 1x is judged by its renderer's own GPU time a frame, where
+/// that is timed (frame_cores ds_gl). The time from the submit to the fence (Second::gpu_ms) has the
+/// wait for a swapchain image in it for a picture drawn aside: 10-12 ms at 2x on the XR Elite with
+/// every display and game frame there, so the line stepped down to 1x. `frames` of them were drawn
+/// in the second, `timed` command buffers (one a frame or more) took `gpu_ns`.
+///
+/// `skipped` of the frames were drawn without the eyes' pictures (CountSkipped): the second's GPU
+/// time is put on the others, so what those leave out does not read as room (a little more than
+/// they cost, as the left-out frames' own work is put on them too).
+constexpr void JudgeByDsTime(Second& s, uint32_t frames, uint64_t timed, uint64_t gpu_ns,
+                             uint32_t skipped = 0) {
+    if (!s.ds || frames == 0 || timed < frames / 2 || gpu_ns == 0) {
+        return;
+    }
+    s.gpu_frames = std::min(frames, static_cast<uint32_t>(std::min<uint64_t>(timed, frames)));
+    const uint32_t whole = std::max(1u, std::min(s.gpu_frames, frames - std::min(skipped, frames)));
+    s.gpu_ms = static_cast<double>(gpu_ns) / 1e6 / whole;
+}
+/// A DS game drawn with Layer Depth over 1x on a headset that has fallen behind: `skipped` frames
+/// were drawn without the eyes' pictures and not shown, as one drawn before was still waiting to
+/// be shown (NdsDepth::SkipUnseen). The second is judged as without that: each is a game frame, and
+/// a late one (shown, it would have been drawn aside too, and replaced the one waiting).
+constexpr void CountSkipped(Second& s, uint32_t skipped) {
+    s.emu_frames += skipped;
+    s.late_releases += skipped;
 }
 /// Half the factor, rounded up (a starved second's step).
 constexpr int HalfFactor(int factor) {
@@ -512,6 +576,10 @@ public:
     bool LastStepXr() const {
         return last_xr;
     }
+    /// The last step down was SlowRules'.
+    bool LastStepSlow() const {
+        return last_slow;
+    }
     /// AzaharFrame frameblack: XrRules' pressed seconds among the last kWindow judged ones.
     int XrPressed() const {
         int n = 0;
@@ -561,7 +629,7 @@ public:
 private:
     void StepDone(bool down, int from_factor, double from_cost);
     void Measure(const Second& s, int factor);
-    bool FailedUp(int level);
+    bool FailedUp(int level, int factor);
     bool JudgeFast(const Second& s, int factor, int max_drop);
     int SettleSeconds() const {
         return fast ? FastRules::kSettle : kSettle;
@@ -569,11 +637,18 @@ private:
 
     void XrClear() {
         xr_n = xr_next = 0;
+        slow_seconds.fill(false);
     }
+    void StepDownNow(int factor);
     bool fast = false;  ///< FastRules apply
+    bool ds = false;    ///< Second::ds, the last judged second's
     bool xr_window[XrRules::kWindow] = {}; ///< AzaharFrame frameblack: XrRules' pressed seconds
     int xr_n = 0, xr_next = 0;
     bool last_xr = false;
+    std::array<bool, SlowRules::kWindow> slow_seconds{}; ///< SlowRules' pressed seconds
+    int slow_next = 0;
+    bool last_slow = false;
+    bool left_slow[kMaxSteps] = {}; ///< the levels SlowRules stepped down from
     int fast_hold = 0;  ///< FastRules::kAfterStart or kAfterPause left
     int starved = 0;    ///< starved seconds in a row
     int stalled = 0;    ///< starved seconds in a row with the game done in time
@@ -634,7 +709,8 @@ inline constexpr const char* kStoreFile = "dynamic-resolution.txt";
 inline constexpr int kRememberAfter = 60;
 /// AzaharFrame bfidr: a remembered level's key: the game's title ID, and whether it is the level
 /// with Black Frame Insertion asked for (kLevelBfi), at 60 FPS (kLevelSixty), both or neither.
-/// With Layer Depth (kLevelDepth) the words end in "3d", skipped the same way.
+/// With Layer Depth (kLevelDepth) the words end in "d", skipped the same way. Lines ending in "3d"
+/// are from before JudgeByDsTime, stepped down for a wait: left out.
 inline constexpr int kLevelBfi = 1, kLevelSixty = 2, kLevelDepth = 4;
 constexpr int LevelMode(bool bfi, bool sixty, bool depth = false) {
     return (bfi ? kLevelBfi : 0) | (sixty ? kLevelSixty : 0) | (depth ? kLevelDepth : 0);

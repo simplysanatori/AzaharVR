@@ -141,7 +141,7 @@ struct FakeSurface : SurfaceBase {
         image.generated[level] = false;
     }
     void Download(const BufferTextureCopy&, const StagingData&) {}
-    void ScaleUp(u32 new_scale) {
+    void ScaleUp(u32 new_scale, u8 = 1) {
         if (res_scale == new_scale || new_scale == 1) {
             return;
         }
@@ -169,6 +169,9 @@ struct FakeRuntime {
     std::vector<u8> staging = std::vector<u8>(1 << 20);
     u64 GetResourceTick() {
         return tick;
+    }
+    u64 GetResourceRecycleTick() {
+        return GetResourceFreeTick();
     }
     u64 GetResourceFreeTick() {
         return tick + 1;

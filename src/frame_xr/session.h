@@ -24,6 +24,7 @@
 #include <optional>
 #include <shared_mutex>
 #include <thread>
+#include <vector>
 
 #include "common/frame_log_gate.h" // AzaharFrame bfidr
 #include "common/frame_product.h"
@@ -32,6 +33,7 @@
 #include "frame_xr/power_layers.h" // AzaharFrame kiupowers
 #include "frame_xr/pokedaisy_layer.h" // Optional PokeDaisy 3DS companion
 #include "frame_xr/instance_policy.h" // AzaharFrame flat2
+#include "frame_xr/local_origin.h" // AzaharVR pcfloor
 #include "frame_xr/pacing.h" // AzaharFrame pacing
 #include "frame_xr/perf_line.h" // AzaharFrame bfidr
 #include "frame_xr/refresh_rate.h"
@@ -263,6 +265,12 @@ public:
     XrSession session = XR_NULL_HANDLE;
     XrSpace local_space = XR_NULL_HANDLE;
     XrSpace view_space = XR_NULL_HANDLE;
+    /// AzaharVR pcfloor: how much higher than the runtime's LOCAL `local_space` is (PC only, else
+    /// always 0), and the runtime's STAGE, whose origin is the floor (null: it has none). XR
+    /// thread.
+    LocalOrigin local_origin;
+    XrSpace stage_space = XR_NULL_HANDLE;
+    std::vector<XrSpace> retired_local_spaces; ///< the ones a raise replaced (DestroySession)
     std::unique_ptr<VulkanBridge> vulkan;
     std::unique_ptr<VrUi> ui; ///< controllers, picker, pointer (controls.cpp)
     Hud hud;                  ///< passthrough background and toasts (hud.cpp)
@@ -426,6 +434,7 @@ private:
     void LogFlatSummary(double seconds);
     bool PollEvents();
     void OnState(XrSessionState new_state);
+    void LevelLocalSpace(XrTime time); // AzaharVR pcfloor
     void LocateViews(XrTime time);
     void LogSummary(double seconds, double wait_avg_ms, double wait_max_ms,
                     const LoopPhases& worst);

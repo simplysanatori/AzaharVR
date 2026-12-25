@@ -32,7 +32,14 @@
         .equ    MB_WIDE_FOV,       0x58    @ f32 its angle up and down, radians
         .equ    MB_WIDE_ASPECT,    0x5C    @ f32 its width over its height
         .equ    MB_WIDE_GAME_ASPECT, 0x60  @ f32 the game's own shape for it (the app puts it back; no stub reads it)
-        .equ    MB_SIZE,           0x64
+        .equ    MB_DODGE_FLAGS,    0x64    @ u32 the player asks for a dash or a dodge: bit 0 on land, bit 1 in the air
+        .equ    MB_DODGE_PAD,      0x68    @ u32 the local player's pad (0x60FEEC's r0)
+        .equ    MB_DODGE_X,        0x6C    @ f32 the way an air dodge goes with no lean: right,
+        .equ    MB_DODGE_Y,        0x70    @ f32 and up (a unit vector)
+        .equ    MB_NO_FLASH,       0x74    @ u32 not 0: the player's shots make no muzzle flash
+        .equ    MB_SIZE,           0x78
+        .equ    DODGE_LAND,        1
+        .equ    DODGE_AIR,         2
 
         .equ    EYE_ON,            1
         .equ    SHOT_ROTATE,       1
@@ -51,7 +58,37 @@
         .equ    NODE_FLAGS,        0x6C    @ its flags: the setter clears NODE_DIRTY when the angle changes
         .equ    NODE_DIRTY,        0x5C    @ (the projection and what is made from it are built again)
 
-        .global image_start, eye_stub, shot_stub, keep_stub, shadow_stub, fov_stub, image_end
+@ A gimmick's script (its works map: the script runner + 0xC) and the screen's fades, as fade_stub
+@ reads them. What they are was learnt from UprisingHack (MIT, THIRD_PARTY_NOTICES.md).
+        .equ    WORKS_ROOT,        0x08    @ the map's root node; its end is the map + 4
+        .equ    WORKS_COMMAND,     0x28    @ the runner's current command
+        .equ    COMMAND_NEXT,      0x08    @ a command: the next one's node, whose first word is the command
+        .equ    NODE_LEFT,         0x08    @ a node of the map: its smaller side,
+        .equ    NODE_RIGHT,        0x0C    @ its larger side,
+        .equ    NODE_REAL,         0x10    @ u8, 0 on the map's end,
+        .equ    NODE_KEY,          0x14    @ its key; its first word is its work + 4
+        .equ    WORK_LEFT,         0x24    @ a wait's work: f32 frames left (a NaN once done)
+        .equ    FADE_KIND,         0x10    @ the fade command: u8 0 from white, 1 from black, else a colour,
+        .equ    FADE_SLOT,         0x11    @ u8 its slot,
+        .equ    FADE_SCREEN,       0x12    @ u8 its screen,
+        .equ    FADE_FRAMES,       0x14    @ f32 its length in frames,
+        .equ    FADE_IN,           0x18    @ u8 whether it fades in
+        .equ    FADES_SCREENS,     0xB8    @ the screen fades: a fader a screen
+        .equ    SLOT_COLOUR,       0x20    @ a fader's slot (0x48 bytes each): the scripts' colour,
+        .equ    SLOT_TARGET,       0x40    @ f32 how covered the screen ends (0 clear),
+        .equ    SLOT_SPEED,        0x50    @ f32 and its change a frame
+
+@ What the dodge stubs read and write (which of these is what was learnt from UprisingHack, MIT).
+        .equ    PAD_LEAN_X,        0x64    @ a pad: f32 the Circle Pad's lean, right,
+        .equ    PAD_LEAN_Y,        0x68    @ and back
+        .equ    HELD_WAYS,         0x1E    @ its held bits: 2 right, 4 left, 8 forward, 0x10 back,
+        .equ    HELD_DASH,         0x800   @ and the flick that dashes
+        .equ    FLIGHT_ACTOR,      0x30    @ a flight's controller: its actor,
+        .equ    FLIGHT_WANTED,     0x48    @ the velocity the stick asks for (right, up, on),
+        .equ    FLIGHT_BLOCK,      0x80    @ f32 no dodge while above 0
+        .equ    FLIGHT_REQUEST,    0x28    @ the flight state: u8 a dodge asked for, 1 left, 2 right
+
+        .global image_start, eye_stub, shot_stub, keep_stub, shadow_stub, fov_stub, fade_stub, dash_stub, dodge_stub, dodge_way_stub, flash_stub, image_end
 image_start:
         .ascii  "KIUH"                  @ the image's tag
         .word   IMAGE_VERSION
@@ -276,6 +313,205 @@ fov_pass:
         vldr    s1, [r0, #NODE_FOV]     @ the instruction replaced at 0x45E04C
         ldr     pc, lit_fov_continue    @ 0x45E050, the setter's second instruction
 
+@ ---- A script torn down a moment before its fade in (60 FPS only): entered by `b fade_stub` at
+@ 0x48C610, the first instruction of the function that clears a script runner's works (r0 = the
+@ works map; called as the runner's owner goes, 0x48CCE8 and 0x475E04). The game plans a script's
+@ last wait to end in the very update its owner goes in; at 60 an update is one frame, not two, the
+@ owner goes with up to two updates' worth (4 frames) of the wait left, and the screen the script
+@ had faded out stays so for good. So: on a wait with no more than that left and a fade in from
+@ white or black next, the fade in starts now, written as the game's own (0x464278) writes it.
+@ Anything else: only the replaced instruction. Free here: r1-r3, r12, s0, s1 and the flags (the
+@ function takes r0 alone), r4-r6 after the push.
+fade_stub:
+        push    {r4, r5, r6, lr}        @ the instruction replaced at 0x48C610
+        ldr     r1, [r0, #WORKS_COMMAND]
+        cmp     r1, #0
+        beq     9f
+        ldr     r2, [r1]
+        ldr     r3, lit_wait_vtable
+        cmp     r2, r3
+        bne     9f                      @ not on a wait
+        ldr     r1, [r1, #COMMAND_NEXT]
+        cmp     r1, #0
+        ldrne   r1, [r1]
+        cmpne   r1, #0
+        beq     9f
+        ldr     r2, [r1]
+        ldr     r3, lit_fade_vtable
+        cmp     r2, r3
+        bne     9f                      @ r1 = the next command: a fade
+        ldrb    r2, [r1, #FADE_IN]
+        cmp     r2, #0
+        beq     9f
+        ldrb    r2, [r1, #FADE_KIND]
+        cmp     r2, #1
+        bhi     9f
+        @ the wait's work in the map (r4 = the best node so far, r3 = the key)
+        ldr     r3, lit_wait_key
+        add     r4, r0, #4
+        ldr     r2, [r0, #WORKS_ROOT]
+        mov     r12, #64                @ (deeper than any map of the game)
+1:      cmp     r2, #0
+        beq     2f
+        ldrb    r5, [r2, #NODE_REAL]
+        cmp     r5, #0
+        beq     2f
+        subs    r12, r12, #1
+        bmi     9f
+        ldr     r5, [r2, #NODE_KEY]
+        cmp     r5, r3
+        ldrlo   r2, [r2, #NODE_RIGHT]
+        movhs   r4, r2
+        ldrhs   r2, [r2, #NODE_LEFT]
+        b       1b
+2:      add     r5, r0, #4
+        cmp     r4, r5
+        beq     9f
+        ldr     r5, [r4, #NODE_KEY]
+        cmp     r5, r3
+        bne     9f
+        ldr     r4, [r4]
+        vldr    s0, [r4, #WORK_LEFT - 4]
+        vldr    s1, lit_four
+        vcmpe.f32 s0, s1
+        vmrs    APSR_nzcv, fpscr
+        bhi     9f                      @ more left, or a NaN
+        vldr    s0, [r1, #FADE_FRAMES]
+        vcmpe.f32 s0, #0
+        vmrs    APSR_nzcv, fpscr
+        ble     9f                      @ (a NaN goes on, as in the game)
+        ldr     r2, lit_fades
+        ldr     r2, [r2]
+        cmp     r2, #0
+        beq     9f
+        ldrb    r3, [r1, #FADE_SCREEN]
+        add     r2, r2, r3, lsl #2
+        ldr     r2, [r2, #FADES_SCREENS]
+        cmp     r2, #0
+        beq     9f
+        ldrb    r3, [r1, #FADE_SLOT]
+        add     r3, r3, r3, lsl #3
+        add     r2, r2, r3, lsl #3      @ 0x48 bytes a slot
+        ldrb    r3, [r1, #FADE_KIND]
+        cmp     r3, #0
+        mvneq   r3, #0xFF               @ white: 0xFFFFFF00
+        movne   r3, #0                  @ black
+        str     r3, [r2, #SLOT_COLOUR]
+        mov     r3, #0
+        str     r3, [r2, #SLOT_TARGET]
+        vldr    s1, lit_minus_one
+        vdiv.f32 s1, s1, s0
+        vstr    s1, [r2, #SLOT_SPEED]
+9:      ldr     pc, lit_fade_continue   @ 0x48C614, the function's second instruction
+
+@ ---- A dash on land without the flick: entered by `b dash_stub` at 0x61003C, right after the game
+@ has decided whether the stick flicked (r4 = the pad, r5 = its held bits so far, r0 = the bits to
+@ add). While the app asks and this is the local player's pad, the flick's bit goes in as if it had.
+@ The game dashes the way of the lean; with none, back. Everything after is the game's own (its
+@ input ring, its states, its tiredness). Free: r0-r3, r12 and the flags (after a call).
+dash_stub:
+        orr     r5, r5, r0              @ the instruction replaced at 0x61003C
+        ldr     r1, lit_mailbox
+        ldr     r2, [r1, #MB_DODGE_FLAGS]
+        tst     r2, #DODGE_LAND
+        beq     9f
+        ldr     r2, [r1, #MB_DODGE_PAD]
+        cmp     r2, r4
+        bne     9f
+        ldr     r0, [r4, #PAD_LEAN_X]
+        ldr     r1, [r4, #PAD_LEAN_Y]
+        bic     r2, r0, #0x80000000     @ how far, as bits: they order as the numbers do
+        bic     r3, r1, #0x80000000
+        cmp     r2, #0x3E000000         @ 0.125
+        cmplo   r3, #0x3E000000
+        bhs     1f
+        mov     r0, #0                  @ no lean: back
+        str     r0, [r4, #PAD_LEAN_X]
+        mov     r0, #0x3F800000
+        str     r0, [r4, #PAD_LEAN_Y]
+        bic     r5, r5, #HELD_WAYS
+        orr     r5, r5, #0x10
+        b       2f
+1:      tst     r5, #HELD_WAYS
+        bne     2f
+        cmp     r2, r3                  @ a lean too small for the game to call a way: its larger half
+        bls     3f
+        cmp     r0, #0
+        orrpl   r5, r5, #0x2
+        orrmi   r5, r5, #0x4
+        b       2f
+3:      cmp     r1, #0
+        orrpl   r5, r5, #0x10
+        orrmi   r5, r5, #0x8
+2:      orr     r5, r5, #HELD_DASH
+9:      ldr     pc, lit_dash_continue   @ 0x610040
+
+@ ---- The air dodge without the quick reversal: entered by `b dodge_stub` at 0x4E377C, where the
+@ flight's update reads the request its message handler leaves (r5 = the flight state, r4 = its
+@ controller). While the app asks and it is the player's, and the game's own block has run out: a
+@ request as the game makes it (2 right, 1 left), stored too, for 0x4E37A0 reads it again. Free:
+@ r0-r3, r12, s0-s15 and the flags (after a call).
+dodge_stub:
+        ldrb    r0, [r5, #FLIGHT_REQUEST]       @ the instruction replaced at 0x4E377C
+        cmp     r0, #0
+        bne     9f                      @ the game's own dodge
+        ldr     r1, lit_mailbox
+        ldr     r2, [r1, #MB_DODGE_FLAGS]
+        tst     r2, #DODGE_AIR
+        beq     9f
+        ldr     r2, [r1, #MB_PLAYER]
+        cmp     r2, #0
+        beq     9f
+        ldr     r3, [r4, #FLIGHT_ACTOR]
+        cmp     r2, r3
+        bne     9f
+        ldr     r2, [r4, #FLIGHT_BLOCK]
+        cmp     r2, #0                  @ (as a number: above 0 as f32 is above 0 as an integer)
+        bgt     9f
+        ldr     r2, [r4, #FLIGHT_WANTED]
+        bics    r3, r2, #0x80000000
+        ldreq   r2, [r1, #MB_DODGE_X]   @ no lean across
+        cmp     r2, #0
+        movgt   r0, #2
+        movle   r0, #1
+        strb    r0, [r5, #FLIGHT_REQUEST]
+9:      ldr     pc, lit_dodge_continue  @ 0x4E3780
+
+@ ---- The way of an air dodge: entered by `b dodge_way_stub` at 0x4E37E4, on a dodge only, where
+@ the game makes the velocity the stick asks for (s2, s1 loaded, s3 the third) a unit vector. With
+@ none it divides 0 by 0 and Pit is thrown to the edge: then the app's way. Free: r0, r1, s0, s4
+@ and the flags (written next).
+dodge_way_stub:
+        vldr    s3, [r4, #FLIGHT_WANTED + 8]    @ the instruction replaced at 0x4E37E4
+        vmul.f32 s0, s2, s2
+        vmla.f32 s0, s1, s1
+        vmla.f32 s0, s3, s3
+        vldr    s4, lit_small
+        vcmpe.f32 s0, s4
+        vmrs    APSR_nzcv, fpscr
+        bgt     9f
+        ldr     r1, lit_mailbox
+        vldr    s2, [r1, #MB_DODGE_X]
+        vldr    s1, [r1, #MB_DODGE_Y]
+        vsub.f32 s3, s3, s3
+9:      ldr     pc, lit_way_continue    @ 0x4E37E8
+
+@ ---- A shot's muzzle flash: entered by `b flash_stub` at 0x539004, where a shooter that has just
+@ fired tests the effect its weapon gives the shot (r7; none: 0 or less, and the game goes to its
+@ end) before it puts it at the weapon; r6 = the shooter's actor. The player's, when the mailbox
+@ says so, is none. Everything else of the shot is done by then (the bullet, the sound). Free: r0,
+@ r12 (written next) and the flags, which are the replaced instruction's when it goes on.
+flash_stub:
+        ldr     r12, lit_mailbox
+        ldr     r0, [r12, #MB_NO_FLASH]
+        cmp     r0, #0
+        beq     9f
+        ldr     r0, [r12, #MB_PLAYER]
+        cmp     r0, r6
+        moveq   r7, #0
+9:      cmp     r7, #0                  @ the instruction replaced at 0x539004
+        ldr     pc, lit_flash_continue  @ 0x539008
+
 @ ---- Literals (the only words that name an address) ----
 lit_mailbox:        .word   MAILBOX
 lit_actor_vtable:   .word   ACTOR_VTABLE
@@ -286,4 +522,16 @@ lit_path_restart:   .word   PATH_RESTART
 lit_path_vanish:    .word   PATH_VANISH
 lit_shadow_continue: .word  SHADOW_CONTINUE
 lit_fov_continue:   .word   FOV_CONTINUE
+lit_fade_continue:  .word   FADE_CONTINUE
+lit_wait_vtable:    .word   WAIT_VTABLE
+lit_fade_vtable:    .word   FADE_VTABLE
+lit_wait_key:       .word   WAIT_KEY
+lit_fades:          .word   FADES
+lit_four:           .word   0x40800000  @ 4.0
+lit_minus_one:      .word   0xBF800000  @ -1.0
+lit_dash_continue:  .word   DASH_CONTINUE
+lit_dodge_continue: .word   DODGE_CONTINUE
+lit_way_continue:   .word   WAY_CONTINUE
+lit_flash_continue: .word   FLASH_CONTINUE
+lit_small:          .word   0x358637BD  @ 0.000001
 image_end:

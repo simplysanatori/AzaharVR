@@ -263,6 +263,7 @@ int ResetAngelsAimToDefaults(const ControlsPreset& preset) {
     reset(v.vr_kiu_bottom_hud_hearts); // AzaharFrame kiuhud2
     reset(v.vr_kiu_bottom_hud_items);
     reset(v.vr_kiu_bottom_hud_popup);
+    reset(v.vr_kiu_portraits_both);
     reset(v.vr_kiu_portraits_linked);
     reset(v.vr_kiu_portraits_across);
     reset(v.vr_kiu_portraits_height);
@@ -294,6 +295,7 @@ int ResetAngelsAimToDefaults(const ControlsPreset& preset) {
     reset(v.vr_kiu_game_camera);
     reset(v.vr_kiu_pit_opacity);
     reset(v.vr_kiu_stick_click);
+    reset(v.vr_kiu_dodge);
     reset(v.vr_kiu_60fps);
     // The aim tuning: the preset's values as the game's own.
     const auto give = [&](auto& setting, auto value) {

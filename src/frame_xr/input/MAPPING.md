@@ -809,6 +809,40 @@ Valve's gamepads) is never merged; a pad that only ever presses with the Frame (
 is dropped after three presses (`EchoGuard`). The menu's API is `devices.h`; `AZAHARFRAME_PADS=0`
 turns the merge off. Tests: `src/tests/frame_xr/gamepads.cpp`.
 
+## The Steam Controller (2026) as the Frame controllers (AzaharVR scframe)
+
+The Steam Controller (2026) (Valve 28de, products 1302 wired, 1303 Bluetooth, 1304 and 1305 its
+dongles: `DrivesFrameControls`) has every Frame control in one pad, so it does not go through a 3DS
+mapping of its own: it presses the Frame controls themselves, one to one by position, before the
+mapper and the gestures read them (`GamepadHub::AddFramePads`, called in `VrUi::Frame` right after
+`Actions::Sync`, Frame scheme only; with another scheme it keeps its 3DS mapping, as before). The controls profile, Share Buttons, Face Buttons and every
+gesture above (Menu held, View held, View + bumper, View + Right Trigger, the VR / Flat chord, the
+stick clicks, grip + D-pad) then work on it unchanged. The older Steam Controller and the Steam Deck
+keep the 3DS mapping path.
+
+| Steam Controller (SDL) | Frame control |
+| --- | --- |
+| A, B, X, Y | A, B, X, Y (SDL's numbering is the Frame's; the mapper swaps by position) |
+| D-pad | D-pad |
+| View (Back), Menu (Start) | View, Menu |
+| LB, RB | Left Bumper, Right Bumper |
+| Left and right stick, their clicks | Left and right stick (the one pushed further wins), stick clicks |
+| LT, RT | `HandInput::pad_trigger`: always ZL / ZR (or the fast forward pull), never a touch or a beam's click |
+| Back buttons, left (Paddle2, Paddle4) / right (Paddle1, Paddle3) | Left / right grip, `grip_from_pad`: the mapper grabs no screen with it; the other grip readers (immersive placement, the menu grab, the two-grip scale) see a full grip. Not checked on the controller: behind Steam Input SDL may report no paddles. |
+
+While Azahar's windows have the gamepads (`frame_pad_nav.h`: no game, or Azahar's window as the
+menu) only Menu, View, the bumpers, the stick clicks and the grips are added, so a D-pad or A press
+is read once, by the windows (they also read the bumpers as tabs and a View tap as the menu bar;
+on the Frame's side those only count in the VR / Flat chord there). What the windows held when
+they let go (A, B, X, Y, the D-pad, the triggers) stays away until released (`Pad::swallowed`).
+Use This Device off, Edit Controls listening to it, or `AZAHARFRAME_PADS=0`: nothing. The next
+`Merge` skips a pad that went into the frame (`Pad::in_frame`: no second press through a 3DS
+mapping), and
+Steam's virtual pad that echoes it (28de:11ff) is told apart from the frame that now holds its
+presses, as from the Frame's own. In Flat the pad is the driving pad with the Frame's own pad's
+full-frame path (`FrameMode::ReadGamepad`), its back buttons the grips. The touchpad is Touchpad
+Touch's as before. Tests: `src/tests/frame_xr/gamepads.cpp`, `input_mapper.cpp`.
+
 ## The mouse in VR (AzaharFrame padsui)
 
 A mouse is read from its event node (relative counts, so it works with no window under it) and listed in Edit Controls as Mouse once plugged in. It is found in `/proc/bus/input/devices` by what it can do (`ClassifyInputDevices`): relative X and Y and a left button, on any bus, not Valve's; a Bluetooth mouse through uhid has no `mouseN` handler, so handlers do not count. A keyboard's mouse interface (a node of a device that also has a keyboard with LEDs, such as a Keychron's "Mouse" node for its mouse keys) is read but counts, clicks included, only once it reports motion, which holds for the run. The list is read again every 2 s and when a node stops reading, so a Bluetooth mouse that sleeps and reconnects (a new event node) comes back by itself. Each pointer-like device gets one log line whenever the list changes (`xr: mouse: "MX Master 3 Mouse" (Bluetooth 046d:b023, event8): a mouse`; no addresses). Its mapping is the line `mouse` in `user/controller-mappings.txt`: `buttons=` holds `MouseInput`s (0 Left Click, 1 Right Click, 2 Middle Click, 3 Back, 4 Forward, 5 Wheel Up, 6 Wheel Down) by 3DS button, and `touch=`, `menu=`, `mode=`, `speed=` (Cursor Speed, 0 to 4), `recentre=0` and `use=0` are written only when not the default. Default: Right Click A, Back L, Forward R, Left Click touches, Middle Click Open Menu, Secondary Screen, Cursor Speed Normal (the middle of five steps: 0.5, 0.7, 1, 1.4 and 2 times), Recentre at Edge on, used. A wheel notch is a 50 ms press. Lines without the new keys read as before.

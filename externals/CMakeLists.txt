@@ -374,6 +374,9 @@ else()
     target_disable_warnings(json-headers)
 endif()
 
+# AzaharVR: the RomM and SteamGridDB client (online-library/AZAHARVR-VENDORED.txt)
+add_subdirectory(online-library/OnlineLibrary EXCLUDE_FROM_ALL)
+
 # OpenSSL
 if (USE_SYSTEM_OPENSSL)
     find_package(OpenSSL 1.1)

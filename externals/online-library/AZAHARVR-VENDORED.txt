@@ -1,0 +1,6 @@
+OnlineLibrary, the RomM and SteamGridDB client that Boto VR, Azahar VR and PSXR share, copied here
+without a change from Boto VR (https://github.com/simplysanatori/BotoVR), Source/Core/OnlineLibrary
+at commit f6e3c993983c5d1a044bc3e83fe615d81d478961 (tree a0e45d8788d174ae184b00240fb68c83a6d0395e).
+Change it there and copy it again. Its tests/ are not built here.
+It is in a folder of its own because its CMakeLists.txt gives the folder over it as the include path.
+What of it Azahar VR uses: signing in to RomM, its lists of platforms and games, and SteamGridDB.

@@ -68,7 +68,8 @@ private:
     QString ChooseRomDir(QWidget* parent);
     /// The game language when the ROM builds more than one ("en" or "pt" from the English ROM),
     /// `current` preselected; "" when cancelled.
-    std::string ChooseLanguage(QWidget* parent, const Homebrew::Emerald3ds::RomProfile& rom,
+    std::string ChooseLanguage(QWidget* parent, const QString& title,
+                               const Homebrew::Emerald3ds::RomProfile& rom,
                                const std::string& current);
     void Warn(QWidget* parent, const QString& title, const QString& text);
     bool ConfirmSource(QWidget* parent, const QString& title); // AzaharFrame cpphelpers
@@ -84,6 +85,7 @@ private:
     Homebrew::Emerald3ds::Detection detected;
     std::string imported_latest;
     s64 imported_checked = 0;
+    s64 check_tried = 0; ///< the daily check's last try of this run (Emerald3ds::CheckDue)
     bool busy = false;
     int progress = -1;
     QString status;

@@ -30,5 +30,7 @@ signals:
     void LanguageChanged(const QString& locale);
 
 private:
+    void ShowCoverSites(); ///< AzaharVR: Download Game Covers' tooltip
+
     std::unique_ptr<Ui::ConfigureUi> ui;
 };

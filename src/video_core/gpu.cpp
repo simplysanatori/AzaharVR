@@ -7,8 +7,10 @@
 #include "common/archives.h"
 #include "common/debug_stall.h" // AzaharFrame pacing2 (test only)
 #include "common/frame_emu_poll.h" // AzaharFrame kiuaim2
+#include "common/frame_test_switches.h"
 #include "common/hacks/hack_manager.h"
 #include "common/microprofile.h"
+#include "common/settings.h"
 #include "common/xr_pacer.h" // AzaharFrame pacing2
 #include "core/core.h"
 #include "core/core_timing.h"
@@ -19,6 +21,7 @@
 #include "video_core/gpu.h"
 #include "video_core/gpu_debugger.h"
 #include "video_core/gpu_impl.h"
+#include "video_core/load_hold.h" // AzaharVR
 #include "video_core/pica/pica_core.h"
 #include "video_core/pica/regs_lcd.h"
 #include "video_core/rasterizer_cache/spent_fills.h"
@@ -332,11 +335,16 @@ void GPU::SetBufferSwap(u32 screen_id, const Service::GSP::FrameBufferInfo& info
         } else {
             framebuffer.address_right2 = phys_address_right;
         }
+        right_eye_disabler->OnTopScreenSwap(*phys_address_left, phys_address_right);
     }
     if (info.active_fb == 0) {
         framebuffer.address_left1 = *phys_address_left;
     } else {
         framebuffer.address_left2 = *phys_address_left;
+    }
+
+    if (screen_id == 0) {
+        render_pace.NoteShown(*phys_address_left); // AzaharVR timing
     }
 
     framebuffer.stride = info.stride;
@@ -356,7 +364,6 @@ void GPU::SetBufferSwap(u32 screen_id, const Service::GSP::FrameBufferInfo& info
         const u64 swap = Common::XrPacer::Get().game_swaps.fetch_add(1, std::memory_order_relaxed) + 1;
         // AzaharFrame bfikit: whether the frame that ended is a new picture (vr_content_repeat.h).
         VideoCore::Immersive::OnContentSwap(swap);
-        right_eye_disabler->ReportEndFrame();
         // AzaharFrame immersive: a game frame ended; the next one gets the newest head pose,
         // all of its draws (both eyes) the same one (vr_immersive.h FrameLatch).
         // AzaharFrame oot: and which framebuffer it shows, so the picture is tagged with the
@@ -512,8 +519,7 @@ void GPU::SubmitCmdList(u32 index) {
         return;
     }
 
-    impl->pica.ProcessCmdList(addr, size,
-                              !right_eye_disabler->ShouldAllowCmdQueueTrigger(addr, size));
+    impl->pica.ProcessCmdList(addr, size);
     config.trigger[index] = 0;
 }
 
@@ -525,7 +531,8 @@ void GPU::MemoryFill(u32 index, u32 intr_index) {
     }
 
     // Perform memory fill.
-    if (!impl->rasterizer->AccelerateFill(config)) {
+    if (right_eye_disabler->ShouldAllowFill(config.GetStartAddress(), config.GetEndAddress()) &&
+        !impl->rasterizer->AccelerateFill(config)) {
         impl->sw_blitter->MemoryFill(config);
     }
 
@@ -567,6 +574,7 @@ void GPU::MemoryTransfer() {
     u64 delay{};
     // Perform memory transfer
     if (config.is_texture_copy) {
+        right_eye_disabler->OnTextureCopy(config.GetPhysicalInputAddress());
         if (!impl->rasterizer->AccelerateTextureCopy(config)) {
             impl->sw_blitter->TextureCopy(config);
         }
@@ -574,11 +582,9 @@ void GPU::MemoryTransfer() {
             DelayGenerator::GetCopyMode(config.IsInputVRAM(), config.IsOutputVRAM()), true,
             config.texture_copy.size);
     } else {
-        if (right_eye_disabler->ShouldAllowDisplayTransfer(config.GetPhysicalInputAddress(),
-                                                           config.input_height)) {
-            if (!impl->rasterizer->AccelerateDisplayTransfer(config)) {
-                impl->sw_blitter->DisplayTransfer(config);
-            }
+        right_eye_disabler->OnDisplayTransfer(config);
+        if (!impl->rasterizer->AccelerateDisplayTransfer(config)) {
+            impl->sw_blitter->DisplayTransfer(config);
         }
         delay = DelayGenerator::CalculateDelayNanoseconds(
             DelayGenerator::GetCopyMode(config.IsInputVRAM(), config.IsOutputVRAM()), true,
@@ -591,13 +597,88 @@ void GPU::MemoryTransfer() {
 
     // Complete transfer.
     config.trigger.Assign(0);
+    if (HoldForVBlank(delay)) { // AzaharVR timing
+        return;
+    }
     impl->signal_interrupt(Service::GSP::InterruptId::PPF, delay);
+}
+
+// AzaharVR timing, from Azahar RF (rfandango/azahar-rf) 0f701214b. Some games do not wait for the
+// display: they render into one of several buffers as fast as the GPU finishes their work and show
+// the newest at each VBlank. How fast that is here comes from a rough model of the console's GPU,
+// and a game then finishes more images than there are VBlanks (Luigi's Mansion: Dark Moon, four
+// for every three). The extra ones are rendered in full by the host and never shown, and what is
+// shown advances unevenly. A real GPU would not have finished: so the copy that completes a second
+// image for the top screen within one VBlank period is not reported as done until the VBlank. The
+// game, which waits for that, renders one image a VBlank.
+bool GPU::HoldForVBlank(u64 delay) {
+    const auto& config = impl->pica.regs.display_transfer_config;
+    const auto& top_screen = impl->pica.regs.framebuffer_config[0];
+    const u32 buffer_size = top_screen.stride * top_screen.height;
+    // What the copy covers. A game may show a buffer from some rows in (Luigi's Mansion copies
+    // 416 rows and shows 400 of them), so the start of the copy need not be inside what is shown.
+    u32 output_extent = 0;
+    if (config.is_texture_copy) {
+        output_extent = config.texture_copy.size;
+        const u32 row = config.texture_copy.output_width * 16;
+        const u32 gap = config.texture_copy.output_gap * 16;
+        if (row != 0 && gap != 0 && output_extent > row) {
+            output_extent = (output_extent / row - 1) * (row + gap) + row;
+        }
+    } else {
+        output_extent =
+            config.output_width * config.output_height * BytesPerPixel(config.output_format);
+    }
+    VideoCore::g_load_hold.Copied(config.GetPhysicalOutputAddress(), output_extent); // AzaharVR
+    const PAddr target =
+        render_pace.FindShownTarget(config.GetPhysicalOutputAddress(), output_extent, buffer_size);
+    if (target != 0 && target != last_picture) {
+        last_picture = target;
+        pictures++;
+    }
+    if (!Settings::values.pace_render_ahead.GetValue()) {
+        render_pace.ResetTransient();
+        return false;
+    }
+    if (render_pace.ShouldHold(target, true)) {
+        if (render_pace.MarkReported()) {
+            LOG_INFO(HW_GPU, "The game renders faster than the display shows: its images for the "
+                             "top screen are paced to the VBlank");
+        }
+        render_pace.Hold(target, delay);
+        return true;
+    }
+    render_pace.NoteFilled(target);
+    return false;
+}
+
+void GPU::FinishHeldTransfer() {
+    if (!render_pace.HasHeld()) {
+        return;
+    }
+    impl->signal_interrupt(Service::GSP::InterruptId::PPF, render_pace.HeldDelay());
+    render_pace.ReleaseHeld();
 }
 
 void GPU::VBlankCallback(std::uintptr_t user_data, s64 cycles_late) {
     // Signal to GSP that GPU interrupt has occurred
     impl->signal_interrupt(Service::GSP::InterruptId::PDC0, 0);
     impl->signal_interrupt(Service::GSP::InterruptId::PDC1, 0);
+
+    // AzaharVR timing: the image whose completion was held for this VBlank is the first of the
+    // new period
+    render_pace.EndPeriod();
+    g_load_hold.VBlank(); // AzaharVR
+    if (++picture_vblanks == 600) {
+        LOG_DEBUG(HW_GPU, "{} pictures finished for the top screen in {} VBlanks", pictures,
+                  picture_vblanks);
+        pictures = picture_vblanks = 0;
+    }
+    if (render_pace.HasHeld()) {
+        FinishHeldTransfer();
+    } else {
+        render_pace.ClearFilled();
+    }
 
     // AzaharFrame pacing2: test only, a long frame at each new picture (common/debug_stall.h).
     if (Common::DebugStall::Get().where == Common::DebugStall::Where::Picture) [[unlikely]] {
@@ -615,6 +696,10 @@ void GPU::VBlankCallback(std::uintptr_t user_data, s64 cycles_late) {
     Common::FrameEmuPoll::RunTurn(static_cast<int64_t>(impl->timing.GetTicks()), true);
     // AzaharFrame kiuhook: then the game-code patches and their mailbox (kiu_hooks.h).
     Common::FrameEmuPoll::RunPatch(static_cast<int64_t>(impl->timing.GetTicks()));
+    // AzaharVR sm3dl: Super Mario 3D Land's built-in fixes (frame_xr/sm3dl_hooks.h).
+    Common::FrameEmuPoll::RunGameFix(static_cast<int64_t>(impl->timing.GetTicks()));
+    // AzaharVR dq8: Dragon Quest VIII's (frame_xr/dq8_hooks.h).
+    Common::FrameEmuPoll::RunDq8Fix(static_cast<int64_t>(impl->timing.GetTicks()));
     // Optional PokeDaisy 3DS mod VBlank hook (frame_xr/pokedaisy_3ds.h); null when inactive.
     Common::FrameEmuPoll::RunPokeDaisy(static_cast<int64_t>(impl->timing.GetTicks()));
 
@@ -678,6 +763,11 @@ void GPU::ReleaseRenderer() {
 template <class Archive>
 void GPU::serialize(Archive& ar, const u32 file_version) {
     ar & impl->pica;
+    if (Archive::is_loading::value) {
+        right_eye_disabler->Reset();
+        // AzaharVR: load_hold.h
+        g_load_hold.Loaded(Common::FrameTestSwitches::Value("AZAHARFRAME_LOAD_HOLD") != "0");
+    }
 }
 
 SERIALIZE_IMPL(GPU)

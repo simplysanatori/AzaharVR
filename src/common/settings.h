@@ -162,6 +162,29 @@ constexpr FastForwardAudio FastForwardAudioFromIndex(u32 index) {
     return kFastForwardAudioOrder[index < 4 ? index : 1];
 }
 
+enum class AntiAliasingMethod : u32 {
+    None = 0,
+    MSAAx2 = 1,
+    MSAAx4 = 2,
+    MSAAx8 = 3,
+    MSAAx16 = 4,
+};
+
+static inline u8 GetAntiAliasingSampleCount(AntiAliasingMethod antialiasing_method) {
+    switch (antialiasing_method) {
+    case AntiAliasingMethod::MSAAx2:
+        return 2;
+    case AntiAliasingMethod::MSAAx4:
+        return 4;
+    case AntiAliasingMethod::MSAAx8:
+        return 8;
+    case AntiAliasingMethod::MSAAx16:
+        return 16;
+    default:
+        return 1;
+    }
+}
+
 enum class TextureFilter : u32 {
     NoFilter = 0,
     Anime4K = 1,
@@ -593,7 +616,6 @@ static constexpr s32 REGION_VALUE_AUTO_SELECT = -1;
 #ifdef AZAHARVR_QUEST
 inline constexpr u32 kDsResolutionDefault = 2;
 inline constexpr u32 k3dsResolutionDefault = 2;
-inline constexpr bool kAsyncShadersDefault = true;
 /// Subtitle and Character Portraits Height (Angel's Aim), degrees: higher in the standalone
 /// headsets' lower view (the owner's Quest).
 inline constexpr s32 kKiuSubtitleHeightDefault = -28;
@@ -601,11 +623,13 @@ inline constexpr s32 kKiuPortraitsHeightDefault = -10;
 #else
 inline constexpr u32 kDsResolutionDefault = 4;
 inline constexpr u32 k3dsResolutionDefault = 4;
-inline constexpr bool kAsyncShadersDefault = false;
 inline constexpr s32 kKiuSubtitleHeightDefault = -40;
 inline constexpr s32 kKiuPortraitsHeightDefault = -25;
 #endif
 inline constexpr u32 kGbaResolutionDefault = 4;
+/// Async Shader Compilation: a new effect or object shows a moment later instead of the game
+/// standing still until its shader is built (Super Mario 3D Land stood up to 17 s on a load).
+inline constexpr bool kAsyncShadersDefault = true;
 /// Screen Gap at the layout's own place (frame_xr/input/screen_rig.h kScreenGapDefaultDeg).
 inline constexpr u32 kScreenGapDefault = 4;
 
@@ -624,6 +648,9 @@ struct Values {
     Setting<bool> use_fastinterp{true, Keys::use_fastinterp};
     SwitchableSetting<s32, true> cpu_clock_percentage{100, 5, 400, Keys::cpu_clock_percentage};
     SwitchableSetting<bool> is_new_3ds{true, Keys::is_new_3ds};
+    /// AzaharVR timing: a title whose exheader asks for the New 3DS's 804 MHz gets it, less when
+    /// the host can't keep up (core/heuristics/clock_governor_policy.h)
+    SwitchableSetting<bool> new_3ds_clock{false, "new_3ds_clock"};
     SwitchableSetting<bool> lle_applets{true, Keys::lle_applets};
     SwitchableSetting<bool> deterministic_async_operations{false,
                                                            Keys::deterministic_async_operations};
@@ -683,8 +710,11 @@ struct Values {
     SwitchableSetting<bool> async_presentation{true, Keys::async_presentation};
     SwitchableSetting<bool> use_hw_shader{true, Keys::use_hw_shader};
     SwitchableSetting<bool> use_disk_shader_cache{true, Keys::use_disk_shader_cache};
+    SwitchableSetting<bool> use_limit_frames_ahead_of_gpu{false,
+                                                          Keys::use_limit_frames_ahead_of_gpu};
     SwitchableSetting<bool> use_skip_duplicate_frames{false, Keys::use_skip_duplicate_frames};
     SwitchableSetting<bool> shaders_accurate_mul{true, Keys::shaders_accurate_mul};
+    SwitchableSetting<bool> shaders_fast_precision{true, Keys::shaders_fast_precision};
 #ifdef ANDROID // TODO: Fuck this -OS
     SwitchableSetting<bool> use_vsync{false, Keys::use_vsync};
 #else
@@ -699,6 +729,7 @@ struct Values {
     // build reads as its own default (older builds: Auto); a game's own value is read as written.
     SwitchableSetting<u32, true> resolution_factor{k3dsResolutionDefault, 0, 18,
                                                    Keys::resolution_factor};
+    SwitchableSetting<AntiAliasingMethod> antialiasing{AntiAliasingMethod::None, "antialiasing"};
     SwitchableSetting<bool> use_integer_scaling{false, Keys::use_integer_scaling};
     SwitchableSetting<double, true> frame_limit{100, 0, 1000, Keys::frame_limit};
     SwitchableSetting<double, true> turbo_limit{200, 0, 1000, Keys::turbo_limit};
@@ -708,6 +739,9 @@ struct Values {
     SwitchableSetting<u16, true> delay_game_render_thread_us{0, 0, 65000,
                                                              Keys::delay_game_render_thread_us};
     SwitchableSetting<bool> simulate_3ds_gpu_timings{false, Keys::simulate_3ds_gpu_timings};
+    /// AzaharVR timing: a game that finishes more top screen pictures than there are VBlanks
+    /// waits for the VBlank (video_core/heuristics/pacing_policy.h)
+    SwitchableSetting<bool> pace_render_ahead{true, "pace_render_ahead"};
 
     SwitchableSetting<LayoutOption> layout_option{LayoutOption::Default, Keys::layout_option};
     SwitchableSetting<bool> swap_screen{false, Keys::swap_screen};
@@ -759,6 +793,8 @@ struct Values {
     SwitchableSetting<float> bg_green{0.f, Keys::bg_green};
     SwitchableSetting<float> bg_blue{0.f, Keys::bg_blue};
 
+    // AzaharVR: off on every platform. Upstream's side by side default on Android is for its own app
+    // (a second setting, render_3d_which_display, turns it on there); the Quest app is not that one.
     SwitchableSetting<StereoRenderOption> render_3d{StereoRenderOption::Off, Keys::render_3d};
     // CitraVR: default 50 (upstream 0) so stereo depth is on out of the box
     SwitchableSetting<u32> factor_3d{50, Keys::factor_3d};
@@ -896,7 +932,7 @@ struct Values {
     SwitchableSetting<s32, true> vr_convergence{0, -100, 100, "vr_convergence"};
     // Eye-tracked auto-convergence: probes 3D / Synthetic True 3D convergence around live eye gaze
     SwitchableSetting<bool> vr_eye_tracked_convergence{false, "vr_eye_tracked_convergence"};
-    // AzaharVR holo: Z-Buffer 3D on the floating screen follows the head sideways (a window)
+    // AzaharVR holo: Window Parallax: 3D Conversion (Z-Buffer 3D or Geometry 3D) on the floating screen follows the head sideways (a window)
     SwitchableSetting<bool> vr_holo_window{false, "vr_holo_window"};
     // Eye-tracked auto-convergence smoothing speed (5% = slow gentle glide .. 100% = snappy)
     SwitchableSetting<u32, true> vr_eye_convergence_speed{25, 5, 100, "vr_eye_convergence_speed"};
@@ -1051,6 +1087,10 @@ struct Values {
     // (Frame A, at the bottom, is the 3DS B, ...), 1 = by label (A is A). Read every frame
     // (frame_xr/input/mapper.h).
     SwitchableSetting<u32, true> vr_face_buttons{0, 0, 1, "vr_face_buttons"};
+    // AzaharVR: Edit Controls' Share Buttons (global only): 0 = a Frame button pressed for a 3DS
+    // button swaps with the 3DS button that had it; 1 = it is added to the 3DS button and the
+    // others keep it, so one Frame button can drive several (frame_xr/menu/remap.h).
+    SwitchableSetting<u32, true> vr_share_buttons{0, 0, 1, "vr_share_buttons"};
     // AzaharVR: the same for Meta Quest, Vive XR Elite / Focus 3 and Valve Index controllers, per
     // game: 0 by label, 1 by position (A, at the bottom, is the 3DS B, ...), 2 alternate (B and Y
     // swapped: Y on the right controller). The Frame's controllers keep vr_face_buttons.
@@ -1144,6 +1184,14 @@ struct Values {
     // for Input (pressing the pad touches, held it drags); 0 Off (config file only). The
     // controller touchpad maps onto the bottom screen. AzaharFrame menuux: Tap by default.
     SwitchableSetting<u32, true> vr_touchpad_touch{1, 0, 2, "vr_touchpad_touch"};
+    // AzaharVR input: a controller with two touchpads (Steam Controller, Steam Deck): the one
+    // that is the bottom screen: 0 Left, 1 Right, 2 Both. With Both, vr_touchpad_touch is the
+    // right pad's and vr_touchpad_touch_left the left one's (1 Tap for Input, 2 Click for Input).
+    SwitchableSetting<u32, true> vr_touchpad_side{1, 0, 2, "vr_touchpad_side"};
+    SwitchableSetting<u32, true> vr_touchpad_touch_left{1, 1, 2, "vr_touchpad_touch_left"};
+    // AzaharVR input: Pointer Dot, a touchpad's and the mouse's dot on the bottom screen: 0 Off,
+    // 1 While Touching (a finger on the pad; the mouse for 2 s after it moved), 2 Always.
+    SwitchableSetting<u32, true> vr_pointer_dot{1, 0, 2, "vr_pointer_dot"};
     // AzaharFrame menuux: Dynamic Resolution: the internal resolution goes down a step
     // while the headset misses frames and back up when it holds them (frame_xr/dynamic_resolution.h).
     SwitchableSetting<bool> vr_dynamic_resolution{false, "vr_dynamic_resolution"};
@@ -1286,6 +1334,9 @@ struct Values {
     SwitchableSetting<bool> vr_kiu_bottom_hud_hearts{true, "vr_kiu_bottom_hud_hearts"};
     SwitchableSetting<bool> vr_kiu_bottom_hud_items{true, "vr_kiu_bottom_hud_items"};
     SwitchableSetting<bool> vr_kiu_bottom_hud_popup{true, "vr_kiu_bottom_hud_popup"};
+    // AzaharFrame kiutalkplace: Portrait Side: off, all the portraits on the off hand's side; on, each
+    // on the side the game has it on.
+    SwitchableSetting<bool> vr_kiu_portraits_both{true, "vr_kiu_portraits_both"};
     // AzaharFrame kiuaim: the portraits move with the subtitles (Subtitle Height; linked), or
     // degrees to the right and up from their own place.
     SwitchableSetting<bool> vr_kiu_portraits_linked{false, "vr_kiu_portraits_linked"};
@@ -1351,19 +1402,34 @@ struct Values {
     // AzaharFrame kiucam: a tap of the right stick's click in a battle in Angel's Aim: 0 switches
     // the camera, 1 Swap Screens (frame_xr/kiu_camera_tap.h).
     SwitchableSetting<u32, true> vr_kiu_stick_click{0, 0, 1, "vr_kiu_stick_click"};
+    // Angel's Aim: the button that dashes and dodges (frame_xr/input/kiu_dodge.h): 0 none, 1 L3
+    // while the stick is pushed, 2 B.
+    SwitchableSetting<u32, true> vr_kiu_dodge{0, 0, 2, "vr_kiu_dodge"};
     // AzaharFrame kiu60: Kid Icarus: Uprising at 60 pictures a second, read when the game starts
     // (core/file_sys/kiu_60fps.h).
     SwitchableSetting<bool> vr_kiu_60fps{Common::FrameProduct::kPc, "vr_kiu_60fps"};
+    // AzaharVR sm3dl: Super Mario 3D Land's built-in fixes (frame_xr/sm3dl_fixes.h), per game:
+    // 0 automatic (on in the build they were made with), 1 on, 2 off. The Cheats list's switches.
+    SwitchableSetting<u32, true> vr_sm3dl_wider_culling{0, 0, 2, "vr_sm3dl_wider_culling"};
+    SwitchableSetting<u32, true> vr_sm3dl_no_cutscene_bars{0, 0, 2, "vr_sm3dl_no_cutscene_bars"};
+    // AzaharVR dq8: Dragon Quest VIII's Culling Follows Head (frame_xr/dq8_fixes.h), per game:
+    // 0 automatic (on in the build it was made with), 1 on, 2 off.
+    SwitchableSetting<u32, true> vr_dq8_culling_follows_head{0, 0, 2,
+                                                             "vr_dq8_culling_follows_head"};
     // Optional PokeDaisy 3DS mod (off by default, per-game under Mods > PokeDaisy;
     // frame_xr/pokedaisy_3ds.h): Free Field Camera (right stick yaw/pitch + Gen 6 Circle Pad
-    // rotation), Field Camera Zoom (0: 1x, 1: 1.35x, 2: 1.75x), and Companion Location
-    // (0: Secondary Screen default, 1: Side Panel).
+    // rotation) and Field Camera Zoom (0: 1x, 1: 1.35x, 2: 1.75x). The Companion's three are
+    // the 3DS and DS games' both (common/pokedaisy_companion.h): on (read only, so on by
+    // default), Companion Location (0: Secondary Screen, 1: Side Panel, the default) and, out of
+    // VR, Show in Flat (over the Secondary Screen; DS games only so far).
     SwitchableSetting<bool> vr_pd3ds_camera{false, "vr_pd3ds_camera"};
     SwitchableSetting<u32, true> vr_pd3ds_zoom{0, 0, 2, "vr_pd3ds_zoom"};
     /// PokeDaisy (GBA/GB): how its HUD is drawn bigger: 0 MMPX, 1 xBRZ, 2 Same as Game, 3 Off
     SwitchableSetting<u32, true> vr_pokedaisy_hud_upscaling{0, 0, 3, "vr_pokedaisy_hud_upscaling"};
-    SwitchableSetting<bool> vr_pd3ds_companion{false, "vr_pd3ds_companion"};
-    SwitchableSetting<u32, true> vr_pd3ds_companion_location{0, 0, 1, "vr_pd3ds_companion_location"};
+    SwitchableSetting<bool> vr_pd3ds_companion{true, "vr_pd3ds_companion"};
+    SwitchableSetting<u32, true> vr_pd3ds_companion_location{1, 0, 1,
+                                                             "vr_pd3ds_companion_location"};
+    SwitchableSetting<bool> pd_companion_flat{false, "pd_companion_flat"};
     // AzaharFrame kiu: in a game's own file only: the Controls preset's values already decided
     // for this game (FrameXr::ControlsPresetField bits). A value the preset gave, or the game
     // already had, is never given again, so a later choice (Use Global Value too) stays.
@@ -1450,6 +1516,15 @@ struct Values {
                                                               "n3ds_color_correction_unused"};
     SwitchableSetting<u32, true> gb_palette{0, 0, 9, "gb_palette"};
     SwitchableSetting<bool> gba_map_layer_split{false, "gba_map_layer_split"};
+    // Custom Layer Depth (GBA): each layer moved from where the game's priority puts it, in % of
+    // the whole depth, + away (Common::LayerDepth::Custom)
+    SwitchableSetting<bool> gba_custom_layers{false, "gba_custom_layers"};
+    SwitchableSetting<s32, true> gba_layer_offset_bg0{0, -100, 100, "gba_layer_offset_bg0"};
+    SwitchableSetting<s32, true> gba_layer_offset_bg1{0, -100, 100, "gba_layer_offset_bg1"};
+    SwitchableSetting<s32, true> gba_layer_offset_bg2{0, -100, 100, "gba_layer_offset_bg2"};
+    SwitchableSetting<s32, true> gba_layer_offset_bg3{0, -100, 100, "gba_layer_offset_bg3"};
+    SwitchableSetting<s32, true> gba_layer_offset_sprites{0, -100, 100,
+                                                          "gba_layer_offset_sprites"};
     // Super Resolution: 0 Off, 1 AMD FidelityFX CAS, 2 Qualcomm SGSR 1.0, 3 Qualcomm SGSR 2
     SwitchableSetting<u32, true> vr_super_resolution{0, 0, 3, "vr_super_resolution"};
     SwitchableSetting<u32, true> vr_super_resolution_sharpness{75, 0, 100,
@@ -1630,6 +1705,12 @@ void ForEachConsoleSetting(F&& f) {
     f(v.gba_color_correction);
     f(v.gb_palette);
     f(v.gba_map_layer_split);
+    f(v.gba_custom_layers);
+    f(v.gba_layer_offset_bg0);
+    f(v.gba_layer_offset_bg1);
+    f(v.gba_layer_offset_bg2);
+    f(v.gba_layer_offset_bg3);
+    f(v.gba_layer_offset_sprites);
     f(v.vr_super_resolution);
     f(v.vr_super_resolution_sharpness);
     f(v.ds_super_resolution);

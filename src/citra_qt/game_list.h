@@ -178,6 +178,7 @@ private:
     GameListTreeView* tree_view = nullptr;
     QStandardItemModel* item_model = nullptr;
     GameListWorker* current_worker = nullptr;
+    u32 populate_generation = 0; ///< PopulateAsync run; a replaced worker's signals are dropped
     QFileSystemWatcher* watcher = nullptr;
     CompatibilityList compatibility_list;
 

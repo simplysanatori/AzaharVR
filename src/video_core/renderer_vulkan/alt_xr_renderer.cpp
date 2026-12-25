@@ -1444,6 +1444,10 @@ bool AltXrRenderer::ShowsInVr() const {
     return IsReady() && impl->XrShowsScreens();
 }
 
+bool AltXrRenderer::PictureWaiting() const {
+    return IsReady() && impl->presented_vr && impl->xr_target && impl->xr_target->Waiting();
+}
+
 AltGraphics AltXrRenderer::Graphics() const {
     const Instance& instance = *impl->instance;
     return {instance.GetPhysicalDevice(), instance.GetDevice(), instance.GetGraphicsQueue(),

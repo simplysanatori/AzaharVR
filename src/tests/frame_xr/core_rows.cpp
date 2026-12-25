@@ -5,6 +5,7 @@
 // Which rows of the in-game menu each console has (frame_xr/menu/core_rows.h).
 
 #include <algorithm>
+#include <array>
 #include <set>
 #include <string>
 #include <vector>
@@ -33,7 +34,11 @@ const std::set<Id> kOthersOnly{
     Id::DioramaVolume,   Id::DioramaAutoDepth, Id::DioramaShadows,
     // GB, GBA and DS: the Diorama's debug view, its shader, colour correction, the DS's screens
     Id::DsPrimaryScreen, Id::StereoDebugTint,  Id::DioramaShader, Id::ColorCorrection,
-    Id::GbPalette,       Id::GbaMapSplit};
+    Id::GbPalette,       Id::GbaMapSplit,
+    Id::CustomLayers,    Id::LayerBackground1, Id::LayerBackground2,
+    Id::LayerBackground3, Id::LayerBackground4, Id::LayerSprites,
+    // PokeDaisy's Companion in the window, DS games only so far
+    Id::PdCompanionFlat};
 
 /// Every console's.
 const std::set<Id> kCommon{
@@ -46,6 +51,7 @@ const std::set<Id> kCommon{
     Id::MoreSettings,     Id::SwitchToFlat,       Id::HelpHeader,    Id::ReportProblem,
     Id::AboutApp,         Id::ExperimentalHeader, Id::GamesHeader,
     Id::DownloadGameCovers, Id::DownloadThumbnails, Id::MoveScreensMode,
+    Id::CoversRomM,       Id::CoversGridKey,
     Id::PrimaryScreenSize, Id::FreeScreenPosition,
     Id::ControllerType, // AzaharVR pchelp
     Id::PcFaceButtons,
@@ -70,7 +76,9 @@ const std::set<Id> kTwoScreens{Id::HideBottomScreen, Id::GazeDimSecondary, Id::G
 const std::set<Id> kPicture{Id::InternalResolution, Id::TextureFilter};
 /// Each console's own colour rows (with the Diorama's shader switch)
 const std::set<Id> kGbColour{Id::ColorCorrection, Id::DioramaShader, Id::GbPalette};
-const std::set<Id> kGbaColour{Id::ColorCorrection, Id::DioramaShader, Id::GbaMapSplit};
+const std::set<Id> kGbaColour{Id::ColorCorrection,  Id::DioramaShader,    Id::GbaMapSplit,
+                              Id::CustomLayers,     Id::LayerBackground1, Id::LayerBackground2,
+                              Id::LayerBackground3, Id::LayerBackground4, Id::LayerSprites};
 const std::set<Id> kDsColour{Id::ColorCorrection, Id::DioramaShader, Id::DsPrimaryScreen};
 const std::set<Id> kSaves{Id::SavesHeader, Id::Autosave, Id::AutosaveEvery, Id::AutosaveKeep,
                           Id::AutosaveCard};
@@ -90,13 +98,16 @@ std::set<Id> Table(const CoreCaps& core) {
     return ids;
 }
 
-const std::set<Id> kTouch{Id::TouchpadTouch, Id::BottomScreenReticle, Id::ReticleSpeed,
+const std::set<Id> kTouch{Id::TouchpadTouch, Id::TouchpadSide, Id::TouchpadTouchLeft, Id::PointerDot,
+                          Id::BottomScreenReticle, Id::ReticleSpeed,
                           Id::ReticleAtEdge, Id::ReticleCenter, Id::ReticleStick,
                           Id::ReticleEdgeCStick};
 const std::set<Id> kDs =
     With(With(With(kTwoScreens, kTouch), kDsColour),
          {Id::DsConsoleMode, Id::DsTouchEnabled, Id::DsMicBlow, Id::DsLidToggle,
-          Id::DsScreenRotation});
+          Id::DsScreenRotation,
+          // PokeDaisy's Companion: the 3DS games' rows, and Show in Flat
+          Id::Pd3dsCompanion, Id::Pd3dsCompanionLocation, Id::PdCompanionFlat});
 
 std::vector<CoreCaps> OtherConsoles() {
     return {CoreCaps::ForGBA(), CoreCaps::ForGB(), CoreCaps::ForNDS(), CoreCaps::ForNDS(true)};
@@ -109,14 +120,26 @@ MenuModel Game(const CoreCaps& core) {
     return m;
 }
 
-/// The Ids drawn as targets on a view, scrolled from top to end.
+constexpr std::array kGraphicsPages{Page::More3d, Page::Picture, Page::Performance};
+
+/// The Ids drawn as targets on a view, scrolled from top to end (the Graphics section: on its
+/// pages too).
 std::set<Id> Drawn(const MenuModel& m, MenuView v) {
     std::set<Id> ids;
+    if (v.section == SettingsSection::Graphics && v.page == Page::Tabs) {
+        for (const Page page : kGraphicsPages) {
+            if (!DrawnRowIds(m, page).empty()) {
+                MenuView on_page = v;
+                on_page.page = page;
+                ids.merge(Drawn(m, on_page));
+            }
+        }
+    }
     Kit kit{1.0f};
     frame_xr::ui::Canvas canvas;
     TabMenu menu;
     for (float scroll = 0.0f; scroll <= 3000.0f; scroll += kRowH) {
-        v.scroll[static_cast<std::size_t>(v.tab)] = scroll;
+        ShownScroll(v, false) = scroll;
         canvas.Init(static_cast<int>(kPanelW), static_cast<int>(kPanelH));
         kit.Begin(canvas);
         menu.Draw(kit, m, v);
@@ -129,11 +152,14 @@ std::set<Id> Drawn(const MenuModel& m, MenuView v) {
 
 /// Whether a view has a place to press for the row (a greyed one has only its label's).
 bool Pressable(const MenuModel& m, MenuView v, Id id) {
+    if (v.section == SettingsSection::Graphics) {
+        v.page = PageOf(RowBehind(id, m.core));
+    }
     Kit kit{1.0f};
     frame_xr::ui::Canvas canvas;
     TabMenu menu;
     for (float scroll = 0.0f; scroll <= 3000.0f; scroll += kRowH) {
-        v.scroll[static_cast<std::size_t>(v.tab)] = scroll;
+        ShownScroll(v, false) = scroll;
         canvas.Init(static_cast<int>(kPanelW), static_cast<int>(kPanelH));
         kit.Begin(canvas);
         menu.Draw(kit, m, v);
@@ -387,11 +413,13 @@ TEST_CASE("Core rows: the menu draws what the table says", "[frame_xr][tabmenu]"
         {
             // without the chrome every game view has: tab buttons and the scope switch
             auto rows = Drawn(m, SettingsView(SettingsSection::Graphics));
-            for (const Id chrome : {Id::TabButton, Id::Scope, Id::ScopeMore, Id::Scrollbar}) {
+            for (const Id chrome : {Id::TabButton, Id::Scope, Id::ScopeMore, Id::Scrollbar,
+                                    Id::SlotsBack}) {
                 rows.erase(chrome);
             }
             std::set<Id> want{Id::SettingsSection, Id::OptimizePreset, Id::SuperResolution,
-                              Id::FrameGen, Id::Shader, Id::ColorCorrection};
+                              Id::FrameGen, Id::Shader, Id::ColorCorrection,
+                              Id::PictureSettings, Id::PerformanceSettings};
             if (core.has_internal_resolution) {
                 want.insert({Id::InternalResolution, Id::TextureFilter});
             }
@@ -479,7 +507,7 @@ std::set<Id> ControlsRows(const MenuModel& m, ControlsSection section) {
     return ids;
 }
 const std::set<Id> kButtons{Id::FaceButtons, Id::ShowControllers, Id::ControllersInFront};
-const std::set<Id> kPointing{Id::TouchpadTouch, Id::BottomScreenReticle, Id::ReticleSpeed,
+const std::set<Id> kPointing{Id::TouchpadTouch, Id::PointerDot, Id::BottomScreenReticle, Id::ReticleSpeed,
                              Id::ReticleAtEdge, Id::ReticleCenter,       Id::ReticleStick};
 } // namespace
 
@@ -492,10 +520,11 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Console).empty());
     CHECK(RowIds(Tab::Settings, m, SettingsSection::General) == General(true));
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Graphics) ==
-          std::vector<Id>{Id::Depth3d, Id::InternalResolution, Id::DynamicResolution,
+          std::vector<Id>{Id::InternalResolution, Id::DynamicResolution,
                           Id::TextureFilter, Id::OptimizePreset, Id::SuperResolution, Id::FrameGen,
                           Id::FoveatedRendering, Id::Shader, Id::AsyncShaders,
-                          Id::AccurateImageCopies, Id::ExperimentalHeader, Id::Synthetic3d,
+                          Id::AccurateImageCopies, Id::EvenFramePacing, Id::New3dsClock,
+                          Id::ExperimentalHeader, Id::Synthetic3d, Id::Depth3d,
                           Id::HudDepth, Id::Convergence, Id::CameraZoom, Id::SeeThroughSky,
                           Id::MotionClarityNormal, Id::MatchBottomNormal});
     const std::vector<Id> immersive{
@@ -506,15 +535,17 @@ TEST_CASE("Sections: a 3DS game's rows, in order", "[frame_xr][tabmenu]") {
         Id::ScreenAsPanel,  Id::HudSpacingX,   Id::HudSpacingY,        Id::MotionClarity,
         Id::MatchBottom};
     CHECK(RowIds(Tab::Settings, m, SettingsSection::Immersive) == immersive);
-    // Window Parallax (HoloWindow) under 3D Conversion while it is Z-Buffer 3D or Geometry 3D
+    // 3D Depth right under 3D Conversion; Window Parallax (HoloWindow) under them while it is
+    // Z-Buffer 3D or Geometry 3D
     for (const int conversion : {0, 1, 2}) {
         MenuModel c = m;
         c.synthetic_3d = conversion;
         const auto graphics = RowIds(Tab::Settings, c, SettingsSection::Graphics);
         const auto at = std::find(graphics.begin(), graphics.end(), Id::Synthetic3d);
         REQUIRE(at != graphics.end());
-        CHECK((std::next(at) != graphics.end() && *std::next(at) == Id::HoloWindow) ==
-              (conversion != 0));
+        REQUIRE(std::distance(at, graphics.end()) > 2);
+        CHECK(*std::next(at) == Id::Depth3d);
+        CHECK((*std::next(at, 2) == Id::HoloWindow) == (conversion != 0));
     }
     CHECK(ControlsRows(m, ControlsSection::Buttons) == kButtons);
     CHECK(ControlsRows(m, ControlsSection::Pointing) == kPointing);

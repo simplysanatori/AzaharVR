@@ -505,6 +505,72 @@ constexpr bool Captures3D(uint32_t capture_cnt) {
     return ((capture_cnt >> 29) & 3u) != 1u && (capture_cnt & (1u << 24)) != 0;
 }
 
+/// Over 1x: the screens (0 the top one) whose eyes' pictures of the frame are whole, so that the
+/// game's own is not shown on them. `all_lines`: every line was drawn for the eyes with the same
+/// screens; `draws`: engine A's and engine B's layers were drawn for the eyes; `no_scene`: a line
+/// of engine A showed 3D the eyes have none of.
+constexpr std::array<bool, 2> WholeScreens(bool all_lines, std::array<bool, 2> draws,
+                                           bool no_scene, bool a_on_top) {
+    const bool a = all_lines && draws[0] && !no_scene;
+    const bool b = all_lines && draws[1];
+    return {a_on_top ? a : b, a_on_top ? b : a};
+}
+
+/// What of the game's own picture over 1x is drawn at line 192, where its layers are put together
+/// and its screens finished. Everything before that line is drawn anyway: what a later frame needs
+/// (video memory, palettes, sprites, the prerendered layers) is there whatever is left out here.
+struct FlatDraws {
+    std::array<bool, 2> engines{true, true}; ///< engine A's and engine B's sprites and layers
+    bool final_pass = true;                  ///< both screens
+    std::array<bool, 2> screens{true, true}; ///< by screen: the picture is whole
+};
+
+/// `eyes`: there are eyes' pictures. `capture`: the frame captures (the game reads the picture, and
+/// the eyes may copy it). `keep`: drawn whatever the eyes have. `whole`: WholeScreens. A screen
+/// whose eyes' pictures are whole shows those, so its own picture is not needed: an engine only
+/// for such a screen is left out, and the final pass when both are.
+constexpr FlatDraws DrawsFlat(bool eyes, bool capture, bool keep, bool a_on_top,
+                              std::array<bool, 2> whole) {
+    FlatDraws draws;
+    if (!eyes || capture || keep) {
+        return draws;
+    }
+    const std::size_t a_screen = a_on_top ? 0 : 1;
+    draws.engines = {!whole[a_screen], !whole[1 - a_screen]};
+    draws.final_pass = !whole[0] || !whole[1];
+    draws.screens = {!whole[0], !whole[1]};
+    return draws;
+}
+
+/// Over 1x: whether an eye's copy of an engine's sprites (128 of 4 halfwords, x moved by
+/// ShiftSprite) puts the same sprites in the same order into melonDS's list as the game's own copy
+/// (`own`) does, with the same of everything but x: then their prerendered sprites, one 64 by 64
+/// cell of the atlas each, in the list's order, are the same. melonDS leaves a sprite out of the
+/// list when it is wholly to the left of the screen (x <= -its width, double for a double-size
+/// one); everything else that leaves one out is in what is not moved.
+constexpr bool SameSpriteList(const uint16_t* own, const uint16_t* eye) {
+    constexpr int kWidths[16] = {8, 16, 8, 8, 16, 32, 8, 8, 32, 32, 16, 8, 64, 64, 32, 8};
+    for (int i = 0; i < 512; i += 4) {
+        if (own[i] != eye[i] || own[i + 2] != eye[i + 2] ||
+            (own[i + 1] & ~0x1FFu) != (eye[i + 1] & ~0x1FFu)) {
+            return false;
+        }
+        const uint16_t attr0 = own[i];
+        const uint32_t type = (attr0 >> 8) & 3u;
+        if (type == 2) {
+            continue; // disabled
+        }
+        const int width = kWidths[(attr0 >> 14) | ((own[i + 1] & 0xC000) >> 12)] << (type == 3);
+        const auto left_of_screen = [width](uint16_t attr1) {
+            return static_cast<int>(static_cast<uint32_t>(attr1 & 0x1FFu) << 23) >> 23 <= -width;
+        };
+        if (left_of_screen(own[i + 1]) != left_of_screen(eye[i + 1])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /// Engine A's line is the same in both eyes: a display mode without layers (off, VRAM or memory
 /// display), or the scene in BG0 without a right eye's scene to go with it (the whole line is the
 /// left eye's then, layers too, so that nothing stands behind a scene that is on the screen).
@@ -513,6 +579,12 @@ constexpr bool Captures3D(uint32_t capture_cnt) {
 constexpr bool IsFlatLine(uint32_t dispcnt, bool bg0_on, bool right_has_scene) {
     const bool layers = ((dispcnt >> 16) & 3) == 1;
     return !layers || (LineShowsScene(dispcnt, bg0_on) && !right_has_scene);
+}
+
+/// AzaharVR: an engine's line is made of its layers. Else (a picture from memory, the screen off or
+/// blanked, the engine off) it has no backmost layer for See-Through Sky to take out.
+constexpr bool LineHasLayers(uint32_t dispcnt, bool enabled, bool forced_blank) {
+    return ((dispcnt >> 16) & 3) == 1 && enabled && !forced_blank;
 }
 
 /// Settings::values.ds_depth_on: which of the DS's screens Layer Depth is for, wherever they are

@@ -9,8 +9,11 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
+#include "common/frame_product.h"
+#include "common/frame_test_switches.h"
 
 namespace FrameXr::Vis {
 
@@ -142,6 +145,35 @@ inline constexpr int kFrameGenMaxGenerations = 3; // up to 4x total (30 -> 120 F
 
 constexpr bool FrameGenEnabled(uint32_t mode) {
     return mode >= 1 && mode <= kFrameGenMaxMode;
+}
+
+/// AzaharVR: the Quest and the XR Elite keep the top screen as the compositor's quads, so Frame
+/// Generation (it runs in the models' pass) never ran there, and an Adreno 650 that is already
+/// behind in DS games at 2x likely has no room for the pass and LSFG at 90 Hz (an estimate, not
+/// measured). Its rows are left out there and a stored mode (a config copied from a PC) is Off. AZAHARFRAME_XR_FRAME_GEN_STANDALONE=1
+/// (read at start) offers it there for a test: the rows, and the pass for it (proj_path.h).
+inline constexpr const char* kFrameGenStandaloneSwitch = "AZAHARFRAME_XR_FRAME_GEN_STANDALONE";
+
+inline bool FrameGenStandaloneFrom(const std::optional<std::string>& v) {
+    return v && *v == "1";
+}
+
+/// Whether this build offers Frame Generation (`standalone`: Quest, XR Elite).
+constexpr bool FrameGenOffered(bool standalone, bool test_switch) {
+    return !standalone || test_switch;
+}
+
+/// The mode in effect: the stored one where Frame Generation is offered, else Off.
+constexpr uint32_t FrameGenModeIn(uint32_t stored, bool offered) {
+    return offered ? stored : 0;
+}
+
+/// FrameGenOffered for this build, the switch read once.
+inline bool FrameGenOfferedHere() {
+    static const bool offered = FrameGenOffered(
+        Common::FrameProduct::kQuest,
+        FrameGenStandaloneFrom(Common::FrameTestSwitches::Value(kFrameGenStandaloneSwitch)));
+    return offered;
 }
 
 /// Fixed multiplier for modes 1 (2x) and 2 (3x); returns 1 for Off or Target-FPS modes.

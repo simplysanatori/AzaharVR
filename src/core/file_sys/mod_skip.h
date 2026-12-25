@@ -7,7 +7,7 @@
 // in Angel's Aim (frame_xr/kiu_first_person.h LeaveOutCStickModFor). The frontend sets them
 // before the game loads and clears them before the next one; the mod library's own state
 // (which mods are on) is never touched. Read by ncch_container.cpp (exheader.bin, the ExeFS
-// files, the code patches) and layered_fs.cpp (romfs/ and romfs_ext/ files).
+// files, the code patches and their manifest) and layered_fs.cpp (romfs/ and romfs_ext/ files).
 
 #pragma once
 
@@ -57,6 +57,23 @@ inline void Set(std::string_view mods_dir, const std::vector<std::string>& files
             Detail::g_rel.insert(rel);
         }
     }
+}
+
+/// AzaharVR timing: leaves out these files too, next to the ones of the same folder before (the
+/// loader's own, for a mod made for another build of the game: code_manifest.h).
+inline void Add(std::string_view mods_dir, const std::vector<std::string>& files) {
+    std::vector<std::string> all = files;
+    {
+        std::scoped_lock lock{Detail::g_mutex};
+        std::string dir = Detail::Normal(mods_dir);
+        if (!dir.empty() && dir.back() != '/') {
+            dir += '/';
+        }
+        if (dir == Detail::g_dir) {
+            all.insert(all.end(), Detail::g_rel.begin(), Detail::g_rel.end());
+        }
+    }
+    Set(mods_dir, all);
 }
 
 inline void Clear() {

@@ -466,6 +466,8 @@ int main(int argc, char** argv) {
         const std::string a = argv[i];
         if (a == "--diagram-only") {
             diagram_only = true;
+        } else if (a == "--one-list") { // the Graphics section without its pages, to compare
+            SetGraphicsRowsBehindPages(false);
         } else if (a == "--picture") {
             picture_only = true; // AzaharVR ctlpng: --scheme's built-in picture, no models
         } else if (a == "--page" && i + 1 < argc) {
@@ -605,8 +607,8 @@ int main(int argc, char** argv) {
                    static_cast<int>(kPanelH * px_per_dp + 0.5f));
         kit.Begin(panel);
         menu.Draw(kit, m, v);
-        if (v.scroll[static_cast<int>(v.tab)] < 0.0f) { // -1: scrolled to the end
-            v.scroll[static_cast<int>(v.tab)] = menu.MaxScroll();
+        if (float& scroll = ShownScroll(v, false); scroll < 0.0f) { // -1: scrolled to the end
+            scroll = menu.MaxScroll();
             panel.Init(panel.w, panel.h);
             menu.Draw(kit, m, v);
         }
@@ -1688,7 +1690,8 @@ int main(int argc, char** argv) {
         MenuModel gn = pg;
         gn.immersive_mode = 0;
         MenuView gnv = settings(SettingsSection::Graphics);
-        gnv.scroll[static_cast<int>(Tab::Settings)] = -1.0f;
+        gnv.page = Page::Performance;
+        ShownScroll(gnv, false) = -1.0f;
         gnv.hover = {Id::MotionClarityNormal, kLabelIndex};
         gnv.tooltip = Id::MotionClarityNormal;
         ok &= shot("fixa-1-graphics-motion-clarity-tooltip", gn, gnv);
@@ -1798,13 +1801,16 @@ int main(int argc, char** argv) {
     MenuModel rm = pg;
     rm.internal_resolution = 3;
     v = settings(SettingsSection::Graphics);
+    v.page = Page::Performance;
     v.hover = {Id::DynamicResolution};
     ok &= shot("5f-settings-renderer", rm, v);
+    v.page = Page::Tabs;
     v.open_menu = Id::InternalResolution;
     v.hover = {Id::InternalResolution, 3};
     ok &= shot("5g-settings-resolution-menu", rm, v);
     v.open_menu = Id::None;
     rm.internal_resolution = 1;
+    v.page = Page::Performance;
     v.hover = {Id::DynamicResolution, kLabelIndex};
     v.tooltip = Id::DynamicResolution;
     ok &= shot("5h-settings-dynamic-at-1x", rm, v);
@@ -1815,6 +1821,7 @@ int main(int argc, char** argv) {
         ic.internal_resolution = 3;
         ic.accurate_image_copies = 1;
         v = settings(SettingsSection::Graphics);
+        v.page = Page::Performance;
         static constexpr const char* kNames[] = {"off", "automatic", "on"};
         for (int i = 0; i < 3; i++) {
             v.hover = {Id::AccurateImageCopies, i};
@@ -2003,7 +2010,8 @@ int main(int argc, char** argv) {
         cv.controls_section = ControlsSection::Motion;
         ok &= shot("4j-controls-motion", pg, cv);
         MenuView ev = settings(SettingsSection::Graphics);
-        ev.scroll[static_cast<int>(Tab::Settings)] = -1.0f;
+        ev.page = Page::Performance;
+        ShownScroll(ev, false) = -1.0f;
         ok &= shot("5p-settings-graphics-end", pg, ev);
     }
 
@@ -2115,7 +2123,8 @@ int main(int argc, char** argv) {
         MenuView gv;
         gv.tab = Tab::Settings;
         gv.section = SettingsSection::Graphics;
-        gv.scroll[static_cast<int>(Tab::Settings)] = 100.0f;
+        gv.page = Page::Performance;
+        ShownScroll(gv, false) = 100.0f;
         ok &= shot("scroll-settings-idle", m, gv);
         const Scrolling::Bar gbar = menu.Layout().bar;
         gv.hover = {Id::Scrollbar};
@@ -3518,9 +3527,11 @@ int main(int argc, char** argv) {
         dm.layer_depth = 2;
         ok &= shot("depth-ds-2-level-2", dm, settings(SettingsSection::Graphics));
         dm.depth_on = 2;
-        ok &= shot("depth-ds-3-bottom", dm, settings(SettingsSection::Graphics));
+        MenuView more = settings(SettingsSection::Graphics); // Depth On, Depth Follows
+        more.page = Page::More3d;
+        ok &= shot("depth-ds-3-bottom", dm, more);
         dm.depth_by_slot = true;
-        ok &= shot("depth-ds-4-slots", dm, settings(SettingsSection::Graphics));
+        ok &= shot("depth-ds-4-slots", dm, more);
         dm.depth_by_slot = false;
         dm.core.depth_per_screen = false;
         dm.core = CoreCaps::ForGBA();
@@ -3685,14 +3696,20 @@ int main(int argc, char** argv) {
             MenuModel am = gm;
             am.notice.kind = ModsDialogKind::Notice;
             am.notice.mod = Text::kAskTitle;
-            am.notice.other = Text::AskBody(12, false);
+            am.notice.other = Text::AskBody(12, false, {true, true, true});
             am.notice.confirm = Text::kAskYes;
             am.notice.cancel = Text::kAskNo;
             gv = {};
             gv.tab = Tab::Games;
             ok &= shot("games-9-ask", am, gv);
-            am.notice.other = Text::AskBody(12, true);
+            am.notice.other = Text::AskBody(12, true, {false, true, false});
             ok &= shot("games-10-ask-found", am, gv);
+            am.notice.mod = Text::kSignInTitle;
+            am.notice.other = std::string(Text::kSignInBody) + "\nhttps://romm.example/pair";
+            am.notice.rows = {{Text::kCode, "ABCD-EFGH"}};
+            am.notice.confirm = Text::kCancel;
+            am.notice.cancel.clear();
+            ok &= shot("games-11-sign-in", am, gv);
         }
         gv = {};
         gv.tab = Tab::Games;
@@ -3715,5 +3732,31 @@ int main(int argc, char** argv) {
     v = {};
     v.tab = Tab::Main;
     ok &= shot("main", m, v);
+    // The Graphics section's list and its pages, a 3DS game and a DS one (--only pages-). New
+    // shots go after these: the ones before them keep their order.
+    if (GraphicsRowsBehindPages()) {
+        MenuModel ds = pg;
+        ds.core = CoreCaps::ForNDS();
+        ds.core.layer_depth = true; // as NdsCore says it
+        ds.core.depth_per_screen = true;
+        ds.game_title = "Mario Kart DS";
+        ds.immersive_mode = 0;
+        ds.layer_depth = 2;
+        MenuModel n3ds = pg;
+        for (const Id id : {Id::HudDepth, Id::CameraZoom, Id::TextureFilter}) {
+            n3ds.game_value[static_cast<std::size_t>(id)] = true;
+        }
+        for (const auto& [name, gm] : {std::pair{"3ds", &n3ds}, std::pair{"ds", &ds}}) {
+            const std::string n = std::string("pages-") + name;
+            MenuView gv = settings(SettingsSection::Graphics);
+            ok &= shot(n + "-1-graphics", *gm, gv);
+            gv.page = Page::More3d;
+            ok &= shot(n + "-2-more-3d", *gm, gv);
+            gv.page = Page::Picture;
+            ok &= shot(n + "-3-picture", *gm, gv);
+            gv.page = Page::Performance;
+            ok &= shot(n + "-4-performance", *gm, gv);
+        }
+    }
     return ok ? 0 : 1;
 }

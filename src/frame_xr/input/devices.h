@@ -90,7 +90,7 @@ void CancelListen();
 
 void SetTouchpadDevice(const std::string& id);
 std::string TouchpadDevice();
-PadSample GetTouchpad(const std::string& id);
+TouchpadPick GetTouchpad(const std::string& id);
 
 /// The process-wide hub (InputBridge, the tests of the program glue).
 GamepadHub& Hub();

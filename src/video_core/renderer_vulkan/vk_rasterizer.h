@@ -17,6 +17,7 @@
 #include "video_core/renderer_vulkan/vk_render_manager.h"
 #include "video_core/renderer_vulkan/vk_stream_buffer.h"
 #include "video_core/renderer_vulkan/vk_texture_runtime.h"
+#include "video_core/vr_sky_draw.h" // Next-gen 3D
 
 namespace Frontend {
 class EmuWindow;
@@ -311,6 +312,8 @@ private:
     };
     std::array<EyeUnitBound, 4> eye_units{}; ///< SyncTextureUnits's, units 0-3
     float parallax_holo = 0.0f; ///< SyncLeftEyeShift's Window Parallax, for this draw's right eye
+    VideoCore::SkyDraw::Pictures sky_pictures; ///< True 3D: what tells the sky's draws
+    bool sky_draw = false;                     ///< this draw is the sky: at the far plane
     bool eye_units_ok = true;                ///< false: a cube unit (not bound again)
     VideoCore::KiuSky::Ages kiu_sky_ages;
     static constexpr u32 kKiuSkyLayers = 6; ///< the sky and up to five layers

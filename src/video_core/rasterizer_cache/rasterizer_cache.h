@@ -45,7 +45,7 @@ RasterizerCache<T>::RasterizerCache(Memory::MemorySystem& memory_,
                                     Pica::RegsInternal& regs_, RendererBase& renderer_)
     : memory{memory_}, custom_tex_manager{custom_tex_manager_}, runtime{runtime_}, regs{regs_},
       renderer{renderer_}, resolution_scale_factor{renderer.GetResolutionScaleFactor()},
-      filter{Settings::values.texture_filter.GetValue()},
+      sample_count{renderer.GetSampleCount()}, filter{Settings::values.texture_filter.GetValue()},
       dump_textures{Settings::values.dump_textures.GetValue()},
       use_custom_textures{Settings::values.custom_textures.GetValue()} {
     using TextureConfig = Pica::TexturingRegs::TextureConfig;
@@ -127,12 +127,15 @@ void RasterizerCache<T>::TickFrame() {
     }
 
     const u32 scale_factor = renderer.GetResolutionScaleFactor();
+    const u32 samples = renderer.GetSampleCount();
     const bool resolution_scale_changed = resolution_scale_factor != scale_factor;
+    const bool sample_count_changed = sample_count != samples;
     const bool use_custom_texture_changed =
         Settings::values.custom_textures.GetValue() != use_custom_textures;
 
-    if (resolution_scale_changed || use_custom_texture_changed) {
+    if (resolution_scale_changed || use_custom_texture_changed || sample_count_changed) {
         resolution_scale_factor = scale_factor;
+        sample_count = renderer.GetSampleCount();
         use_custom_textures = Settings::values.custom_textures.GetValue();
         if (use_custom_textures) {
             custom_tex_manager.FindCustomTextures();
@@ -145,6 +148,15 @@ void RasterizerCache<T>::TickFrame() {
 }
 
 template <class T>
+void RasterizerCache<T>::SentenceSurface(SurfaceId surface_id) {
+    sentenced.push_back({
+        .surface_id = surface_id,
+        .resource_tick = runtime.GetResourceTick(),
+        .frame = renderer.GetCurrentFrame(),
+    });
+}
+
+template <class T>
 void RasterizerCache<T>::RunGarbageCollector(bool free_all) {
     // Many at once take long (25 to 50 ms on a Quest 2, after Kid Icarus's scene changes): a few
     // milliseconds a frame, the rest in the next ones, unless they pile up.
@@ -153,18 +165,20 @@ void RasterizerCache<T>::RunGarbageCollector(bool free_all) {
     const bool all = sentenced.size() > kMost || free_all;
     const auto start = std::chrono::steady_clock::now();
     const u64 resource_free_tick = runtime.GetResourceFreeTick();
+    const u64 current_frame = renderer.GetCurrentFrame();
     for (auto it = sentenced.begin(); it != sentenced.end();) {
-        const auto [surface_id, resource_last_used_tick] = *it;
         // Tick-values less than or equal to the current resource-tick are possibly still in-use.
         // Tick-values larger than the current resource-tick are not being utilized anymore and can
         // be safely deleted.
-        if (resource_free_tick <= resource_last_used_tick) {
-            // Resource is still in-use, skip deletion
+        const bool in_use = resource_free_tick <= it->resource_tick;
+        // Keep recently sentenced surfaces for a few frames. AzaharFrame: not when all are to go.
+        const bool recyclable = !all && current_frame < it->frame + RECYCLE_FRAMES;
+        if (in_use || recyclable) {
             it++;
             continue;
         }
-        RemoveFramebuffers(surface_id);
-        slot_surfaces.erase(surface_id);
+        RemoveFramebuffers(it->surface_id);
+        slot_surfaces.erase(it->surface_id);
         it = sentenced.erase(it);
         if (!all && std::chrono::steady_clock::now() - start >= kBudget) {
             break;
@@ -200,7 +214,7 @@ void RasterizerCache<T>::RemoveTextureCubeFace(SurfaceId surface_id) {
         }
         if (std::none_of(cube.face_ids.begin(), cube.face_ids.end(),
                          [](SurfaceId id) { return id; })) {
-            sentenced.emplace_back(cube.surface_id, runtime.GetResourceTick());
+            SentenceSurface(cube.surface_id);
             it = texture_cube_cache.erase(it);
         } else {
             it++;
@@ -340,6 +354,7 @@ bool RasterizerCache<T>::AccelerateDisplayTransfer(const Pica::DisplayTransferCo
                                                          : config.output_height.Value();
     dst_params.is_tiled = config.input_linear != config.dont_swizzle;
     dst_params.pixel_format = PixelFormatFromGPUPixelFormat(config.output_format);
+    dst_params.sample_count = sample_count;
     dst_params.UpdateParams();
 
     // Using flip_vertically alongside crop_input_lines produces skewed output on hardware.
@@ -380,6 +395,7 @@ bool RasterizerCache<T>::AccelerateDisplayTransfer(const Pica::DisplayTransferCo
     }
 
     dst_params.res_scale = slot_surfaces[src_surface_id].res_scale;
+    dst_params.sample_count = slot_surfaces[src_surface_id].sample_count;
 
     const auto [dst_surface_id, dst_rect] =
         GetSurfaceSubRect(dst_params, ScaleMatch::Upscale, false);
@@ -839,8 +855,10 @@ void RasterizerCache<T>::CopySurface(Surface& src_surface, Surface& dst_surface,
 
     const u32 src_scale = src_surface.res_scale;
     const u32 dst_scale = dst_surface.res_scale;
-    if (src_scale > dst_scale) {
-        dst_surface.ScaleUp(src_scale);
+    const u32 src_sample_count = src_surface.sample_count;
+    const u32 dst_sample_count = dst_surface.sample_count;
+    if ((src_scale > dst_scale) || (src_sample_count > dst_sample_count)) {
+        dst_surface.ScaleUp(src_scale, src_sample_count);
     }
 
     const auto src_rect = src_surface.GetScaledSubRect(subrect_params);
@@ -909,6 +927,7 @@ typename RasterizerCache<T>::SurfaceRect_Tuple RasterizerCache<T>::GetSurfaceSub
         if (surface_id) {
             SurfaceParams new_params = slot_surfaces[surface_id];
             new_params.res_scale = params.res_scale;
+            new_params.sample_count = params.sample_count;
 
             surface_id = CreateSurface(new_params, create_initial_flags);
             RegisterSurface(surface_id);
@@ -991,7 +1010,7 @@ SurfaceId RasterizerCache<T>::GetTextureSurface(const Pica::Texture::TextureInfo
         SurfaceId tmp_surface_id = CreateSurface(params, initial_flags);
         Surface& src_surface = slot_surfaces[src_surface_id];
         Surface& tmp_surface = slot_surfaces[tmp_surface_id];
-        sentenced.emplace_back(tmp_surface_id, runtime.GetResourceTick());
+        SentenceSurface(tmp_surface_id);
 
         const TextureBlit blit = {
             .src_level = src_surface.LevelOf(params.addr),
@@ -1116,6 +1135,7 @@ FramebufferHelper<T> RasterizerCache<T>::GetFramebufferSurfaces(bool using_color
     SurfaceParams color_params;
     color_params.is_tiled = true;
     color_params.res_scale = resolution_scale_factor;
+    color_params.sample_count = sample_count;
     color_params.width = config.GetWidth();
     color_params.height = config.GetHeight();
     SurfaceParams depth_params = color_params;
@@ -1280,12 +1300,16 @@ SurfaceId RasterizerCache<T>::FindMatch(const SurfaceParams& params, ScaleMatch 
     SurfaceId match_id{};
     bool match_valid = false;
     u32 match_scale = 0;
+    u8 match_sample_count = 0;
     SurfaceInterval match_interval{};
 
     ForEachSurfaceInRegion(params.addr, params.size, [&](SurfaceId surface_id, Surface& surface) {
         const bool res_scale_matched = match_scale_type == ScaleMatch::Exact
                                            ? (params.res_scale == surface.res_scale)
                                            : (params.res_scale <= surface.res_scale);
+        const bool sample_count_matched = match_scale_type == ScaleMatch::Exact
+                                              ? (params.sample_count == surface.sample_count)
+                                              : (params.sample_count <= surface.sample_count);
         const bool is_valid =
             True(find_flags & MatchFlags::Copy)
                 ? true
@@ -1305,11 +1329,16 @@ SurfaceId RasterizerCache<T>::FindMatch(const SurfaceParams& params, ScaleMatch 
                 surface.type != SurfaceType::Fill)
                 return;
 
+            if (!sample_count_matched && match_scale_type != ScaleMatch::Ignore &&
+                surface.type != SurfaceType::Fill)
+                return;
+
             // Found a match, update only if this is better than the previous one
             auto UpdateMatch = [&] {
                 match_id = surface_id;
                 match_valid = is_valid;
                 match_scale = surface.res_scale;
+                match_sample_count = surface.sample_count;
                 match_interval = surface_interval;
             };
 
@@ -1317,6 +1346,13 @@ SurfaceId RasterizerCache<T>::FindMatch(const SurfaceParams& params, ScaleMatch 
                 UpdateMatch();
                 return;
             } else if (surface.res_scale < match_scale) {
+                return;
+            }
+
+            if (surface.sample_count > match_sample_count) {
+                UpdateMatch();
+                return;
+            } else if (surface.sample_count < match_sample_count) {
                 return;
             }
 
@@ -1651,7 +1687,7 @@ bool RasterizerCache<T>::UploadCustomSurface(SurfaceId surface_id, SurfaceInterv
             if (!replaced.IsCustom()) {
                 replaced.flags &= ~SurfaceFlagBits::Custom;
             }
-            sentenced.emplace_back(old_id, runtime.GetResourceTick());
+            SentenceSurface(old_id);
         }
 
         // swap_and_insert can grow slot_surfaces, so the reference above may be dangling
@@ -1794,8 +1830,9 @@ SurfaceRegions RasterizerCache<T>::ValidateByRestride(SurfaceId surface_id,
 
     Surface& source = slot_surfaces[source_id];
     Surface& surface = slot_surfaces[surface_id];
-    if (source.res_scale > surface.res_scale) {
-        surface.ScaleUp(source.res_scale);
+    if (source.res_scale > surface.res_scale || source.sample_count > surface.sample_count) {
+        surface.ScaleUp(std::max(source.res_scale, surface.res_scale),
+                        std::max(source.sample_count, surface.sample_count));
     }
 
     const u32 rows = surface.is_tiled ? 8 : 1;
@@ -1852,8 +1889,9 @@ bool RasterizerCache<T>::ValidateByReinterpretation(Surface& surface, SurfacePar
             return false;
         }
         const u32 res_scale = src_surface.res_scale;
-        if (res_scale > surface.res_scale) {
-            surface.ScaleUp(res_scale);
+        const u8 sample_count = src_surface.sample_count;
+        if ((res_scale > surface.res_scale) || (sample_count > surface.sample_count)) {
+            surface.ScaleUp(res_scale, sample_count);
         }
         const PAddr addr = boost::icl::lower(interval);
         const SurfaceParams copy_params = surface.FromInterval(copy_interval);
@@ -2043,29 +2081,42 @@ template <class T>
 SurfaceId RasterizerCache<T>::CreateSurface(const SurfaceParams& params,
                                             const SurfaceFlagBits& initial_flags) {
     const SurfaceId surface_id = [&] {
-        const u64 resource_free_tick = runtime.GetResourceFreeTick();
+        const u64 resource_recycle_tick = runtime.GetResourceRecycleTick();
         // Try to find a matching texture in the deletion queue
-        const auto it = std::find_if(sentenced.begin(), sentenced.end(), [&](const auto& pair) {
-            return (slot_surfaces[pair.first] == params) &&
-                   // Only recycle the texture if its resolution scale is equal or less than the
-                   // incoming texture
-                   (slot_surfaces[pair.first].res_scale <= params.res_scale) &&
-                   // Only recycle the texture if the texture runtime is completely done with it
-                   (resource_free_tick > pair.second);
+        const auto it = std::find_if(sentenced.begin(), sentenced.end(), [&](const auto& entry) {
+            const Surface& surface = slot_surfaces[entry.surface_id];
+            return
+                // Only recycle the texture if:
+                // The texture-runtime allows it to be reused
+                (resource_recycle_tick > entry.resource_tick)
+                // The surface parameters match the incoming texture
+                && (surface == params)
+                // Its resolution scale is equal or less than the incoming texture
+                && (surface.res_scale <= params.res_scale)
+                // Its sample count is equal or less than the incoming texture
+                && (surface.sample_count <= params.sample_count);
         });
         // If a matching texture was found in the deletion queue, recycle it.
         if (it != sentenced.end()) {
-            const SurfaceId surface_id = it->first;
+            const SurfaceId surface_id = it->surface_id;
             sentenced.erase(it);
+            // AzaharVR: a new use: what was noted about the old contents goes (the 3D features'
+            // depth records, and that it was a render target, which keeps custom textures off it).
+            Surface& recycled = slot_surfaces[surface_id];
+            recycled.sky_clear_depth = 1.0f;
+            recycled.depth_draws_w = 0;
+            recycled.depth_draws_z = 0;
+            recycled.depth_shown = false;
+            recycled.flags &= ~SurfaceFlagBits::RenderTarget;
             return surface_id;
         }
         return slot_surfaces.insert(runtime, params, initial_flags);
     }();
     Surface& surface = slot_surfaces[surface_id];
-    if (params.res_scale > surface.res_scale) {
+    if ((params.res_scale > surface.res_scale) || (params.sample_count > surface.sample_count)) {
         // Texture is going to be upscaled, remove any previous framebuffer references
         RemoveFramebuffers(surface_id);
-        surface.ScaleUp(params.res_scale);
+        surface.ScaleUp(params.res_scale, params.sample_count);
     }
     surface.MarkInvalid(surface.GetInterval());
     return surface_id;
@@ -2136,7 +2187,7 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
 
     if (surface.type != SurfaceType::Fill) {
         RemoveTextureCubeFace(surface_id);
-        sentenced.emplace_back(surface_id, runtime.GetResourceTick());
+        SentenceSurface(surface_id);
         return;
     }
 

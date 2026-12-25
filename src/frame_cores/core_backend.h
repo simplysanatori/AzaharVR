@@ -97,6 +97,10 @@ struct FrameOutput {
     uint32_t updated_options = 0;
     uint32_t updated_options_on = 0;
     bool caps_changed = false; ///< GetCapabilities gives others than before the frame
+    /// The frame is not to be shown, and its pictures are of no use: drawn without the eyes'
+    /// pictures while one drawn before was still waiting to be shown (SetPictureWaiting). The one
+    /// shown before stays.
+    bool unshown = false;
 };
 
 /// Internal emulation backend interface implemented by GbaCore, GbCore, and NdsCore.
@@ -173,6 +177,10 @@ public:
     virtual void SetDepthOnSecondary(bool /*on*/) {}
     /// DS 3D scene depth strength (0 to 100 %), from the next frame.
     virtual void SetDs3dDepth(uint32_t /*pct*/) {}
+    /// Before a frame: what says a picture the host was given is still waiting to be shown, which a
+    /// core drawing Layer Depth may ask once in it, for the frame after; it may then come out
+    /// FrameOutput::unshown (NdsDepth::SkipUnseen). Empty: never asked.
+    virtual void SetPictureWaiting(std::function<bool()> /*waiting*/) {}
     /// The Secondary Screen's next page (GBA games), from the next frame.
     virtual void TurnPage() {}
     /// An option of the driver's (GBA and Game Boy games), between frames.

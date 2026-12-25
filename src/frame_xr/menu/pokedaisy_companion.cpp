@@ -2,7 +2,7 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 #include "frame_xr/menu/pokedaisy_companion.h"
 

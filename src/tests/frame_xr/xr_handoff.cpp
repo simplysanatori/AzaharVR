@@ -85,9 +85,12 @@ TEST_CASE("XrHandoff: a frame while the last is in flight is spilled, the newest
     const auto rel2 = h.NextJob(); // the handoff thread waits for tick 2
     REQUIRE(rel2.kind == JobKind::ReleaseDirect);
 
+    REQUIRE_FALSE(h.Waiting()); // a direct frame in flight is taken
     const auto f3 = h.BeginFrame(true);
     REQUIRE(f3.path == Path::Spill); // not a wait
+    REQUIRE_FALSE(h.Waiting());      // still being drawn
     h.EndFrame(f3, 3);
+    REQUIRE(h.Waiting()); // AzaharVR (NdsDepth::SkipUnseen): the next one would replace it
     // Frame 4 comes before the handoff thread got to frame 3: it takes frame 3's slot.
     const auto f4 = h.BeginFrame(true);
     REQUIRE(f4.path == Path::Spill);
@@ -101,6 +104,7 @@ TEST_CASE("XrHandoff: a frame while the last is in flight is spilled, the newest
     const auto copy = h.NextJob();
     REQUIRE(copy.kind == JobKind::CopySpill);
     REQUIRE(copy.tick == 4); // the newest frame, never frame 3
+    REQUIRE_FALSE(h.Waiting()); // taken: being copied
 
     // While frame 4 is copied, frame 5 goes to the other slot, not over the one being read.
     const auto f5 = h.BeginFrame(true);

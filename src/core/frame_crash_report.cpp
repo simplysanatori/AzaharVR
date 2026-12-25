@@ -21,6 +21,7 @@
 #include <fmt/format.h>
 
 #include "common/alt_core_types.h"
+#include "common/frame_app.h"
 #include "common/settings.h"
 #include "frame_xr/immersive_names.h" // AzaharFrame kiu: header only
 
@@ -320,7 +321,7 @@ bool PidIsAzahar(int pid) {
     while (!comm.empty() && (comm.back() == '\n' || comm.back() == ' ')) {
         comm.pop_back();
     }
-    return comm == "azahar";
+    return comm == Common::FrameApp::Get().process;
 #else
     return false;
 #endif
@@ -381,7 +382,7 @@ std::string ReasonText(Kind kind) {
     case Kind::GameFatal:
         return "The Game Hit a Fatal Error";
     case Kind::Crashed:
-        return "Azahar Crashed";
+        return std::string(Common::FrameApp::Get().short_name) + " Crashed";
     case Kind::Manual:
         return {}; // the player says what happened
     case Kind::Unexpected:
@@ -771,7 +772,7 @@ Report Build(const LastRun& run, bool out_of_memory, const Context& ctx) {
     Report r;
     r.kind = Classify(run, out_of_memory);
     r.reason = ReasonText(r.kind);
-    r.headline = "Azahar Closed Unexpectedly";
+    r.headline = std::string(Common::FrameApp::Get().short_name) + " Closed Unexpectedly";
     r.detail = sc.Apply(run.detail);
     if (run.cause == Common::FrameCrash::Cause::Stuck && r.detail.empty()) {
         r.detail = "The game didn't stop when asked";
@@ -886,7 +887,8 @@ Report BuildManual(const LastRun& now, const Context& ctx) {
 
 std::string ReportText(const Report& r) {
     const bool manual = r.kind == Kind::Manual;
-    std::string s = manual ? "Azahar for Frame Problem Report\n\n" : "Azahar for Frame Crash Report\n\n";
+    std::string s = Common::FrameApp::Get().long_name;
+    s += manual ? " Problem Report\n\n" : " Crash Report\n\n";
     const auto row = [&](std::string_view label, std::string_view value) {
         if (!value.empty()) {
             s += fmt::format("{}: {}\n", label, value);
@@ -1058,7 +1060,7 @@ std::string MakeZip(const std::vector<std::pair<std::string, std::string>>& file
 }
 
 std::string ZipName(long long unix_time) {
-    return "azaharframe-report-" + LocalTime(unix_time, "%Y%m%d-%H%M%S") + ".zip";
+    return Common::FrameApp::Get().id + std::string("-report-") + LocalTime(unix_time, "%Y%m%d-%H%M%S") + ".zip";
 }
 
 std::string SaveZip(const Report& r, const std::string& dir, long long unix_time,

@@ -894,3 +894,63 @@ TEST_CASE("Remap: the keyboard's page: keys, Open Menu, Modifier", "[frame_xr]")
         }
     }
 }
+
+// Share Buttons (global): on, a pressed Frame button is added to the 3DS button and no other one
+// loses it; pressing the one it has takes it off. Off is the swap above.
+TEST_CASE("Remap: Share Buttons off swaps as always", "[frame_xr]") {
+    Remap r = Started();
+    r.SetShare(false);
+    REQUIRE(r.Choose(B::Down) == Remap::Event::Listening);
+    // The 3DS A has the Frame's A: Down takes it and A gets Down's old control.
+    REQUIRE(r.Press(C(Control::A)) == Remap::Event::Swapped);
+    REQUIRE(r.Table()[B::Down] == C(Control::A));
+    REQUIRE(r.Table()[B::A] == C(Control::DpadDown));
+}
+
+TEST_CASE("Remap: Share Buttons on adds a button and leaves the others alone", "[frame_xr]") {
+    Remap r = Started();
+    r.SetShare(true);
+    // One Frame button for two 3DS buttons: the 3DS A (the Frame's A) also on D-pad down.
+    REQUIRE(r.Choose(B::Down) == Remap::Event::Listening);
+    REQUIRE(r.Press(C(Control::A)) == Remap::Event::Added);
+    REQUIRE(r.Listening() == -1);
+    REQUIRE(r.Table()[B::Down] == C(Control::A));
+    REQUIRE(r.Table()[B::A] == C(Control::A)); // still there
+    REQUIRE(RemapButtonsOn(r.Table(), C(Control::A)) == ((1u << B::A) | (1u << B::Down)));
+    // The rest of the table is as it was.
+    RemapTable expected = Defaults();
+    expected[B::Down] = C(Control::A);
+    REQUIRE(r.Table() == expected);
+    // A button nobody had is added the same way, and Share survives a new Begin.
+    r.Begin(Defaults(), Defaults());
+    REQUIRE(r.Share());
+    r.Choose(B::Home);
+    REQUIRE(r.Press(C(Control::X)) == Remap::Event::Added);
+    REQUIRE(r.Table()[B::Home] == C(Control::X));
+    REQUIRE(r.Table()[B::X] == C(Control::X));
+}
+
+TEST_CASE("Remap: Share Buttons on, pressing the button again removes it", "[frame_xr]") {
+    Remap r = Started();
+    r.SetShare(true);
+    r.Choose(B::Down);
+    REQUIRE(r.Press(C(Control::A)) == Remap::Event::Added);
+    r.Choose(B::Down);
+    REQUIRE(r.Press(C(Control::A)) == Remap::Event::Removed);
+    REQUIRE(r.Table()[B::Down] == -1);
+    REQUIRE(r.Table()[B::A] == C(Control::A)); // the other keeps it
+    // Off again: the button it has cancels, as before.
+    r.SetShare(false);
+    r.Choose(B::A);
+    REQUIRE(r.Press(C(Control::A)) == Remap::Event::Cancelled);
+    REQUIRE(r.Table()[B::A] == C(Control::A));
+}
+
+TEST_CASE("Edit Controls: Share Buttons is a switch with the owner's tooltip", "[frame_xr]") {
+    CHECK(LabelFor(Id::ShareButtons) == "Share Buttons");
+    CHECK(ExplainFor(Id::ShareButtons) ==
+          "Lets one button press several controls instead of swapping them.");
+    EditScreen s;
+    s.Draw();
+    CHECK(s.Has(Id::ShareButtons, -1));
+}

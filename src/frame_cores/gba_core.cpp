@@ -155,9 +155,9 @@ struct GbaCore::Impl {
             if (emu_wide_active()) {
                 const uint32_t w = static_cast<uint32_t>(emu_wide_w());
                 const uint32_t h = static_cast<uint32_t>(emu_wide_h());
-                return DriverPicture{emu_wide_compose(emu.fb), w, h, w};
+                return DriverPicture{emu_wide_compose(emu_fb(&emu)), w, h, w};
             }
-            return DriverPicture{emu.fb, kGbaWidth, kGbaHeight, kGbaWidth}; // XBGR8888
+            return DriverPicture{emu_fb(&emu), kGbaWidth, kGbaHeight, kGbaWidth}; // XBGR8888
         };
         services.layer_shift = [this] { return eyes.EdgeShift(); };
         services.rom_path = rom_path;

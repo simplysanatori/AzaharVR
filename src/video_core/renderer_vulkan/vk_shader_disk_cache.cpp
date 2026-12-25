@@ -125,7 +125,7 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseProgrammableVer
             shader.program = std::move(program);
             const vk::Device device = parent.instance.GetDevice();
             Common::NoteShaderBuildQueued(); // AzaharFrame stall
-            parent.shader_workers.QueueWork([device, &shader, this, spirv_id] {
+            shader.SetWork([device, &shader, this, spirv_id] {
                 auto spirv = CompileGLSL(shader.program, vk::ShaderStageFlagBits::eVertex);
                 AppendVSSPIRV(vs_cache, spirv, spirv_id);
                 shader.program.clear();
@@ -133,6 +133,7 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseProgrammableVer
                 shader.MarkDone();
                 Common::NoteShaderBuildDone();
             });
+            parent.shader_workers.QueueWork([&shader] { shader.RunWork(); });
         }
 
         AppendVSConfigProgram(vs_cache, config, setup, config_hash, spirv_id);
@@ -150,9 +151,17 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseProgrammableVer
 }
 
 std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseFragmentShader(
-    const Pica::RegsInternal& regs, const Pica::Shader::UserConfig& user) {
+    const Pica::RegsInternal& regs, const Pica::Shader::UserConfig& user,
+    const Pica::Shader::FragmentSavings& savings) {
 
-    const FSConfig fs_config{regs};
+    FSConfig fs_config{regs};
+    fs_config.framebuffer.depth_from_viewport.Assign(savings.depth_from_viewport);
+    if (savings.skip_black_lights) {
+        fs_config.lighting.NoteBlack(regs.lighting);
+    }
+    if (savings.color_unused) {
+        fs_config.KeepDepthOnly();
+    }
     const auto fs_config_hash = fs_config.Hash();
     const auto [it, new_shader] = fragment_shaders.try_emplace(fs_config_hash, parent.instance);
     auto& shader = it->second;
@@ -161,7 +170,7 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseFragmentShader(
         LOG_NEW_OBJECT(Render_Vulkan, "New FS config {:016X}", fs_config_hash);
 
         Common::NoteShaderBuildQueued(); // AzaharFrame stall
-        parent.shader_workers.QueueWork([fs_config, user, this, &shader, fs_config_hash]() {
+        shader.SetWork([fs_config, user, this, &shader, fs_config_hash]() {
             std::vector<u32> spirv;
             const bool use_spirv = parent.profile.vk_use_spirv_generator;
             if (use_spirv && !fs_config.UsesSpirvIncompatibleConfig()) {
@@ -184,6 +193,7 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseFragmentShader(
                 AppendFSConfig(fs_cache, entry, fs_config_hash);
             }
         });
+        parent.shader_workers.QueueWork([&shader] { shader.RunWork(); });
     }
 
     return std::make_pair(fs_config_hash, &shader);
@@ -218,7 +228,7 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseFixedGeometrySh
             LOG_NEW_OBJECT(Render_Vulkan, "New GS config {:016X}", gs_config_hash);
 
             Common::NoteShaderBuildQueued(); // AzaharFrame stall
-            parent.shader_workers.QueueWork([gs_config, this, &shader, gs_config_hash]() {
+            shader.SetWork([gs_config, this, &shader, gs_config_hash]() {
                 ExtraFixedGSConfig extra;
                 extra.use_clip_planes = parent.profile.has_clip_planes;
                 extra.separable_shader = true;
@@ -236,6 +246,7 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseFixedGeometrySh
                 };
                 AppendGSConfig(gs_cache, entry, gs_config_hash);
             });
+            parent.shader_workers.QueueWork([&shader] { shader.RunWork(); });
         }
 
         return std::make_pair(gs_config_hash, &shader);

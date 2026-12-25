@@ -258,6 +258,19 @@ bool XrRules::Room(const Second& s, int factor) {
     return s.emu_gpu_ms <= 0.0 || PredictLoad(s, factor) < kLoadLine * s.period_ms;
 }
 
+bool SlowRules::Slow(const Second& s) {
+    const double frames = s.emu_frames / std::max(s.seconds, 0.001);
+    return frames >= kMinGameFrames && frames < kSlowShare * kFullRate * s.speed;
+}
+
+bool SlowRules::Pressed(const Second& s) {
+    return Slow(s) && s.gpu_load >= kBusyLoad;
+}
+
+bool SlowRules::Room(const Second& s, int factor) {
+    return !Slow(s) && s.gpu_load * Controller::PixelRatio(factor) < kBusyLoad;
+}
+
 double FastRules::BudgetMs(const Second& s) {
     const double seconds = std::max(s.seconds, 0.0);
     if (s.bfi || s.sixty_fps || s.period_ms <= 0.0 || FastForward(s) ||
@@ -313,14 +326,16 @@ void Controller::StepDone(bool down, int from_factor, double from_cost) {
     measure_n = 0;
 }
 
-/// A step down from `level`: whether it was a step up that could not be held, which then waits.
-bool Controller::FailedUp(int level) {
+/// A step down from `level`, at `factor`: whether it was a step up that could not be held, which
+/// then waits.
+bool Controller::FailedUp(int level, int factor) {
     if (now - last_up > kFailWindow) {
         return false;
     }
     // The step up to this level could not be held: wait before trying it again,
     // longer each time (AzaharFrame fixd), and after kFailsForGame not again in this
-    // game.
+    // game. A DS game's from 1x to 2x not again at once (Second::ds).
+    failed[level] = ds && factor == 2 ? kFailsForGame - 1 : failed[level];
     failed[level]++;
     blocked_until[level] = failed[level] >= kFailsForGame
                                ? 1e18
@@ -363,7 +378,7 @@ bool Controller::JudgeFast(const Second& s, int factor, int max_drop) {
     if ((!jump && pressed < FastRules::kPressedSeconds) || level >= max_drop) {
         return true;
     }
-    if (!FailedUp(level)) {
+    if (!FailedUp(level, factor)) {
         blocked_until[level] = std::max(blocked_until[level], now + kRetryWait);
     }
     drop = std::min(max_drop, level + (jump ? std::max(1, factor - HalfFactor(factor)) : 1));
@@ -422,6 +437,21 @@ void Controller::Measure(const Second& s, int factor) {
 }
 
 
+// One step down for XrRules or SlowRules: the GPU behind is not what it stepped for, so there is
+// nothing to measure.
+void Controller::StepDownNow(int factor) {
+    const int level = Drop();
+    if (!FailedUp(level, factor)) {
+        blocked_until[level] = std::max(blocked_until[level], now + kRetryWait);
+    }
+    drop = level + 1;
+    bad = good = 0;
+    starved = pressed = 0;
+    settle = SettleSeconds();
+    hold = kHoldAfterDown;
+    StepDone(true, factor, 0.0);
+}
+
 int Controller::Judge(const Second& second, int max_drop, int min_drop) {
     Second s = second;
     s.budget_ms = fast ? FastRules::BudgetMs(second) : 0.0;
@@ -429,7 +459,9 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
     last_symptoms = false; // AzaharFrame bfidr
     last_fast = Fast::None;
     last_xr = false; // AzaharFrame frameblack
+    last_slow = false;
     now += std::max(0.0, s.seconds);
+    ds = s.ds;
     max_drop = std::clamp(max_drop, 0, kMaxSteps - 1);
     drop = std::min(drop, max_drop);
     if (!s.live) {
@@ -482,17 +514,18 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
     xr_next = (xr_next + 1) % XrRules::kWindow;
     xr_n = std::min(xr_n + 1, XrRules::kWindow);
     if (XrPressed() >= XrRules::kDownSeconds && Drop() < max_drop) {
-        const int level = Drop();
-        if (!FailedUp(level)) {
-            blocked_until[level] = std::max(blocked_until[level], now + kRetryWait);
-        }
-        drop = level + 1;
-        bad = good = 0;
-        starved = pressed = 0;
-        settle = SettleSeconds();
-        hold = kHoldAfterDown;
-        StepDone(true, factor, 0.0); // the GPU behind is not what it stepped for: nothing to measure
+        StepDownNow(factor);
         last_xr = true;
+        return Drop();
+    }
+    // A game that stays slow (SlowRules), on every product.
+    slow_seconds[slow_next] = symptom_hold == 0 && SlowRules::Pressed(s);
+    slow_next = (slow_next + 1) % SlowRules::kWindow;
+    if (std::count(slow_seconds.begin(), slow_seconds.end(), true) >= SlowRules::kDownSeconds &&
+        Drop() < max_drop) {
+        left_slow[Drop()] = true;
+        StepDownNow(factor);
+        last_slow = true;
         return Drop();
     }
     if (fast && JudgeFast(s, factor, max_drop)) {
@@ -527,7 +560,7 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
         const bool by_symptoms = symptom_bad >= BfiRules::kDownAfter;
         if ((++bad >= kDownAfter || by_symptoms) && Drop() < max_drop) {
             const int level = Drop(); // the level it leaves (bfidr: with the ceiling)
-            FailedUp(level);
+            FailedUp(level, factor);
             const double cost = run_sum / run_n;
             drop = level + 1;
             bad = 0;
@@ -540,7 +573,9 @@ int Controller::Judge(const Second& second, int max_drop, int min_drop) {
         // AzaharFrame flash3: any second that is not bad ends a bad run (only a good one did).
         bad = 0;
         symptom_bad = 0; // AzaharFrame bfidr
-        if (Good(s, factor) && !holding) {
+        // Back to a level the game was slow at only with room for it (SlowRules).
+        const bool room = drop == 0 || !left_slow[drop - 1] || SlowRules::Room(s, factor);
+        if (Good(s, factor) && room && !holding) {
             if (good == 0) { // AzaharFrame fixd: a new run
                 run_sum = 0.0;
                 run_n = 0;
@@ -575,6 +610,14 @@ void Controller::Start(int steps, bool same_game) { // AzaharFrame fixd
         std::copy(std::begin(down_ratio), std::end(down_ratio), fresh.down_ratio);
         std::copy(&costs[0][0], &costs[0][0] + (kMaxSteps + 1) * kCostKeep, &fresh.costs[0][0]);
         std::copy(std::begin(cost_n), std::end(cost_n), fresh.cost_n);
+        // A DS game's level not to be tried again in it (FailedUp) stays so after a Load.
+        for (int level = 0; level < kMaxSteps; level++) {
+            if (ds && failed[level] >= kFailsForGame) {
+                fresh.failed[level] = failed[level];
+                fresh.blocked_until[level] = blocked_until[level];
+            }
+        }
+        fresh.ds = ds;
         *this = fresh;
     } else {
         Reset();
@@ -608,7 +651,7 @@ std::string FormatStore(const LevelList& levels) {
     for (const auto& [key, factor] : sorted) {
         if (key.first != 0 && factor >= 1) {
             static constexpr const char* kWords[8] = {"",    " bfi",   " 60",   " bfi60", // kiuhs3a
-                                                     " 3d", " bfi3d", " 603d", " bfi603d"};
+                                                     " d",  " bfid",  " 60d",  " bfi60d"};
             char line[48];
             std::snprintf(line, sizeof(line), "%016" PRIX64 " %d%s\n", key.first, factor,
                           kWords[key.second & 7]);
@@ -630,9 +673,9 @@ LevelList ParseStore(const std::string& text) {
         const int n = std::sscanf(line.c_str(), "%16[0-9A-Fa-f] %d %7s %c", hex, &factor, word,
                                   &extra);
         std::string_view mode = n == 3 ? std::string_view(word) : std::string_view();
-        const bool depth = mode.ends_with("3d");
+        const bool depth = mode.ends_with('d') && !mode.ends_with("3d"); // not the old ones
         if (depth) {
-            mode.remove_suffix(2);
+            mode.remove_suffix(1);
         }
         const bool bfi = mode == "bfi" || mode == "bfi60";
         const bool sixty = mode == "60" || mode == "bfi60"; // AzaharFrame kiuhs3a
@@ -1022,6 +1065,10 @@ void NoteSecond(const Second& s) {
                                                 s.emu_gpu_ms, s.xr_pass_ms)
                                   : std::string{},
                               s.emu_gpu_ms > 0.0 ? "" : "; emulator GPU not measured");
+        } else if (g_controller.LastStep() > 0 && g_controller.LastStepSlow()) {
+            why = fmt::format("{} of the last {} seconds with the game slow and the GPU busy ({:.0f} % "
+                              "of the last)",
+                              SlowRules::kDownSeconds, SlowRules::kWindow, 100.0 * s.gpu_load);
         } else if (g_controller.LastStepFast() == Controller::Fast::Starved) {
             why = "the headset's frames starved";
         } else if (g_controller.LastStepFast() == Controller::Fast::Pressed) {

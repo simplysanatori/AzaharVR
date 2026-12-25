@@ -16,6 +16,7 @@
 #include <thread>
 #include "common/logging/backend.h"
 #include "common/request_path.h"
+#include "common/settings.h"
 #include "core/custom_tex/download.h"
 #include "core/homebrew/emerald3ds.h"
 #include "core/homebrew/net.h"
@@ -322,6 +323,101 @@ TEST_CASE("Emerald 3DS: the state file", "[frame_xr][emerald]") {
     CHECK_FALSE(ParseState("not json"));
 }
 
+TEST_CASE("Emerald 3DS: a check with no answer does not use up the day", "[frame_xr][emerald]") {
+    const s64 now = 1'800'000'000;
+    const s64 yesterday = now - kCheckInterval;
+    CHECK(CheckDue(yesterday, 0, now)); // not tried yet in this run
+    CHECK_FALSE(CheckDue(now - 60, 0, now)); // answered a minute ago
+    // Tried with no network: made again, but not at every scan of the game folders
+    CHECK_FALSE(CheckDue(yesterday, now, now + 1));
+    CHECK_FALSE(CheckDue(yesterday, now, now + kCheckRetry - 1));
+    CHECK(CheckDue(yesterday, now, now + kCheckRetry));
+    CHECK(CheckDue(yesterday - 60, now, now - 5)); // the clock went back
+}
+
+TEST_CASE("Emerald 3DS: an update's files are put in place all or none", "[frame_xr][emerald]") {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "azahar-emerald-place";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "out");
+    fs::create_directories(dir / "sd");
+    fs::create_directories(dir / "games");
+    const auto write = [&](const char* name, const std::string& text) {
+        std::ofstream(dir / name, std::ios::binary) << text;
+    };
+    const auto read = [&](const char* name) {
+        std::ifstream in(dir / name, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    const auto at = [&](const char* name) { return (dir / name).string(); };
+    write("out/pak", "new pack");
+    write("out/3dsx", "new game");
+    write("sd/pak", "old pack");
+    write("sd/3dsx", "old game");
+    write("games/3dsx", "old game");
+    const std::vector<FileCopy> files{{at("out/pak"), at("sd/pak")},
+                                      {at("out/3dsx"), at("sd/3dsx")},
+                                      {at("out/3dsx"), at("games/3dsx")}};
+    const auto none_left = [&] {
+        return !fs::exists(dir / "sd/pak.new") && !fs::exists(dir / "sd/3dsx.new") &&
+               !fs::is_regular_file(dir / "games/3dsx.new") && !fs::exists(dir / "sd/pak.old") &&
+               !fs::exists(dir / "sd/3dsx.old") && !fs::is_regular_file(dir / "games/3dsx.old");
+    };
+    std::string failed;
+
+    SECTION("the last one cannot be written: the first ones stay too") {
+        fs::create_directories(dir / "games/3dsx.new/in the way");
+        CHECK_FALSE(PlaceFiles(files, &failed));
+        CHECK(failed == at("games/3dsx"));
+        CHECK(read("sd/pak") == "old pack");
+        CHECK(read("sd/3dsx") == "old game");
+        CHECK(read("games/3dsx") == "old game");
+        CHECK(none_left());
+    }
+    SECTION("the last one cannot be replaced, all copies there: the first ones come back") {
+        fs::create_directories(dir / "games/3dsx.old/in the way");
+        CHECK_FALSE(PlaceFiles(files, &failed));
+        CHECK(failed == at("games/3dsx"));
+        CHECK(read("sd/pak") == "old pack");
+        CHECK(read("sd/3dsx") == "old game");
+        CHECK(read("games/3dsx") == "old game");
+        CHECK(none_left());
+    }
+    SECTION("the same on a first install: nothing stays") {
+        fs::remove(dir / "sd/pak");
+        fs::remove(dir / "sd/3dsx");
+        fs::create_directories(dir / "games/3dsx.old/in the way");
+        CHECK_FALSE(PlaceFiles(files, &failed));
+        CHECK_FALSE(fs::exists(dir / "sd/pak"));
+        CHECK_FALSE(fs::exists(dir / "sd/3dsx"));
+        CHECK(none_left());
+    }
+    SECTION("one is missing") {
+        fs::remove(dir / "out/3dsx");
+        CHECK_FALSE(PlaceFiles(files, &failed));
+        CHECK(failed == at("sd/3dsx"));
+        CHECK(read("sd/pak") == "old pack");
+        CHECK(none_left());
+    }
+    SECTION("all there, a half-written copy of an earlier run in the way") {
+        write("sd/pak.new", "half");
+        CHECK(PlaceFiles(files, &failed));
+        CHECK(failed.empty());
+        CHECK(read("sd/pak") == "new pack");
+        CHECK(read("sd/3dsx") == "new game");
+        CHECK(read("games/3dsx") == "new game");
+        CHECK(read("out/pak") == "new pack");
+        CHECK(none_left());
+    }
+    SECTION("the game folder is the SD card's own") {
+        CHECK(PlaceFiles({{at("out/3dsx"), at("sd/3dsx")}, {at("out/3dsx"), at("games/../sd/3dsx")}},
+                         &failed));
+        CHECK(read("sd/3dsx") == "new game");
+        CHECK(none_left());
+    }
+    fs::remove_all(dir);
+}
+
 namespace {
 void StartConsoleLog() {
     static bool started = false;
@@ -393,4 +489,30 @@ TEST_CASE("Download Packs: Majora's Mask 3D HD downloads", "[.network]") {
         CHECK(!st.installed.empty()); // its folders (78 MB zip, sha256 checked)
     }
     std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("Emerald 3DS: Foveated Rendering is off for its run only", "[core][homebrew]") {
+    auto& foveation = Settings::values.vr_foveated_rendering;
+    const u32 before = foveation.GetValue(true);
+    foveation.SetGlobal(true);
+
+    foveation.SetValue(1);
+    CHECK(FoveationOffForRun());
+    CHECK(foveation.GetValue() == 0);
+    CHECK(foveation.GetValue(true) == 1); // what the settings file gets
+    CHECK_FALSE(FoveationOffForRun());
+
+    foveation.SetValue(2); // picked in the menu while it runs
+    CHECK_FALSE(FoveationOffForRun());
+    CHECK(foveation.GetValue() == 2);
+    CHECK(foveation.GetValue(true) == 1);
+
+    foveation.SetGlobal(true); // the next game
+    CHECK(foveation.GetValue() == 1);
+
+    foveation.SetValue(0); // off everywhere: nothing to do, still the shared value
+    CHECK_FALSE(FoveationOffForRun());
+    CHECK(foveation.UsingGlobal());
+
+    foveation.SetValue(before);
 }

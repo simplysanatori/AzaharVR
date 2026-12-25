@@ -12,6 +12,8 @@
 #include <set>
 #include <system_error>
 
+#include "common/frame_app.h" // AzaharVR appnames
+
 namespace frame_xr::picker {
 
 namespace fs = std::filesystem;
@@ -287,10 +289,10 @@ void IconCache::Store(const std::string& path, int64_t mtime, uint64_t size,
 
 std::string DefaultIconCacheDir() {
     if (const char* xdg = std::getenv("XDG_CACHE_HOME"); xdg && *xdg) {
-        return std::string(xdg) + "/azaharframe/icons";
+        return std::string(xdg) + "/" + Common::FrameApp::Get().id + "/icons";
     }
     if (const char* home = std::getenv("HOME"); home && *home) {
-        return std::string(home) + "/.cache/azaharframe/icons";
+        return std::string(home) + "/.cache/" + Common::FrameApp::Get().id + "/icons";
     }
     return {};
 }

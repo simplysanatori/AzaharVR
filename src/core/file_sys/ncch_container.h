@@ -323,6 +323,22 @@ public:
      */
     Loader::ResultStatus ReadExtdataId(u64& extdata_id);
 
+    /// AzaharVR timing: what a mod's code.json says about this game (code_manifest.h)
+    enum class ManifestResult {
+        None,    ///< there is none
+        Applies, ///< the mod is made for it; `bss_size` is what it needs
+        LeftOut, ///< it isn't: the mod's files are not used in this run. `code` may hold one: read
+                 ///< it again
+    };
+
+    /**
+     * Checks the manifest of the mod whose code patch ApplyCodePatch would apply.
+     * This should be called before allocating .bss.
+     * @param code the game's code, decompressed, without .bss
+     * @param bss_size the game's own .bss size, raised to what the mod needs
+     */
+    ManifestResult CheckCodeManifest(const std::vector<u8>& code, u32& bss_size) const;
+
     /**
      * Apply a patch for .code (if it exists).
      * This should only be called after allocating .bss.
@@ -383,6 +399,11 @@ private:
     bool is_tainted = false; // Are there parts of this container being overridden?
     bool is_loaded = false;
     bool is_compressed = false;
+
+    std::string exheader_hash; ///< AzaharVR timing: of the game's own (CodeManifest)
+
+    /// AzaharVR timing: the code.json in the mods folder that counts for this run, "" none
+    std::string CodeManifestPath() const;
 
     u32 partition = 0;
 

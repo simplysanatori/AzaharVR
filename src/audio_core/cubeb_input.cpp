@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 #include <cubeb/cubeb.h>
@@ -11,6 +12,7 @@
 #include "audio_core/input.h"
 #include "audio_core/mic_sample_buffer.h"
 #include "audio_core/sink.h"
+#include "common/frame_app.h" // AzaharVR appnames
 #include "common/logging/log.h"
 
 namespace AudioCore {
@@ -18,6 +20,8 @@ namespace AudioCore {
 struct CubebInput::Impl {
     cubeb* ctx = nullptr;
     cubeb_stream* stream = nullptr;
+    std::string name; ///< in the volume mixer
+    std::string stream_name;
 
     // AzaharFrame fixes11: bounded (about 1 s), drops the oldest; was an unbounded linked queue
     MicSampleBuffer sample_queue{};
@@ -54,7 +58,8 @@ void CubebInput::StartSampling(const InputParameters& params) {
     impl->sample_queue.SetCapacity(static_cast<std::size_t>(params.sample_rate) *
                                    impl->sample_size_in_bytes); // 1 s
 
-    auto init_result = cubeb_init(&impl->ctx, "Azahar Input", nullptr);
+    impl->name = std::string(Common::FrameApp::Get().short_name) + " Input";
+    auto init_result = cubeb_init(&impl->ctx, impl->name.c_str(), nullptr);
     if (init_result != CUBEB_OK) {
         LOG_CRITICAL(Audio, "cubeb_init failed: {}", init_result);
         return;
@@ -94,8 +99,9 @@ void CubebInput::StartSampling(const InputParameters& params) {
             latency_frames, latency_result);
     }
 
+    impl->stream_name = std::string(Common::FrameApp::Get().short_name) + " Microphone";
     auto stream_init_result = cubeb_stream_init(
-        impl->ctx, &impl->stream, "Azahar Microphone", input_device, &input_params, nullptr,
+        impl->ctx, &impl->stream, impl->stream_name.c_str(), input_device, &input_params, nullptr,
         nullptr, latency_frames, Impl::DataCallback, Impl::StateCallback, impl.get());
     if (stream_init_result != CUBEB_OK) {
         LOG_CRITICAL(Audio, "cubeb_stream_init failed: {}", stream_init_result);
@@ -183,7 +189,9 @@ std::vector<std::string> ListCubebInputDevices() {
     std::vector<std::string> device_list;
     cubeb* ctx;
 
-    if (cubeb_init(&ctx, "Azahar Input Device Enumerator", nullptr) != CUBEB_OK) {
+    const std::string name =
+        std::string(Common::FrameApp::Get().short_name) + " Input Device Enumerator";
+    if (cubeb_init(&ctx, name.c_str(), nullptr) != CUBEB_OK) {
         LOG_CRITICAL(Audio, "cubeb_init failed");
         return {};
     }

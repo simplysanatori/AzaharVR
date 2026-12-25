@@ -6,7 +6,7 @@
 #include <QPixmap>
 #include "aboutdialog.h"
 #include "citra_qt/frame_branding.h"
-#include "common/frame_product.h"
+#include "common/frame_app.h"
 #include "common/scm_rev.h"
 #include "ui_aboutdialog.h"
 
@@ -22,15 +22,14 @@ AboutDialog::AboutDialog(QWidget* parent)
     ui->labelLinks->setText(
         ui->labelLinks->text() +
         QStringLiteral("<p>Based on PokeDaisy by Lidor Itzhari - "
-                       "<a href=\"https://github.com/lidor30/pokedaisy\">"
-                       "https://github.com/lidor30/pokedaisy</a> (now at "
+                       "<a href=\"https://pokedaisy.com\">https://pokedaisy.com</a> (source: "
                        "<a href=\"https://gitlab.com/pokedaisy/pokedaisy\">"
                        "https://gitlab.com/pokedaisy/pokedaisy</a>)</p>"));
 #endif
     // AzaharFrame qtfit: the build's own name (the .ui says Azahar for Frame; the PC build is
     // Azahar VR)
     {
-        const QString name = QString::fromUtf8(Common::FrameProduct::kName);
+        const QString name = QString::fromUtf8(Common::FrameApp::Get().name);
         setWindowTitle(tr("About %1").arg(name));
         ui->labelCitra->setText(
             QStringLiteral("<html><head/><body><p><span style=\" font-size:28pt;\">%1</span></p>"

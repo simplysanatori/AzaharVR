@@ -19,6 +19,9 @@ struct Rig {
     TouchpadTouch t;
     TouchpadMode mode = TouchpadMode::Touch;
     PadSample pad{true, false, false, 0.5f, 0.5f};
+    PadSample left; // AzaharVR input
+    TouchpadMode left_mode = TouchpadMode::Off;
+    PointerDot dot = PointerDot::WhileTouching;
     MouseSample mouse;
     bool visible = true;
     int64_t now = 1'000 * kMs;
@@ -31,6 +34,9 @@ struct Rig {
         TouchpadFrame f;
         f.mode = mode;
         f.pad = pad;
+        f.left_pad = left;
+        f.left_mode = left_mode;
+        f.dot = dot;
         f.mouse = mouse;
         f.bottom_visible = visible;
         f.time_ns = now;
@@ -402,4 +408,120 @@ TEST_CASE("FrameXr touchpad: the dot sits on the screen", "[frame_xr]") {
     REQUIRE(hit.in_bounds);
     REQUIRE(hit.u == Approx(0.98f).margin(0.01f));
     REQUIRE(hit.v == Approx(0.5f).margin(0.01f));
+}
+
+// AzaharVR input
+TEST_CASE("FrameXr touchpad: one to one to the edges, with Recentre at Edge off",
+          "[frame_xr][input]") {
+    Rig r;
+    r.Settle();
+    r.pad.contact = true;
+    // To the edge, along it and back: every point where the finger is, one touch all along.
+    int pressed = 0;
+    for (const float x : {0.5f, 0.9f, 0.99f, 1.0f, 0.995f, 0.6f, 0.01f, 0.0f, 0.3f}) {
+        r.pad.x = x;
+        r.pad.y = 1.0f - x;
+        r.Step();
+        REQUIRE(r.events.size() == 1);
+        pressed += r.events[0].type == TouchEventType::Pressed;
+        REQUIRE(r.events[0].type != TouchEventType::Released);
+        CHECK(r.events[0].x == Approx(x * 320.0f).margin(0.01f));
+        CHECK(r.events[0].y == Approx((1.0f - x) * 240.0f).margin(0.01f));
+    }
+    CHECK(pressed == 1);
+}
+
+TEST_CASE("FrameXr touchpad: two pads, each its own mode, the last touched owns it",
+          "[frame_xr][input]") {
+    Rig r;
+    r.mode = TouchpadMode::Click; // right: Click for Input
+    r.left_mode = TouchpadMode::Touch;
+    r.left = {true, false, false, 0.5f, 0.5f};
+    r.Settle();
+    // The right one's finger only aims, with a dot.
+    r.pad = {true, true, false, 0.25f, 0.5f};
+    r.Step();
+    CHECK(r.events.empty());
+    CHECK(r.cursor.visible);
+    CHECK(r.cursor.source == TouchSource::Pad);
+    // The left one touches by its finger, the right one still aiming.
+    r.left = {true, true, false, 0.75f, 0.5f};
+    r.Step();
+    REQUIRE(r.events.size() == 1);
+    CHECK(r.events[0].type == TouchEventType::Pressed);
+    CHECK(r.events[0].x == Approx(240.0f));
+    CHECK(r.t.owner() == TouchSource::PadLeft);
+    CHECK(r.cursor.source == TouchSource::PadLeft);
+    // The right one clicked: it takes the touch, and the left one's finger moves nothing.
+    r.pad.click = true;
+    r.Step();
+    REQUIRE(r.events.size() == 1);
+    CHECK(r.events[0].x == Approx(80.0f));
+    CHECK(r.t.owner() == TouchSource::Pad);
+    r.left.x = 0.9f;
+    r.Step();
+    CHECK(r.events.empty());
+    // Let go: the touch ends; the left one, down all along, must lift first.
+    r.pad.click = false;
+    r.Step();
+    REQUIRE(r.events.size() == 1);
+    CHECK(r.events[0].type == TouchEventType::Released);
+    r.Step();
+    CHECK(r.events.empty());
+    // Both only on the pads: the dot is where the last finger came down.
+    CHECK(r.cursor.source == TouchSource::PadLeft);
+    r.left.contact = false;
+    r.Step();
+    r.left.contact = true;
+    r.Step();
+    REQUIRE(r.events.size() == 1);
+    CHECK(r.events[0].type == TouchEventType::Pressed);
+}
+
+TEST_CASE("FrameXr touchpad: Pointer Dot", "[frame_xr][input]") {
+    CHECK(PointerDotFrom(0) == PointerDot::Off);
+    CHECK(PointerDotFrom(1) == PointerDot::WhileTouching);
+    CHECK(PointerDotFrom(2) == PointerDot::Always);
+    for (const PointerDot dot : {PointerDot::Off, PointerDot::WhileTouching, PointerDot::Always}) {
+        const bool off = dot == PointerDot::Off, always = dot == PointerDot::Always;
+        { // a touchpad
+            Rig r;
+            r.dot = dot;
+            r.Settle();
+            CHECK_FALSE(r.cursor.visible); // no finger yet: no point to show
+            r.pad = {true, true, false, 0.25f, 0.5f};
+            r.Step();
+            CHECK(r.events.size() == 1); // the touch is the same whatever the dot
+            CHECK(r.cursor.visible == !off);
+            r.now += 10 * TouchpadTouch::kMouseIdleNs; // a resting finger keeps it
+            r.Step();
+            CHECK(r.cursor.visible == !off);
+            r.pad.contact = false;
+            r.Step();
+            CHECK(r.cursor.visible == always);
+            if (always) {
+                CHECK(r.cursor.px == Approx(80.0f)); // where it last was
+            }
+            r.visible = false;
+            r.Step();
+            CHECK_FALSE(r.cursor.visible);
+        }
+        { // the mouse over the window
+            Rig r;
+            r.dot = dot;
+            r.pad = {};
+            r.mouse = {true, false, 0.5f, 0.5f};
+            r.Settle();
+            CHECK(r.cursor.visible == always); // it has a place before it moves
+            r.mouse.x = 0.75f;
+            r.Step();
+            CHECK(r.cursor.visible == !off);
+            r.now += TouchpadTouch::kMouseIdleNs + kMs;
+            r.Step();
+            CHECK(r.cursor.visible == always);
+            r.mouse.inside = false;
+            r.Step();
+            CHECK_FALSE(r.cursor.visible);
+        }
+    }
 }

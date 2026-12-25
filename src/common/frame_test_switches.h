@@ -41,7 +41,7 @@
 #include <utility>
 #include <vector>
 #include <sys/stat.h>
-#include "common/frame_product.h" // AzaharVR
+#include "common/frame_app.h" // AzaharVR
 
 #ifdef _WIN32 // AzaharVR: the CRT's environment
 #include <stdlib.h>
@@ -63,7 +63,7 @@ inline std::string Path() {
 #ifdef _WIN32 // AzaharVR: %APPDATA%\AzaharVR\test-switches.txt
     const char* appdata = std::getenv("APPDATA");
     return appdata && *appdata
-               ? std::string(appdata) + "\\" + FrameProduct::kSwitchFolder + "\\test-switches.txt"
+               ? std::string(appdata) + "\\" + FrameApp::Get().switch_folder + "\\test-switches.txt"
                : std::string();
 #else
     const char* xdg = std::getenv("XDG_CONFIG_HOME");
@@ -71,9 +71,9 @@ inline std::string Path() {
     const std::string base = xdg && *xdg ? std::string(xdg)
                              : home && *home ? std::string(home) + "/.config"
                                              : std::string();
-    // AzaharVR: AzaharVR/ on the PC build (common/frame_product.h).
+    // AzaharVR: AzaharVR/ on the PC build (common/frame_app.h).
     return base.empty() ? std::string()
-                        : base + "/" + FrameProduct::kSwitchFolder + "/test-switches.txt";
+                        : base + "/" + FrameApp::Get().switch_folder + "/test-switches.txt";
 #endif
 }
 

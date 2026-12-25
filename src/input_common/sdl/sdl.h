@@ -35,7 +35,7 @@ public:
     virtual void GetSystemBatteryState(float& percentage, bool& charging) = 0;
 
     /// AzaharFrame touchpad: see InputCommon::GetSDLTouchpad.
-    virtual bool GetTouchpad(TouchpadSample& sample) {
+    virtual bool GetTouchpad(TouchpadSample& sample, TouchpadSample* left) {
         return false;
     }
     /// AzaharFrame pads: see InputCommon::GetSDLPadInfos and friends.

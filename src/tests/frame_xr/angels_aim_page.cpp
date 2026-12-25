@@ -278,8 +278,8 @@ TEST_CASE("Angel's Aim page: counts, and every row reachable", "[frame_xr][kiuai
           std::vector<Id>{Id::GyroAim, Id::TriggerLayout, Id::KiuReticleSize, Id::KiuMarkerSize,
                           Id::LaserSight});
     CHECK(AimPageRows(m, AimGroup::Aiming).more ==
-          std::vector<Id>{Id::KeepOnScreen, Id::GripFreesAim, Id::TurnZoneFrom, Id::TurnZone,
-                          Id::TurnSpeed, Id::TurnSpeedVertical, Id::CalibrateAim});
+          std::vector<Id>{Id::KiuDodge, Id::KeepOnScreen, Id::GripFreesAim, Id::TurnZoneFrom,
+                          Id::TurnZone, Id::TurnSpeed, Id::TurnSpeedVertical, Id::CalibrateAim});
     CHECK(AimPageRows(m, AimGroup::View).rows ==
           std::vector<Id>{Id::KiuOverShoulder, Id::KiuSnapTurn, Id::KiuCutscenes,
                           Id::KiuStickClick, Id::Kiu60Fps, Id::FoveatedRendering});
@@ -313,12 +313,15 @@ TEST_CASE("Angel's Aim page: counts, and every row reachable", "[frame_xr][kiuai
                           Id::KiuWristAngle, Id::KiuWristAlong});
     // AzaharVR: Character Portraits shown and Separate by default (the owner's defaults)
     CHECK(AimPageRows(m, AimGroup::BottomScreen).more ==
-          std::vector<Id>{Id::KiuTalkPortraits, Id::KiuTalkPortraitsOpacity, Id::KiuPortraitsLinked,
+          std::vector<Id>{Id::KiuTalkPortraits, Id::KiuTalkPortraitsOpacity, Id::KiuPortraitsBoth,
+                          Id::KiuPortraitsLinked,
                           Id::KiuPortraitsAcross, Id::KiuPortraitsHeight});
     for (const int shown : {0, 1}) {
         MenuModel p = m;
         p.kiu_talk_portraits = shown;
         CHECK(Has(AimPageRows(p, AimGroup::BottomScreen).more, Id::KiuTalkPortraitsOpacity) ==
+              (shown != 0));
+        CHECK(Has(AimPageRows(p, AimGroup::BottomScreen).more, Id::KiuPortraitsBoth) ==
               (shown != 0));
         for (const int hud : {0, 1}) { // Linked is with Subtitle Height: HUD: In View
             for (const int linked : {0, 1}) {
@@ -1131,6 +1134,27 @@ TEST_CASE("Angel's Aim page: HUD Opacity", "[frame_xr][kiuaim][kiuhs3a]") {
     CHECK(Has(AimScopeRows(m), Id::KiuHudOpacity)); // the page's count
     m.kiu_hud = 0;                                  // Game's Own
     CHECK_FALSE(Has(AimScopeRows(m), Id::KiuHudOpacity));
+}
+
+TEST_CASE("Angel's Aim page: Dodge", "[frame_xr][kiuaim][kiudodge]") {
+    CHECK(PerGameSetting(Id::KiuDodge));
+    CHECK(LabelFor(Id::KiuDodge) == "Dodge");
+    CHECK(OptionsFor(Id::KiuDodge) == std::vector<std::string>{"Off", "L3", "B"}); // stored order
+    Kit kit{1.0f};
+    CHECK(kit.TextWidth(Type::Tooltip, kKiuDodgeTip) + 28.0f <= 2.0f * kPanelW * 0.7f);
+    CHECK(MenuModel{}.kiu_dodge == 0);
+    CHECK_FALSE(Has(AngelsAimFirstPersonRows(ModelFor(Case::OtherGame)), Id::KiuDodge));
+    CHECK_FALSE(Has(AngelsAimFirstPersonRows(ModelFor(Case::ModeOff)), Id::KiuDodge));
+    const MenuModel m = ModelFor(Case::ModeOn);
+    MenuView v = AimView();
+    REQUIRE(AimPagePress(m, v, static_cast<int>(AimGroup::Aiming)));
+    REQUIRE(AimPagePress(m, v, kAimMoreIndex));
+    Drawn d;
+    d.Draw(m, v);
+    CHECK(d.Drew("Dodge"));
+    CHECK(d.Hit(Id::KiuDodge, 0));
+    CHECK(d.Hit(Id::KiuDodge, 1));
+    CHECK(d.Hit(Id::KiuDodge, 2));
 }
 
 // AzaharFrame kiu60: 60 FPS, under View's More.

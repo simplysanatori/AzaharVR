@@ -428,6 +428,7 @@ TEST_CASE("List scroll: a long list draws a scrollbar a beam can take; a short o
     v = {};
     v.tab = Tab::Settings;
     v.section = SettingsSection::Graphics;
+    v.page = Page::Performance; // the section's own list is short
     d.Draw(LongCheats(5), v);
     if (d.menu.MaxScroll() > 0.0f) {
         CHECK(d.menu.Layout().bar.Valid());

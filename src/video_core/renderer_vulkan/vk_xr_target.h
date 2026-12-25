@@ -78,6 +78,9 @@ public:
     /// `tick` (the tick of that submission).
     void EndFrame(u64 tick);
 
+    /// AzaharVR: a frame drawn aside is still waiting to be taken (XrHandoff::Waiting).
+    bool Waiting();
+
     vk::RenderPass RenderPass() const {
         return render_pass;
     }

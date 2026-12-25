@@ -636,6 +636,13 @@ void StereoSoft::DrawScanline(u32 line) {
         const u32* const game_line = rend2d.*Open(LineTag{});
         const u32* const out_row = BackRow(*this, 0, line);
         const std::size_t row_off = static_cast<std::size_t>(line) * kWidth;
+        // AzaharVR: See-Through Sky leaves plane 0 out, but not of a line that is no layers (a
+        // film from memory, as the flat picture's keys): what would go there goes on the next one.
+        const std::size_t behind =
+            VideoCore::SeeThrough::CurrentMode() != VideoCore::SeeThrough::Mode::Off &&
+                    !NdsDepth::LineHasLayers(gpu2d.DispCnt, gpu2d.Enabled, gpu2d.ForcedBlank)
+                ? 1u
+                : 0u;
         for (u32 x = 0; x < kWidth; ++x) {
             const std::size_t idx = row_off + x;
             for (std::size_t l = 0; l < kDioramaLayers; ++l) {
@@ -644,7 +651,7 @@ void StereoSoft::DrawScanline(u32 line) {
             const u32 flags = game_line[x] >> 24;
             const u32 px = out_row[x] | 0xFF000000u;
             if ((flags & 0x20u) != 0 && (flags & 0xDFu) == 0) {
-                diorama_pixels[0][idx] = px; // Backdrop
+                diorama_pixels[behind][idx] = px; // Backdrop
             } else if ((flags & 0x10u) != 0) {
                 diorama_pixels[4][idx] = px; // Dedicated sprite layer
             } else if (top_is_a && (flags & 0xC0u) != 0) {
@@ -657,7 +664,7 @@ void StereoSoft::DrawScanline(u32 line) {
                 const std::size_t bucket = prio == 0 ? 5u : static_cast<std::size_t>(4 - prio);
                 diorama_pixels[bucket][idx] = px;
             } else {
-                diorama_pixels[0][idx] = px;
+                diorama_pixels[behind][idx] = px;
             }
         }
         has_diorama = true;
@@ -712,8 +719,8 @@ void StereoSoft::DrawScanline(u32 line) {
         const int screen = a_on_top ? 0 : 1;
         // AzaharVR passthrough: its keys are the game's own line's
         std::array<u8, kWidth> keys{};
-        if (((GPU.GPU2D_A.DispCnt >> 16) & 3) == 1 && GPU.GPU2D_A.Enabled &&
-            !GPU.GPU2D_A.ForcedBlank) {
+        if (NdsDepth::LineHasLayers(GPU.GPU2D_A.DispCnt, GPU.GPU2D_A.Enabled,
+                                    GPU.GPU2D_A.ForcedBlank)) {
             auto& own = static_cast<melonDS::SoftRenderer2D&>(*Rend2D_A);
             KeyLine(GPU.GPU2D_A, own.*Open(LineTag{}), keys.data());
         }

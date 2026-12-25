@@ -25,10 +25,10 @@
 
 namespace VideoCore::KiuHud2 {
 
-enum class Piece : uint8_t { Hearts, Item, Power, Held, Popup };
-inline constexpr std::size_t kPieces = 5;
+enum class Piece : uint8_t { Hearts, Item, Power, Held, Popup, Boss };
+inline constexpr std::size_t kPieces = 6;
 inline constexpr std::array<const char*, kPieces> kNames{"hearts", "item", "power", "held",
-                                                          "popup"};
+                                                          "popup", "boss"};
 
 inline constexpr uint32_t kScreenWide = 320, kScreenHigh = 240;
 /// The part in the XR image: as wide as the image, this high a step, under a gap.
@@ -84,11 +84,15 @@ struct Box {
     constexpr bool operator==(const Box&) const = default;
 };
 
+/// AzaharFrame kiubosscard: a boss: none, being shown (no HUD on view), fought.
+enum class Boss : uint8_t { None, Shown, Fight };
+
 /// What the game draws, from the emulation thread: each piece's place on the bottom screen and how
 /// much of it shows (0: not drawn).
 struct Pieces {
     std::array<Box, kPieces> at{};
     std::array<float, kPieces> alpha{};
+    Boss boss = Boss::None; ///< AzaharFrame kiubosscard: which room a boss's card has
     bool operator==(const Pieces&) const = default;
 };
 
@@ -130,15 +134,32 @@ inline constexpr std::array<Box, kPieces> kMost{{
     {0.0f, 0.0f, 100.0f, 52.0f},  // power icon: in the air the special attack (5..93 x 192..240)
     {0.0f, 0.0f, 40.0f, 40.0f},   // item held
     {0.0f, 0.0f, 290.0f, 80.0f},  // pop-up
+    {0.0f, 0.0f, 320.0f, 240.0f}, // a boss's card (kBossCardScale)
 }};
+/// AzaharFrame kiubosscard: a boss's card: the art with their name over it, the whole bottom screen
+/// in two tiles. Whole, under where the HUD's row is, as they are shown (before the battle's health bar
+/// is there); in the fight its top, the name, above the row: away from where one aims. How large a
+/// pixel of it is in the HUD's.
+inline constexpr float kBossTitleHigh = 64.0f;
+inline constexpr float kBossCardScale = 0.4f, kBossTitleScale = 0.5f;
+constexpr Box BossCut(bool fight) {
+    return {0.0f, 0.0f, 320.0f, fight ? kBossTitleHigh : 240.0f};
+}
+constexpr float BossScale(const Box& at) {
+    return at.Height() > kBossTitleHigh + 0.5f ? kBossCardScale : kBossTitleScale;
+}
 /// Between the HUD and a piece and between pieces, in the HUD's pixels (of its 400 x 240).
 inline constexpr float kGap = 4.0f;
+/// AzaharFrame kiubosscard: between the row and a boss's name: the top direction mark goes there.
+inline constexpr float kBossGap = 12.0f;
 /// The HUD's groups' bottom edges in their frame (desktop pictures: as Vis::Powers).
 inline constexpr float kGroupBottom = 0.72f;
 
 /// The part's layout for the HUD where it is. `powers`: where the powers' strip is (empty: none),
-/// which the pieces keep below.
-inline Layout LayoutFor(const KiuHud::Place& hud, const ScreenRect& powers, float opacity) {
+/// which the pieces keep below. `boss`: a room for a boss's card in the middle, under the row or
+/// (the name) above it (without one the layout is as it was).
+inline Layout LayoutFor(const KiuHud::Place& hud, const ScreenRect& powers, float opacity,
+                        Boss boss = Boss::None) {
     Layout l;
     if (!(hud.half_across > 0.0f) || !(hud.half_up > 0.0f)) {
         return l;
@@ -195,10 +216,24 @@ inline Layout LayoutFor(const KiuHud::Place& hud, const ScreenRect& powers, floa
         const float middle = 0.5f * (std::min(bar_left, score_left) + std::max(bar_right, score_right));
         const float w = wide(Piece::Popup, kScale), h = high(Piece::Popup, kScale);
         const float top = std::min(bar_foot, score_foot) - gap_y;
+        if (boss == Boss::Shown) { // AzaharFrame kiubosscard: the powers are not on view
+            const float half = 0.5f * 320.0f * kBossCardScale * px_x;
+            put(Piece::Boss,
+                {middle - half, middle + half, top - 240.0f * kBossCardScale * px_y, top});
+        } else if (boss == Boss::Fight) {
+            const float half = 0.5f * 320.0f * kBossTitleScale * px_x;
+            const float foot =
+                std::max(hud.bar_up, hud.score_up) + hud.half_up + kBossGap * px_y;
+            put(Piece::Boss,
+                {middle - half, middle + half, foot, foot + kBossTitleHigh * kBossTitleScale * px_y});
+        }
         put(Piece::Popup, clear_of_powers({middle - 0.5f * w, middle + 0.5f * w, top - h, top}));
     }
     ScreenRect part = at[0];
     for (const ScreenRect& r : at) {
+        if (r.Empty()) {
+            continue;
+        }
         part = {std::min(part.left, r.left), std::max(part.right, r.right),
                 std::min(part.down, r.down), std::max(part.up, r.up)};
     }
@@ -211,14 +246,18 @@ inline Layout LayoutFor(const KiuHud::Place& hud, const ScreenRect& powers, floa
     const float pw = part.right - part.left, ph = part.up - part.down;
     for (std::size_t i = 0; i < kPieces; ++i) {
         const ScreenRect& r = at[i];
+        if (r.Empty()) {
+            continue;
+        }
         l.room[i].box = {(r.left - part.left) / pw, (part.up - r.up) / ph,
                          (r.right - part.left) / pw, (part.up - r.down) / ph};
     }
     l.room[static_cast<std::size_t>(Piece::Hearts)].align = Align::Right;
     l.room[static_cast<std::size_t>(Piece::Popup)].align = Align::Middle;
+    l.room[static_cast<std::size_t>(Piece::Boss)].align = Align::Middle;
     l.per_px_x = px_x / pw;
     l.per_px_y = px_y / ph;
-    l.size = {kScale, kScale, kScale, kHeldScale, kScale};
+    l.size = {kScale, kScale, kScale, kHeldScale, kScale, kBossCardScale};
     return l;
 }
 
@@ -234,7 +273,8 @@ inline Cut CutFor(const Layout& l, Piece p, const Box& at) {
     if (!l.on || at.Empty() || room.box.Empty()) {
         return c;
     }
-    const float kx = l.per_px_x * l.size[i], ky = l.per_px_y * l.size[i];
+    const float size = p == Piece::Boss ? BossScale(at) : l.size[i];
+    const float kx = l.per_px_x * size, ky = l.per_px_y * size;
     const float w = at.Width() * kx, h = at.Height() * ky;
     const float x0 = room.align == Align::Left    ? room.box.x0
                      : room.align == Align::Right ? room.box.x1 - w
@@ -267,8 +307,18 @@ inline Cut CutFor(const Layout& l, Piece p, const Box& at) {
 /// the pieces' own sprites with the game's alpha and leave the backdrop out (census c1 and the
 /// owner's states): the hearts' strip, the bottom left corner (item box or special attack), the
 /// item held, the pop-up's card. The backdrop, pictures, portraits and bands are larger.
-enum class Region : uint8_t { Hearts, Corner, Held, Popup, None };
+enum class Region : uint8_t { Hearts, Corner, Held, Popup, Boss, None };
+/// AzaharFrame kiubosscard: one of the two tiles of a boss's card (nothing else in the bottom pass has
+/// their bounds: runs of the Chapter 1 and 2 bosses).
+constexpr bool IsBossTile(float x0, float y0, float x1, float y1) {
+    const auto near = [](float a, float b) { return a - b < 1.0f && b - a < 1.0f; };
+    return near(y0, 0.0f) && near(y1, 240.0f) &&
+           ((near(x0, 0.0f) && near(x1, 256.0f)) || (near(x0, 256.0f) && near(x1, 320.0f)));
+}
 constexpr Region RegionOf(float x0, float y0, float x1, float y1) {
+    if (IsBossTile(x0, y0, x1, y1)) {
+        return Region::Boss;
+    }
     if (!(x1 > x0 && y1 > y0) || x1 - x0 > 300.0f || y1 - y0 > 120.0f || x1 > 330.0f ||
         y1 > 250.0f || y0 < -8.0f) {
         return Region::None;
@@ -301,6 +351,8 @@ constexpr Region RegionFor(Piece p) {
         return Region::Held;
     case Piece::Popup:
         return Region::Popup;
+    case Piece::Boss:
+        return Region::Boss;
     }
     return Region::None;
 }

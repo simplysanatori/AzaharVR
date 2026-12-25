@@ -23,10 +23,12 @@
 #include <utility>
 #include <vector>
 
+#include "common/frame_test_switches.h"
 #include "common/layer_depth.h"
 #include "common/logging/log.h"
 #include "common/scm_rev.h"
 #include "common/settings.h"
+#include "common/stall_telemetry.h" // AzaharVR stallwatch
 #include "common/transient_memory.h"
 #include "common/xr_pacer.h"
 #include "common/zstd_compression.h"
@@ -34,6 +36,7 @@
 #include "frame_cores/gb_core.h"
 #include "frame_cores/gba_core.h"
 #include "frame_cores/nds_core.h"
+#include "frame_cores/nds_skip_unseen.h"
 #include "frame_cores/utf8_path.h"
 #include "video_core/renderer_vulkan/alt_graphics.h"
 #include "video_core/renderer_vulkan/alt_xr_renderer.h"
@@ -644,6 +647,41 @@ struct AltCoreHost::Impl {
         }
     }
 
+    /// What a frame shows, kept through one that is not to be shown (FrameOutput::unshown).
+    struct Pictures {
+        Vulkan::AltScreenImage primary, secondary, primary_left, primary_right, secondary_left,
+            secondary_right, overlay;
+        float layer_shift = 0.0f;
+        float secondary_shift = 0.0f;
+
+        explicit Pictures(const FrameOutput& f)
+            : primary{f.primary}, secondary{f.secondary}, primary_left{f.primary_left},
+              primary_right{f.primary_right}, secondary_left{f.secondary_left},
+              secondary_right{f.secondary_right}, overlay{f.overlay}, layer_shift{f.layer_shift},
+              secondary_shift{f.secondary_shift} {}
+        void Into(FrameOutput& f) const {
+            f.primary = primary;
+            f.secondary = secondary;
+            f.primary_left = primary_left;
+            f.primary_right = primary_right;
+            f.secondary_left = secondary_left;
+            f.secondary_right = secondary_right;
+            f.overlay = overlay;
+            f.layer_shift = layer_shift;
+            f.secondary_shift = secondary_shift;
+        }
+    };
+
+    /// A frame's pictures may be left out while the headset has not taken the last one (a DS game
+    /// with Layer Depth, NdsDepth::SkipUnseen): in VR, with the game running and shown.
+    /// AZAHARFRAME_DS_SKIP_UNSEEN (live) turns it on or off.
+    bool MaySkipUnseen() const {
+        return !headless && renderer && renderer->ShowsInVr() && hidden_frames == 0 &&
+               !paused.load(std::memory_order_acquire) &&
+               NdsDepth::SkipUnseenOn(
+                   Common::FrameTestSwitches::Value(NdsDepth::kSkipUnseenSwitch));
+    }
+
     /// A paused game's redraw: the eyes' pictures are gone.
     void DropEyes(bool primary, bool secondary) {
         if (primary) {
@@ -689,7 +727,16 @@ struct AltCoreHost::Impl {
         core->SetInput(in);
         core->SetMaxLayerShift(MaxLayerShift());
         core->SetDepthOnSecondary(renderer && renderer->ShowsSecondaryStereo());
+        if (MaySkipUnseen()) {
+            core->SetPictureWaiting([this] { return renderer && renderer->PictureWaiting(); });
+        } else {
+            core->SetPictureWaiting({});
+        }
+        const Pictures shown{last_frame};
         core->RunFrame(last_frame);
+        if (last_frame.unshown) {
+            shown.Into(last_frame); // what the headset shows still, also for a redraw
+        }
         if (mic_blow_frames > 0 && --mic_blow_frames == 0) {
             core->SetMicBlow(false);
         }
@@ -722,7 +769,7 @@ struct AltCoreHost::Impl {
         NoteScreens();
         if (hidden_frames > 0) {
             --hidden_frames;
-        } else {
+        } else if (!last_frame.unshown) {
             Present(fast_forward.load(std::memory_order_relaxed));
         }
 
@@ -736,6 +783,8 @@ struct AltCoreHost::Impl {
         frame_time_ms_out =
             std::chrono::duration<double, std::milli>(t1 - t0).count();
         last_frame_ns.store(SteadyNowNs(), std::memory_order_relaxed);
+        Common::StallTelemetry::Get().alt_frame_end_steady_us.store( // AzaharVR stallwatch
+            SteadyNowNs() / 1000, std::memory_order_relaxed);
     }
 
     void RunEmuThread() {

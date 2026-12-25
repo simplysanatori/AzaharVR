@@ -15,6 +15,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QTimer>
+#include "citra_qt/frame_dqxi.h" // AzaharVR dqxi
 #include "citra_qt/frame_emerald.h"
 #include "citra_qt/frame_handheld_homebrew.h" // AzaharVR homebrew
 #include "common/file_util.h"
@@ -50,6 +51,8 @@ FrameHomebrew::FrameHomebrew(QWidget* window_, QMenuBar* bar, QMenu* before,
     for (const Homebrew::PackageInfo& info : Homebrew::Packages()) {
         if (info.id == "emerald3ds") {
             found.push_back(new FrameEmerald(info, this));
+        } else if (info.id == Homebrew::Dqxi::kPackageId) { // AzaharVR dqxi
+            found.push_back(new FrameDqxi(info, this));
         }
     }
     LoadHandheldList(found); // AzaharVR homebrew: the DS / GBA / Game Boy list, when there is one

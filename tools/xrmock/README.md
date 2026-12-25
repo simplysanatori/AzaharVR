@@ -57,6 +57,7 @@ exists, `lasrecomp` runs (or, for `mockrun.sh`, a Steam game does), then take
 | `MOCK_XR_NECK=<m>` | the head turns about a neck this far behind the eyes (default 0: about the eyes), so a turn also moves the eyes sideways, as a real head's do |
 | `MOCK_XR_IPD=<m>[,<m>@<s>]` | the distance between the eyes (default 0.064), and optionally the one it changes to at `<s>` seconds after the session began, as a turn of the IPD dial: `0.063,0.068@20` |
 | `MOCK_XR_EYES_UNTRACKED=<s>` | no valid eye positions (orientations only) for the first `<s>` seconds after the session began |
+| `MOCK_XR_LOCAL_Y=<m>[,<m>@<s>]` | how high over the floor LOCAL's origin is (default 1.6, where the head began; 0: on the floor, as ALVR sets SteamVR's seated zero), and optionally where a recentre puts it at `<s>` seconds after the session began, with its event |
 | `MOCK_XR_IPD_JITTER=<m>` | the eyes this much further apart and closer, alternating each display frame |
 | `MOCK_XR_EYE_WOBBLE=<deg>` | the right eye's view pitched up and down by this much relative to the head, the sign alternating each display frame (eye views that change from frame to frame, as the Frame's did in the Mario Kart 7 report) |
 | `MOCK_XR_SKIP=1` | a frame begun late loses refreshes |

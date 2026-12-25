@@ -635,3 +635,80 @@ TEST_CASE("Kid Icarus HUD: the hub's 2D is a point of its room", "[frame_xr][kiu
     CHECK_FALSE(PagePlace(4.0f, 4.0f).room);
     CHECK_FALSE(At().room); // a battle's HUD stays with the head
 }
+
+TEST_CASE("Kid Icarus HUD: Midstage Loading's tip is where the subtitles are", "[frame_xr][kiutip]") {
+    using VideoCore::KiuHud::As;
+    // The census of the one before the Chapter 2 boss.
+    Draw bar;
+    bar.top_viewport = bar.blended = true;
+    bar.vertices = 6;
+    CHECK(MayBeTip(bar));
+    CHECK(Decide(bar, false, false, true, false) == As::Not); // any other page's
+    Draw words = bar;
+    words.textured = true;
+    words.texture = 0x27C06080;
+    words.width = 128;
+    words.height = 32;
+    words.format = 11;
+    words.vertices = 78;
+    CHECK(MayBeTip(words));
+    Draw line = bar;
+    line.textured = true;
+    line.texture = 0x18100000;
+    line.width = 512;
+    line.height = 128;
+    line.vertices = 12;
+    CHECK_FALSE(MayBeTip(line)); // a line of talk is the subtitles'
+    Draw world = bar;
+    world.depth_test = true;
+    CHECK_FALSE(MayBeTip(world));
+
+    const float pitch = -5.25f * 3.14159265f / 180.0f;
+    const float tan_x = std::tan(63.0f * 3.14159265f / 180.0f);
+    const float tan_y = std::tan(55.8f * 3.14159265f / 180.0f);
+    Wanted w;
+    w.subtitle_height = -40.0f;
+    w.subtitle_size = 100;
+    const Place battle = PlaceFor(w, tan_x, tan_y, pitch);
+    const Place p = WithWords(PagePlace(1.0f, 1.0f), battle);
+    REQUIRE(p.on);
+    CHECK(p.page);
+    CHECK(p.words);
+    CHECK(p.half_up == 1.0f); // the rest: the game's frame, as it was
+    CHECK(p.subtitle_up == battle.subtitle_up);
+    CHECK_FALSE(WithWords(PagePlace(1.0f, 1.0f), Place{}).words);
+    CHECK_FALSE(WithWords(Place{}, battle).words);
+    CHECK_FALSE(PagePlace(2.8f, 3.5f).words);
+
+    const auto row = [](float y) { return -(y - 120.0f) / 120.0f; };
+    const auto quad = [&](float x0, float y0, float x1, float y1) {
+        const auto v = [&](float x, float y) {
+            return Vertex{row(y), -(x - 200.0f) / 200.0f, -0.5f, 1.0f};
+        };
+        return std::array<Vertex, 6>{v(x0, y0), v(x1, y0), v(x0, y1), v(x1, y0), v(x1, y1), v(x0, y1)};
+    };
+    const auto deg = [&](const Vertex& v) {
+        return (std::atan(v.x / v.w * tan_y) + pitch) * 180.0f / 3.14159265f;
+    };
+    auto tip = quad(0, 181, 400, 240);
+    CHECK(deg(tip[0]) < -41.0f); // where it was: down to the view's foot
+    CHECK(deg(tip[4]) < -60.0f);
+    REQUIRE(MoveTip(tip.data(), 6, p, 1.0f, 1.0f));
+    CHECK(deg(tip[0]) == Catch::Approx(-36.6f).margin(0.5));
+    CHECK(deg(tip[4]) == Catch::Approx(-43.2f).margin(0.5));
+    CHECK(0.5f * (deg(tip[0]) + deg(tip[4])) == Catch::Approx(-40.0f).margin(0.5));
+    CHECK(std::abs(tip[0].y / tip[0].w) == Catch::Approx(battle.subtitle_half_across));
+    // Its words keep their place in it.
+    auto word = quad(100, 190, 110, 199);
+    REQUIRE(MoveTip(word.data(), 6, p, 1.0f, 1.0f));
+    CHECK(deg(word[0]) < deg(tip[0]));
+    CHECK(deg(word[4]) > deg(tip[4]));
+    // The orb, and anything through a camera, stays.
+    auto orb = quad(165, 73, 229, 137);
+    const auto before = orb;
+    CHECK_FALSE(MoveTip(orb.data(), 6, p, 1.0f, 1.0f));
+    CHECK(orb[0].x == before[0].x);
+    auto deep = quad(0, 181, 400, 240);
+    deep[3].w = 40.0f;
+    CHECK_FALSE(MoveTip(deep.data(), 6, p, 1.0f, 1.0f));
+}

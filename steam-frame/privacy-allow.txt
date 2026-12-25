@@ -22,3 +22,9 @@
 # Unit-test fixture names in No-Intro style (no game data), and the hang test's symlink to the player's own ROM.
 ^src/tests/	\((?:USA|Europe|Japan|World|En,[A-Za-z,]+|Rev \d|Beta)\)
 ^tools/hangwatch/(?:run|restore)\.sh$	kiu\.3ds
+# The vendored OnlineLibrary's own tests (not built here): made-up game names and an address of no server.
+^externals/online-library/OnlineLibrary/(?:tests/|README\.md$)	\((?:USA|Europe|Japan)\)|192\.168\.1\.\d+
+# Unit test: a user name in front of a host is not the host.
+^src/tests/core/frame_online_http\.cpp$	localhost@romm\.example
+# A comment on how a file name becomes a search title (no file).
+^src/core/frame_cover_sources\.h$	A Link \(USA\)

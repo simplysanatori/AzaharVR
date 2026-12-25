@@ -5,6 +5,7 @@
 // AzaharFrame compat: see frame_crash_guard.h.
 
 #include "citra_qt/frame_crash_guard.h"
+#include "citra_qt/frame_dqxi.h" // AzaharVR dqxi
 
 #include <thread>
 #include <utility>
@@ -128,6 +129,7 @@ void FrameCrashGuard::BeforeBoot(u64 title_id_) {
         turned_off_title = title_id_;
         serial++;
         notice_due = true;
+        FrameDqxi::ModsChanged(title_id_); // AzaharVR dqxi: its row in the Homebrew tab
     }
 }
 
@@ -248,7 +250,8 @@ void FrameCrashGuard::TurnBackOn(std::function<void(bool)> done) {
             ok = ok && on;
         }
         QMetaObject::invokeMethod(
-            qApp, [self, done, ok] {
+            qApp, [self, done, ok, tid] {
+                FrameDqxi::ModsChanged(tid); // AzaharVR dqxi: its row in the Homebrew tab
                 if (self) {
                     done(ok);
                 }

@@ -183,6 +183,10 @@ public:
     bool Armed() const {
         return armed;
     }
+    /// A spilled frame waits for its copy, not taken yet: the next one drawn would replace it.
+    bool Waiting() const {
+        return AnySlot(Slot::Queued);
+    }
     bool Paused() const {
         return paused;
     }

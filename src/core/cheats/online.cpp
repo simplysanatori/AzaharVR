@@ -228,7 +228,7 @@ MergeResult Merge(const std::vector<Fetched>& fetched, const std::vector<std::st
 
 // The static LibreSSL has no CA store of its own; SteamOS and the common distributions keep one of
 // these.
-static const char* CaBundle() {
+const char* CaBundle() {
 #ifdef _WIN32 // AzaharVR: no such file on Windows (common/windows_ca_bundle.h)
     return Common::WindowsCaBundle();
 #elif defined(AZAHARVR_QUEST) // AzaharVR: nor on Android (common/quest_ca_bundle.h)

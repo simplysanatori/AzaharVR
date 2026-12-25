@@ -157,7 +157,16 @@ ResultStatus AppLoader_NCCH::LoadExec(std::shared_ptr<Kernel::Process>& process)
 
         // TODO(yuriks): Not sure if the bss size is added to the page-aligned .data size or just
         //               to the regular size. Playing it safe for now.
-        u32 bss_page_size = (overlay_ncch->exheader_header.codeset_info.bss_size + 0xFFF) & ~0xFFF;
+        u32 bss_size = overlay_ncch->exheader_header.codeset_info.bss_size;
+        // AzaharVR timing: a mod's patch may need more of it (code_manifest.h)
+        if (overlay_ncch->CheckCodeManifest(code, bss_size) ==
+            FileSys::NCCHContainer::ManifestResult::LeftOut) {
+            code.clear();
+            if (const auto result = ReadCode(code); result != ResultStatus::Success) {
+                return result;
+            }
+        }
+        u32 bss_page_size = (bss_size + 0xFFF) & ~0xFFF;
         code.resize(code.size() + bss_page_size, 0);
 
         codeset->DataSegment().offset =

@@ -1860,6 +1860,12 @@ TEST_CASE("Dynamic Resolution: Layer Depth has its own level", "[frame_xr]") {
                         {{title, kLevelDepth | kLevelSixty}, 5},
                         {{title, kLevelDepth | kLevelBfi | kLevelSixty}, 6}};
     CHECK(ParseStore(FormatStore(all)) == all);
+    // The levels with it from before JudgeByDsTime go; the others stay.
+    const std::string old = "D544514560BD0175 4\nD544514560BD0175 1 3d\nD544514560BD0175 1 bfi3d\n"
+                            "D544514560BD0175 3 603d\nD544514560BD0175 3 bfi603d\n"
+                            "D544514560BD0175 5 bfi60\n";
+    CHECK(ParseStore(old) ==
+          LevelList{{{title, 0}, 4}, {{title, kLevelBfi | kLevelSixty}, 5}});
 
     SetLevelStore({});
     setting.SetValue(setting_before);
@@ -2147,9 +2153,9 @@ TEST_CASE("Dynamic Resolution: the XR side waits after a start", "[frame_xr][fra
 }
 
 // AzaharFrame frameblack: the GPU busy timer on the standalone headsets runs while Dynamic
-// Resolution is on (the owner); AZAHARFRAME_GPU_BUSY wins; the Frame and PC only by the switch.
-TEST_CASE("Dynamic Resolution: the GPU busy timer follows it on the standalone headsets",
-          "[frame_xr][frameblack]") {
+// Resolution is on (the owner), and on the Frame and PC too for a game that stays slow; there XrRules
+// judges by it only with the switch. AZAHARFRAME_GPU_BUSY wins.
+TEST_CASE("Dynamic Resolution: the GPU busy timer follows it", "[frame_xr][frameblack]") {
     namespace V = VideoCore::DynamicResolution;
     using S = V::GpuBusySwitch;
     CHECK(V::GpuBusySwitchFrom(nullptr) == S::Unset);
@@ -2157,21 +2163,266 @@ TEST_CASE("Dynamic Resolution: the GPU busy timer follows it on the standalone h
     CHECK(V::GpuBusySwitchFrom("0") == S::Off);
     CHECK(V::GpuBusySwitchFrom("") == S::Off); // as before: anything but 1 is off
     CHECK(V::GpuBusySwitchFrom("10") == S::Off);
-    // Standalone (with_dynamic): with Dynamic Resolution, unless the switch says otherwise.
-    CHECK(V::GpuBusyMayRun(S::Unset, true));
-    CHECK(V::GpuBusyRuns(S::Unset, true, true));
-    CHECK_FALSE(V::GpuBusyRuns(S::Unset, false, true)); // Dynamic Resolution off: as today
-    CHECK_FALSE(V::GpuBusyMayRun(S::Off, true));
-    CHECK_FALSE(V::GpuBusyRuns(S::Off, true, true));
-    CHECK(V::GpuBusyRuns(S::On, false, true));
-    // The Frame and PC: the switch only.
-    CHECK_FALSE(V::GpuBusyMayRun(S::Unset, false));
-    CHECK_FALSE(V::GpuBusyRuns(S::Unset, true, false));
-    CHECK(V::GpuBusyRuns(S::On, false, false));
-    CHECK_FALSE(V::GpuBusyRuns(S::Off, true, false));
+    // With Dynamic Resolution, unless the switch says otherwise.
+    CHECK(V::GpuBusyRuns(S::Unset, true));
+    CHECK_FALSE(V::GpuBusyRuns(S::Unset, false));
+    CHECK_FALSE(V::GpuBusyRuns(S::Off, true));
+    CHECK(V::GpuBusyRuns(S::On, false));
+    // XrRules, standalone (with_dynamic): the same.
+    CHECK(V::GpuBusyJudged(S::Unset, true, true));
+    CHECK_FALSE(V::GpuBusyJudged(S::Unset, false, true));
+    CHECK_FALSE(V::GpuBusyJudged(S::Off, true, true));
+    CHECK(V::GpuBusyJudged(S::On, false, true));
+    // XrRules on the Frame and PC: the switch only.
+    CHECK_FALSE(V::GpuBusyJudged(S::Unset, true, false));
+    CHECK(V::GpuBusyJudged(S::On, false, false));
+    CHECK_FALSE(V::GpuBusyJudged(S::Off, true, false));
 #ifdef AZAHARVR_QUEST
     CHECK(V::kGpuBusyWithDynamic);
 #else
     CHECK_FALSE(V::kGpuBusyWithDynamic);
 #endif
+}
+
+TEST_CASE("Dynamic Resolution: a DS game's failed step up from 1x is not tried again",
+          "[frame_xr]") {
+    // The XR Elite's log: 1x (drawn by the CPU) 1.8 ms behind, so 2x predicted at 7.2 ms by the
+    // pixels; at 2x with Layer Depth every release late.
+    const auto second = [](bool ds, int factor, bool fits) {
+        Second s = fits ? Second{1.0, 72, kQuestPeriod, 60, 60, 1.8, true} : Pressed72();
+        s.ds = ds;
+        s.factor = factor;
+        return s;
+    };
+    for (const bool ds : {false, true}) {
+        Controller c{true};
+        c.Start(1);
+        int seconds = 0;
+        while (c.Drop() == 1 && seconds < 60) {
+            c.Judge(second(ds, 1, true), 1);
+            seconds++;
+        }
+        REQUIRE(c.Drop() == 0); // up to 2x
+        int down = 0;
+        while (c.Drop() == 0 && down < 30) {
+            c.Judge(second(ds, 2, false), 1);
+            down++;
+        }
+        REQUIRE(c.Drop() == 1);
+        CHECK(c.LastStepFast() == Controller::Fast::Pressed);
+        // Another game tries it again after Controller::kRetryWait; a DS game not in the game,
+        // nor after a Load.
+        for (int i = 0; i < Controller::kRetryWait + 30; i++) {
+            c.Judge(second(ds, 1, true), 1);
+        }
+        CHECK(c.Drop() == (ds ? 1 : 0));
+        if (ds) {
+            c.Start(1, true);
+            CHECK(Run(c, second(ds, 1, true), Controller::kRetryWait + 30, 1) == 1);
+            c.Start(1, false); // another game
+            CHECK(Run(c, second(ds, 1, true), 40, 1) == 0);
+        }
+    }
+}
+
+TEST_CASE("Dynamic Resolution: a DS game over 1x is judged by its renderer's own time",
+          "[frame_xr]") {
+    // The XR Elite's log at 2x with Layer Depth: 90 display frames, 60 game frames, all of them
+    // drawn aside, and 10.2 ms from the submit to the fence, the wait for an image included.
+    const auto second = [](double real_ms, uint32_t display = 90, bool ds = true) {
+        Second s{1.0, display, 1000.0 / 90.0, 60, 60, 10.2, true};
+        s.late_releases = 60;
+        s.ds = ds;
+        s.depth = ds;
+        s.factor = 2;
+        if (real_ms > 0.0) {
+            JudgeByDsTime(s, 60, 60, static_cast<uint64_t>(real_ms * 60e6));
+        }
+        return s;
+    };
+    const auto drop = [](const Second& s) {
+        Controller c{true};
+        c.Start(0);
+        return Run(c, s, 30, 1);
+    };
+    CHECK(drop(second(0.0)) == 1);      // not timed: as it was
+    CHECK(drop(second(6.0)) == 0);      // done in time: stays
+    CHECK(drop(second(10.5)) == 1);     // the GPU is the limit
+    CHECK(drop(second(6.0, 70)) == 1);  // the headset misses frames
+    CHECK(drop(second(6.0, 90, false)) == 1); // another console: its own line
+
+    Second s{1.0, 90, 1000.0 / 90.0, 60, 60, 10.2, true};
+    s.ds = true;
+    JudgeByDsTime(s, 0, 0, 0); // 1x: drawn by the CPU
+    CHECK(s.gpu_ms == 10.2);
+    JudgeByDsTime(s, 60, 10, 60'000'000); // too few timed
+    CHECK(s.gpu_ms == 10.2);
+    JudgeByDsTime(s, 60, 65, 360'000'000); // more than one a frame
+    CHECK(s.gpu_frames == 60);
+    CHECK(s.gpu_ms == 6.0);
+}
+
+TEST_CASE("Dynamic Resolution: DS frames left out unseen are judged as if shown", "[frame_xr]") {
+    // AzaharVR (NdsDepth::SkipUnseen): the Quest 2's stuck seconds at 2x (18 display frames, 60
+    // game frames, 7.5 ms of the DS renderer's GPU time each), with 40 of them left out: 20 shown,
+    // all drawn aside, and the DS renderer's time down to 3.5 ms a frame (7.5 for the 20 drawn
+    // whole, about 1.5 for the others).
+    const auto stuck = [](uint32_t skipped, double gpu_ms_all) {
+        Second s{1.0, 18, 1000.0 / 72.0, 60 - skipped, 60, 10.6, true};
+        s.late_releases = 60 - skipped;
+        s.ds = true;
+        s.depth = true;
+        s.factor = 2;
+        JudgeByDsTime(s, 60, 60, static_cast<uint64_t>(gpu_ms_all * 60e6), skipped);
+        CountSkipped(s, skipped);
+        return s;
+    };
+    const Second without = stuck(0, 7.5);
+    const Second with = stuck(40, 3.5);
+    // the game's frames and the late ones as without leaving any out
+    CHECK(with.emu_frames == without.emu_frames);
+    CHECK(with.late_releases == without.late_releases);
+    CHECK(with.gpu_frames == 60);
+    // the GPU time is put on the 20 drawn whole: at least what they cost, never the lighter average
+    CHECK(with.gpu_ms == 10.5);
+    CHECK(with.gpu_ms >= without.gpu_ms);
+    // FastRules see the same second (starved, pressed), and Good sees no room
+    CHECK(FastRules::Starved(with) == FastRules::Starved(without));
+    CHECK(FastRules::Pressed(with) == FastRules::Pressed(without));
+    CHECK_FALSE(FastRules::Easy(with));
+    CHECK(FastRules::BudgetMs(with) == FastRules::BudgetMs(without));
+    // and step down as soon
+    const auto drop = [](const Second& s) {
+        Controller c{true};
+        c.Start(0);
+        return Run(c, s, 30, 1);
+    };
+    CHECK(drop(with) == drop(without));
+    CHECK(drop(with) == 1);
+
+    // none left out: as before
+    Second plain{1.0, 72, 1000.0 / 72.0, 60, 60, 2.0, true};
+    plain.ds = true;
+    Second same = plain;
+    JudgeByDsTime(plain, 60, 60, 360'000'000);
+    JudgeByDsTime(same, 60, 60, 360'000'000, 0);
+    CountSkipped(same, 0);
+    CHECK(same.gpu_ms == plain.gpu_ms);
+    CHECK(same.emu_frames == plain.emu_frames);
+    CHECK(same.late_releases == plain.late_releases);
+    // all of them left out (cannot be, kMostInRow): no division by none
+    Second all = plain;
+    JudgeByDsTime(all, 60, 60, 360'000'000, 60);
+    CHECK(all.gpu_ms == 360.0);
+}
+
+// A game that stays slow (SlowRules). Seconds from Frame logs, all at 120 Hz with the GPU behind
+// mostly under the line: display frames, game frames, GPU behind (ms), GPU busy (ms a refresh).
+namespace {
+struct SlowRow {
+    uint32_t display, game;
+    double behind, busy;
+};
+Second From(const SlowRow& r) {
+    Second s{1.0, r.display, kPeriod, r.game, r.game, r.behind, true};
+    s.gpu_load = r.busy * r.display / 1000.0;
+    return s;
+}
+constexpr SlowRow kSlowGpu[][8] = {
+    {{80, 36, 7.4, 8.9}, {77, 29, 6.8, 7.8}, {83, 32, 6.0, 7.6}, {88, 35, 5.6, 7.7},
+     {89, 32, 7.0, 7.9}, {82, 35, 7.1, 8.4}, {87, 34, 6.0, 7.6}, {88, 34, 7.1, 7.7}},
+    {{120, 54, 7.8, 6.8}, {120, 51, 5.9, 7.9}, {121, 54, 6.1, 7.9}, {121, 53, 5.7, 7.8},
+     {121, 56, 5.4, 7.8}, {120, 55, 5.3, 7.9}, {120, 54, 5.4, 7.9}, {120, 54, 5.5, 7.9}},
+    {{97, 40, 6.3, 9.7}, {97, 35, 6.1, 9.4}, {94, 36, 7.5, 9.9}, {100, 35, 6.5, 9.5},
+     {101, 40, 6.9, 9.4}, {116, 51, 7.5, 7.3}, {113, 42, 6.7, 8.4}, {99, 38, 6.9, 9.7}},
+};
+constexpr SlowRow kSlowIdle[][8] = { // as slow, with the GPU idle
+    {{94, 40, 7.1, 2.9}, {91, 36, 4.3, 3.5}, {90, 41, 5.4, 3.2}, {91, 37, 4.7, 3.5},
+     {94, 38, 4.8, 3.2}, {92, 40, 5.0, 3.2}, {87, 37, 4.0, 3.4}, {87, 32, 4.9, 3.6}},
+    {{108, 48, 1.2, 0.5}, {103, 48, 1.7, 0.6}, {110, 51, 1.2, 0.6}, {105, 46, 0.7, 0.6},
+     {109, 50, 1.3, 0.6}, {106, 52, 1.7, 0.6}, {104, 48, 2.0, 0.5}, {110, 51, 1.0, 0.5}},
+};
+Second Busy(uint32_t game, double load, double behind = 6.0) {
+    Second s{1.0, 120, kPeriod, game, game, behind, true};
+    s.gpu_load = load;
+    return s;
+}
+} // namespace
+
+TEST_CASE("Dynamic Resolution: a game that stays slow steps down", "[frame_xr][slow]") {
+    for (const bool fast : {false, true}) {
+        for (const auto& rows : kSlowGpu) {
+            Controller c{fast};
+            int at = 0, slow_step = 0;
+            for (int i = 0; i < 8; i++) {
+                if (c.Judge(From(rows[i]), 3) != 0) {
+                    at = i + 1;
+                    slow_step = c.LastStepSlow();
+                    break;
+                }
+            }
+            CHECK(at >= SlowRules::kDownSeconds);
+            CHECK(slow_step == 1);
+            CHECK(c.Drop() == 1);
+        }
+    }
+    // One step at a time, and never past the floor.
+    Controller c;
+    CHECK(Run(c, Busy(40, 0.8), SlowRules::kDownSeconds + Controller::kSettle, 1) == 1);
+    CHECK(Run(c, Busy(40, 0.8), 60, 1) == 1);
+}
+
+TEST_CASE("Dynamic Resolution: a slow game with an idle GPU stays", "[frame_xr][slow]") {
+    for (const auto& rows : kSlowIdle) {
+        Controller c;
+        for (int i = 0; i < 40; i++) {
+            c.Judge(From(rows[i % 8]), 3);
+        }
+        CHECK(c.Drop() == 0);
+    }
+    Controller c;
+    CHECK(Run(c, Busy(40, 0.0), 60) == 0); // the GPU's time not measured
+}
+
+TEST_CASE("Dynamic Resolution: only a game that is slow for long", "[frame_xr][slow]") {
+    Controller c;
+    CHECK(Run(c, Busy(60, 0.95), 60) == 0); // a busy GPU, the game at full speed
+    // Half of the seconds: not consistent.
+    for (int i = 0; i < 60; i++) {
+        c.Judge(Busy(i % 2 ? 40 : 60, 0.8), 3);
+    }
+    CHECK(c.Drop() == 0);
+    // A short dip, then full speed.
+    CHECK(Run(c, Busy(60, 0.5), 10) == 0);
+    CHECK(Run(c, Busy(35, 0.9), SlowRules::kDownSeconds - 1) == 0);
+    CHECK(Run(c, Busy(60, 0.5), 20) == 0);
+    // Loading: next to no game frames.
+    CHECK(Run(c, Busy(5, 0.9), 30) == 0);
+    // Emulation Speed at 50 %: 30 frames a second is its speed, 20 is slow.
+    Second half = Busy(30, 0.8);
+    half.speed = 0.5;
+    CHECK(Run(c, half, 30) == 0);
+    half.emu_frames = half.gpu_frames = 20;
+    CHECK(Run(c, half, SlowRules::kDownSeconds) == 1);
+    // A pause starts the count again, and so does a Load.
+    Controller p;
+    Run(p, Busy(40, 0.8), SlowRules::kDownSeconds - 1);
+    p.Judge(Second{1.0, 120, kPeriod, 0, 0, 0.0, true}, 3);
+    CHECK(Run(p, Busy(40, 0.8), SlowRules::kDownSeconds - 1) == 0);
+    p.Start(0, true);
+    CHECK(Run(p, Busy(40, 0.8), BfiRules::kAfterStart + SlowRules::kDownSeconds - 1) == 0);
+    CHECK(Run(p, Busy(40, 0.8), 1) == 1);
+}
+
+TEST_CASE("Dynamic Resolution: back up from a slow level only with room", "[frame_xr][slow]") {
+    Controller c;
+    REQUIRE(Run(c, Busy(40, 0.8), SlowRules::kDownSeconds) == 1);
+    // Full speed at the lower level with a small time behind, but the load says the level above
+    // (4x over 3x: 1.78 times the pixels) would be slow again.
+    CHECK(Run(c, Busy(60, 0.4, 2.0), 200) == 1);
+    // A lighter scene.
+    CHECK(Run(c, Busy(60, 0.2, 2.0), Controller::kUpAfter) == 0);
+    // Slow again soon: a failed step up, so it waits.
+    CHECK(Run(c, Busy(40, 0.8), Controller::kSettle + SlowRules::kDownSeconds) == 1);
+    CHECK(c.Blocked(0));
 }

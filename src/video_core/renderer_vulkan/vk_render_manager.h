@@ -1,9 +1,10 @@
 // Copyright 2024-2026 Citra Emulator Project / Azahar Emulator Project
-// Licensed under GPLv2 or any later version
-// Refer to the misc/licenses/gplv2.txt file included.
+// Licensed under GPLv3 or any later version
+// Refer to the LICENSE.txt file included.
 
 #pragma once
 
+#include <bit>
 #include <mutex>
 #include <vector>
 
@@ -31,7 +32,7 @@ struct RenderPass {
     vk::Framebuffer framebuffer;
     vk::RenderPass render_pass;
     vk::Rect2D render_area;
-    vk::ClearValue clear;
+    std::array<vk::ClearValue, 2> clears;
     u32 do_clear;
     bool density_offset = false;      ///< AzaharVR foveation: end with FDM offset via RP2
     std::array<u32, 4> density_rect{}; ///< active picture rect for FDM gaze offset
@@ -40,13 +41,15 @@ struct RenderPass {
         return std::tie(framebuffer, render_pass, render_area, do_clear) ==
                    std::tie(other.framebuffer, other.render_pass, other.render_area,
                             other.do_clear) &&
-               std::memcmp(&clear, &other.clear, sizeof(vk::ClearValue)) == 0;
+               std::memcmp(&clears, &other.clears, sizeof(clears)) == 0;
     }
 };
 
 class RenderManager {
     static constexpr u32 NumColorFormats = static_cast<u32>(VideoCore::PixelFormat::NumColorFormat);
     static constexpr u32 NumDepthFormats = static_cast<u32>(VideoCore::PixelFormat::NumDepthFormat);
+    static constexpr size_t MaxSamples = 16;
+    static_assert(std::has_single_bit(MaxSamples));
 
 public:
     explicit RenderManager(const Instance& instance, Scheduler& scheduler);
@@ -102,7 +105,7 @@ public:
 
     /// Returns the renderpass associated with the color-depth format pair
     vk::RenderPass GetRenderpass(VideoCore::PixelFormat color, VideoCore::PixelFormat depth,
-                                 bool is_clear);
+                                 bool is_clear, u8 sample_count = 1);
 
     /// AzaharVR foveation: the same render pass with a shading rate attachment as its last
     /// attachment (the one view of GetShadingRateView).
@@ -113,8 +116,9 @@ public:
     /// with pipelines made for one), else GetRenderpass(color, depth, false). Shadow passes (no
     /// attachment) keep the plain pass.
     /// density: the pass with a density map instead (GetRenderpassDensity).
+    /// sample_count over 1: the plain multisampled pass (never foveated).
     vk::RenderPass GetDrawRenderpass(VideoCore::PixelFormat color, VideoCore::PixelFormat depth,
-                                     bool density = false);
+                                     bool density = false, u8 sample_count = 1);
 
     /// AzaharVR foveation (the standalone headsets): GetRenderpass(color, depth, false) with a
     /// fragment density map as its last attachment.
@@ -166,10 +170,16 @@ private:
     vk::UniqueRenderPass CreateRenderPass(vk::Format color, vk::Format depth,
                                           vk::AttachmentLoadOp load_op) const;
 
+    /// Creates an MSAA renderpass configured appropriately and stores it in cached_renderpasses
+    vk::UniqueRenderPass CreateRenderPassMSAA(vk::Format color, vk::Format depth,
+                                              vk::AttachmentLoadOp load_op,
+                                              vk::SampleCountFlagBits sample_count) const;
+
 private:
     const Instance& instance;
     Scheduler& scheduler;
-    vk::UniqueRenderPass cached_renderpasses[NumColorFormats + 1][NumDepthFormats + 1][2];
+    vk::UniqueRenderPass cached_renderpasses[NumColorFormats + 1][NumDepthFormats + 1]
+                                            [std::bit_width(MaxSamples)][2];
     // AzaharVR foveation
     vk::UniqueRenderPass cached_fsr_renderpasses[NumColorFormats + 1][NumDepthFormats + 1];
     struct RateImage {
@@ -207,12 +217,12 @@ private:
     std::vector<DensityImage> density_now; ///< per size: what Density returns (image unused)
     RateImage full_rate; ///< AzaharVR foveation: GetFullRateView's (no staging buffer)
     std::mutex cache_mutex;
-    std::array<vk::Image, 2> images;
-    std::array<vk::ImageAspectFlags, 2> aspects;
+    std::array<vk::Image, 4> images;
+    std::array<vk::ImageAspectFlags, 4> aspects;
     bool shadow_rendering{};
-    std::array<vk::Image, 2> open_images{}; ///< AzaharFrame gpumerge: the open pass's (a game's)
+    std::array<vk::Image, 4> open_images{}; ///< AzaharFrame gpumerge: the open pass's (a game's)
     bool open_shadow{};
-    std::array<vk::ImageAspectFlags, 2> open_aspects{};
+    std::array<vk::ImageAspectFlags, 4> open_aspects{};
     VideoCore::GpuMerge::Pass open_key{};
     VideoCore::GpuMerge::Flags merge{}; ///< AZAHARFRAME_GPU_MERGE, read once a game frame
     VideoCore::SurfaceSync::Flags surface_sync{}; ///< AzaharFrame eyeshaders
@@ -250,8 +260,8 @@ private:
     /// AzaharFrame gpumerge: the other pass of a run, with its bookkeeping.
     struct Parked {
         RenderPass pass{};
-        std::array<vk::Image, 2> images{};
-        std::array<vk::ImageAspectFlags, 2> aspects{};
+        std::array<vk::Image, 4> images{};
+        std::array<vk::ImageAspectFlags, 4> aspects{};
         bool shadow{};
         VideoCore::GpuMerge::Pass key{};
         VideoCore::GpuPasses::Segment segment;

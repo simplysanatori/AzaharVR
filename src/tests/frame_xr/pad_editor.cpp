@@ -218,3 +218,29 @@ TEST_CASE("PadEditor: Reset to Default, no pad, a failed save", "[frame_xr]") {
     REQUIRE(e.Update(0.016f) == Event::None);
     REQUIRE(e.Listening() == DsButton::A);
 }
+
+TEST_CASE("PadEditor: Share Buttons adds the pad's button, and a shared one is kept", "[frame_xr]") {
+    FakeBackend b;
+    PadEditor e(b);
+    e.SetShare(true);
+    e.Select("pad1");
+    // The pad's A (the 3DS's B) also drives the D-pad down; the 3DS B keeps it.
+    REQUIRE(e.Choose(DsButton::Down) == Event::Listening);
+    b.heard.push_back(Press(Control::A));
+    REQUIRE(e.Update(0.016f) == Event::Added);
+    REQUIRE(b.saves == 1);
+    REQUIRE(b.saved_table[DsButton::Down] == C(Control::A));
+    REQUIRE(b.saved_table[DsButton::B] == C(Control::A));
+    // Saved and loaded again (the page reopens): both are still on it.
+    b.table = b.saved_table;
+    e.Select("pad1");
+    REQUIRE(e.Name(DsButton::Down) == "A");
+    REQUIRE(e.Name(DsButton::B) == "A");
+    // Pressing it again takes it off Down only.
+    REQUIRE(e.Choose(DsButton::Down) == Event::Listening);
+    b.heard.push_back(Press(Control::A));
+    REQUIRE(e.Update(0.016f) == Event::Removed);
+    REQUIRE(b.saved_table[DsButton::Down] == -1);
+    REQUIRE(b.saved_table[DsButton::B] == C(Control::A));
+    REQUIRE(b.saves == 2);
+}

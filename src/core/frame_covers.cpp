@@ -343,6 +343,12 @@ namespace {
 
 constexpr const char* kLibretro = "libretro-thumbnails/";
 
+const char* SiteFolder(Site site) {
+    return site == Site::RomM          ? "romm/"
+           : site == Site::SteamGridDB ? "steamgriddb/"
+                                       : kLibretro;
+}
+
 /// A system's folder.
 const char* FolderOf(Common::GameSystem system) {
     switch (system) {
@@ -408,6 +414,27 @@ void EachLine(const std::string& path, Line&& line) {
     }
 }
 
+/// "<time>\t<name>" lines.
+std::map<std::string, std::time_t> ReadTimes(const std::string& path) {
+    std::map<std::string, std::time_t> out;
+    EachLine(path, [&out](const std::string& line) {
+        const std::size_t tab = line.find('\t');
+        if (tab != std::string::npos) {
+            out[line.substr(tab + 1)] =
+                static_cast<std::time_t>(std::strtoll(line.c_str(), nullptr, 10));
+        }
+    });
+    return out;
+}
+
+void WriteTimes(const std::string& path, const std::map<std::string, std::time_t>& times) {
+    std::string text;
+    for (const auto& [name, when] : times) {
+        text += std::to_string(static_cast<long long>(when)) + '\t' + name + '\n';
+    }
+    WriteFile(path, text);
+}
+
 } // namespace
 
 std::string Game::Id() const {
@@ -427,20 +454,26 @@ Library::Library(std::string dir_) : dir{std::move(dir_)} {
             }
         }
     });
-    EachLine(dir + kLibretro + "missing.txt", [this](const std::string& line) {
-        const std::size_t tab = line.find('\t');
-        if (tab != std::string::npos) {
-            missing[line.substr(tab + 1)] =
-                static_cast<std::time_t>(std::strtoll(line.c_str(), nullptr, 10));
-        }
-    });
+    missing = ReadTimes(dir + kLibretro + "missing.txt");
+    for (const Site site : {Site::RomM, Site::SteamGridDB}) {
+        box_missing[site] = ReadTimes(dir + SiteFolder(site) + "missing.txt");
+    }
     has_known = FileUtil::Exists(dir + "known.txt");
     EachLine(dir + "known.txt", [this](const std::string& line) { known.insert(line); });
 }
 
-std::string Library::FileOf(const Game& game, Art art) const {
+std::string Library::FileOf(const Game& game, Art art, Site site) const {
     const char* name = art == Art::Title ? "-title.png" : art == Art::Snap ? "-snap.png" : "-box.png";
-    return dir + kLibretro + game.Id() + name;
+    return dir + SiteFolder(site) + game.Id() + name;
+}
+
+std::string Library::BoxOf(const Game& game) const {
+    for (const Site site : {Site::RomM, Site::Libretro, Site::SteamGridDB}) {
+        if (std::string file = FileOf(game, Art::Box, site); FileUtil::Exists(file)) {
+            return file;
+        }
+    }
+    return {};
 }
 
 std::string Library::OwnOf(const Game& game) const {
@@ -465,8 +498,7 @@ std::string Library::Shown(const Game& game) const {
         file = FileOf(game, Art::Snap);
         break;
     default:
-        file = FileOf(game, Art::Box);
-        break;
+        return BoxOf(game);
     }
     return FileUtil::Exists(file) ? file : std::string{};
 }
@@ -507,13 +539,41 @@ std::string Library::SetOwn(const Game& game, const std::string& bytes) {
     return {};
 }
 
+void Library::SetLogins(bool romm_, bool steamgriddb_) {
+    std::scoped_lock lock{mutex};
+    romm = romm_;
+    steamgriddb = steamgriddb_;
+}
+
 bool Library::Has(const Game& game, Art art) const {
-    return game.key != 0 && FileUtil::Exists(FileOf(game, art));
+    return game.key != 0 &&
+           (art == Art::Box ? !BoxOf(game).empty() : FileUtil::Exists(FileOf(game, art)));
+}
+
+Sites Library::Asked(const Game& game, Art art, std::time_t now) const {
+    Sites sites;
+    if (game.key == 0) {
+        return sites;
+    }
+    sites.libretro = Askable(game.system, game.stem) && !KnownMissing(game, art, now);
+    if (art != Art::Box || RepositoryOf(game.system).empty()) {
+        return sites;
+    }
+    std::scoped_lock lock{mutex};
+    const auto there = [&](Site site) {
+        const auto& list = box_missing.at(site);
+        const auto it = list.find(game.Id());
+        return it == list.end() || now - it->second >= kRetryMissing;
+    };
+    sites.romm = romm && !game.stem.empty() && there(Site::RomM);
+    sites.steamgriddb =
+        steamgriddb && TitleKey(game.stem).size() >= 2 && there(Site::SteamGridDB);
+    return sites;
 }
 
 bool Library::Wanted(const Game& game, std::time_t now) const {
     return game.key != 0 && ChoiceOf(game) == Choice::Automatic && !Has(game, Art::Box) &&
-           Askable(game.system, game.stem) && !KnownMissing(game, Art::Box, now);
+           Asked(game, Art::Box, now).Any();
 }
 
 bool Library::KnownMissing(const Game& game, Art art, std::time_t now) const {
@@ -531,6 +591,31 @@ bool Library::Store(const Game& game, Art art, const std::string& bytes) {
         SaveMissing();
     }
     return true;
+}
+
+bool Library::StoreBox(Site site, const Game& game, const std::string& bytes) {
+    if (game.key == 0 || !WriteFile(FileOf(game, Art::Box, site), bytes)) {
+        return false;
+    }
+    std::scoped_lock lock{mutex};
+    if (box_missing[site].erase(game.Id()) > 0) {
+        SaveBoxMissing(site);
+    }
+    return true;
+}
+
+void Library::MarkBoxMissing(Site site, const Game& game, std::time_t now) {
+    std::scoped_lock lock{mutex};
+    box_missing[site][game.Id()] = now;
+    SaveBoxMissing(site);
+}
+
+void Library::ForgetMissing(Site site) {
+    std::scoped_lock lock{mutex};
+    if (!box_missing[site].empty()) {
+        box_missing[site].clear();
+        SaveBoxMissing(site);
+    }
 }
 
 std::vector<std::string> Library::Names(const Get& get, Common::GameSystem system,
@@ -630,11 +715,11 @@ void Library::SaveChoices() const {
 }
 
 void Library::SaveMissing() const {
-    std::string text;
-    for (const auto& [path, when] : missing) {
-        text += std::to_string(static_cast<long long>(when)) + '\t' + path + '\n';
-    }
-    WriteFile(dir + kLibretro + "missing.txt", text);
+    WriteTimes(dir + kLibretro + "missing.txt", missing);
+}
+
+void Library::SaveBoxMissing(Site site) const {
+    WriteTimes(dir + SiteFolder(site) + "missing.txt", box_missing.at(site));
 }
 
 Outcome Download(const Get& get, Library& library, const Game& game, Art art, std::time_t now,

@@ -3,14 +3,24 @@
 // Refer to the license.txt file included.
 
 #include "frame_xr/watchdog.h"
+#include "frame_xr/stall_watch.h" // AzaharVR stallwatch: on Windows, where this is off
 
 #if defined(_WIN32) || defined(__ANDROID__)
 // AzaharVR: the watchdog reads Linux's /proc/self/task; on Windows and Android it is off (platform.h).
+// The frame loop's phases still go to the stall watch (on on Windows, off on Android).
 namespace FrameXr::Watchdog {
-void Start() {}
-void Stop() {}
-void Beat(const char*) {}
-void Idle() {}
+void Start() {
+    StallWatch::Start();
+}
+void Stop() {
+    StallWatch::Stop();
+}
+void Beat(const char* phase) {
+    StallWatch::Beat(phase);
+}
+void Idle() {
+    StallWatch::Idle();
+}
 void FlatTick() {}
 void FlatPhase(const char*) {}
 void FlatEnd() {}
@@ -212,6 +222,7 @@ void Loop() {
 } // Anonymous namespace
 
 void Start() {
+    StallWatch::Start(); // AzaharVR stallwatch: AZAHARFRAME_XR_STALL_WATCH=1 only, on Linux
     if (g_running.exchange(true)) {
         return;
     }
@@ -228,6 +239,7 @@ void Start() {
 }
 
 void Stop() {
+    StallWatch::Stop();
     if (!g_running.exchange(false)) {
         return;
     }
@@ -239,6 +251,7 @@ void Stop() {
 }
 
 void Beat(const char* phase) {
+    StallWatch::Beat(phase);
     if (!g_enabled.load(std::memory_order_relaxed)) {
         return;
     }
@@ -250,6 +263,7 @@ void Beat(const char* phase) {
 }
 
 void Idle() {
+    StallWatch::Idle();
     if (g_enabled.load(std::memory_order_relaxed)) {
         g_beat_us.store(0, std::memory_order_release);
     }

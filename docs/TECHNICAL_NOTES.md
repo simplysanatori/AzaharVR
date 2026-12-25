@@ -26,11 +26,11 @@ New code, in files of its own:
 
 ## Upstream files changed
 
-The base is Azahar's `2127.0-alpha4` tag. Every change this fork made in a file that exists upstream is marked `AzaharFrame` on or next to the line (the first command below lists them), so that a merge conflict is easy to resolve and the list below is easy to check:
+The base is Azahar's `2127.1.1` tag. Every change this fork made in a file that exists upstream is marked `AzaharFrame` on or next to the line (the first command below lists them), so that a merge conflict is easy to resolve and the list below is easy to check:
 
 ```sh
 git grep -n "AzaharFrame" -- src CMakeLists.txt externals ':!src/frame_xr' ':!src/tests'
-git diff --stat 2127.0-alpha4...HEAD -- src CMakeLists.txt externals ':!src/android'
+git diff --stat 2127.1.1...HEAD -- src CMakeLists.txt externals ':!src/android'
 ```
 
 Files with `AzaharFrame` marks (53 files differ from the tag in `src`, `CMakeLists.txt` and `externals`; these are the ones this fork changed):
@@ -74,7 +74,7 @@ The CitraVR changes that came with the fork and that Azahar for Frame keeps unch
 
 The remotes are `azahar` (azahar-emu/azahar), `citravr` (amwatson/CitraVR) and `origin` (this repository).
 
-**Where it stands.** The branch `steam-frame` last took Azahar 2127.0-alpha4 in the merge commit `c7873cd44` ("Merge Azahar 2127.0-alpha4 into the Steam Frame branch"). Its second parent is Azahar's `e3c916e41`, the commit the `2127.0-alpha4` tag points at. CitraVR master as of that merge is `f71bf657d`.
+**Where it stands.** Azahar 2127.1.1 (stable) came in with the merge commit `3df36cf8e` ("Merge Azahar 2127.1.1 (upstream stable)"). Its second parent is Azahar's `5f885223e`, the commit the `2127.1.1` tag points at. Before it, 2127.0-alpha4 (`e3c916e41`) came in with `c7873cd44`. CitraVR master as of that merge is `f71bf657d`.
 
 **The content-level merge base.** CitraVR carries Azahar's code, but under rewritten commit ids: its history was rebuilt, so `git merge-base citravr/master azahar/master` finds an old commit (`3a4ebb141`) and a plain merge of either side shows a large false difference. That is why the two are never merged the same way:
 

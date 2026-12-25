@@ -77,12 +77,28 @@ void RendererVulkan::DrawKiuTalk(u32 width, u32 height, float dim, float alpha,
         .minDepth = 0.0f,
         .maxDepth = 1.0f,
     };
-    const auto rows = [&](u32 from, u32 to) {
-        return vk::Rect2D{{0, static_cast<s32>(strip.y + from * scale)},
-                          {strip.width, (to - from) * scale}};
+    // AzaharFrame kiutalkplace: which of the strip's cards (all of it without Both Sides).
+    const float share = KT::g_live.cell.load(std::memory_order_relaxed);
+    const bool off_right = KT::g_live.off_right.load(std::memory_order_relaxed);
+    const auto cell_of = [&](KT::Kind kind) {
+        return KT::CellFor(share, kind == KT::Kind::PortraitRight ||
+                                      (kind == KT::Kind::Illustration && off_right));
+    };
+    const auto rows = [&](u32 from, u32 to, const KT::Cell& cell) {
+        const s32 left = static_cast<s32>(std::lround(cell.at * static_cast<float>(scale)));
+        const u32 wide = std::min(
+            static_cast<u32>(std::lround(cell.scale * static_cast<float>(strip.width))),
+            strip.width - static_cast<u32>(left));
+        return vk::Rect2D{{left, static_cast<s32>(strip.y + from * scale)},
+                          {wide, (to - from) * scale}};
     };
     if (kiu_talk_card) { // the picture's part of the card, as without the strip
-        scheduler.Record([viewport, scissor = rows(KT::kCardTop, KT::kScreenHigh), picture,
+        const KT::Cell cell = cell_of(KT::Kind::Illustration);
+        vk::Viewport card = viewport;
+        card.x = cell.at * static_cast<float>(scale);
+        card.width *= cell.scale;
+        scheduler.Record([viewport = card, scissor = rows(KT::kCardTop, KT::kScreenHigh, cell),
+                          picture,
                           pipeline = xr_target->Pipeline(),
                           layout = *present_pipeline_layout](vk::CommandBuffer cmdbuf) {
             cmdbuf.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
@@ -106,8 +122,9 @@ void RendererVulkan::DrawKiuTalk(u32 width, u32 height, float dim, float alpha,
     auto [data, offset, invalidate] = vertex_buffer.Map(size, kStride);
     float* out = reinterpret_cast<float*>(data);
     for (const KT::Sprite& sprite : sprites) {
+        const KT::Cell cell = cell_of(sprite.kind);
         for (u32 i = 0; i < 4; i++) {
-            *out++ = sprite.quad.x[i];
+            *out++ = cell.at + sprite.quad.x[i] * cell.scale;
             *out++ = sprite.quad.y[i];
             *out++ = sprite.quad.u[i];
             *out++ = sprite.quad.v[i];
@@ -172,13 +189,14 @@ void RendererVulkan::DrawKiuTalk(u32 width, u32 height, float dim, float alpha,
         info.i_resolution = Common::MakeVec(constant(0), constant(1), constant(2), 0.0f);
         info.screen_id_l = static_cast<int>(sprite.tev);
         draw(n,
-             sprite.kind == KT::Kind::Illustration ? rows(KT::kWindowTop, KT::kWindowBottom)
-                                                   : rows(0, KT::kScreenHigh),
+             sprite.kind == KT::Kind::Illustration
+                 ? rows(KT::kWindowTop, KT::kWindowBottom, cell_of(sprite.kind))
+                 : rows(0, KT::kScreenHigh, cell_of(sprite.kind)),
              kiu_talk_sets[sprite.texture], {});
     }
     if (light < 1.0f || alpha < 1.0f) { // all of it at once
         info.screen_id_l = 0;
-        draw(count, rows(0, KT::kScreenHigh), kiu_talk_sets[0], kiu_talk_pass->Scale());
+        draw(count, rows(0, KT::kScreenHigh, {}), kiu_talk_sets[0], kiu_talk_pass->Scale());
     }
 }
 

@@ -153,6 +153,8 @@ TEST_CASE("Test switches: the values of the A/B switches", "[frame_xr][test_swit
     CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(true, true, false, on));   // SteamVR on the Frame
     CHECK_FALSE(TS::OpaqueAlphaPassthroughOn(true, false, true, on));   // a working extension
     CHECK(TS::ApplyFor(TS::kPassthroughAlphaSwitch) == TS::Apply::Live);
+    // AzaharVR: DS frames left out unseen (frame_cores/nds_skip_unseen.h), read every frame
+    CHECK(TS::ApplyFor("AZAHARFRAME_DS_SKIP_UNSEEN") == TS::Apply::Live);
 
     // AzaharFrame heldquad: HOLD is warp unless it says rigid.
     CHECK(TS::HoldWarpFrom(std::nullopt));

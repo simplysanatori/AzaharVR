@@ -9,7 +9,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 
 namespace Common::LayerDepth {
@@ -36,6 +38,30 @@ constexpr uint32_t LayerShift(uint32_t level, uint32_t step, uint32_t farthest, 
     const float limit = max_shift * static_cast<float>(width_px) / static_cast<float>(farthest);
     const float per_step = std::min(static_cast<float>(std::min(level, kMaxLevel)), limit);
     return per_step > 0.0f ? static_cast<uint32_t>(per_step * static_cast<float>(step)) : 0;
+}
+
+/// Custom Layer Depth: the layers a player can move, the four backgrounds (0..3) and the sprites.
+constexpr std::size_t kSpriteLayer = 4;
+constexpr std::size_t kCustomLayers = 5;
+/// How far each is moved from where the game has it, in % of the whole depth; + is farther away.
+using LayerOffsets = std::array<int32_t, kCustomLayers>;
+constexpr int32_t kMaxOffset = 100;
+
+/// LayerShift of a layer moved by `offset` %, kept between the screen and the farthest layer. 0
+/// is LayerShift itself.
+constexpr uint32_t MovedShift(uint32_t level, uint32_t step, uint32_t farthest, uint32_t width_px,
+                              float max_shift, int32_t offset) {
+    if (offset == 0 || farthest == 0) {
+        return LayerShift(level, step, farthest, width_px, max_shift);
+    }
+    const float last = static_cast<float>(farthest);
+    const float at =
+        std::clamp(static_cast<float>(step) + last * static_cast<float>(offset) / 100.0f, 0.0f, last);
+    const float limit = max_shift * static_cast<float>(width_px) / last;
+    const float per_step = std::min(static_cast<float>(std::min(level, kMaxLevel)), limit);
+    // to the nearest pixel: a small move is not lost
+    return per_step > 0.0f ? static_cast<uint32_t>(std::min(per_step * at + 0.5f, per_step * last))
+                           : 0;
 }
 
 /// Invert Depth: the layers move to the left instead, so the order is the other way round and the
@@ -163,6 +189,23 @@ struct Shared {
     std::atomic<EdgeMode> edge_mode{EdgeMode::Black};
     /// Dominant Eye (0 Balanced, 1 Left, 2 Right). Default Balanced.
     std::atomic<DominantEye> dominant_eye{DominantEye::Balanced};
+    /// The frontend: Custom Layer Depth (GBA) and its offsets. The core reads them every frame.
+    std::atomic<bool> custom{false};
+    std::array<std::atomic<int32_t>, kCustomLayers> offsets{};
+    /// The core: the layers the game has drawn lately, a bit each (0: not known).
+    std::atomic<uint32_t> in_use{0};
+
+    /// The offsets in use: none while Custom Layer Depth is off.
+    LayerOffsets Offsets() const {
+        LayerOffsets now{};
+        if (custom.load(std::memory_order_relaxed)) {
+            for (std::size_t i = 0; i < now.size(); ++i) {
+                now[i] = std::clamp(offsets[i].load(std::memory_order_relaxed), -kMaxOffset,
+                                    kMaxOffset);
+            }
+        }
+        return now;
+    }
 };
 
 inline Shared& Get() {

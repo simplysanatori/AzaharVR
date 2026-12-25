@@ -15,6 +15,7 @@
 #include "citra_qt/configuration/configure_general.h"
 #include "citra_qt/uisettings.h"
 #include "common/file_util.h"
+#include "common/frame_app.h" // AzaharVR appnames
 #include "common/settings.h"
 #include "core/autosave.h" // AzaharFrame autosave
 #include "ui_configure_general.h"
@@ -55,6 +56,9 @@ ConfigureGeneral::ConfigureGeneral(QWidget* parent)
     // AzaharVR updatecheck: only the latest release is checked; there is no pre-release channel
     ui->update_channel_label->setVisible(false);
     ui->update_channel_combobox->setVisible(false);
+    if (!Common::FrameApp::Get().HasUpdates()) { // AzaharVR appnames
+        ui->updates_group->setVisible(false);
+    }
 #endif
 
     SetupAutosave(); // AzaharFrame autosave

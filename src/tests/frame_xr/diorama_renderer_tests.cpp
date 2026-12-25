@@ -13,6 +13,7 @@
 
 #include "common/diorama_layers.h"
 #include "common/dynamic_depth_router.h"
+#include "frame_xr/vis/diorama_draw.h"
 #include "frame_xr/vis/diorama_renderer.h"
 #include "frame_xr/vis/proj_path.h"
 #include "frame_xr/vis/proj_screen.h"
@@ -267,4 +268,91 @@ TEST_CASE("Diorama shadows: casters and flag bits", "[diorama]") {
     CHECK(((f >> 19) & 3u) == 2u);
     CHECK(f < (1u << 24)); // exact in the float it travels in
     CHECK(static_cast<uint32_t>(static_cast<float>(f)) == f);
+}
+
+TEST_CASE("Diorama: whatever stops it, the normal screen is drawn", "[frame_xr][diorama]") {
+    int snapshots = 0, uploads = 0;
+    const auto decide = [&](bool wanted, bool ready, bool layers, bool uploaded) {
+        return DecideDiorama(
+            wanted, ready, [&] { ++snapshots; return layers; },
+            [&] { ++uploads; return uploaded; });
+    };
+    CHECK(decide(true, true, true, true) == DioramaDraw::Drawn);
+    // An upload that fails (no memory for the layers' image) is not the Diorama: the screen
+    // is drawn the normal way (it was drawn from an empty texture: the screen was gone)
+    CHECK(decide(true, true, true, false) == DioramaDraw::NotUploaded);
+    CHECK(decide(true, true, false, true) == DioramaDraw::NoLayers);
+    CHECK(decide(true, false, true, true) == DioramaDraw::NotReady);
+    CHECK(decide(false, true, true, true) == DioramaDraw::Off);
+    snapshots = uploads = 0;
+    decide(true, false, true, true); // nothing taken or uploaded where it cannot be drawn
+    decide(true, true, false, true);
+    CHECK(snapshots == 1);
+    CHECK(uploads == 0);
+    for (const DioramaDraw d : {DioramaDraw::Off, DioramaDraw::NotReady, DioramaDraw::NoLayers,
+                                DioramaDraw::NotUploaded, DioramaDraw::Drawn}) {
+        CHECK(std::string{DioramaDrawText(d)}.size() > 2);
+    }
+}
+
+TEST_CASE("Diorama: the log says a state once per change", "[frame_xr][diorama]") {
+    SayOnChange<int> said;
+    CHECK(said.Take(1));
+    CHECK_FALSE(said.Take(1)); // every frame the same: once
+    CHECK(said.Take(2));
+    CHECK(said.Take(1));
+    SayOnChange<int> flips; // one that changes every frame: at most kMost lines
+    int lines = 0;
+    for (int i = 0; i < 1000; ++i) {
+        lines += flips.Take(i & 1) ? 1 : 0;
+    }
+    CHECK(lines == static_cast<int>(SayOnChange<int>::kMost));
+}
+
+TEST_CASE("Diorama: the standalone headsets draw it in the models' pass", "[frame_xr][diorama]") {
+    // PC and the Frame: as before, whatever chose the projection path
+    CHECK(PassDrawsScreens(true, false, false));
+    CHECK(PassDrawsScreens(true, true, false));
+    CHECK_FALSE(PassDrawsScreens(false, true, false));
+    // Quest and XR Elite: only for the Diorama (it was never drawn there); a Full mode or Frame
+    // Generation keeps the quads; nothing without the projection path
+    CHECK(PassDrawsScreens(true, true, true));
+    CHECK_FALSE(PassDrawsScreens(true, false, true));
+    CHECK_FALSE(PassDrawsScreens(false, true, true));
+    CHECK_FALSE(PassDrawsScreens(false, false, true));
+    // Its eye buffer about the panel there, whatever the Internal Resolution; elsewhere as before
+    CHECK(ProjScaleFor(1.0f, true, 5, true) == kDioramaProjScale);
+    CHECK(ProjScaleFor(1.0f, true, 5, false) == 2.0f);
+    CHECK(ProjScaleFor(1.0f, false, 5, true) == 1.0f);
+}
+
+TEST_CASE("Diorama: the path's reason holds while no game is on view", "[frame_xr][diorama]") {
+    PathChoice choice;
+    PathInputs in{};
+    in.game_on_view = true;
+    in.diorama = true;
+    CHECK(choice.Next(in));
+    CHECK(choice.ChosenFor() == PathWhy::Diorama);
+    in.game_on_view = false; // a pause, a Quick Load: held, still the Diorama's
+    in.diorama = false;
+    in.now_ns = 1;
+    CHECK(choice.Next(in));
+    CHECK(choice.Why() == PathWhy::Held);
+    CHECK(choice.ChosenFor() == PathWhy::Diorama);
+    in.game_on_view = true;
+    in.full_mode = true;
+    CHECK(choice.Next(in));
+    CHECK(choice.ChosenFor() == PathWhy::Full);
+}
+
+TEST_CASE("Chroma Key: the key colour behind the projection screen on SteamVR only",
+          "[frame_xr][diorama]") {
+    // SteamVR draws the key quad over the projection layer: there the pass has the colour
+    CHECK(PassCarriesKey(true, true));
+    CHECK_FALSE(PassCarriesKey(true, false)); // Virtual Desktop, WAVE, the Quest: the quad
+    CHECK_FALSE(PassCarriesKey(false, true)); // Black, Passthrough: nothing changes
+    // The quad goes until the layer on view has the colour (a new pass: its first image)
+    CHECK(KeyQuadWanted(true, false));
+    CHECK_FALSE(KeyQuadWanted(true, true));
+    CHECK_FALSE(KeyQuadWanted(false, false));
 }

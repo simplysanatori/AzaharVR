@@ -78,6 +78,18 @@ constexpr Grown GrownFrom(float card_height) {
     return {row * static_cast<float>(kScreenHigh), 0.5f * row * static_cast<float>(kCardTop)};
 }
 
+/// AzaharFrame kiutalkplace: Portrait Side: Both Sides: the strip holds the card twice, one at each
+/// end (`cell`: its share of the strip's width; 0: one card, all of it). Where a card's pixel goes
+/// across the strip: at + x * scale.
+struct Cell {
+    float at = 0.0f, scale = 1.0f;
+};
+constexpr Cell CellFor(float cell, bool right) {
+    return cell > 0.0f && cell < 1.0f
+               ? Cell{right ? static_cast<float>(kScreenWide) * (1.0f - cell) : 0.0f, cell}
+               : Cell{};
+}
+
 /// One TEV stage's registers.
 struct Stage {
     uint32_t sources = 0x0FFF0FFF, modifiers = 0, ops = 0, scales = 0, constant = 0;
@@ -248,6 +260,10 @@ struct Live {
     std::atomic<bool> strip{false};    ///< the image has it: the setting on and the game running
     std::atomic<bool> shown{false};    ///< the XR thread: the layer is the talk's
     std::atomic<bool> trace{false};    ///< log what is kept
+    // AzaharFrame kiutalkplace: the XR thread: CellFor's cell, and the off hand's side (the one card
+    // that is not a speaker's: an illustration, the picture's).
+    std::atomic<float> cell{0.0f};
+    std::atomic<bool> off_right{false};
 
     void Set(const KiuHud::Batch& b) {
         vertex_base.store(b.vertex_base, std::memory_order_relaxed);

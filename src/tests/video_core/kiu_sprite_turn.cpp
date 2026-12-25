@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <catch2/catch_test_macros.hpp>
+#include "video_core/kiu_view_tap.h"
 #include "video_core/vr_view_matrix.h"
 
 namespace {
@@ -143,6 +144,31 @@ TEST_CASE("kiu2d: a sprite moves with the lean and each eye's offset", "[video_c
             REQUIRE(std::abs(game[1] / game[3] - want[1] / want[3]) < 1e-4f);
         }
     }
+}
+
+TEST_CASE("kiu2d: a pass over the whole picture is told from what turns", "[video_core][kiu2d]") {
+    using VideoCore::Immersive::IsWholePassCorner;
+    // The game's copy of its picture and its glow: the four corners as its shader puts them.
+    for (const float x : {-1.0f, 1.0f}) {
+        for (const float y : {-1.0f, 1.0f}) {
+            REQUIRE(IsWholePassCorner(x, y, 1.0f));
+            REQUIRE(IsWholePassCorner(1.1f * x, 1.1f * y, 1.0f)); // past the edges
+            REQUIRE_FALSE(IsWholePassCorner(40.0f * x, 40.0f * y, 40.0f)); // in the world
+            REQUIRE_FALSE(IsWholePassCorner(x, 0.5f * y, 1.0f));           // a bar
+            REQUIRE_FALSE(IsWholePassCorner(0.5f * x, y, 1.0f));
+            // Turned (the screen's own pitch, the head level) it is flat no more: the shader would
+            // make it as small as the game's frame.
+            float view[3][4], patched[3][4], h[4][4];
+            Views(0.0, 0.0916, view, patched);
+            REQUIRE(ClipCorrection(kProj, view, patched, h));
+            float pos[4] = {x, y, 0.0f, 1.0f};
+            ApplyClipCorrection(h, pos);
+            REQUIRE_FALSE(IsWholePassCorner(pos[0], pos[1], pos[3]));
+        }
+    }
+    const float nan = std::nanf("");
+    REQUIRE_FALSE(IsWholePassCorner(nan, 1.0f, 1.0f));
+    REQUIRE_FALSE(IsWholePassCorner(1.0f, 1.0f, nan));
 }
 
 TEST_CASE("kiu2d: a projection that cannot be inverted gives no turn", "[video_core][kiu2d]") {

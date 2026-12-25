@@ -21,7 +21,9 @@
 #include "citra_qt/uisettings.h"
 #include "common/cover_strings.h"
 #include "common/logging/log.h"
+#include "core/frame_cover_sources.h"
 #include "core/frame_covers.h"
+#include "core/frame_online_http.h"
 #include "core/loader/loader.h"
 #include "frame_cores/rom_info.h"
 #include "frame_xr/frame_xr.h"
@@ -37,6 +39,12 @@ FrameGames::FrameGames(Hooks hooks_, QObject* parent)
     covers_publish.setSingleShot(true);
     covers_publish.setInterval(1000);
     connect(&covers_publish, &QTimer::timeout, this, &FrameGames::Publish);
+    if (hooks.cover_logins != nullptr) {
+        romm_serial = hooks.cover_logins->RomMSerial();
+        grid_serial = hooks.cover_logins->GridSerial();
+        library.SetLogins(Core::Covers::Usable(hooks.cover_logins->RomMState()),
+                          Core::Covers::Usable(hooks.cover_logins->GridState()));
+    }
 }
 
 FrameGames::~FrameGames() {
@@ -160,6 +168,28 @@ void FrameGames::CoverSettingChanged() {
     FindCovers();
 }
 
+void FrameGames::CoverLoginsChanged() {
+    const Core::Covers::Logins* const logins = hooks.cover_logins;
+    if (logins == nullptr) {
+        return;
+    }
+    library.SetLogins(Core::Covers::Usable(logins->RomMState()),
+                      Core::Covers::Usable(logins->GridState()));
+    const bool romm = romm_serial != logins->RomMSerial();
+    const bool grid = grid_serial != logins->GridSerial();
+    romm_serial = logins->RomMSerial();
+    grid_serial = logins->GridSerial();
+    if (romm) {
+        library.ForgetMissing(Core::Covers::Site::RomM);
+    }
+    if (grid) {
+        library.ForgetMissing(Core::Covers::Site::SteamGridDB);
+    }
+    if (romm || grid) {
+        CoverSettingChanged(); // with Download Game Covers on: every game without one, again
+    }
+}
+
 void FrameGames::ReloadCover(const Core::Covers::Game& game) {
     std::vector<CoverJob> jobs;
     for (const GameEntry& row : rows) {
@@ -172,17 +202,19 @@ void FrameGames::ReloadCover(const Core::Covers::Game& game) {
 
 void FrameGames::DownloadThumbnails(const std::vector<std::string>& paths) {
     std::vector<std::string> wanted;
+    Core::Covers::Sites sites;
     for (const std::string& path : paths) {
         const GameEntry* row = RowOf(path);
         if (row != nullptr && library.Wanted(GameOf(*row), std::time(nullptr))) {
             wanted.push_back(path);
+            sites.Add(library.Asked(GameOf(*row), Core::Covers::Art::Box, std::time(nullptr)));
         }
     }
     if (wanted.empty()) {
         hooks.toast(QString::fromUtf8(Text::kNothingToAsk));
         return;
     }
-    const QString body = QString::fromStdString(Text::AskBody(wanted.size(), false));
+    const QString body = QString::fromStdString(Text::AskBody(wanted.size(), false, sites));
     hooks.confirm(QString::fromUtf8(Text::kAskTitle), body, QString::fromUtf8(Text::kAskYes),
                   QString::fromUtf8(Text::kAskNo), [this, wanted](bool yes) {
                       if (yes) {
@@ -205,12 +237,14 @@ void FrameGames::AskForNewGames() {
         return;
     }
     std::vector<std::string> paths;
+    Core::Covers::Sites sites;
     for (const auto& game : games) {
         paths.push_back(game.path);
+        sites.Add(library.Asked(game.game, Core::Covers::Art::Box, std::time(nullptr)));
     }
-    QTimer::singleShot(0, this, [this, paths] { // after the list's own
+    QTimer::singleShot(0, this, [this, paths, sites] { // after the list's own
         hooks.confirm(QString::fromUtf8(Text::kAskTitle),
-                      QString::fromStdString(Text::AskBody(paths.size(), true)),
+                      QString::fromStdString(Text::AskBody(paths.size(), true, sites)),
                       QString::fromUtf8(Text::kAskYes), QString::fromUtf8(Text::kAskNo),
                       [this, paths](bool yes) {
                           if (yes) {
@@ -243,8 +277,8 @@ void FrameGames::ChooseCover(const std::string& path, Core::Covers::Art art) {
         ReloadCover(game);
         return;
     }
-    if (game.key == 0 || !Core::Covers::Askable(game.system, game.stem) ||
-        library.KnownMissing(game, art, std::time(nullptr))) { // it has none: not asked for
+    const Core::Covers::Sites sites = library.Asked(game, art, std::time(nullptr));
+    if (!sites.Any()) { // it has none: not asked for
         hooks.toast(QString::fromUtf8(Text::kNoneFound));
         return;
     }
@@ -261,7 +295,7 @@ void FrameGames::ChooseCover(const std::string& path, Core::Covers::Art art) {
         start(true);
     } else {
         hooks.confirm(QString::fromUtf8(Text::kAskTitle),
-                      QString::fromStdString(Text::AskBody(1, false)),
+                      QString::fromStdString(Text::AskBody(1, false, sites)),
                       QString::fromUtf8(Text::kAskYes), QString::fromUtf8(Text::kAskNo), start);
     }
 }
@@ -315,7 +349,10 @@ void FrameGames::CoverThread() {
     const auto is_image = [](const std::string& bytes) {
         return LoadCover(QByteArray::fromStdString(bytes)) != nullptr;
     };
-    bool online = true; // the automatic ones: false after no reply or a limit, this run
+    Core::Covers::Sources sources(
+        library, hooks.cover_logins, get,
+        Core::Online::MakeHttp({.stopper = cover_stopper.get()}), is_image);
+    std::shared_ptr<CoverBatch> last_batch; // each press is a run of its own
     for (;;) {
         CoverJob job;
         {
@@ -330,22 +367,20 @@ void FrameGames::CoverThread() {
         using Core::Covers::Outcome;
         bool got = false;
         const std::time_t now = std::time(nullptr);
-        const bool may = job.automatic ? covers_enabled && online && library.Wanted(job.game, now)
-                                       : job.batch && !job.batch->stopped;
+        const bool may = job.automatic ? covers_enabled && library.Wanted(job.game, now)
+                                       : job.batch != nullptr;
         if (job.fetch && may) {
-            const Outcome outcome =
-                Core::Covers::Download(get, library, job.game, job.art, now, is_image);
-            got = outcome == Outcome::Got;
-            if (outcome == Outcome::Stop) {
-                online = false;
-                if (job.batch) {
-                    job.batch->stopped = true;
-                }
-            } else if (got) {
-                online = true;
-                if (job.choose) {
-                    library.Choose(job.game, Core::Covers::ChoiceFor(job.art));
-                }
+            if (job.batch && job.batch != last_batch) {
+                sources.NewRun();
+                last_batch = job.batch;
+            }
+            const auto answer = sources.Download(job.game, job.art, now);
+            got = answer.outcome == Outcome::Got;
+            if (job.batch) {
+                job.batch->failed.Add(answer.failed);
+            }
+            if (got && job.choose) {
+                library.Choose(job.game, Core::Covers::ChoiceFor(job.art));
             }
         }
         std::shared_ptr<const FrameXr::Menu::GameIcon> cover;
@@ -377,8 +412,20 @@ void FrameGames::BatchStep(const std::shared_ptr<CoverBatch>& batch, bool found)
         return;
     }
     hooks.toast(batch->found > 0 ? QString::fromStdString(Text::Downloaded(batch->found))
-                : batch->stopped ? QString::fromUtf8(Text::kUnreachable)
-                                 : QString::fromUtf8(Text::kNoneFound));
+                : batch->failed.Any() ? FailedText(batch->failed)
+                                      : QString::fromUtf8(Text::kNoneFound));
+}
+
+QString FrameGames::FailedText(const Core::Covers::Sites& failed) const {
+    const Core::Covers::Logins* const logins = hooks.cover_logins;
+    if (failed.romm && logins != nullptr && logins->RomMState() == Core::Covers::LoginState::Refused) {
+        return QString::fromUtf8(Text::kRomMRefused);
+    }
+    if (failed.steamgriddb && logins != nullptr &&
+        logins->GridState() == Core::Covers::LoginState::Refused) {
+        return QString::fromUtf8(Text::kKeyNotAccepted);
+    }
+    return QString::fromStdString(Text::Unreachable(failed));
 }
 
 void FrameGames::CoverFound(const std::string& path,

@@ -17,7 +17,7 @@ namespace FrameXr::Kiu::Hud2 {
 namespace {
 constexpr std::array<const char*, kPieces> kPieceSwitches{
     "AZAHARFRAME_KIU_HUD2_HEARTS", "AZAHARFRAME_KIU_HUD2_ITEM", "AZAHARFRAME_KIU_HUD2_POWER",
-    "AZAHARFRAME_KIU_HUD2_HELD", "AZAHARFRAME_KIU_HUD2_POPUP"};
+    "AZAHARFRAME_KIU_HUD2_HELD", "AZAHARFRAME_KIU_HUD2_POPUP", "AZAHARFRAME_KIU_HUD2_BOSS"};
 } // namespace
 
 Asked AskedNow() {

@@ -254,6 +254,12 @@ bool Detach(Slots& s, uint32_t mode, const Posef& linked_second, float linked_sc
 /// Both) goes back to its default place, at its own scale. Scales clamped.
 Slots ForMode(Slots s, uint32_t mode);
 
+/// AzaharVR pcfloor: slots saved while LOCAL began on the floor (frame_xr/local_origin.h), now
+/// that their origin is `raise` higher, at the eyes: a main slot that was lifted from the floor to
+/// the eyes by hand (over half way up) goes down by `raise`, facing you, and a free second one with
+/// it, so they are where they were in the room. One that was never lifted stays as it is.
+Slots FromFloor(Slots s, float raise);
+
 /// A grip holding a free slot: it keeps its distance from the eyes and the angle between the
 /// beam's point and its middle as seen from them (as Vis::StatsGrab).
 class FreeGrab {
@@ -280,14 +286,17 @@ Posef NudgeFree(const Posef& slot, const Vec3f& eye, int right_steps);
 // Lines "<title id, 16 hex digits> main|second <x> <y> <z> <qx> <qy> <qz> <qw> <scale>" (LOCAL
 // space, metres); '#' starts a comment. "main" is the main slot, "second" the second slot when it
 // has a pose of its own. A game with no "main" line starts at the defaults. Broken lines are kept
-// out (and dropped when saving).
+// out (and dropped when saving). AzaharVR pcfloor: PC builds end them with "eyes", LOCAL's origin
+// was at the eyes for sure (builds before that read past it).
 class PlacementFile {
 public:
     void Parse(const std::string& text);
     std::string Format() const;
     std::optional<Slots> Get(uint64_t title_id) const;
+    /// AzaharVR pcfloor: it was saved with "eyes" (else FromFloor may be due).
+    bool FromEyes(uint64_t title_id) const;
     /// The second slot is written only when it is free.
-    void Set(uint64_t title_id, const Slots& slots);
+    void Set(uint64_t title_id, const Slots& slots, bool from_eyes = false);
     void Erase(uint64_t title_id);
     std::size_t Size() const {
         return entries_.size();
@@ -301,6 +310,7 @@ private:
     struct Entry {
         std::optional<Slot> main;
         std::optional<Slot> second;
+        bool from_eyes = false;
     };
     std::map<uint64_t, Entry> entries_;
 };

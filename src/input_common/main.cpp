@@ -264,9 +264,9 @@ BatteryState GetSystemBatteryState() {
 #endif
 }
 
-bool GetSDLTouchpad(TouchpadSample& sample) { // AzaharFrame touchpad
+bool GetSDLTouchpad(TouchpadSample& sample, TouchpadSample* left) { // AzaharFrame touchpad
 #ifdef HAVE_SDL2
-    return sdl && sdl->GetTouchpad(sample);
+    return sdl && sdl->GetTouchpad(sample, left);
 #else
     return false;
 #endif

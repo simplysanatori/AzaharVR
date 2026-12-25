@@ -54,6 +54,7 @@ constexpr std::string_view kSumsAsset = "SHA256SUMS.txt";
 
 constexpr std::size_t kRomSize = 16 * 1024 * 1024;
 constexpr s64 kCheckInterval = 24 * 60 * 60; // seconds between two update checks
+constexpr s64 kCheckRetry = 10 * 60; // seconds before a check with no answer is made again
 
 // ---------------------------------------------------------------------------------------------
 // The ROM
@@ -189,6 +190,13 @@ std::string RomDirCopy(std::string_view rom_dir);
 /// Whether a booted file is Emerald 3DS (the sdmc copy or the game folder copy).
 bool IsEmeraldPath(std::string_view path);
 
+/// AzaharVR: Foveated Rendering off for this run (RestoreGlobalState undoes it). The ground's
+/// tiles lie edge to edge in one texture. Where one pixel stands for two or four, the place its
+/// texture is read at can be just outside the tile, and that is another tile's art: thin lines
+/// along the grid, which crawl as the player walks. A value of the game's own (an installed title
+/// has a per-game file) stays, and so does one picked in the menu while it runs. True if it was on.
+bool FoveationOffForRun();
+
 /// The save and the companions the game can recover progress from (as the builder backs them up).
 std::vector<std::string> SaveFiles();
 
@@ -200,6 +208,18 @@ enum class RomDirChoice { Prompt, UseOnly, Ask };
 /// None: ask for a folder (default DefaultRomDir), one: use it, several: ask which.
 RomDirChoice ChooseRomDir(std::size_t game_dirs);
 std::string DefaultRomDir(std::string_view home); // home/Documents/ROMs/3DS
+
+struct FileCopy {
+    std::string from;
+    std::string to;
+};
+
+/// Puts an install's or update's files in place, all or none: each is copied beside its target
+/// ("<to>.new") first, and only when every copy is there and whole do they replace the targets, in
+/// this order, the old ones kept ("<to>.old") until all are replaced. When one fails the targets
+/// are as they were, the copies are removed, and `failed` is its target. Two entries for one
+/// target: the first counts.
+bool PlaceFiles(const std::vector<FileCopy>& files, std::string* failed);
 
 /// The placeholder for sdmc/3ds/dspfirm.cdc (no firmware in it; written only when no file exists).
 std::string DspPlaceholder();
@@ -213,7 +233,7 @@ struct State {
     std::string rom_sha1;
     std::string data_abi;
     std::string rom_dir_copy; // the game folder's copy of the .3dsx
-    s64 last_check = 0;       // unix seconds of the last update check
+    s64 last_check = 0;       // unix seconds of the last update check that had an answer
     std::string latest_tag;   // what that check found
 };
 
@@ -222,6 +242,9 @@ std::optional<State> ParseState(std::string_view json);
 
 /// Whether the once-a-day check is due (also when the clock went back).
 bool CheckDue(s64 last_check, s64 now);
+/// The same, with the last try of this run (0 none): one that had no answer (no network, or the
+/// program closed first) does not use up the day, it is made again after kCheckRetry.
+bool CheckDue(s64 last_check, s64 last_try, s64 now);
 
 /// Whether the last check saw a newer release than the installed one.
 bool UpdateAvailable(const State& state);

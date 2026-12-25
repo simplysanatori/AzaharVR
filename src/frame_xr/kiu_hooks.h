@@ -44,6 +44,9 @@
 //   AZAHARFRAME_KIU_NO_PLAYER_SHADOW=1
 //                                     the player's own round shadow is not drawn (first person
 //                                     puts it in by itself).
+//   AZAHARFRAME_KIU_AIR_HITS=0        the flash the game puts at Pit's own weapon with each shot
+//                                     is drawn in air battles too (first person leaves it out
+//                                     there: red sparks round the reticle, close to the eye).
 //
 // AzaharFrame kiuperf: in first person (Angel's Aim) NOCULL, NO_PLAYER_SHADOW and the enemy keep
 // go in by themselves; each switch at 0 keeps its group out, for an A/B of what it costs

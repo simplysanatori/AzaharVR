@@ -52,6 +52,13 @@ bool RepoOk(std::string_view repo) {
     return repo != "." && repo.substr(0, 2) != "..";
 }
 
+// AzaharVR rfmods
+bool HexOk(std::string_view s, std::size_t length) {
+    return s.size() == length && std::all_of(s.begin(), s.end(), [](char c) {
+               return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+           });
+}
+
 bool RefOk(std::string_view s) {
     if (s.empty()) {
         return false;
@@ -234,6 +241,14 @@ Source ParseSource(const nlohmann::json& src_json) {
             throw std::string("bad path");
         }
     }
+    // AzaharVR rfmods: a checked file is one file at one commit, never a branch or a tag
+    if (const auto sha = src->find("sha256"); sha != src->end()) {
+        s.sha256 = sha->is_string() ? sha->get<std::string>() : std::string{};
+        if (s.type != Source::Type::GithubRepoPath || s.path.back() == '/' || !HexOk(s.ref, 40) ||
+            !HexOk(s.sha256, 64)) {
+            throw std::string("bad sha256 source");
+        }
+    }
     return s;
 }
 
@@ -360,6 +375,17 @@ CatalogEntry ParseEntry(const nlohmann::json& j) {
     if (req != j.end() && req->is_string()) {
         e.requires_pack = req->get<std::string>();
     }
+    // AzaharVR timing: never without the "requires" that keeps older builds from installing it bare
+    if (const auto cm = j.find("code_manifest"); cm != j.end()) {
+        std::string error;
+        e.code_manifest = FileSys::CodeManifest::Parse(cm->dump(), &error);
+        if (!e.code_manifest) {
+            throw "bad code_manifest: " + error;
+        }
+        if (e.requires_pack != kRequiresCodeManifest) {
+            throw std::string("code_manifest without its requires");
+        }
+    }
     const auto ct = j.find("ctgp7_install");
     if (ct != j.end() && ct->is_object()) {
         const auto rules = ct->find("rules");
@@ -382,6 +408,10 @@ CatalogEntry ParseEntry(const nlohmann::json& j) {
                 throw std::string("bad parts");
             }
             e.parts.push_back(ParseSource(part));
+            // AzaharVR rfmods: parts are not checked, and they would replace a checked "source"
+            if (!e.parts.back().sha256.empty() || !e.source.sha256.empty()) {
+                throw std::string("sha256 with parts");
+            }
         }
     }
     const auto size = j.find("size");

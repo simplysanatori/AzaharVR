@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
+#include <utility>
 #include "common/frame_product.h" // AzaharVR pchelp
 #include "frame_xr/input/controller_choice.h" // AzaharVR pchelp
 #include "frame_xr/input/gamepads.h"
@@ -292,6 +293,7 @@ GamepadMapping DefaultMouseMapping() {
     m.buttons[NB::R] = static_cast<int8_t>(MouseInput::Forward);
     m.touch = static_cast<int8_t>(MouseInput::LeftClick);
     m.open_menu = static_cast<int8_t>(MouseInput::MiddleClick);
+    m.recentre = true;
     return m;
 }
 
@@ -513,6 +515,52 @@ bool IsFrameOwnPad(const InputCommon::SDLPadInfo& info) {
     // 28de:11ff is Steam's virtual pad with no word of what is behind it: unknown (EchoGuard).
     return info.vendor == kValveVendor && info.product != 0x11ff &&
            !IsValveGamepad(info.vendor, info.product);
+}
+
+bool DrivesFrameControls(uint16_t vendor, uint16_t product) { // AzaharVR scframe
+    return vendor == kValveVendor && product >= 0x1302 && product <= 0x1305;
+}
+
+void AddPadToFrame(const InputCommon::SDLPadState& raw, InputFrame& frame, bool gestures_only) {
+    const auto held = [&raw](PadInput input) { return raw.buttons[I(input)]; };
+    const auto push = [](Vec2f& stick, Vec2f pad) {
+        if (pad.x * pad.x + pad.y * pad.y > stick.x * stick.x + stick.y * stick.y) {
+            stick = pad;
+        }
+    };
+    HandInput& left = frame.hand[0];
+    HandInput& right = frame.hand[1];
+    // The gestures (with `gestures_only`, all the Frame's side gets).
+    frame.menu = frame.menu || held(PadInput::Start);
+    frame.view = frame.view || held(PadInput::Back);
+    left.bumper = left.bumper || held(PadInput::LeftShoulder);
+    right.bumper = right.bumper || held(PadInput::RightShoulder);
+    left.stick_click = left.stick_click || held(PadInput::LeftStick);
+    right.stick_click = right.stick_click || held(PadInput::RightStick);
+    const bool grip_l = held(PadInput::Paddle2) || held(PadInput::Paddle4);
+    const bool grip_r = held(PadInput::Paddle1) || held(PadInput::Paddle3);
+    for (auto [hand, grip] : {std::pair{&left, grip_l}, std::pair{&right, grip_r}}) {
+        if (grip && hand->grip < 1.0f) {
+            hand->grip = 1.0f;
+            hand->grip_from_pad = true;
+        }
+    }
+    if (gestures_only) {
+        return;
+    }
+    frame.a = frame.a || held(PadInput::South);
+    frame.b = frame.b || held(PadInput::East);
+    frame.x = frame.x || held(PadInput::West);
+    frame.y = frame.y || held(PadInput::North);
+    frame.dpad_up = frame.dpad_up || held(PadInput::DpadUp);
+    frame.dpad_down = frame.dpad_down || held(PadInput::DpadDown);
+    frame.dpad_left = frame.dpad_left || held(PadInput::DpadLeft);
+    frame.dpad_right = frame.dpad_right || held(PadInput::DpadRight);
+    // SDL's stick Y grows downwards, OpenXR's upwards.
+    push(left.stick, {raw.axes[0], -raw.axes[1]});
+    push(right.stick, {raw.axes[2], -raw.axes[3]});
+    left.pad_trigger = std::max(left.pad_trigger, std::clamp(raw.axes[4], 0.0f, 1.0f));
+    right.pad_trigger = std::max(right.pad_trigger, std::clamp(raw.axes[5], 0.0f, 1.0f));
 }
 
 PadType PadTypeOf(const InputCommon::SDLPadInfo& info) {
@@ -841,8 +889,9 @@ std::array<bool, kNumPadInputs> FrameAsPad(const InputFrame& frame) {
     p[I(PadInput::RightShoulder)] = frame.hand[1].bumper;
     p[I(PadInput::LeftStick)] = frame.hand[0].stick_click;
     p[I(PadInput::RightStick)] = frame.hand[1].stick_click;
-    p[I(PadInput::LeftTrigger)] = frame.hand[0].trigger > kTriggerRelease;
-    p[I(PadInput::RightTrigger)] = frame.hand[1].trigger > kTriggerRelease;
+    // AzaharVR scframe: a Steam Controller's pull too (its Steam virtual pad echoes it).
+    p[I(PadInput::LeftTrigger)] = frame.hand[0].AnyTrigger() > kTriggerRelease;
+    p[I(PadInput::RightTrigger)] = frame.hand[1].AnyTrigger() > kTriggerRelease;
     return p;
 }
 
@@ -906,6 +955,13 @@ std::array<bool, kNumPadInputs> EchoGuard::Filter(const std::array<bool, kNumPad
 
 // ---- MappingFile --------------------------------------------------------------------------
 
+namespace {
+/// AzaharVR input: Recentre at Edge where a line does not say: the mouse's on, a touchpad's off.
+bool PlainRecentre(const std::string& key) {
+    return key == kMouseDeviceId;
+}
+} // namespace
+
 void MappingFile::Parse(const std::string& text) {
     entries_.clear();
     std::istringstream in(text);
@@ -929,6 +985,7 @@ void MappingFile::Parse(const std::string& text) {
         }
         MappingEntry e;
         e.mapping = EmptyMapping();
+        e.mapping.recentre = PlainRecentre(key); // AzaharVR input
         bool have_buttons = false;
         bool have_analogs = false;
         // name= runs to the end of the line.
@@ -1014,8 +1071,8 @@ std::string MappingFile::Format() const {
         if (e.mapping.speed != plain.speed) {
             out += " speed=" + std::to_string(e.mapping.speed);
         }
-        if (e.mapping.recentre != plain.recentre) {
-            out += " recentre=0";
+        if (e.mapping.recentre != PlainRecentre(key)) { // AzaharVR input
+            out += e.mapping.recentre ? " recentre=1" : " recentre=0";
         }
         if (e.mapping.enabled != plain.enabled) {
             out += " use=0";
@@ -1198,6 +1255,7 @@ void GamepadHub::RefreshLocked() {
         pad.key = key;
         pad.type = PadTypeOf(info);
         pad.frame_own = IsFrameOwnPad(info);
+        pad.drives_frame = DrivesFrameControls(info.vendor, info.product); // AzaharVR scframe
         pad.by_label = ReportsByLabel(pad.type, info.steam_virtual);
         pad.connected = true;
         if (!was_connected) {
@@ -1239,6 +1297,8 @@ void GamepadHub::ReadStatesLocked() {
         pad.raw[I(PadInput::LeftTrigger)] = pad.inputs.Get(PadInput::LeftTrigger);
         pad.raw[I(PadInput::RightTrigger)] = pad.inputs.Get(PadInput::RightTrigger);
         pad.touch = state.touchpad;
+        pad.touch_left = state.touchpad_left;
+        pad.state = state; // AzaharVR scframe
     }
 }
 
@@ -1304,6 +1364,7 @@ std::vector<DeviceInfo> GamepadHub::Devices(int64_t now_ns) {
         d.vendor = pad->info.vendor;
         d.product = pad->info.product;
         d.has_touchpad = pad->info.has_touchpad;
+        d.touchpads = pad->info.touchpads;
         d.connected = pad->connected;
         d.steam_input = pad->info.steam_virtual;
         d.custom =
@@ -1617,7 +1678,7 @@ std::string GamepadHub::TouchpadDevice() {
     return touchpad_id_;
 }
 
-PadSample GamepadHub::Touchpad(const std::string& id) {
+TouchpadPick GamepadHub::Touchpad(const std::string& id) {
     std::scoped_lock lock{mutex_};
     RefreshLocked();
     ReadStatesLocked();
@@ -1625,7 +1686,36 @@ PadSample GamepadHub::Touchpad(const std::string& id) {
     if (!pad || !pad->connected || !pad->touch.present) {
         return {};
     }
-    return {true, pad->touch.contact, pad->touch.click, pad->touch.x, pad->touch.y};
+    return SampleLocked(*pad);
+}
+
+// AzaharVR input
+bool GamepadHub::TwoTouchpads() {
+    std::scoped_lock lock{mutex_};
+    RefreshLocked();
+    return std::any_of(pads_.begin(), pads_.end(), [this](const Pad& p) {
+        return p.connected && !p.frame_own && p.info.touchpads >= 2 && MappingLocked(p).enabled;
+    });
+}
+
+TouchpadPick GamepadHub::SampleLocked(const Pad& p) {
+    const auto sample = [](const InputCommon::TouchpadSample& t) {
+        return PadSample{t.present, t.contact, t.click, t.x, t.y};
+    };
+    return {sample(p.touch), sample(p.touch_left), p.id, MappingLocked(p).recentre};
+}
+
+void PickTouchpads(const TouchpadPick& pick, uint32_t side, TouchpadMode mode,
+                   TouchpadMode left_mode, TouchpadFrame& frame) {
+    frame.mode = mode;
+    frame.left_mode = left_mode;
+    frame.pad_recentre = pick.recentre;
+    const bool two = pick.pad.present && pick.left.present;
+    frame.pad = two && side == 0 ? PadSample{} : pick.pad;
+    frame.left_pad = two && side != 1 ? pick.left : PadSample{};
+    if (side != 2) {
+        frame.left_mode = mode; // the only one chosen: the Touchpad row is its
+    }
 }
 
 void GamepadHub::SetFaceButtonsByPosition(bool by_position) {
@@ -1642,10 +1732,7 @@ void GamepadHub::SetMergeEnabled(bool enabled) {
 }
 
 TouchpadPick GamepadHub::PickTouchpadLocked() {
-    const auto sample = [this](const Pad& p) -> TouchpadPick {
-        return {{true, p.touch.contact, p.touch.click, p.touch.x, p.touch.y}, p.id,
-                MappingLocked(p).recentre};
-    };
+    const auto sample = [this](const Pad& p) { return SampleLocked(p); };
     const auto usable = [this](const Pad& p) {
         return p.connected && !p.frame_own && p.touch.present && MappingLocked(p).enabled;
     };
@@ -1659,7 +1746,8 @@ TouchpadPick GamepadHub::PickTouchpadLocked() {
     }
     // A pad that is touched now takes over.
     for (const Pad& p : pads_) {
-        if (usable(p) && (p.touch.contact || p.touch.click)) {
+        if (usable(p) && (p.touch.contact || p.touch.click || p.touch_left.contact ||
+                          p.touch_left.click)) {
             touchpad_last_id_ = p.id;
             return sample(p);
         }
@@ -1716,7 +1804,9 @@ GamepadHub::MergeResult GamepadHub::Merge(const InputFrame& frame, const Profile
     const std::array<bool, kNumPadSticks> frame_stick_moved = {
         Magnitude(frame.hand[0].stick) > 0.2f, Magnitude(frame.hand[1].stick) > 0.2f};
     for (Pad& pad : pads_) {
-        if (!pad.connected || pad.frame_own) {
+        // AzaharVR scframe: a Steam Controller (2026) is in `frame` already (AddFramePads):
+        // no 3DS mapping of its own, and no echo test against its own presses.
+        if (!pad.connected || pad.frame_own || std::exchange(pad.in_frame, false)) {
             continue;
         }
         if (swallow_now) {
@@ -1786,6 +1876,65 @@ bool GamepadHub::IsEchoPad(int sdl_id) {
     for (const Pad& pad : pads_) {
         if (pad.connected && pad.info.id == sdl_id) {
             return pad.echo.verdict() == EchoGuard::Verdict::Echo;
+        }
+    }
+    return false;
+}
+
+bool GamepadHub::AddFramePads(InputFrame& frame) { // AzaharVR scframe
+    std::scoped_lock lock{mutex_};
+    LoadLocked();
+    RefreshLocked();
+    if (!merge_enabled_) {
+        return false;
+    }
+    bool added = false;
+    bool read = false;
+    for (Pad& pad : pads_) {
+        if (!pad.connected || !pad.drives_frame || (listening_ && listen_id_ == pad.id) ||
+            !MappingLocked(pad).enabled) {
+            continue;
+        }
+        if (!read) {
+            ReadStatesLocked();
+            read = true;
+        }
+        // Held as it connected, or as the windows let the pads go: away until let go (Merge
+        // does this for other pads). The gestures are the Frame's own filters' (VrUi).
+        InputCommon::SDLPadState state = pad.state;
+        for (int k = 0; k < kNumPadInputs; k++) {
+            if (!pad.inputs.pressed[static_cast<std::size_t>(k)]) {
+                pad.swallowed[static_cast<std::size_t>(k)] = false;
+            }
+        }
+        for (const PadInput i : {PadInput::South, PadInput::East, PadInput::West, PadInput::North,
+                                 PadInput::DpadUp, PadInput::DpadDown, PadInput::DpadLeft,
+                                 PadInput::DpadRight}) {
+            if (pad.swallowed[I(i)]) {
+                state.buttons[I(i)] = false;
+            }
+        }
+        if (pad.swallowed[I(PadInput::LeftTrigger)]) {
+            state.axes[4] = 0.0f;
+        }
+        if (pad.swallowed[I(PadInput::RightTrigger)]) {
+            state.axes[5] = 0.0f;
+        }
+        AddPadToFrame(state, frame, windows_have_pads_);
+        pad.in_frame = true;
+        added = true;
+    }
+    return added;
+}
+
+bool GamepadHub::DrivesFrame(int sdl_id) { // AzaharVR scframe
+    std::scoped_lock lock{mutex_};
+    LoadLocked();
+    RefreshLocked();
+    for (Pad& pad : pads_) {
+        if (pad.connected && pad.info.id == sdl_id) {
+            pad.in_frame = pad.drives_frame && merge_enabled_ && MappingLocked(pad).enabled;
+            return pad.in_frame;
         }
     }
     return false;

@@ -4,7 +4,7 @@
 
 // The Games tab (games_tab.h), Material 3:
 //
-//   [v All] [3DS] [DS] [GBA] [Game Boy / Color]        (search) (sort)
+//   [v All] [3DS] [DS] [GBA] [GB/GBC]        (search) (sort)
 //   42 Games - Recently Played
 //   +----------+ +----------+ +----------+ +----------+
 //   |(*) art   | |      (:) | |          | |          |   the cover or icon, the favourite's star,

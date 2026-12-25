@@ -64,7 +64,7 @@ struct EditDevice {
     /// AzaharFrame keys: the keyboard's stick keys and modifier (RemapKeys).
     RemapKeys keys = kNoKeys;
     int mouse_mode = 0;   ///< the mouse: 0 Bottom Screen, 1 Pointer
-    bool recentre = true; ///< the mouse and a touchpad: Recentre at Edge
+    bool recentre = false; ///< the mouse and a touchpad: Recentre at Edge (its mapping's)
     int speed = 2;        ///< the mouse: Cursor Speed, 0 to 4
     bool connected = true; ///< shown with a dot in the device row
     bool enabled = true;  ///< Use This Device (the Frame Controllers are always used)

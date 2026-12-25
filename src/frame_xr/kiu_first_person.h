@@ -201,6 +201,11 @@ constexpr bool LeaveOutCStickModFor(bool installed, uint32_t stored_mode, uint64
            (title == Input::KiuTurn::kTitleEur ||
             title == Input::KiuTurn::kTitleUsa); // AzaharVR: USA Rev 1 too
 }
+/// AzaharVR: the game starts on Direct Aim: a C-Stick mod installed, or Angel's Aim (the stored
+/// mode 4), which aims with the controller without one, in the versions it is made for.
+constexpr bool DirectAimFromStart(bool cstick_mod, uint64_t title, uint32_t stored_mode) {
+    return cstick_mod || (IsAngelsAimTitle(title) && stored_mode == kModeAngelsAim);
+}
 /// AzaharFrame kiu132: a C-Stick mod loaded in this run keeps Angel's Aim out (a stored 4 then
 /// plays as Other Games, as with any other code): Angel's Aim asked for now (the stored mode 4,
 /// the European game, in VR) while `mod_loaded`. The player is asked to restart the game, which
@@ -675,6 +680,41 @@ inline InPlane ToPlane(const PanelInView& p, float pitch_rad, float tan_half_x, 
     out.half_v = 0.5f * p.height / d * away / tan_half_y;
     return out;
 }
+/// AzaharFrame kiutalkplace: Portrait Side: Both Sides (vr_kiu_portraits_both, or
+/// AZAHARFRAME_KIU_PORTRAITS_BOTH=0|1): the card's place mirrored, the game's left speakers in the
+/// left one and its right ones in the right one, as one transparent quad across both (no more
+/// layers than one card). `aside`: the cards' middle, degrees to each side, never so near the middle
+/// that they reach it.
+inline constexpr float kPortraitClearDeg = 3.0f, kPortraitMostAsideDeg = 45.0f;
+constexpr float PortraitAsideDeg(bool right, float across) {
+    return std::clamp(kPortraitSideDeg + (right ? across : -across),
+                      0.5f * kPortraitWidthDeg + kPortraitClearDeg, kPortraitMostAsideDeg);
+}
+struct BothSides {
+    PanelInView panel; ///< in the head's frame
+    InPlane plane;     ///< in the screen's plane
+    float cell = 0.0f; ///< a card's share of the quad's width, at each end of it
+};
+inline BothSides PortraitsBothPlace(float aside_deg, float words_deg, float up, float pitch_rad,
+                                    float tan_half_x, float tan_half_y) {
+    BothSides b;
+    // The right card (the left one is its mirror).
+    const PanelInView p = PortraitPlace(true, words_deg, aside_deg - kPortraitSideDeg, up);
+    const float reach = std::abs(p.x) + 0.5f * p.width;
+    b.panel = PortraitPlace(true, words_deg, -kPortraitSideDeg, up);
+    b.panel.width = 2.0f * reach;
+    b.plane = ToPlane(p, pitch_rad, tan_half_x, tan_half_y);
+    const float half = b.plane.u + b.plane.half_u;
+    b.cell = half > 0.0f ? b.plane.half_u / half : 0.0f;
+    b.plane.u = 0.0f;
+    b.plane.half_u = half;
+    return b;
+}
+/// The cell of the panel's quad.
+constexpr float PanelCell(const BothSides& b, float card_width) {
+    return b.panel.width > 0.0f ? card_width / b.panel.width : 0.0f;
+}
+bool PortraitsBoth();
 /// The portraits (and the power menu with the HUD) in that plane: live switch
 /// AZAHARFRAME_KIU_WORDS_PLANE (0: as before, the portraits 0.8 m away, the power menu 8 m).
 inline constexpr const char* kSwitchWordsPlane = "AZAHARFRAME_KIU_WORDS_PLANE";

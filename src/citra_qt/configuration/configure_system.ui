@@ -68,6 +68,16 @@
               </property>
              </widget>
             </item>
+            <item row="0" column="1">
+             <widget class="QCheckBox" name="toggle_new_3ds_clock">
+              <property name="toolTip">
+               <string>Gives New 3DS games that ask for it the faster CPU clock, as far as this device keeps up.</string>
+              </property>
+              <property name="text">
+               <string>804 MHz CPU Clock</string>
+              </property>
+             </widget>
+            </item>
             <item row="1" column="0">
              <widget class="QCheckBox" name="toggle_lle_applets">
               <property name="text">
@@ -536,22 +546,22 @@ installed applications.</string>
                 </item>
                 <item>
                  <property name="text">
-                  <string>25%</string>
+                  <string notr="true">25%</string>
                  </property>
                 </item>
                 <item>
                  <property name="text">
-                  <string>50%</string>
+                  <string notr="true">50%</string>
                  </property>
                 </item>
                 <item>
                  <property name="text">
-                  <string>75%</string>
+                  <string notr="true">75%</string>
                  </property>
                 </item>
                 <item>
                  <property name="text">
-                  <string>100%</string>
+                  <string notr="true">100%</string>
                  </property>
                 </item>
                </widget>

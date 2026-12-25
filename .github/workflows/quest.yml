@@ -84,6 +84,7 @@ jobs:
           V="${{ github.event.inputs.version }}"
           if [ -z "$V" ] && [ "$GITHUB_REF_TYPE" = tag ]; then V="${GITHUB_REF_NAME#v}"; fi
           if [ -z "$V" ]; then V="${GITHUB_REF_NAME#ci/}"; fi
+          V="$(echo "$V" | sed -E 's/-rc[0-9]+$//')"   # Android's version has no -rcN
           echo "$V" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || V=0.0.0
           mkdir -p artifacts
           NAME=quest; [ "$AZAHAR_ANDROID_FLAVOR" = quest ] || NAME=xr-elite

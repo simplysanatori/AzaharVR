@@ -12,6 +12,7 @@
 
 #include "core/hle/result.h"
 #include "core/hle/service/gsp/gsp_interrupt.h"
+#include "video_core/heuristics/pacing_policy.h" // AzaharVR timing
 
 namespace Service::GSP {
 struct Command;
@@ -96,6 +97,11 @@ public:
 
     void ApplyPerProgramSettings(u64 program_ID);
 
+    /// AzaharVR timing: reports a transfer as done whose completion is being held for the VBlank
+    /// (HoldForVBlank). The hold is no part of a save state, so this is called before one is
+    /// made: the game in it would wait for good otherwise.
+    void FinishHeldTransfer();
+
 #ifdef ENABLE_FREECAM
     /// Sets the free camera transform, a transform matrix applied to the position
     /// of every vertex.
@@ -117,6 +123,10 @@ private:
 
     void MemoryTransfer();
 
+    /// AzaharVR timing: whether the transfer just done is reported at the next VBlank instead of
+    /// after `delay` (Even Frame Pacing, heuristics/pacing_policy.h)
+    bool HoldForVBlank(u64 delay);
+
     void VBlankCallback(uintptr_t user_data, s64 cycles_late);
 
     friend class boost::serialization::access;
@@ -124,6 +134,14 @@ private:
     void serialize(Archive& ar, const u32 file_version);
 
     std::unique_ptr<RightEyeDisabler> right_eye_disabler;
+
+    /// AzaharVR timing: not part of a save state: it settles again within a few frames, and what
+    /// is held is let go before a state is made. A reset, a state load and a shutdown make a new
+    /// GPU, so nothing is held across them.
+    PacingPolicy render_pace;
+    PAddr last_picture{}; ///< the buffer the last picture went to, and the pictures and VBlanks
+    u32 pictures{};       ///< since the last debug line
+    u32 picture_vblanks{};
 
 private:
     friend class RightEyeDisabler;

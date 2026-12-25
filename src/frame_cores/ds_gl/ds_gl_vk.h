@@ -38,6 +38,9 @@ struct Stats {
     uint64_t sets = 0;         ///< descriptor sets written
     uint64_t pipelines = 0;    ///< made so far
     uint64_t stream_bytes = 0; ///< vertex, index and uniform data copied
+    uint64_t store_bytes = 0;  ///< written back by the passes (each attachment they keep)
+    uint64_t gpu_ns = 0;       ///< the command buffers' GPU time (timestamps), once they are done
+    uint64_t gpu_buffers = 0;  ///< command buffers timed
 };
 
 struct Texture {

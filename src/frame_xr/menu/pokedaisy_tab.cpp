@@ -2,7 +2,7 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 #include "frame_xr/menu/pokedaisy_tab.h"
 #include "frame_xr/menu/tab_menu.h"
@@ -21,9 +21,17 @@ void TabMenu::DrawPokeDaisy(Kit& kit, const MenuModel& model, const MenuView& vi
     kit.TextMid(c.x0, c.y0 + 20.0f, Type::Title, Tok::kOnSurface, kPokeDaisySegment);
     DrawScope(kit, model, view, c, area, &shown);
 
-    std::vector<Id> ids{Id::Pd3dsCamera, Id::Pd3dsZoom, Id::Pd3dsCompanion};
+    // The field camera is the 3DS games' own; the companion's rows are the same for both.
+    std::vector<Id> ids;
+    if (!model.mods.pokedaisy.nds) {
+        ids = {Id::Pd3dsCamera, Id::Pd3dsZoom};
+    }
+    ids.push_back(Id::Pd3dsCompanion);
     if (model.pd3ds_companion != 0) { // drops down under it
         ids.push_back(Id::Pd3dsCompanionLocation);
+        if (model.mods.pokedaisy.nds) { // the DS games' window only, so far
+            ids.push_back(Id::PdCompanionFlat);
+        }
     }
     const float y0 = c.y0 + kHeadH;
     const Rect list{area.x0, y0, area.x1, shown.y1};

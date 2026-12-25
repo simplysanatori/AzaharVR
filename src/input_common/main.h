@@ -56,7 +56,8 @@ struct BatteryState {
 BatteryState GetSystemBatteryState();
 
 /// AzaharFrame touchpad: the touchpad of the first connected controller that has one (the right
-/// pad when it has two, as the Steam Controller's). x and y are 0..1 from the top left.
+/// pad when it has two, as the Steam Controller's). x and y are 0..1 from the top left. AzaharVR
+/// input: `click` is that pad's own (TouchpadClicks).
 struct TouchpadSample {
     bool present = false;
     bool contact = false;
@@ -65,7 +66,27 @@ struct TouchpadSample {
     float y = 0.0f;
 };
 /// Safe from any thread. False (and `sample` untouched) without SDL or a controller touchpad.
-bool GetSDLTouchpad(TouchpadSample& sample);
+/// AzaharVR input: `left`, when given, is the left pad of two (not present with one).
+bool GetSDLTouchpad(TouchpadSample& sample, TouchpadSample* left = nullptr);
+
+/// AzaharVR input: which pad a click is. SDL has one touchpad button. For Valve's controllers with
+/// two pads (Steam Deck, Steam Controller 2026) SDL 3 maps it to the LEFT pad's click and the
+/// right one's to Misc 2 (SDL_gamepad.c: "touchpad:b17,misc2:b16"; the drivers' button 16 is the
+/// right touchpad, 17 the left). Any other controller with two: one button for both.
+struct TouchpadClickPair {
+    bool right = false; ///< the right pad, or the only one
+    bool left = false;
+};
+constexpr TouchpadClickPair TouchpadClicks(int pads, std::uint16_t vendor, bool touchpad_button,
+                                           bool misc2_button) {
+    if (pads < 2) {
+        return {touchpad_button, false};
+    }
+    if (vendor == 0x28de) {
+        return {misc2_button, touchpad_button};
+    }
+    return {touchpad_button, touchpad_button};
+}
 
 /// AzaharFrame pads: every SDL game controller, for the VR gamepad merge (frame_xr/input/
 /// gamepads.h). `id` is SDL's instance id (stable while connected). `vendor`, `product`, `name`
@@ -81,6 +102,7 @@ struct SDLPadInfo {
     std::uint16_t product = 0;
     bool steam_virtual = false; ///< a Steam Input virtual pad (Valve 28de:11ff)
     bool has_touchpad = false;
+    int touchpads = 0; ///< AzaharVR input: how many
 };
 /// One controller's state. `buttons` in SDL_GameControllerButton order (A, B, X, Y, Back,
 /// Guide, Start, LeftStick, RightStick, LeftShoulder, RightShoulder, Up, Down, Left, Right, Misc1,
@@ -93,6 +115,7 @@ struct SDLPadState {
     std::array<bool, kButtons> buttons{};
     std::array<float, kAxes> axes{};
     TouchpadSample touchpad; ///< present: the controller has a touchpad (the right one of two)
+    TouchpadSample touchpad_left; ///< AzaharVR input: the left one of two
 };
 /// Counts controllers added and removed; the infos only change when it does. Any thread.
 std::uint64_t GetSDLPadGeneration();

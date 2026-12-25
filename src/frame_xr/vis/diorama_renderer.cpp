@@ -11,10 +11,14 @@
 #include <condition_variable>
 #include <cstring>
 #include <mutex>
+#include <stdexcept>
+#include <string>
 #include <thread>
+#include <fmt/format.h>
 #include "common/logging/log.h"
 #include "common/mmpx.h"
 #include "common/settings.h"
+#include "frame_xr/vis/diorama_draw.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 
 namespace FrameXr::Vis {
@@ -296,6 +300,16 @@ struct DioramaRenderer::Impl {
     uint64_t uploaded_serial = 0;
     bool ready = false;
 
+    /// Why the last Upload stopped ("": it did not) and the HUD's, each said once per change.
+    SayOnChange<std::string> upload_said;
+    SayOnChange<std::string> hud_said;
+    bool UploadStopped(const std::string& why) {
+        if (upload_said.Take(why)) {
+            LOG_ERROR(Frontend, "DioramaRenderer: the layers are not uploaded: {}", why);
+        }
+        return false;
+    }
+
     /// The HUD over the picture at its own size (OwnedStack::hud): one layer, its own set.
     vk::DescriptorSet hud_set{};
     vk::Image hud_image{};
@@ -340,14 +354,12 @@ struct DioramaRenderer::Impl {
         hud_valid = false;
     }
 
-    bool EnsureHud(uint32_t w, uint32_t h) {
+    /// Throws where it cannot be made (as EnsureTexture).
+    void EnsureHud(uint32_t w, uint32_t h) {
         if (w == hud_w && h == hud_h && hud_image && hud_view && hud_staging) {
-            return true;
+            return;
         }
         DestroyHud();
-        if (w == 0 || h == 0) {
-            return false;
-        }
         hud_image = device.createImage({
             .imageType = vk::ImageType::e2D,
             .format = vk::Format::eR8G8B8A8Srgb,
@@ -364,8 +376,7 @@ struct DioramaRenderer::Impl {
         const uint32_t mem_type =
             FindMemoryType(phys, req.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
         if (mem_type == UINT32_MAX) {
-            DestroyHud();
-            return false;
+            throw std::runtime_error("no device-local memory type for its image");
         }
         hud_memory = device.allocateMemory({.allocationSize = req.size, .memoryTypeIndex = mem_type});
         device.bindImageMemory(hud_image, hud_memory, 0);
@@ -390,8 +401,7 @@ struct DioramaRenderer::Impl {
             phys, sreq.memoryTypeBits,
             vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
         if (smem_type == UINT32_MAX) {
-            DestroyHud();
-            return false;
+            throw std::runtime_error("no host-visible memory type for its staging buffer");
         }
         hud_staging_mem =
             device.allocateMemory({.allocationSize = sreq.size, .memoryTypeIndex = smem_type});
@@ -412,7 +422,6 @@ struct DioramaRenderer::Impl {
                                     {});
         hud_w = w;
         hud_h = h;
-        return true;
     }
 
     void DestroyTexture() {
@@ -449,14 +458,12 @@ struct DioramaRenderer::Impl {
         uploaded_serial = 0;
     }
 
-    bool EnsureTexture(uint32_t w, uint32_t h) {
+    /// Throws where it cannot be made (`w` and `h` are a valid stack's, never 0).
+    void EnsureTexture(uint32_t w, uint32_t h) {
         if (w == tex_w && h == tex_h && array_image && array_view && staging_buf) {
-            return true;
+            return;
         }
         DestroyTexture();
-        if (w == 0 || h == 0) {
-            return false;
-        }
 
         const vk::ImageCreateInfo img_info{
             .imageType = vk::ImageType::e2D,
@@ -475,8 +482,7 @@ struct DioramaRenderer::Impl {
         const uint32_t mem_type =
             FindMemoryType(phys, req.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
         if (mem_type == UINT32_MAX) {
-            DestroyTexture();
-            return false;
+            throw std::runtime_error("no device-local memory type for their image");
         }
         array_memory = device.allocateMemory({.allocationSize = req.size, .memoryTypeIndex = mem_type});
         device.bindImageMemory(array_image, array_memory, 0);
@@ -507,8 +513,7 @@ struct DioramaRenderer::Impl {
             phys, sreq.memoryTypeBits,
             vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
         if (smem_type == UINT32_MAX) {
-            DestroyTexture();
-            return false;
+            throw std::runtime_error("no host-visible memory type for their staging buffer");
         }
         staging_mem =
             device.allocateMemory({.allocationSize = sreq.size, .memoryTypeIndex = smem_type});
@@ -533,7 +538,6 @@ struct DioramaRenderer::Impl {
         tex_w = w;
         tex_h = h;
         uploaded_serial = 0;
-        return true;
     }
 };
 
@@ -626,6 +630,7 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
             if (frag) {
                 device.destroyShaderModule(frag);
             }
+            LOG_ERROR(Frontend, "DioramaRenderer: Init failed: the shaders did not compile");
             Destroy();
             return false;
         }
@@ -748,6 +753,8 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
             if (wall_res.result == vk::Result::eSuccess) {
                 device.destroyPipeline(wall_res.value);
             }
+            LOG_ERROR(Frontend, "DioramaRenderer: Init failed: the pipelines: {}, walls {}",
+                      vk::to_string(res.result), vk::to_string(wall_res.result));
             Destroy();
             return false;
         }
@@ -766,6 +773,8 @@ bool DioramaRenderer::Init(vk::Device device, vk::PhysicalDevice phys, vk::Rende
             phys, wreq.memoryTypeBits,
             vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
         if (wmem_type == UINT32_MAX) {
+            LOG_ERROR(Frontend, "DioramaRenderer: Init failed: no host-visible memory type for "
+                                "the walls");
             Destroy();
             return false;
         }
@@ -842,7 +851,7 @@ bool DioramaRenderer::Ready() const {
 
 bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::OwnedStack& stack) {
     if (!impl->ready || !stack.Valid()) {
-        return false;
+        return impl->UploadStopped(impl->ready ? "the stack is empty" : "not ready");
     }
     // With a Texture Filter, each layer MMPX 2x (as the flat picture is drawn smoother); None: the
     // game's own pixels
@@ -851,8 +860,14 @@ bool DioramaRenderer::Upload(vk::CommandBuffer cmd, const Common::Diorama::Owned
     const uint32_t scale = upscale ? 2u : 1u;
     const uint32_t tex_w = stack.width * scale;
     const uint32_t tex_h = stack.height * scale;
-    if (!impl->EnsureTexture(tex_w, tex_h)) {
-        return false;
+    try {
+        impl->EnsureTexture(tex_w, tex_h);
+    } catch (const std::exception& e) { // vk::SystemError too (out of memory)
+        impl->DestroyTexture();
+        return impl->UploadStopped(fmt::format("{}x{}: {}", tex_w, tex_h, e.what()));
+    }
+    if (impl->upload_said.Take("")) {
+        LOG_INFO(Frontend, "DioramaRenderer: the layers' image is ready, {}x{}", tex_w, tex_h);
     }
     if (impl->uploaded_serial == stack.serial) {
         return true;
@@ -964,7 +979,16 @@ void DioramaRenderer::UploadHud(vk::CommandBuffer cmd, const Common::Diorama::Ow
     const uint32_t scale = upscale ? 2u : 1u;
     const uint32_t hud_w = stack.hud_width * scale;
     const uint32_t hud_h = stack.hud_height * scale;
-    if (stack.hud.empty() || !impl->EnsureHud(hud_w, hud_h)) {
+    if (stack.hud.empty()) {
+        return;
+    }
+    try {
+        impl->EnsureHud(hud_w, hud_h);
+    } catch (const std::exception& e) {
+        impl->DestroyHud();
+        if (impl->hud_said.Take(e.what())) {
+            LOG_ERROR(Frontend, "DioramaRenderer: the HUD is not drawn: {}", e.what());
+        }
         return;
     }
     if (upscale) {

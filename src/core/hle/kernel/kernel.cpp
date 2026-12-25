@@ -8,6 +8,7 @@
 #include "common/archives.h"
 #include "common/serialization/atomic.h"
 #include "common/settings.h"
+#include "core/core_timing.h"
 #include "core/hle/kernel/client_port.h"
 #include "core/hle/kernel/config_mem.h"
 #include "core/hle/kernel/handle_table.h"
@@ -179,6 +180,20 @@ void KernelSystem::ResetThreadIDs() {
     next_thread_id = 0;
 }
 
+// AzaharVR timing, from Azahar RF (rfandango/azahar-rf) d4a9728f9
+void KernelSystem::SetRunning804MHz(bool enable) {
+    running_804MHz = enable;
+    UpdateProcessorClock();
+}
+
+void KernelSystem::UpdateProcessorClock() {
+    // The New 3DS's processor then runs at three times the clock of the Old 3DS's, with the clock
+    // of the system left as it is.
+    constexpr u32 NEW_3DS_MULTIPLIER = 3;
+    timing.SetProcessorClockMultiplier(
+        running_804MHz && Settings::values.new_3ds_clock.GetValue() ? NEW_3DS_MULTIPLIER : 1);
+}
+
 void KernelSystem::UpdateCPUAndMemoryState(u64 title_id, MemoryMode memory_mode,
                                            New3dsHwCapabilities n3ds_hw_cap) {
     if (Settings::values.is_new_3ds) {
@@ -257,6 +272,9 @@ void KernelSystem::serialize(Archive& ar, const unsigned int) {
             SetCurrentProcess(stored_processes[current_cpu->GetID()]);
         }
         timing.SetCurrentTimer(current_cpu->GetID());
+        // AzaharVR timing: no part of the timing's own state, and its timers are new ones
+        timing.SetProcessorClockMultiplier(1);
+        UpdateProcessorClock();
     }
 }
 SERIALIZE_IMPL(KernelSystem)

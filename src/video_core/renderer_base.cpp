@@ -5,7 +5,9 @@
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/frontend/emu_window.h"
+#include "core/hle/kernel/kernel.h" // AzaharVR timing
 #include "core/hle/service/hid/hid.h"
+#include "core/movie.h"
 #include "core/tracer/recorder.h"
 #include "video_core/debug_utils/debug_utils.h"
 #include "video_core/renderer_base.h"
@@ -34,6 +36,16 @@ u32 RendererBase::GetResolutionScaleFactor() {
         scale_factor != 0 ? scale_factor : render_window.GetFramebufferLayout().GetScalingRatio()));
 }
 
+u8 RendererBase::GetSampleCount() const {
+    // AzaharVR: 1 in VR and with Synthetic 3D on: foveated rendering, True 3D, Depth Shift and
+    // See-Through Sky draw into and read the single sampled images only.
+    if (Immersive::g_xr_active.load(std::memory_order_relaxed) ||
+        Settings::values.vr_synthetic_3d.GetValue() != 0) {
+        return 1;
+    }
+    return Settings::GetAntiAliasingSampleCount(Settings::values.antialiasing.GetValue());
+}
+
 void RendererBase::UpdateCurrentFramebufferLayout(bool is_portrait_mode) {
     const auto update_layout = [is_portrait_mode](Frontend::EmuWindow& window) {
         const Layout::FramebufferLayout& layout = window.GetFramebufferLayout();
@@ -52,7 +64,26 @@ void RendererBase::EndFrame() {
 
     render_window.PollEvents();
 
+    // Wait for the GPU to finish and to be at most one game frame behind.
+    // Below 60 FPS a guest frame spans several VBlanks, and its GPU work may still run while the
+    // next one is emulated.
+    const u64 game_frames = system.perf_stats->GetGameFrameCount();
+    if (game_frames != limited_game_frames) {
+        limited_game_frames = game_frames;
+        if (Settings::values.use_limit_frames_ahead_of_gpu.GetValue()) {
+            LimitFramesAheadOfGpu();
+        }
+    }
+
     system.frame_limiter.DoFrameLimiting(system.CoreTiming().GetGlobalTimeUs());
+
+    // AzaharVR timing: the New 3DS clock, on or off (the setting) and as fast as the host manages
+    system.Kernel().UpdateProcessorClock();
+    const Core::Movie::PlayMode movie = system.Movie().GetPlayMode();
+    system.CoreTiming().GovernProcessorClock(
+        system.frame_limiter.LastIntervalEmulated(), system.frame_limiter.LastIntervalWork(),
+        Settings::GetFrameLimit() / 100.0,
+        movie == Core::Movie::PlayMode::Recording || movie == Core::Movie::PlayMode::Playing);
 
     // On fast enough devices, the time limiter sleep spans most of the 16ms period
     // between VBlank events. If an input event lands in that period, then the change

@@ -22,6 +22,7 @@
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/input/controller_choice.h" // AzaharVR pchelp
 #include "frame_xr/input/geometry.h"
+#include "core/steam_pad_model.h" // AzaharVR padmodel
 #include "frame_xr/session.h"
 #include "frame_xr/vis/controls_picture.h"
 #include "frame_xr/vis/async_overlay.h"
@@ -462,6 +463,7 @@ struct Visuals::Impl {
     float weapon_opacity = 1.0f; ///< AzaharFrame kiuopacity
     int pit_hand = -1;           ///< AzaharFrame kiu140: Pit's hand
     bool hide_controllers = false; ///< AzaharFrame kiu140: this frame
+    SteamPadModel::Client steam_pad; ///< AzaharVR padmodel: the model Controller Utils draws
     int hidden_hand = -1;        ///< AzaharFrame kiuhands: Hide Off Hand's
     FlashFrame flash;          ///< AzaharFrame kiuflash: its muzzle flash, this frame
     int shots_hand = -1;       ///< AzaharFrame kiuflash: the projectiles' hand and signal
@@ -596,6 +598,7 @@ void Visuals::DestroyXr() {
     Impl& m = *impl;
     m.sys_stats.Stop();
     m.models.DestroyXr();
+    m.steam_pad.Stop(); // AzaharVR padmodel
     m.atlas.Destroy();
     m.stats_chain.Destroy();
     m.models_layer = nullptr;
@@ -803,7 +806,8 @@ std::vector<StatsRow> Visuals::Impl::StatsRows() {
     in.meta_super_res = HasExtension("XR_FB_composition_layer_settings")
                             ? Settings::values.vr_meta_super_resolution.GetValue()
                             : 0u;
-    in.frame_gen_mode = Settings::values.vr_frame_gen.GetValue();
+    in.frame_gen_mode =
+        FrameGenModeIn(Settings::values.vr_frame_gen.GetValue(), FrameGenOfferedHere());
     in.frame_gen_state = GetFrameGenState();
     in.frame_gen_fps = GetFrameGenLiveStats();
     in.cpu_pct = cpu.Sample();
@@ -1320,6 +1324,11 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
 #else
     const bool show_controllers = Settings::values.vr_show_controllers.GetValue();
 #endif
+    // AzaharVR padmodel: the Steam Controller's goes with them. Only while the app has the focus:
+    // over the Steam menu it is Controller Utils' own again.
+    m.steam_pad.Want(info.state == XR_SESSION_STATE_FOCUSED &&
+                     (m.hide_controllers ||
+                      !ControllerModelsWanted(show_controllers, passthrough_shown)));
     if (ControllerModelsWanted(show_controllers, passthrough_shown) && info.should_render) {
         for (int h = 0; h < Input::kNumHands; h++) {
             auto& out = hands[static_cast<std::size_t>(h)];
@@ -1514,8 +1523,9 @@ std::size_t Visuals::MaxLayers() const {
     return impl->max_layers;
 }
 
-void Visuals::SetScreensInProjection(bool on, float scale) { // AzaharFrame projscreen
-    impl->models.SetScreensMode(on, scale);
+void Visuals::SetScreensInProjection(bool on, float scale, bool diorama,
+                                     bool frame_gen) { // AzaharFrame projscreen
+    impl->models.SetScreensMode(on, scale, diorama, frame_gen);
 }
 
 ProjLayer Visuals::ProjectionScreens(Runtime& rt, const ProjScreens& screens) {

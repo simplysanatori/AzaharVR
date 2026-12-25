@@ -3,9 +3,11 @@
 // Refer to the license.txt file included.
 
 #include <bit>
+#include <cmath>
 #include <map>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include "frame_xr/kiu_first_person.h"
 #include "frame_xr/kiu_talk.h"
 #include "video_core/kiu_powers.h"
 #include "video_core/kiu_talk.h"
@@ -273,5 +275,45 @@ TEST_CASE("Kid Icarus talk: the switch", "[frame_xr][kiutalk]") {
                                  KT::Expected{true, 0, true}}) {
         live.SetExpected(e);
         CHECK(live.GetExpected() == e);
+    }
+}
+
+TEST_CASE("Kid Icarus talk: Portrait Side: Both Sides", "[frame_xr][kiutalk]") {
+    namespace FP = FrameXr::Kiu::FirstPerson;
+    using Catch::Approx;
+    // One card: the strip's pixels where they were.
+    CHECK(KT::CellFor(0.0f, true).at == 0.0f);
+    CHECK(KT::CellFor(0.0f, true).scale == 1.0f);
+    CHECK(KT::CellFor(1.0f, true).scale == 1.0f);
+    CHECK(KT::CellFor(0.25f, false).at == 0.0f);
+    CHECK(KT::CellFor(0.25f, true).at == 240.0f);
+    CHECK(KT::CellFor(0.25f, true).scale == 0.25f);
+    // As far aside as the one card is on the off hand's side, whichever hand it is.
+    CHECK(FP::PortraitAsideDeg(false, 0.0f) == 25.0f);
+    CHECK(FP::PortraitAsideDeg(false, 12.0f) == 13.0f);
+    CHECK(FP::PortraitAsideDeg(true, 12.0f) == 37.0f);
+    const float pitch = -0.09f, tan_x = 1.96f, tan_y = 1.47f;
+    for (const float across : {-40.0f, -20.0f, 0.0f, 12.0f, 25.0f, 40.0f}) {
+        for (const float words : {-40.0f, -18.0f, 0.0f}) {
+            INFO(across << " " << words);
+            const float aside = FP::PortraitAsideDeg(false, across);
+            const FP::BothSides b =
+                FP::PortraitsBothPlace(aside, words, -5.0f, pitch, tan_x, tan_y);
+            // The left card of the two is the one card's place, the right its mirror.
+            const FP::InPlane one = FP::ToPlane(
+                FP::PortraitPlace(false, words, FP::kPortraitSideDeg - aside, -5.0f), pitch, tan_x,
+                tan_y);
+            CHECK(b.plane.u == 0.0f);
+            CHECK(b.plane.v == Approx(one.v));
+            CHECK(b.plane.half_v == Approx(one.half_v));
+            CHECK(-b.plane.half_u * (1.0f - b.cell) == Approx(one.u));
+            CHECK(b.plane.half_u * b.cell == Approx(one.half_u));
+            // Never at the middle, where the reticle is, nor over each other.
+            CHECK(b.cell > 0.0f);
+            CHECK(b.cell < 0.5f);
+            const float card = 2.0f * FP::kTalkDistanceM * std::tan(8.0f * 3.14159265f / 180.0f);
+            CHECK(FP::PanelCell(b, card) > 0.0f);
+            CHECK(FP::PanelCell(b, card) < 0.5f);
+        }
     }
 }

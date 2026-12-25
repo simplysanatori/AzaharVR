@@ -13,9 +13,11 @@
 #include <array>
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <mutex>
 #include <vector>
 #include "common/common_types.h"
+#include "video_core/vr_hud_spacing.h"
 
 namespace VideoCore::Immersive {
 
@@ -54,6 +56,17 @@ inline WorldViewTap g_world_view_tap;
 /// vr_view_matrix.h ClipCorrection) with the world. Set each VBlank by Kid Icarus: Uprising's
 /// first person (frame_xr/kiu_hooks.cpp; AZAHARFRAME_KIU_FP_2D=0 keeps it off); off elsewhere.
 inline std::atomic<bool> g_soft_draw_turn{false};
+/// AzaharVR: a pass over the whole picture (a copy of it, a glow, a fade) is not in the world: one
+/// shaded on the CPU does not turn with it. Turned it was no longer flat, so the vertex shader made
+/// it as small as the game's own frame: a copy of the picture in a box in the middle, its upper part
+/// cut away by the near plane. AZAHARFRAME_KIU_WHOLE_PASS=0: turned, as before.
+inline std::atomic<bool> g_whole_pass_stays{true};
+/// A corner of such a pass, as the vertex shader tells one (vr_hud_spacing.h): flat, and on or past
+/// the frame's edges both ways. A pass has no other vertices.
+inline bool IsWholePassCorner(float x, float y, float w) {
+    return std::abs(w - 1.0f) < HudSpacing::kFlatW && std::abs(x) >= HudSpacing::kEdge &&
+           std::abs(y) >= HudSpacing::kEdge;
+}
 
 /// AzaharFrame kiu140: the bottom screen is on view while immersive mode is engaged (Kid Icarus:
 /// Uprising's Persistent or Wrist bottom screen): its draws keep the game's own size and camera
@@ -92,6 +105,19 @@ struct DrawnAngle {
     }
 };
 inline DrawnAngle g_drawn_angle;
+
+/// AzaharVR: a scene is drawn past the game's frame by a factor made for its own camera (3.5 to 4.4
+/// times); the battle's wide camera (DrawnAngle::want) fills the view at 1. As a scene gives way to a
+/// battle the factor follows a few pictures late: the battle drawn small, 160 degrees of it in the
+/// view, the floor cut off by the camera's near plane in a straight edge. So a draw through the wide
+/// camera is at 1 whatever the factor says. Set by the hooks; AZAHARFRAME_KIU_WIDE_FACTOR=0: as before.
+inline std::atomic<bool> g_wide_draws_whole{false};
+/// The least factor that can't be meant for the wide camera (1.03 was seen with it).
+inline constexpr float kSceneFactor = 1.25f;
+inline bool WideDrawnWhole(float tan_half_y, float want, float factor) {
+    return factor > kSceneFactor && want > 0.0f &&
+           std::abs(tan_half_y / want - 1.0f) < DrawnAngle::kNear;
+}
 
 /// AzaharFrame kiu131: Reticle Size. The draws with this texture (the game's reticle; 0: none)
 /// are shaded on the CPU and scaled by g_reticle_scale about their middle on the screen, before

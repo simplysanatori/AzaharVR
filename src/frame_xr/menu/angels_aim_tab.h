@@ -224,6 +224,12 @@ inline constexpr const char* kKiuTalkPortraitsTip =
 inline constexpr const char* kKiuTalkPortraitsOpacityRow = "Character Portraits Opacity";
 inline constexpr const char* kKiuTalkPortraitsOpacityTip =
     "How solid the characters look. Lower lets you see through them.";
+/// AzaharFrame kiutalkplace: vr_kiu_portraits_both.
+inline constexpr const char* kKiuPortraitsSideRow = "Portrait Side";
+inline constexpr const char* kKiuPortraitsSideOffHand = "Off Hand";
+inline constexpr const char* kKiuPortraitsSideBoth = "Both Sides";
+inline constexpr const char* kKiuPortraitsSideTip =
+    "Off Hand: all on one side. Both Sides: each character on their own side.";
 /// Asked for by the owner (2026-11-25); the strings PROPOSED.
 inline constexpr const char* kKiuPortraitsLinkedRow = "Portraits and Subtitles";
 inline constexpr const char* kKiuPortraitsLinkedTip =
@@ -260,6 +266,12 @@ inline constexpr const char* kKiuStickClickCamera = "Switch Camera";
 inline constexpr const char* kKiuStickClickSwap = "Swap Screens";
 inline constexpr const char* kKiuStickClickTip =
     "In battles, R3 switches First Person and Third Person.";
+/// The dodge button (vr_kiu_dodge).
+inline constexpr const char* kKiuDodgeRow = "Dodge";
+inline constexpr const char* kKiuDodgeL3 = "L3";
+inline constexpr const char* kKiuDodgeB = "B";
+inline constexpr const char* kKiuDodgeTip =
+    "In battles, this button dodges the way the Left Stick is pushed.";
 /// AzaharFrame kiu60: 60 FPS (vr_kiu_60fps), under View's More. PROPOSED strings, the toast too
 /// (the setting changed while the game runs: it counts from the next start).
 inline constexpr const char* kKiu60FpsRow = "60 FPS";

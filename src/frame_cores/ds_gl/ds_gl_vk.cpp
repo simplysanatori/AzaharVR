@@ -19,7 +19,9 @@
 #include <SPIRV/GlslangToSpv.h>
 #include <glslang/Public/ShaderLang.h>
 
+#include "common/frame_test_switches.h"
 #include "ds_gl_decl.h"
+#include "ds_gl_sprites.h"
 #include "ds_gl_state.h"
 #include "ds_gl_vk.h"
 
@@ -49,6 +51,12 @@ void Log(int level, const char* fmt, ...) {
     std::vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     g_log(level, buf);
+}
+
+/// The pipeline cache's data, from one context to the next
+std::vector<uint8_t>& KeptPipelines() {
+    static std::vector<uint8_t> kept;
+    return kept;
 }
 
 constexpr VkDeviceSize kChunkSize = 4u << 20;
@@ -114,10 +122,36 @@ struct Shader {
     std::string source;
 };
 
+/// What a program draws over, when that is known without its vertex shader being run.
+enum class Fills : u8 {
+    Unknown,
+    Unit,  ///< the viewport, from 0 to 1
+    Clip,  ///< the viewport, from -1 to 1
+    Cells, ///< melonDS's sprites, each in its own 64x64 of 16 in a row, where it alone is read
+};
+
+/// Of melonDS's shaders, by their text: another one is Unknown, and costs only time.
+Fills WhatFills(const std::string& vs, const std::string& fs) {
+    const auto has = [](const std::string& text, const char* what) {
+        return text.find(what) != std::string::npos;
+    };
+    if (has(vs, "vec2((vSpriteIndex & 0xF) * 64, (vSpriteIndex >> 4) * 64)")) {
+        return Fills::Cells;
+    }
+    if (has(fs, "discard")) {
+        return Fills::Unknown;
+    }
+    if (has(vs, "gl_Position = vec4((vPosition * 2) - 1, 0, 1);")) {
+        return Fills::Unit;
+    }
+    return has(vs, "gl_Position = vec4(vPosition, ") ? Fills::Clip : Fills::Unknown;
+}
+
 struct Program {
     std::vector<GLuint> shaders;
     std::map<std::string, int> attrib_locs, frag_locs;
     bool linked = false;
+    Fills fills = Fills::Unknown;
     std::string log;
     VkShaderModule vs = VK_NULL_HANDLE, fs = VK_NULL_HANDLE;
     struct Uniform {
@@ -143,6 +177,7 @@ struct Program {
     std::vector<u8> defaults;
     Buf defaults_buf;
     std::array<int, kAttrs> input_kind{}; ///< 0 none, 1 float, 2 int, 3 uint
+    int scale_offset = -1;                ///< kSpriteScale's, in `defaults`
     VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
     VkPipelineLayout layout = VK_NULL_HANDLE;
 };
@@ -189,6 +224,8 @@ struct Batch {
     VkDeviceSize used = 0; ///< of the last chunk
     std::vector<std::function<void()>> garbage;
     bool pending = false;
+    VkQueryPool timer = VK_NULL_HANDLE; ///< two timestamps: its start and its end
+    bool timed = false;
 };
 
 VkFormat VertexFormat(const Vao::Attr& a, int kind) {
@@ -358,13 +395,74 @@ void StartGlslang() {
 
 class Context {
 public:
+    struct Target {
+        Tex* tex[3] = {nullptr, nullptr, nullptr};
+        VkImageView view[3] = {VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE};
+        u32 w = 0, h = 0;
+        bool ok = false;
+    };
+
+    struct PipeKey {
+        GLuint program;
+        u64 render_pass;
+        u32 topology;
+        u8 depth_test, depth_write, depth_func, stencil_test;
+        u8 stencil_func, sfail, dpfail, dppass;
+        u8 blend, mask0, mask1, ncolor;
+        u16 src_rgb, dst_rgb, src_a, dst_a, eq_rgb, eq_a;
+        struct {
+            u32 format;
+            u32 stride;
+            u32 offset;
+        } attr[kAttrs];
+    };
+
+    /// Parts of a framebuffer: its two colours, depth and stencil.
+    static constexpr u32 kColor0 = 1, kColor1 = 2, kDepth = 4, kStencil = 8;
+
+    /// What a pass does with them: cleared as it begins, not loaded, and not stored at its end. The
+    /// others are kept.
+    struct PassUse {
+        u32 clears = 0, ignores = 0, drops = 0;
+    };
+
+    struct Dynamic {
+        VkViewport viewport;
+        VkRect2D scissor;
+        u32 compare_mask, write_mask, reference;
+        float blend[4];
+    };
+
+    /// A draw of the open pass, or a clear in it.
+    struct PassOp {
+        VkRect2D rect;   ///< nothing outside it is changed
+        u32 touches = 0; ///< the parts it draws in or tests against
+        u32 fills = 0;   ///< those of which nothing from before it is left in the rect
+        u32 clears = 0;  ///< a clear: of these
+        VkClearColorValue color{};
+        float depth = 1.0f;
+        // a draw
+        Program* program = nullptr;
+        PipeKey key;
+        VkDescriptorSet set = VK_NULL_HANDLE;
+        Dynamic dynamic;
+        std::array<VkBuffer, kAttrs> vertices{}; ///< null: not used
+        std::array<VkDeviceSize, kAttrs> vertices_at{};
+        VkBuffer indices = VK_NULL_HANDLE;
+        VkDeviceSize indices_at = 0;
+        u32 first = 0, count = 0;
+    };
+
     Device d;
     Stats stats;
     bool healthy = true;
+    static inline bool position_sprites = true; ///< ds_gl_sprites.h
     VkPhysicalDeviceMemoryProperties memprops{};
     VkPhysicalDeviceProperties props{};
     VkCommandPool pool = VK_NULL_HANDLE;
     VkFormat ds_format = VK_FORMAT_D24_UNORM_S8_UINT;
+    bool timestamps = false; ///< the queue has them
+    u64 timestamp_mask = 0;
 
     std::vector<std::unique_ptr<Batch>> batches;
     Batch* cur = nullptr;
@@ -395,13 +493,17 @@ public:
     std::unordered_map<std::string, VkPipeline> pipelines;
     VkPipelineCache pipeline_cache = VK_NULL_HANDLE; ///< the same programs come again (Compiled)
 
-    // the open render pass
+    // The open render pass. It is put in the command buffer when it ends: only then is known what
+    // it draws over, so that it covers no more than that and nothing is loaded for it in vain. A
+    // tile-based GPU pays for each load and store.
     bool pass_open = false;
     GLuint pass_fbo = 0;
-    std::array<u64, 5> pass_key{};
-    VkRenderPass pass_rp = VK_NULL_HANDLE;
-    u32 pass_w = 0, pass_h = 0;
+    std::array<u64, 4> pass_key{};
+    Target pass_target;
+    std::vector<PassOp> pass_ops;
+    std::vector<VkImage> pass_reads; ///< what its shaders read
     bool pass_wrote[3] = {false, false, false};
+    bool pass_drops = false; ///< Discard
     bool need_barrier = true;
 
     // textures to stand in for nothing bound: 2D, array, int 2D, uint 2D, uint array
@@ -429,6 +531,27 @@ public:
     bool Init(std::string& why) {
         VKD.vkGetPhysicalDeviceMemoryProperties(d.physical, &memprops);
         VKD.vkGetPhysicalDeviceProperties(d.physical, &props);
+        {
+            // A test switch, read again each time a DS game goes over 1x
+            const auto own = Common::FrameTestSwitches::Value("AZAHARFRAME_DS_GL_SPRITES");
+            position_sprites = !(own && *own == "0");
+            const u32 dv = props.driverVersion;
+            Log(1, "device %s, Vulkan %u.%u.%u, driver 0x%08x (%u.%u.%u); sprites: %s",
+                props.deviceName, VK_API_VERSION_MAJOR(props.apiVersion),
+                VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_PATCH(props.apiVersion), dv,
+                dv >> 22, (dv >> 12) & 0x3FF, dv & 0xFFF,
+                position_sprites ? "by position" : "melonDS's own");
+        }
+        {
+            // The queue's timestamps time each command buffer (Stats::gpu_ns)
+            u32 n = 0;
+            VKD.vkGetPhysicalDeviceQueueFamilyProperties(d.physical, &n, nullptr);
+            std::vector<VkQueueFamilyProperties> families(n);
+            VKD.vkGetPhysicalDeviceQueueFamilyProperties(d.physical, &n, families.data());
+            const u32 bits = d.queue_family < n ? families[d.queue_family].timestampValidBits : 0;
+            timestamps = bits > 0 && props.limits.timestampPeriod > 0.0f;
+            timestamp_mask = bits >= 64 ? ~u64{0} : (u64{1} << bits) - 1;
+        }
         VkPhysicalDeviceFeatures feats{};
         VKD.vkGetPhysicalDeviceFeatures(d.physical, &feats);
         if (!feats.independentBlend) {
@@ -463,8 +586,10 @@ public:
             why = "no command pool";
             return false;
         }
+        // What the last context's held (KeptPipelines): the driver checks it is its own
+        const std::vector<u8>& kept = KeptPipelines();
         const VkPipelineCacheCreateInfo cci{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO, nullptr,
-                                            0, 0, nullptr};
+                                            0, kept.size(), kept.data()};
         if (VKD.vkCreatePipelineCache(d.device, &cci, nullptr, &pipeline_cache) != VK_SUCCESS) {
             pipeline_cache = VK_NULL_HANDLE; // slower
         }
@@ -544,7 +669,41 @@ public:
         return p;
     }
 
+    /// What the pass writes back to memory, as a tile-based GPU does: each attachment it keeps.
+    static u64 StoreBytes(const Target& t, const PassUse& use, const VkRect2D& area) {
+        const u64 pixels = u64{area.extent.width} * area.extent.height;
+        u64 bytes = 0;
+        for (int i = 0; i < 3; i++) {
+            if (!t.tex[i]) {
+                continue;
+            }
+            const Tex& x = *t.tex[i];
+            const u32 part = i == 2 ? (x.stencil ? kDepth | kStencil : kDepth) : 1u << i;
+            if (part & ~use.drops) {
+                bytes += pixels * (x.format == VK_FORMAT_D16_UNORM ? 2 : 4);
+            }
+        }
+        return bytes;
+    }
+
+    /// Its GPU time, once its fence has signalled: never waits.
+    void ReadTimer(Batch& b) {
+        if (!b.timed) {
+            return;
+        }
+        b.timed = false;
+        u64 v[2] = {};
+        if (VKD.vkGetQueryPoolResults(d.device, b.timer, 0, 2, sizeof(v), v, sizeof(u64),
+                                      VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+            const u64 ticks = (v[1] - v[0]) & timestamp_mask;
+            stats.gpu_ns += static_cast<u64>(static_cast<double>(ticks) *
+                                             static_cast<double>(props.limits.timestampPeriod));
+            stats.gpu_buffers++;
+        }
+    }
+
     void Recycle(Batch& b) {
+        ReadTimer(b);
         for (auto& g : b.garbage) {
             g();
         }
@@ -614,6 +773,18 @@ public:
         const VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, nullptr,
                                           VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT, nullptr};
         VKD.vkBeginCommandBuffer(cur->cmd, &bi);
+        if (timestamps && !cur->timer) {
+            VkQueryPoolCreateInfo qi{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+            qi.queryType = VK_QUERY_TYPE_TIMESTAMP;
+            qi.queryCount = 2;
+            if (VKD.vkCreateQueryPool(d.device, &qi, nullptr, &cur->timer) != VK_SUCCESS) {
+                cur->timer = VK_NULL_HANDLE;
+            }
+        }
+        if (cur->timer) {
+            VKD.vkCmdResetQueryPool(cur->cmd, cur->timer, 0, 2);
+            VKD.vkCmdWriteTimestamp(cur->cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, cur->timer, 0);
+        }
         batch_serial++;
         need_barrier = true;
     }
@@ -621,6 +792,10 @@ public:
     void Submit(bool wait, const std::function<void()>& before_reuse = {}) {
         EndPass();
         Batch* b = cur;
+        if (b->timer) {
+            VKD.vkCmdWriteTimestamp(b->cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, b->timer, 1);
+            b->timed = true;
+        }
         VkResult r = VKD.vkEndCommandBuffer(b->cmd);
         if (r != VK_SUCCESS) {
             Fail("vkEndCommandBuffer", r);
@@ -701,12 +876,148 @@ public:
         need_barrier = false;
     }
 
+    static bool Inside(const VkRect2D& in, const VkRect2D& r) {
+        return in.offset.x >= r.offset.x && in.offset.y >= r.offset.y &&
+               in.offset.x + static_cast<int64_t>(in.extent.width) <=
+                   r.offset.x + static_cast<int64_t>(r.extent.width) &&
+               in.offset.y + static_cast<int64_t>(in.extent.height) <=
+                   r.offset.y + static_cast<int64_t>(r.extent.height);
+    }
+
+    static VkRect2D Around(const VkRect2D& a, const VkRect2D& b) {
+        const auto end = [](int32_t at, u32 size) { return at + static_cast<int32_t>(size); };
+        const int32_t x0 = std::min(a.offset.x, b.offset.x);
+        const int32_t y0 = std::min(a.offset.y, b.offset.y);
+        const int32_t x1 = std::max(end(a.offset.x, a.extent.width), end(b.offset.x, b.extent.width));
+        const int32_t y1 =
+            std::max(end(a.offset.y, a.extent.height), end(b.offset.y, b.extent.height));
+        return {{x0, y0}, {static_cast<u32>(x1 - x0), static_cast<u32>(y1 - y0)}};
+    }
+
     void EndPass() {
-        if (pass_open) {
-            VKD.vkCmdEndRenderPass(cur->cmd);
-            pass_open = false;
-            need_barrier = true;
+        if (!std::exchange(pass_open, false) || pass_ops.empty() || !healthy) {
+            return;
         }
+        Target t = pass_target;
+        VkRect2D area = pass_ops.front().rect;
+        u32 touched = 0;
+        for (const PassOp& op : pass_ops) {
+            area = Around(area, op.rect);
+            touched |= op.touches;
+        }
+        // What none of it has to do with is not in the pass; the pipelines count on the order.
+        if (!(touched & kColor1)) {
+            t.tex[1] = nullptr;
+            t.view[1] = VK_NULL_HANDLE;
+        }
+        if (!(touched & (kDepth | kStencil))) {
+            t.tex[2] = nullptr;
+            t.view[2] = VK_NULL_HANDLE;
+        }
+        // The first that has to do with a part says whether what was there is needed.
+        PassUse use;
+        std::array<VkClearValue, 3> values{};
+        for (const u32 part : {kColor0, kColor1, kDepth, kStencil}) {
+            const auto op = std::find_if(pass_ops.begin(), pass_ops.end(),
+                                         [&](const PassOp& o) { return (o.touches & part) != 0; });
+            if (op == pass_ops.end() || !(op->fills & part) || !Inside(area, op->rect)) {
+                continue;
+            }
+            if (!(op->clears & part)) {
+                use.ignores |= part;
+                continue;
+            }
+            op->clears &= ~part; // done by the pass
+            use.clears |= part;
+            if (part & (kDepth | kStencil)) {
+                values[(t.tex[0] ? 1 : 0) + (t.tex[1] ? 1 : 0)].depthStencil = {op->depth, 0};
+            } else {
+                values[part == kColor1 ? 1 : 0].color = op->color;
+            }
+        }
+        if (pass_drops) {
+            use.drops = kColor1 | kDepth | kStencil;
+        }
+
+        const VkRenderPass any = RenderPassFor(t, {});
+        const VkFramebuffer framebuffer = FramebufferFor(t, any);
+        if (!framebuffer) {
+            return;
+        }
+        Barrier();
+        const VkCommandBuffer cmd = cur->cmd;
+        const VkRenderPassBeginInfo bi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+                                       nullptr,
+                                       RenderPassFor(t, use),
+                                       framebuffer,
+                                       area,
+                                       use.clears ? static_cast<u32>(values.size()) : 0u,
+                                       values.data()};
+        VKD.vkCmdBeginRenderPass(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
+        stats.passes++;
+        stats.store_bytes += StoreBytes(t, use, area);
+        for (PassOp& op : pass_ops) {
+            if (op.program) {
+                op.key.render_pass = reinterpret_cast<u64>(any);
+                op.key.ncolor = (t.tex[0] ? 1 : 0) + (t.tex[1] ? 1 : 0);
+                if (const VkPipeline pipeline = PipelineFor(op.key, *op.program, any)) {
+                    Emit(cmd, op, pipeline);
+                }
+            } else if (op.clears) {
+                EmitClear(cmd, op, t);
+            }
+        }
+        VKD.vkCmdEndRenderPass(cmd);
+        need_barrier = true;
+    }
+
+    void Emit(VkCommandBuffer cmd, const PassOp& op, VkPipeline pipeline) {
+        VKD.vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        VKD.vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, op.program->layout, 0, 1,
+                                    &op.set, 0, nullptr);
+        for (u32 i = 0; i < kAttrs; i++) {
+            if (op.vertices[i]) {
+                VKD.vkCmdBindVertexBuffers(cmd, i, 1, &op.vertices[i], &op.vertices_at[i]);
+            }
+        }
+        const Dynamic& dyn = op.dynamic;
+        VKD.vkCmdSetViewport(cmd, 0, 1, &dyn.viewport);
+        VKD.vkCmdSetScissor(cmd, 0, 1, &dyn.scissor);
+        VKD.vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dyn.compare_mask);
+        VKD.vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dyn.write_mask);
+        VKD.vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK, dyn.reference);
+        VKD.vkCmdSetBlendConstants(cmd, dyn.blend);
+        if (op.indices) {
+            VKD.vkCmdBindIndexBuffer(cmd, op.indices, op.indices_at, VK_INDEX_TYPE_UINT16);
+            VKD.vkCmdDrawIndexed(cmd, op.count, 1, 0, 0, 0);
+        } else {
+            VKD.vkCmdDraw(cmd, op.count, 1, op.first, 0);
+        }
+    }
+
+    void EmitClear(VkCommandBuffer cmd, const PassOp& op, const Target& t) {
+        VkClearAttachment at[3];
+        u32 n = 0;
+        for (u32 i = 0; i < 2; i++) {
+            if (op.clears & (kColor0 << i)) {
+                at[n].aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+                at[n].colorAttachment = t.tex[0] ? i : 0;
+                at[n++].clearValue.color = op.color;
+            }
+        }
+        if (op.clears & (kDepth | kStencil)) {
+            at[n].aspectMask =
+                (op.clears & kDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VkImageAspectFlags{0}) |
+                (op.clears & kStencil ? VK_IMAGE_ASPECT_STENCIL_BIT : VkImageAspectFlags{0});
+            at[n].colorAttachment = 0;
+            at[n++].clearValue.depthStencil = {op.depth, 0};
+        }
+        const VkClearRect rect{op.rect, 0, 1};
+        VKD.vkCmdClearAttachments(cmd, n, at, 1, &rect);
+    }
+
+    void Discard(GLuint framebuffer) {
+        pass_drops |= pass_open && pass_fbo == framebuffer;
     }
 
     // ---- textures
@@ -1017,12 +1328,6 @@ public:
 
     // ---- framebuffers and passes
 
-    struct Target {
-        Tex* tex[3] = {nullptr, nullptr, nullptr};
-        VkImageView view[3] = {VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE};
-        u32 w = 0, h = 0;
-        bool ok = false;
-    };
 
     Target Resolve(GLuint name) {
         Target t;
@@ -1054,14 +1359,24 @@ public:
         return t;
     }
 
-    VkRenderPass RenderPassFor(const Target& t, u32 clear_mask = 0) {
+    VkRenderPass RenderPassFor(const Target& t, const PassUse& use) {
         const std::array<u32, 4> key{t.tex[0] ? t.tex[0]->format : 0u,
                                      t.tex[1] ? t.tex[1]->format : 0u,
-                                     t.tex[2] ? t.tex[2]->format : 0u, clear_mask};
+                                     t.tex[2] ? t.tex[2]->format : 0u,
+                                     use.clears | use.ignores << 4 | use.drops << 8};
         auto it = render_passes.find(key);
         if (it != render_passes.end()) {
             return it->second;
         }
+        const auto load = [&](u32 part) {
+            return use.clears & part    ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                   : use.ignores & part ? VK_ATTACHMENT_LOAD_OP_DONT_CARE
+                                        : VK_ATTACHMENT_LOAD_OP_LOAD;
+        };
+        const auto store = [&](u32 part) {
+            return use.drops & part ? VK_ATTACHMENT_STORE_OP_DONT_CARE
+                                    : VK_ATTACHMENT_STORE_OP_STORE;
+        };
         VkAttachmentDescription ad[3];
         VkAttachmentReference colors[2];
         VkAttachmentReference dsref{};
@@ -1070,18 +1385,14 @@ public:
             if (!key[i]) {
                 continue;
             }
-            const VkAttachmentLoadOp load_op =
-                (clear_mask & (1u << i)) ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
-            const VkAttachmentLoadOp stencil_load_op =
-                (i == 2 && (clear_mask & 8u)) ? VK_ATTACHMENT_LOAD_OP_CLEAR
-                                              : VK_ATTACHMENT_LOAD_OP_LOAD;
+            const u32 part = i == 0 ? kColor0 : i == 1 ? kColor1 : kDepth;
             ad[n] = {0,
                      static_cast<VkFormat>(key[i]),
                      VK_SAMPLE_COUNT_1_BIT,
-                     load_op,
-                     VK_ATTACHMENT_STORE_OP_STORE,
-                     stencil_load_op,
-                     VK_ATTACHMENT_STORE_OP_STORE,
+                     load(part),
+                     store(part),
+                     load(kStencil),
+                     store(kStencil),
                      VK_IMAGE_LAYOUT_GENERAL,
                      VK_IMAGE_LAYOUT_GENERAL};
             if (i < 2) {
@@ -1104,63 +1415,69 @@ public:
         return rp;
     }
 
+    VkFramebuffer FramebufferFor(const Target& t, VkRenderPass render_pass) {
+        const std::array<u64, 5> key{
+            reinterpret_cast<u64>(render_pass), reinterpret_cast<u64>(t.view[0]),
+            reinterpret_cast<u64>(t.view[1]), reinterpret_cast<u64>(t.view[2]),
+            (static_cast<u64>(t.w) << 32) | t.h};
+        auto it = framebuffers.find(key);
+        if (it != framebuffers.end()) {
+            return it->second;
+        }
+        VkImageView views[3];
+        u32 n = 0;
+        for (int i = 0; i < 3; i++) {
+            if (t.view[i]) {
+                views[n++] = t.view[i];
+            }
+        }
+        const VkFramebufferCreateInfo ci{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
+                                         nullptr,
+                                         0,
+                                         render_pass,
+                                         n,
+                                         views,
+                                         t.w,
+                                         t.h,
+                                         1};
+        VkFramebuffer fb = VK_NULL_HANDLE;
+        if (VkResult r = VKD.vkCreateFramebuffer(d.device, &ci, nullptr, &fb); r != VK_SUCCESS) {
+            Fail("vkCreateFramebuffer", r);
+            return VK_NULL_HANDLE;
+        }
+        framebuffers[key] = fb;
+        return fb;
+    }
+
+    static std::array<u64, 4> PassKey(const Target& t) {
+        return {reinterpret_cast<u64>(t.view[0]), reinterpret_cast<u64>(t.view[1]),
+                reinterpret_cast<u64>(t.view[2]), (static_cast<u64>(t.w) << 32) | t.h};
+    }
+
     /// The pass on the draw framebuffer, open
-    bool BeginPass(Target& t, u32 clear_mask = 0, const VkClearValue* clear_vals = nullptr,
-                   u32 clear_count = 0) {
-        t = Resolve(st.draw_fbo);
+    bool BeginPass(const Target& t) {
         if (!t.ok || !healthy) {
             return false;
         }
-        const VkRenderPass load_rp = RenderPassFor(t, 0);
-        const std::array<u64, 5> key{reinterpret_cast<u64>(load_rp), reinterpret_cast<u64>(t.view[0]),
-                                     reinterpret_cast<u64>(t.view[1]),
-                                     reinterpret_cast<u64>(t.view[2]),
-                                     (static_cast<u64>(t.w) << 32) | t.h};
-        if (clear_mask == 0 && pass_open && key == pass_key) {
+        const std::array<u64, 4> key = PassKey(t);
+        if (pass_open && key == pass_key) {
             return true;
         }
         EndPass();
-        VkFramebuffer fb = VK_NULL_HANDLE;
-        auto it = framebuffers.find(key);
-        if (it != framebuffers.end()) {
-            fb = it->second;
-        } else {
-            VkImageView views[3];
-            u32 n = 0;
-            for (int i = 0; i < 3; i++) {
-                if (t.view[i]) {
-                    views[n++] = t.view[i];
-                }
-            }
-            const VkFramebufferCreateInfo ci{
-                VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, nullptr, 0, load_rp, n, views, t.w, t.h,
-                1};
-            if (VkResult r = VKD.vkCreateFramebuffer(d.device, &ci, nullptr, &fb);
-                r != VK_SUCCESS) {
-                Fail("vkCreateFramebuffer", r);
-                return false;
-            }
-            framebuffers[key] = fb;
-        }
-        Barrier();
-        const VkRenderPass rp = clear_mask ? RenderPassFor(t, clear_mask) : load_rp;
-        const VkRenderPassBeginInfo bi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
-                                       nullptr,
-                                       rp,
-                                       fb,
-                                       {{0, 0}, {t.w, t.h}},
-                                       clear_mask ? clear_count : 0u,
-                                       clear_mask ? clear_vals : nullptr};
-        VKD.vkCmdBeginRenderPass(cur->cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
         pass_open = true;
         pass_key = key;
-        pass_rp = load_rp;
         pass_fbo = st.draw_fbo;
-        pass_w = t.w;
-        pass_h = t.h;
+        pass_target = t;
+        pass_ops.clear();
+        pass_reads.clear();
         pass_wrote[0] = pass_wrote[1] = pass_wrote[2] = false;
-        stats.passes++;
-        return true;
+        pass_drops = false;
+        return healthy;
+    }
+
+    PassOp& AddOp() {
+        pass_drops = false; // it was said of what came before
+        return pass_ops.emplace_back();
     }
 
     // ---- programs
@@ -1177,6 +1494,10 @@ public:
     }
 
     static void Dialect(std::string& vs, std::string& fs) {
+        if (position_sprites && fs.find("sOAM uOAM") != std::string::npos &&
+            !PositionSpriteAtlas(fs) && !PositionSprites(vs, fs)) {
+            Log(1, "a sprite program is not the one known: it stays melonDS's own");
+        }
         // layout(location=) came with 330, which has all of 140's core
         for (std::string* src : {&vs, &fs}) {
             const size_t at = src->find("#version 140");
@@ -1204,6 +1525,7 @@ public:
             p.log = "a vertex and a fragment shader are needed";
             return false;
         }
+        p.fills = WhatFills(vs, fs);
         vs = Place(vs, p.attrib_locs, "in");
         fs = Place(fs, p.frag_locs, "out");
         Dialect(vs, fs);
@@ -1223,6 +1545,12 @@ public:
         p.input_kind = c.input_kind;
         p.defaults.assign(c.defaults, 0);
         p.defaults_buf.data = p.defaults;
+        p.scale_offset = -1;
+        for (const auto& u : p.uniforms) {
+            if (!u.sampler && u.name == kSpriteScale) {
+                p.scale_offset = static_cast<int>(u.offset);
+            }
+        }
         return Make(p, c);
     }
 
@@ -1428,27 +1756,11 @@ public:
 
     // ---- drawing
 
-    struct PipeKey {
-        GLuint program;
-        u64 render_pass;
-        u32 topology;
-        u8 depth_test, depth_write, depth_func, stencil_test;
-        u8 stencil_func, sfail, dpfail, dppass;
-        u8 blend, mask0, mask1, ncolor;
-        u16 src_rgb, dst_rgb, src_a, dst_a, eq_rgb, eq_a;
-        struct {
-            u32 format;
-            u32 stride;
-            u32 offset;
-        } attr[kAttrs];
-    };
-
-    VkPipeline PipelineFor(Program& p, const Vao& vao, const Target& t, GLenum mode, bool depth_on,
-                           bool stencil_on) {
+    /// But for the render pass and its number of colours, which are known at its end
+    PipeKey KeyFor(const Program& p, const Vao& vao, GLenum mode, bool depth_on, bool stencil_on) {
         PipeKey k;
         std::memset(&k, 0, sizeof(k));
         k.program = st.program;
-        k.render_pass = reinterpret_cast<u64>(pass_rp);
         k.topology = mode == GL_LINES ? VK_PRIMITIVE_TOPOLOGY_LINE_LIST
                                       : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
         k.depth_test = depth_on;
@@ -1461,7 +1773,6 @@ public:
             k.dpfail = static_cast<u8>(StencilOp(st.dpfail));
             k.dppass = static_cast<u8>(StencilOp(st.dppass));
         }
-        k.ncolor = (t.tex[0] ? 1 : 0) + (t.tex[1] ? 1 : 0);
         k.blend = st.blend;
         k.mask0 = st.color_mask[0];
         k.mask1 = st.color_mask[1];
@@ -1480,6 +1791,10 @@ public:
                 k.attr[i].offset = vao.attr[i].offset;
             }
         }
+        return k;
+    }
+
+    VkPipeline PipelineFor(const PipeKey& k, const Program& p, VkRenderPass render_pass) {
         const std::string key(reinterpret_cast<const char*>(&k), sizeof(k));
         auto it = pipelines.find(key);
         if (it != pipelines.end()) {
@@ -1578,7 +1893,7 @@ public:
         ci.pColorBlendState = &cb;
         ci.pDynamicState = &dy;
         ci.layout = p.layout;
-        ci.renderPass = pass_rp;
+        ci.renderPass = render_pass;
         VkPipeline pl = VK_NULL_HANDLE;
         if (VkResult r =
                 VKD.vkCreateGraphicsPipelines(d.device, pipeline_cache, 1, &ci, nullptr, &pl);
@@ -1661,6 +1976,7 @@ public:
         struct Sampled {
             Tex* tex;
         };
+        std::vector<VkImage> reads;
         std::vector<VkDescriptorImageInfo> images;
         std::vector<VkDescriptorBufferInfo> buffers;
         std::vector<VkWriteDescriptorSet> writes_ds;
@@ -1686,7 +2002,14 @@ public:
                         restart |= pass_open && pass_wrote[a];
                     }
                 }
+                reads.push_back(tex->image);
                 images.push_back({SamplerFor(*tex), tex->view, VK_IMAGE_LAYOUT_GENERAL});
+            }
+        }
+        if (pass_open && PassKey(t) == pass_key) {
+            for (int a = 0; a < 3; a++) { // or the other way round
+                restart |= writes[a] && std::find(pass_reads.begin(), pass_reads.end(),
+                                                  t.tex[a]->image) != pass_reads.end();
             }
         }
         if (restart) {
@@ -1701,6 +2024,12 @@ public:
             Buf* buf = nullptr;
             if (b.is_default) {
                 buf = &p.defaults_buf;
+                const float scale = static_cast<float>(st.viewport[2]) / 256.0f;
+                if (p.scale_offset >= 0 &&
+                    std::memcmp(buf->data.data() + p.scale_offset, &scale, sizeof(scale)) != 0) {
+                    std::memcpy(buf->data.data() + p.scale_offset, &scale, sizeof(scale));
+                    buf->version++;
+                }
             } else {
                 auto bi = bufs.find(st.ubo_points[b.point % kUboPoints]);
                 if (bi != bufs.end()) {
@@ -1718,9 +2047,8 @@ public:
             Snapshot(*buf);
             buffers.push_back({buf->snap_buffer, buf->snap_offset, std::max<u32>(b.size, 16)});
         }
-        VkBuffer vbufs[kAttrs];
-        VkDeviceSize voffs[kAttrs];
-        bool vhas[kAttrs] = {};
+        std::array<VkBuffer, kAttrs> vbufs{};
+        std::array<VkDeviceSize, kAttrs> voffs{};
         for (u32 i = 0; i < kAttrs; i++) {
             if (!p.input_kind[i] || !vao.attr[i].enabled) {
                 continue;
@@ -1732,7 +2060,6 @@ public:
             Snapshot(bi->second);
             vbufs[i] = bi->second.snap_buffer;
             voffs[i] = bi->second.snap_offset;
-            vhas[i] = true;
         }
         Buf* ibuf = nullptr;
         if (indexed) {
@@ -1743,12 +2070,15 @@ public:
             ibuf = &bi->second;
             Snapshot(*ibuf);
         }
-        if (!healthy || !BeginPass(t)) {
+        if (!BeginPass(t)) {
             return;
         }
-        const VkPipeline pipeline = PipelineFor(p, vao, t, mode, depth_on, stencil_on);
+        const Dynamic dynamic = DynamicNow();
+        if (!dynamic.scissor.extent.width || !dynamic.scissor.extent.height) {
+            return;
+        }
         const VkDescriptorSet set = AllocSet(p.set_layout);
-        if (!pipeline || !set || !healthy) {
+        if (!set || !healthy) {
             return;
         }
         size_t ii = 0, bi2 = 0;
@@ -1772,22 +2102,43 @@ public:
                                    0, nullptr);
         stats.sets++;
 
-        const VkCommandBuffer cmd = cur->cmd;
-        VKD.vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-        VKD.vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p.layout, 0, 1, &set, 0,
-                                    nullptr);
-        for (u32 i = 0; i < kAttrs; i++) {
-            if (vhas[i]) {
-                VKD.vkCmdBindVertexBuffers(cmd, i, 1, &vbufs[i], &voffs[i]);
-            }
-        }
-        SetDynamic(cmd);
+        PassOp& op = AddOp();
+        op.program = &p;
+        op.key = KeyFor(p, vao, mode, depth_on, stencil_on);
+        op.set = set;
+        op.dynamic = dynamic;
+        op.vertices = vbufs;
+        op.vertices_at = voffs;
         if (indexed) {
-            VKD.vkCmdBindIndexBuffer(cmd, ibuf->snap_buffer, ibuf->snap_offset + index_offset,
-                                     VK_INDEX_TYPE_UINT16);
-            VKD.vkCmdDrawIndexed(cmd, count, 1, 0, 0, 0);
-        } else {
-            VKD.vkCmdDraw(cmd, count, 1, first, 0);
+            op.indices = ibuf->snap_buffer;
+            op.indices_at = ibuf->snap_offset + index_offset;
+        }
+        op.first = first;
+        op.count = count;
+        op.rect = op.dynamic.scissor;
+        const bool tests_depth = depth_on && st.depth_func != GL_ALWAYS;
+        const bool tests_stencil = stencil_on && st.stencil_func != GL_ALWAYS;
+        const bool writes_stencil = stencil_on && (st.stencil_write_mask & 0xFF) != 0;
+        op.touches = (writes[0] ? kColor0 : 0) | (writes[1] ? kColor1 : 0) |
+                     (tests_depth || (depth_on && st.depth_mask) ? kDepth : 0) |
+                     (tests_stencil || writes_stencil ? kStencil : 0);
+        if (!indexed && mode == GL_TRIANGLES && Fill(p, vao, first, count, op)) {
+            const bool replaces = st.stencil_func == GL_ALWAYS && st.sfail == GL_REPLACE &&
+                                  st.dpfail == GL_REPLACE && st.dppass == GL_REPLACE;
+            const bool all = !st.blend && !tests_depth && !tests_stencil;
+            op.fills = (all && st.color_mask[0] == 0xF ? kColor0 : 0) |
+                       (all && st.color_mask[1] == 0xF ? kColor1 : 0) |
+                       (depth_on && st.depth_mask && !tests_depth &&
+                                (!stencil_on || st.stencil_func == GL_ALWAYS)
+                            ? kDepth
+                            : 0) |
+                       (stencil_on && (st.stencil_write_mask & 0xFF) == 0xFF && replaces ? kStencil
+                                                                                         : 0);
+        }
+        for (const VkImage image : reads) {
+            if (std::find(pass_reads.begin(), pass_reads.end(), image) == pass_reads.end()) {
+                pass_reads.push_back(image);
+            }
         }
         for (int a = 0; a < 3; a++) {
             pass_wrote[a] |= writes[a];
@@ -1796,41 +2147,104 @@ public:
     }
 
     VkRect2D Area() const {
-        VkRect2D r{{0, 0}, {pass_w, pass_h}};
+        VkRect2D r{{0, 0}, {pass_target.w, pass_target.h}};
         if (st.scissor_test) {
-            const int x0 = std::clamp(st.scissor[0], 0, static_cast<int>(pass_w));
-            const int y0 = std::clamp(st.scissor[1], 0, static_cast<int>(pass_h));
-            const int x1 = std::clamp(st.scissor[0] + st.scissor[2], x0, static_cast<int>(pass_w));
-            const int y1 = std::clamp(st.scissor[1] + st.scissor[3], y0, static_cast<int>(pass_h));
-            r = {{x0, y0}, {static_cast<u32>(x1 - x0), static_cast<u32>(y1 - y0)}};
+            r = Overlap(r, {st.scissor[0], st.scissor[1], st.scissor[2], st.scissor[3]});
         }
         return r;
     }
 
-    void SetDynamic(VkCommandBuffer cmd) {
-        const VkViewport vp{static_cast<float>(st.viewport[0]),
-                            static_cast<float>(st.viewport[1]),
-                            static_cast<float>(st.viewport[2]),
-                            static_cast<float>(st.viewport[3]),
-                            0.0f,
-                            1.0f};
-        VKD.vkCmdSetViewport(cmd, 0, 1, &vp);
-        const VkRect2D sc = Area();
-        VKD.vkCmdSetScissor(cmd, 0, 1, &sc);
-        VKD.vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK,
-                                       st.stencil_cmp_mask & 0xFF);
-        VKD.vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_AND_BACK,
-                                     st.stencil_write_mask & 0xFF);
-        VKD.vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_AND_BACK,
-                                     static_cast<u32>(st.stencil_ref) & 0xFF);
-        VKD.vkCmdSetBlendConstants(cmd, st.blend_color);
+    static VkRect2D Overlap(const VkRect2D& r, const std::array<int, 4>& with) {
+        const int left = r.offset.x, top = r.offset.y;
+        const int right = left + static_cast<int>(r.extent.width);
+        const int bottom = top + static_cast<int>(r.extent.height);
+        const int x0 = std::clamp(with[0], left, right);
+        const int y0 = std::clamp(with[1], top, bottom);
+        const int x1 = std::clamp(with[0] + with[2], x0, right);
+        const int y1 = std::clamp(with[1] + with[3], y0, bottom);
+        return {{x0, y0}, {static_cast<u32>(x1 - x0), static_cast<u32>(y1 - y0)}};
+    }
+
+    Dynamic DynamicNow() const {
+        Dynamic dyn{{static_cast<float>(st.viewport[0]), static_cast<float>(st.viewport[1]),
+                     static_cast<float>(st.viewport[2]), static_cast<float>(st.viewport[3]), 0.0f,
+                     1.0f},
+                    Area(),
+                    st.stencil_cmp_mask & 0xFF,
+                    st.stencil_write_mask & 0xFF,
+                    static_cast<u32>(st.stencil_ref) & 0xFF,
+                    {}};
+        std::copy(std::begin(st.blend_color), std::end(st.blend_color), dyn.blend);
+        return dyn;
+    }
+
+    /// The bytes of a vertex's attribute, if all of the draw's are there
+    const u8* Vertex(const Vao::Attr& a, u32 index, size_t size) {
+        const auto it = bufs.find(a.buffer);
+        const size_t at = a.offset + static_cast<size_t>(a.stride) * index;
+        return a.enabled && it != bufs.end() && at + size <= it->second.data.size()
+                   ? it->second.data.data() + at
+                   : nullptr;
+    }
+
+    /// Whether the draw leaves nothing of what was in its rect, which is made as small as it is.
+    bool Fill(const Program& p, const Vao& vao, u32 first, u32 count, PassOp& op) {
+        const std::array<int, 4> viewport{st.viewport[0], st.viewport[1], st.viewport[2],
+                                          st.viewport[3]};
+        if (p.fills == Fills::Cells) {
+            const auto loc = p.attrib_locs.find("vSpriteIndex");
+            const u32 at = loc == p.attrib_locs.end() ? kAttrs : static_cast<u32>(loc->second);
+            if (viewport != std::array{0, 0, 1024, 512} || at >= kAttrs ||
+                vao.attr[at].type != GL_SHORT) {
+                return false;
+            }
+            int rows = 0;
+            for (u32 i = first; i < first + count; i++) {
+                const u8* index = Vertex(vao.attr[at], i, sizeof(int16_t));
+                if (!index) {
+                    return false;
+                }
+                int16_t sprite;
+                std::memcpy(&sprite, index, sizeof(sprite));
+                rows = std::max(rows, (sprite >> 4) + 1);
+            }
+            op.rect = Overlap(op.rect, {0, 0, 1024, rows * 64});
+            return true;
+        }
+        if (p.fills == Fills::Unknown || count != 6) {
+            return false;
+        }
+        // two triangles, each of three corners, that are without opposite ones
+        const Vao::Attr& a = vao.attr[0];
+        if (a.type != GL_FLOAT || a.size != 2) {
+            return false;
+        }
+        const float low = p.fills == Fills::Unit ? 0.0f : -1.0f;
+        int missing[2] = {0, 0}; // the sum of the corners' numbers less those there
+        for (u32 i = 0; i < 6; i++) {
+            const u8* vertex = Vertex(a, first + i, 2 * sizeof(float));
+            float at[2];
+            if (!vertex) {
+                return false;
+            }
+            std::memcpy(at, vertex, sizeof(at));
+            if ((at[0] != low && at[0] != 1.0f) || (at[1] != low && at[1] != 1.0f)) {
+                return false;
+            }
+            missing[i / 3] |= 1 << ((at[0] == 1.0f ? 1 : 0) | (at[1] == 1.0f ? 2 : 0));
+        }
+        const bool whole = (missing[0] == 0b1110 && missing[1] == 0b0111) ||
+                           (missing[0] == 0b0111 && missing[1] == 0b1110) ||
+                           (missing[0] == 0b1101 && missing[1] == 0b1011) ||
+                           (missing[0] == 0b1011 && missing[1] == 0b1101);
+        op.rect = Overlap(op.rect, viewport);
+        return whole;
     }
 
     void Clear(GLbitfield mask) {
         if (!healthy) {
             return;
         }
-        Target t;
         if ((mask & GL_STENCIL_BUFFER_BIT) && (st.stencil_write_mask & 0xFF) != 0xFF) {
             // OpenGL clears only the bits of the stencil mask; Vulkan's clear takes them all
             ClearStencilBits();
@@ -1839,96 +2253,31 @@ public:
         if (!mask) {
             return;
         }
-#ifdef AZAHARVR_QUEST
-        // Fast path for tile-based mobile GPUs (Adreno): when starting a new full-screen pass,
-        // use VK_ATTACHMENT_LOAD_OP_CLEAR instead of LOAD_OP_LOAD + vkCmdClearAttachments so GMEM
-        // does not round-trip the old framebuffer from RAM.
-        if (!pass_open || st.draw_fbo != pass_fbo) {
-            const Target probe = Resolve(st.draw_fbo);
-            const bool full =
-                probe.ok &&
-                (!st.scissor_test ||
-                 (st.scissor[0] <= 0 && st.scissor[1] <= 0 &&
-                  st.scissor[0] + st.scissor[2] >= static_cast<int>(probe.w) &&
-                  st.scissor[1] + st.scissor[3] >= static_cast<int>(probe.h)));
-            if (full) {
-                u32 clear_mask = 0;
-                VkClearValue vals[3]{};
-                u32 nvals = 0;
-                for (int i = 0; i < 2; i++) {
-                    if (!probe.tex[i]) {
-                        continue;
-                    }
-                    if (mask & GL_COLOR_BUFFER_BIT) {
-                        clear_mask |= (1u << i);
-                        std::memcpy(vals[nvals].color.float32, st.clear_color, sizeof(float) * 4);
-                    }
-                    nvals++;
-                }
-                if (probe.tex[2]) {
-                    if (mask & GL_DEPTH_BUFFER_BIT) {
-                        clear_mask |= 4u;
-                    }
-                    if ((mask & GL_STENCIL_BUFFER_BIT) && probe.tex[2]->stencil) {
-                        clear_mask |= 8u;
-                    }
-                    vals[nvals].depthStencil = {st.clear_depth, 0};
-                    nvals++;
-                }
-                if (clear_mask != 0 && BeginPass(t, clear_mask, vals, nvals)) {
-                    if (clear_mask & 1u) {
-                        pass_wrote[0] = true;
-                    }
-                    if (clear_mask & 2u) {
-                        pass_wrote[1] = true;
-                    }
-                    if (clear_mask & 12u) {
-                        pass_wrote[2] = true;
-                    }
-                    stats.clears++;
-                    return;
-                }
-            }
-        }
-#endif
+        const Target t = Resolve(st.draw_fbo);
         if (!BeginPass(t)) {
             return;
         }
-        VkClearAttachment at[3];
-        u32 n = 0;
+        u32 parts = 0;
         if (mask & GL_COLOR_BUFFER_BIT) {
-            u32 index = 0;
-            for (int i = 0; i < 2; i++) {
-                if (!t.tex[i]) {
-                    continue;
-                }
-                at[n].aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-                at[n].colorAttachment = index++;
-                std::memcpy(at[n].clearValue.color.float32, st.clear_color, sizeof(float) * 4);
-                n++;
-                pass_wrote[i] = true;
-            }
+            parts |= (t.tex[0] ? kColor0 : 0) | (t.tex[1] ? kColor1 : 0);
         }
-        if (t.tex[2] && (mask & (GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT))) {
-            at[n].aspectMask = 0;
-            if (mask & GL_DEPTH_BUFFER_BIT) {
-                at[n].aspectMask |= VK_IMAGE_ASPECT_DEPTH_BIT;
-            }
-            if ((mask & GL_STENCIL_BUFFER_BIT) && t.tex[2]->stencil) {
-                at[n].aspectMask |= VK_IMAGE_ASPECT_STENCIL_BIT;
-            }
-            at[n].colorAttachment = 0;
-            at[n].clearValue.depthStencil = {st.clear_depth, 0};
-            if (at[n].aspectMask) {
-                n++;
-                pass_wrote[2] = true;
-            }
+        if (t.tex[2]) {
+            parts |= (mask & GL_DEPTH_BUFFER_BIT ? kDepth : 0) |
+                     ((mask & GL_STENCIL_BUFFER_BIT) && t.tex[2]->stencil ? kStencil : 0);
         }
-        const VkClearRect rect{Area(), 0, 1};
-        if (n && rect.rect.extent.width && rect.rect.extent.height) {
-            VKD.vkCmdClearAttachments(cur->cmd, n, at, 1, &rect);
-            stats.clears++;
+        const VkRect2D rect = Area();
+        if (!parts || !rect.extent.width || !rect.extent.height) {
+            return;
         }
+        PassOp& op = AddOp();
+        op.rect = rect;
+        op.touches = op.fills = op.clears = parts;
+        std::copy(std::begin(st.clear_color), std::end(st.clear_color), op.color.float32);
+        op.depth = st.clear_depth;
+        pass_wrote[0] |= (parts & kColor0) != 0;
+        pass_wrote[1] |= (parts & kColor1) != 0;
+        pass_wrote[2] |= (parts & (kDepth | kStencil)) != 0;
+        stats.clears++;
     }
 
     void ClearStencilBits();
@@ -2048,6 +2397,9 @@ public:
                 FreeChunk(c);
             }
             VKD.vkDestroyFence(d.device, b->fence, nullptr);
+            if (b->timer) {
+                VKD.vkDestroyQueryPool(d.device, b->timer, nullptr);
+            }
         }
         for (auto& [k, v] : pipelines) {
             VKD.vkDestroyPipeline(d.device, v, nullptr);
@@ -2139,6 +2491,19 @@ void Destroy(Context* c) {
         VKD.vkDestroyCommandPool(c->d.device, c->pool, nullptr);
     }
     if (c->pipeline_cache) {
+        // A DS game's next step over 1x makes the same pipelines: the driver need not build them
+        size_t size = 0;
+        std::vector<u8>& kept = KeptPipelines();
+        if (c->healthy &&
+            VKD.vkGetPipelineCacheData(c->d.device, c->pipeline_cache, &size, nullptr) ==
+                VK_SUCCESS) {
+            kept.resize(size);
+            if (VKD.vkGetPipelineCacheData(c->d.device, c->pipeline_cache, &size, kept.data()) !=
+                VK_SUCCESS) {
+                kept.clear();
+            }
+            kept.resize(std::min(size, kept.size()));
+        }
         VKD.vkDestroyPipelineCache(c->d.device, c->pipeline_cache, nullptr);
     }
     delete c;
@@ -2182,6 +2547,12 @@ void FreeState() {
         glDeleteShader(name);
     }
     c->kept = {};
+}
+
+void Discard(uint32_t framebuffer) {
+    if (g_ctx) {
+        g_ctx->Discard(framebuffer);
+    }
 }
 
 void Flush(bool wait) {

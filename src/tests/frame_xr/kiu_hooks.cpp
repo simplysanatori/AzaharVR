@@ -122,7 +122,9 @@ constexpr uint32_t kAll = Bit(Group::NoCull) | Bit(Group::BulletKeep) | Bit(Grou
                           Bit(Group::Shot) | Bit(Group::EnemyKeepTimed) | Bit(Group::GroupKeep) |
                           Bit(Group::NoFollow) | Bit(Group::AimHold) | Bit(Group::AimBox) |
                           Bit(Group::PlayerShadow) | Bit(Group::WideCamera) |
-                          Bit(Group::TalkTop);
+                          Bit(Group::TalkTop) | Bit(Group::ScriptFade) |
+                          Bit(Group::ItemTime) |
+                          Bit(Group::Dodge) | Bit(Group::ShotFlash);
 constexpr std::size_t kAllWords = kPatches.size() - 1;
 
 bool SiteIs(const FakeMemory& m, Group g, bool patched) {
@@ -437,6 +439,40 @@ TEST_CASE("Kid Icarus hooks: a word that differs keeps its group out", "[frame_x
     }
 }
 
+TEST_CASE("Kid Icarus hooks: Pit's muzzle flash in the air", "[frame_xr][kiuhook]") {
+    // Only first person, in the air, with the eye at him.
+    CHECK(HideShotFlash(true, false, false));
+    CHECK_FALSE(HideShotFlash(true, true, false));   // land: the game's
+    CHECK_FALSE(HideShotFlash(true, false, true));   // Third Person, the Game's Camera
+    CHECK_FALSE(HideShotFlash(false, false, false)); // not immersive
+
+    CHECK(UsesStubs(Group::ShotFlash));
+    CHECK(kPatches.back().addr == 0x539004);
+    CHECK(kPatches.back().original == 0xE3570000); // cmp r7, #0
+    CHECK(kPatches.back().patched == B(kSiteShotFlash, kFlashStub));
+    CHECK(kPatchesUsaRev1.back().patched == B(0x538F34, kFlashStub));
+    CHECK(kImageUsaRev1[Stubs::kLitFlashContinue / 4] == 0x538F38);
+
+    FakeMemory m = Game();
+    Mailbox mb;
+    CHECK(mb.Words()[Stubs::kMbNoFlash / 4] == 0);
+    mb.player = 0x141DB1E0;
+    mb.no_flash = true;
+    SyncResult r = Sync(m, Bit(Group::ShotFlash), mb);
+    CHECK(r.Of(Group::ShotFlash) == GroupState::In);
+    CHECK(m.Get32(kSiteShotFlash) == B(kSiteShotFlash, kFlashStub));
+    CHECK(m.Get32(kMailbox + Stubs::kMbNoFlash) == 1);
+    // The switch at 0: the game's word is back.
+    r = Sync(m, 0, Mailbox{});
+    CHECK(r.Of(Group::ShotFlash) == GroupState::Out);
+    CHECK(m.Get32(kSiteShotFlash) == 0xE3570000);
+    // Another build's code there: never written.
+    m.Set32(0x539000, kInvented);
+    r = Sync(m, Bit(Group::ShotFlash), mb);
+    CHECK(r.Of(Group::ShotFlash) == GroupState::Different);
+    CHECK(m.Get32(kSiteShotFlash) == 0xE3570000);
+}
+
 // AzaharFrame kiushadow: the player's round shadow (one stub group, in only with first person).
 TEST_CASE("Kid Icarus hooks: the player's shadow", "[frame_xr][kiuhook]") {
     // The words: the site is the shadow function's first instruction, push {r4, r5, lr}; ours
@@ -586,7 +622,7 @@ TEST_CASE("Kid Icarus hooks: the wide camera", "[frame_xr][kiuhook][kiuwide]") {
     CHECK(UsesStubs(Group::WideCamera));
     CHECK(std::string_view(GroupName(Group::WideCamera)) == "wide camera");
     CHECK(kSceneNode == 0xE14B88);
-    CHECK(Stubs::kImageVersion == 5);
+    CHECK(Stubs::kImageVersion == 8);
     // The stub: inside the image, after the others. Its first words compare the mailbox's node
     // with r0 through r12 only; the pass path runs the site's instruction and loads pc with the
     // setter's second; the node's path writes +0x3C, +0x40 and clears 0x5C in +0x6C.
@@ -962,7 +998,8 @@ TEST_CASE("Kid Icarus hooks: the mailbox's layout", "[frame_xr][kiuhook]") {
     CHECK(Stubs::kMbWideFov == 0x58);
     CHECK(Stubs::kMbWideAspect == 0x5C);
     CHECK(Stubs::kMbWideGameAspect == 0x60);
-    CHECK(Stubs::kMbSize == 0x64);
+    CHECK(Stubs::kMbNoFlash == 0x74);
+    CHECK(Stubs::kMbSize == 0x78);
     // The keep stub reads its limit off r12 too: vldr s1, [r12, #0x50] = 0xEDDC0A14.
     CHECK(Stubs::kImage[Stubs::kKeepStub / 4 + 2] == (0xEDDC0A00u | (Stubs::kMbKeepSeconds / 4)));
     // The stubs read those offsets off r12: ldr rX, [r12, #imm] = 0xE59C?imm.
@@ -975,7 +1012,7 @@ TEST_CASE("Kid Icarus hooks: the mailbox's layout", "[frame_xr][kiuhook]") {
     };
     CHECK(loads(Stubs::kMbEyeFlags) == 1);
     CHECK(loads(Stubs::kMbEyeNode) == 1);
-    CHECK(loads(Stubs::kMbPlayer) == 3); // the eye, shot and shadow stubs
+    CHECK(loads(Stubs::kMbPlayer) == 4); // the eye, shot, shadow and flash stubs
     CHECK(loads(Stubs::kMbShotFlags) == 1);
     // and the float blocks through add rX, r12, #imm = 0xE28C?0imm.
     const auto adds = [](uint32_t offset) {
@@ -1482,6 +1519,86 @@ TEST_CASE("Kid Icarus hooks: Reticle Size's scale and texture", "[frame_xr][kiuh
     CHECK(KH::ReticleTextureFor("0") == 0u);
 }
 
+// The group the 60 FPS option brings: what its stub does is check.sh's (tools/kiu_hooks).
+TEST_CASE("Kid Icarus hooks: a script's fade in at 60 FPS", "[frame_xr][kiuhook]") {
+    const Patch& site = kPatches[15];
+    REQUIRE(site.group == Group::ScriptFade);
+    CHECK(site.addr == 0x48C610);
+    CHECK(site.patched == B(0x48C610, kFadeStub));
+    CHECK(UsesStubs(Group::ScriptFade));
+    CHECK(std::string_view(GroupName(Group::ScriptFade)) == "script fade");
+    // The stub starts with the instruction it replaces and goes on after it.
+    CHECK(kImageBase + Stubs::kFadeStub < kImageBase + kImageBytes);
+    CHECK(Stubs::kImage[Stubs::kFadeStub / 4] == site.original);
+    CHECK(Stubs::kImage[Stubs::kLitFadeContinue / 4] == 0x48C614);
+    CHECK(Stubs::kImage[Stubs::kLitWaitVtable / 4] == 0xD0CA70);
+    CHECK(Stubs::kImage[Stubs::kLitFadeVtable / 4] == 0xD0C980);
+
+    FakeMemory m = Game();
+    SECTION("in, and out again (30 FPS, the switch): the game's word") {
+        CHECK(Sync(m, Bit(Group::ScriptFade), Mailbox{}).Of(Group::ScriptFade) == GroupState::In);
+        CHECK(m.Get32(0x48C610) == site.patched);
+        CHECK(Sync(m, 0, Mailbox{}).Of(Group::ScriptFade) == GroupState::Out);
+        CHECK(m.Get32(0x48C610) == 0xE92D4070);
+    }
+    SECTION("another word where the game writes a fade: left alone") {
+        m.Set32(0x464294, kInvented);
+        const SyncResult r = Sync(m, Bit(Group::ScriptFade), Mailbox{});
+        CHECK(r.Of(Group::ScriptFade) == GroupState::Different);
+        CHECK(m.Get32(0x48C610) == 0xE92D4070);
+    }
+}
+
+TEST_CASE("Kid Icarus hooks: an item's time at 60 FPS", "[frame_xr][kiuhook]") {
+    const Patch& p = kPatches[16];
+    REQUIRE(p.group == Group::ItemTime);
+    CHECK(std::bit_cast<float>(p.original) == 2.0f * std::bit_cast<float>(p.patched));
+    CHECK_FALSE(UsesStubs(Group::ItemTime));
+    FakeMemory m = Game();
+    CHECK(Sync(m, Bit(Group::ItemTime), Mailbox{}).Of(Group::ItemTime) == GroupState::In);
+    CHECK(m.Get32(0x7C5FD0) == 0x3C888889);
+    CHECK(Sync(m, 0, Mailbox{}).Of(Group::ItemTime) == GroupState::Out);
+    CHECK(m.Get32(0x7C5FD0) == 0x3D088889);
+}
+
+TEST_CASE("Kid Icarus hooks: the dodge button", "[frame_xr][kiuhook][kiudodge]") {
+    CHECK(UsesStubs(Group::Dodge));
+    for (const Patch& p : kPatches) {
+        if (p.group == Group::Dodge) { // each stub first runs the instruction it replaces
+            const int32_t off = static_cast<int32_t>(p.patched << 8) >> 6;
+            const uint32_t stub = p.addr + 8u + static_cast<uint32_t>(off);
+            CHECK(Stubs::kImage[(stub - kImageBase) / 4] == p.original);
+        }
+    }
+    FakeMemory m = Game();
+    Mailbox mb;
+    mb.dodge = Stubs::kDodgeAir;
+    mb.dodge_pad = 0xF2F000;
+    mb.dodge_x = 0.6f;
+    mb.dodge_y = -0.8f;
+    CHECK(Sync(m, Bit(Group::Dodge), mb).Of(Group::Dodge) == GroupState::In);
+    CHECK(SiteIs(m, Group::Dodge, true));
+    CHECK(m.Get32(kMailbox + 0x64) == 2);
+    CHECK(m.Get32(kMailbox + 0x68) == 0xF2F000);
+    CHECK(m.Get32(kMailbox + 0x6C) == std::bit_cast<uint32_t>(0.6f));
+    CHECK(m.Get32(kMailbox + 0x70) == std::bit_cast<uint32_t>(-0.8f));
+    CHECK(Sync(m, 0, Mailbox{}).Of(Group::Dodge) == GroupState::Out);
+    CHECK(SiteIs(m, Group::Dodge, false));
+
+    // The pad: only one that is there and looks like one.
+    CHECK(FindPad(m).addr == 0);
+    m.Set32(kPad + kPadHistory, 14);
+    CHECK(FindPad(m).addr == 0);
+    m.Set32(kPad + kPadHeld, kHeldFire | 8);
+    CHECK(FindPad(m).addr == 0xEFD2F0);
+    CHECK(FindPad(m).history == 14);
+    CHECK(FindPad(m).fire);
+    m.Set32(kPad + kPadHeld, 8);
+    CHECK_FALSE(FindPad(m).fire);
+    m.Set32(kPad + kPadHistory, 15);
+    CHECK(FindPad(m).addr == 0);
+}
+
 // AzaharFrame kiuusa: USA Rev 1. Its tables are the European ones relocated (KIU_HOOKS.md, "The
 // builds"): the same rows in the same order, the same words but for relative branches whose two
 // ends moved apart; the stubs' image differs only in its literals that name the game's code.
@@ -1551,16 +1668,17 @@ TEST_CASE("Kid Icarus hooks: USA Rev 1's tables are the European ones relocated"
             ++branches_moved;
         }
     }
-    CHECK(branches_moved == 4);
+    CHECK(branches_moved == 5);
     for (std::size_t i = 0; i < KT::kCodeCheck.size(); ++i) {
         CHECK(KT::kCodeCheckUsaRev1[i].word == KT::kCodeCheck[i].word);
     }
-    // The image: the same words but six literals.
+    // The image: the same words but thirteen literals.
     int literals = 0;
     for (std::size_t i = 0; i < Stubs::kImage.size(); ++i) {
         literals += kImageUsaRev1[i] != Stubs::kImage[i] ? 1 : 0;
     }
-    CHECK(literals == 6);
+    CHECK(literals == 13);
+    CHECK(kImageUsaRev1[Stubs::kLitFadeContinue / 4] == kPatchesUsaRev1[15].addr + 4);
     CHECK(kImageUsaRev1[Stubs::kLitMailbox / 4] == kMailbox);
     CHECK(kImageUsaRev1[Stubs::kLitActorVtable / 4] == KT::kBuildUsaRev1.actor_vtable);
     CHECK(kImageUsaRev1[Stubs::kLitSinkContinue / 4] == kPatchesUsaRev1[4].addr + 4);

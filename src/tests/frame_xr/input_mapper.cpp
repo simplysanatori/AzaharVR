@@ -1813,3 +1813,49 @@ TEST_CASE("FrameXr mapper: the reticle's controller has no pointer dot", "[frame
         REQUIRE(out.cursor.hand == Hand::Right);
     }
 }
+
+// AzaharVR scframe: a Steam Controller's trigger and back buttons (gamepads.h AddPadToFrame).
+TEST_CASE("FrameXr mapper: a Steam Controller's trigger is ZL/ZR, never a touch", "[frame_xr]") {
+    Runner runner;
+    InputFrame frame = IdleFrame();
+    SECTION("with the Frame controllers asleep (not tracked)") {
+        frame.hand[0].active = false;
+        frame.hand[1].active = false;
+        frame.hand[0].pad_trigger = 1.0f;
+        MapperOutput out = runner.Step(frame);
+        REQUIRE(out.controls.Get(Control::TriggerL));
+        frame.hand[0].pad_trigger = 0.0f;
+        out = runner.Step(frame);
+        REQUIRE_FALSE(out.controls.Get(Control::TriggerL));
+    }
+    SECTION("with the Frame's beam on the bottom screen") {
+        Point(frame, Hand::Right, kOnBottomCentre);
+        runner.Step(frame);
+        frame.hand[1].pad_trigger = 1.0f;
+        const MapperOutput out = runner.Step(frame);
+        REQUIRE(out.controls.Get(Control::TriggerR));
+        REQUIRE(out.touch_event_count == 0);
+    }
+    SECTION("View, then its Right Trigger, is fast forward") {
+        frame.view = true;
+        runner.Step(frame);
+        frame.hand[1].pad_trigger = 1.0f;
+        MapperOutput out = runner.Step(frame);
+        REQUIRE_FALSE(out.controls.Get(Control::TriggerR));
+        frame.hand[1].pad_trigger = 0.0f;
+        out = runner.Step(frame);
+        REQUIRE(out.commands.toggle_fast_forward);
+    }
+}
+
+TEST_CASE("FrameXr mapper: a Steam Controller's back button grips but grabs nothing",
+          "[frame_xr]") {
+    Runner runner;
+    InputFrame frame = IdleFrame();
+    Point(frame, Hand::Right, Vec3f{0.5f, 0.2f, -2.0f}); // the Frame's beam on the top screen
+    frame.hand[1].grip = 1.0f;
+    frame.hand[1].grip_from_pad = true;
+    const MapperOutput out = runner.Step(frame);
+    REQUIRE(out.controls.Get(Control::GripR));
+    REQUIRE_FALSE(out.commands.top_drag_active);
+}

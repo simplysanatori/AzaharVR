@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include "common/frame_app.h"
 #include "video_core/custom_textures/preload_budget.h"
 
 namespace FrameXr::MemWatch {
@@ -240,9 +241,10 @@ struct PauseText {
 /// `custom_textures`: they are on and hold enough to matter (TexturesMatter).
 inline PauseText MakePauseText(std::uint64_t used, std::uint64_t max, bool custom_textures) {
     PauseText t;
-    t.title = "Azahar Is Almost Out of Memory";
+    const std::string app = Common::FrameApp::Get().short_name;
+    t.title = app + " Is Almost Out of Memory";
     t.body = "Using " + UsedOf(used, max) +
-             ". The game is paused so Azahar isn't closed and your progress stays safe. " +
+             ". The game is paused so " + app + " isn't closed and your progress stays safe. " +
              (custom_textures ? "Turn off custom textures, then save in the game."
                               : "Save in the game, then stop it.");
     if (custom_textures) {

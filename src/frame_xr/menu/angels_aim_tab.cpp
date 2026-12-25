@@ -183,6 +183,7 @@ const std::vector<AimPlace>& AimPlaces() {
         {G::Aiming, false, Id::KiuMarkerSize}, // AzaharVR
         {G::Aiming, false, Id::LaserSight},
         {G::Aiming, false, Id::GyroSensitivity},
+        {G::Aiming, true, Id::KiuDodge}, // Aiming's page and View's are full
         {G::Aiming, true, Id::KeepOnScreen},
         {G::Aiming, true, Id::GripFreesAim},
         {G::Aiming, true, Id::TurnZoneFrom},
@@ -235,6 +236,7 @@ const std::vector<AimPlace>& AimPlaces() {
         // Under More: the page has five rows with Wrist already.
         {G::BottomScreen, true, Id::KiuTalkPortraits},
         {G::BottomScreen, true, Id::KiuTalkPortraitsOpacity},
+        {G::BottomScreen, true, Id::KiuPortraitsBoth},
         {G::BottomScreen, true, Id::KiuPortraitsLinked},
         {G::BottomScreen, true, Id::KiuPortraitsAcross},
         {G::BottomScreen, true, Id::KiuPortraitsHeight},

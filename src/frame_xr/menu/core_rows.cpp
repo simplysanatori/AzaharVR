@@ -45,6 +45,8 @@ enum class Need {
     DepthPerScreen,
     HudDepth3D, ///< 3DS or DS (systems with 3D geometry + HUD depth / debug tint)
     AnyDepth,   ///< 3DS, or a core with Layer Depth (3D Convergence)
+    PdCompanion, ///< 3DS or DS: PokeDaisy's Companion (its segment shows only for its games)
+    PdCompanionFlat, ///< DS only so far: the Companion over the window's Secondary Screen
     GbOnly,     ///< Game Boy / Game Boy Color only (GB Palette)
     GbaOnly,    ///< Game Boy Advance only (Map Layer Split)
     ColorCorr,  ///< GB, GBA, or DS (LCD Colour Correction)
@@ -83,6 +85,9 @@ constexpr Rule kRules[] = {
     {Id::GbaDsHeader, Need::GbaDsGroup},
     {Id::PokeDaisyHeader, Need::PokeDaisyGroup},
     {Id::PokeHudUpscaling, Need::PokeDaisyGroup},
+    {Id::Pd3dsCompanion, Need::PdCompanion},
+    {Id::Pd3dsCompanionLocation, Need::PdCompanion},
+    {Id::PdCompanionFlat, Need::PdCompanionFlat},
     {Id::LayerDepth, Need::LayerDepth},
     {Id::Ds3dDepth, Need::DepthPerScreen},
     {Id::DepthOn, Need::DepthPerScreen},
@@ -116,6 +121,12 @@ constexpr Rule kRules[] = {
     {Id::ColorCorrection, Need::ColorCorr},
     {Id::GbPalette, Need::GbOnly},
     {Id::GbaMapSplit, Need::GbaOnly},
+    {Id::CustomLayers, Need::GbaOnly},
+    {Id::LayerBackground1, Need::GbaOnly},
+    {Id::LayerBackground2, Need::GbaOnly},
+    {Id::LayerBackground3, Need::GbaOnly},
+    {Id::LayerBackground4, Need::GbaOnly},
+    {Id::LayerSprites, Need::GbaOnly},
     {Id::SeeThroughSky, Need::Any}, // AzaharVR passthrough: Graphics (3DS; else under Layer Depth)
     {Id::DsTouchEnabled, Need::DsTouch},
     {Id::DsPrimaryScreen, Need::DsScreens}, // AzaharVR ds-follow3d
@@ -137,6 +148,8 @@ constexpr Rule kRules[] = {
     {Id::GamesHeader, Need::Any},       // the covers' rows, while there is a Games tab
     {Id::DownloadGameCovers, Need::Any},
     {Id::DownloadThumbnails, Need::Any},
+    {Id::CoversRomM, Need::Any},
+    {Id::CoversGridKey, Need::Any},
     {Id::MoreSettings, Need::Any},
     {Id::SwitchToFlat, Need::Flat}, // Main's
     {Id::HelpHeader, Need::Any},
@@ -158,6 +171,9 @@ constexpr Rule kRules[] = {
     {Id::ControllersInFront, Need::Any},
     {Id::MotionControls, Need::Gyro},
     {Id::TouchpadTouch, Need::Touch},
+    {Id::TouchpadSide, Need::Touch}, // AzaharVR input
+    {Id::TouchpadTouchLeft, Need::Touch},
+    {Id::PointerDot, Need::Touch},
     {Id::BottomScreenReticle, Need::Touch},
     {Id::ReticleSpeed, Need::Touch},
     {Id::ReticleAtEdge, Need::Touch},
@@ -169,7 +185,8 @@ constexpr Rule kRules[] = {
 };
 
 constexpr bool ForOthersOnly(Need need) {
-    return need >= Need::ConsoleGroup && need != Need::HudDepth3D && need != Need::AnyDepth;
+    return need >= Need::ConsoleGroup && need != Need::HudDepth3D && need != Need::AnyDepth &&
+           need != Need::PdCompanion;
 }
 
 bool Has(Need need, const CoreCaps& core) {
@@ -240,6 +257,9 @@ bool Has(Need need, const CoreCaps& core) {
         return core.kind == Common::AltCore::CoreKind::GBA;
     case Need::ColorCorr:
         return !Is3ds(core);
+    case Need::PdCompanion: // 3DS handled via !ForOthersOnly above
+    case Need::PdCompanionFlat:
+        return Common::AltCore::IsDs(core.kind);
     }
     return false;
 }
@@ -267,6 +287,76 @@ bool RowApplies(Id id, const CoreCaps& core) {
         }
     }
     return Is3ds(core);
+}
+
+namespace {
+bool g_graphics_pages = true;
+} // namespace
+
+bool GraphicsRowsBehindPages() {
+    return g_graphics_pages;
+}
+
+void SetGraphicsRowsBehindPages(bool on) {
+    g_graphics_pages = on;
+}
+
+Id RowBehind(Id id, const CoreCaps&) {
+    switch (id) {
+    // A 3DS game's, then a DS, GBA or Game Boy game's layers
+    case Id::HoloWindow:
+    case Id::HudDepth:
+    case Id::Convergence:
+    case Id::EyeTrackedConvergence:
+    case Id::EyeConvergenceSpeed:
+    case Id::CameraZoom:
+    case Id::SeeThroughSky:
+    case Id::Ds3dDepth:
+    case Id::DepthOn:
+    case Id::DepthFollows:
+    case Id::DominantEye:
+    case Id::DioramaVolume:
+    case Id::DioramaShadows:
+    case Id::DioramaAutoDepth:
+    case Id::GbaMapSplit:
+    case Id::InvertDepth:
+    case Id::DepthEdges:
+    case Id::StereoDebugTint:
+    case Id::CustomLayers:
+    case Id::LayerBackground1:
+    case Id::LayerBackground2:
+    case Id::LayerBackground3:
+    case Id::LayerBackground4:
+    case Id::LayerSprites:
+        return Id::More3dSettings;
+    case Id::TextureFilter:
+    case Id::SuperResolution:
+    case Id::SuperResolutionSharpness:
+    case Id::MetaSuperResolution:
+    case Id::GbPalette:
+    case Id::ColorCorrection:
+        return Id::PictureSettings;
+    case Id::DynamicResolution:
+    case Id::RefreshRate:
+    case Id::OptimizePreset:
+    case Id::FrameGen:
+    case Id::ImportLosslessDll:
+    case Id::FrameGenFlow:
+    case Id::FoveatedRendering:
+    case Id::FoveationInnerRadius:
+    case Id::FoveationMiddleRadius:
+    case Id::FoveationMiddleRate:
+    case Id::FoveationOuterRate:
+    case Id::AsyncShaders:
+    case Id::AccurateImageCopies:
+    case Id::EvenFramePacing:
+    case Id::New3dsClock:
+    case Id::MotionClarityNormal:
+    case Id::MatchBottomNormal:
+        return Id::PerformanceSettings;
+    default:
+        return Id::None;
+    }
 }
 
 bool TabApplies(Tab tab, const CoreCaps& core) {

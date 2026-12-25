@@ -47,6 +47,7 @@
 #include <fmt/format.h>
 #include "common/common_paths.h"
 #include "common/file_util.h"
+#include "common/frame_app.h"
 #include "common/frame_crash.h"
 #include "common/logging/log.h"
 #include "common/scm_rev.h"
@@ -610,7 +611,7 @@ CR::Report SampleReport(CR::Kind kind) {
     ctx.os = CR::OsText();
     ctx.scrub = CR::Scrubber::ForThisMachine();
     CR::Report r = CR::Build(run, kind == CR::Kind::OutOfMemory, ctx);
-    r.headline = "Azahar Closed Unexpectedly";
+    r.headline = std::string(Common::FrameApp::Get().short_name) + " Closed Unexpectedly";
     if (r.kind == CR::Kind::OutOfMemory) {
         const auto t = VideoCore::PreloadBudget::MakeOutOfMemoryText(5734);
         r.headline = t.title;
@@ -746,7 +747,6 @@ QString NoticesText() {
     return {};
 }
 
-constexpr const char* kGitHubUrl = "https://github.com/simplysanatori/AzaharFrame";
 constexpr const char* kKofiUrl = "https://ko-fi.com/sana748653";
 
 } // namespace
@@ -760,7 +760,7 @@ QString ReportsDir() {
     if (docs.isEmpty()) {
         docs = QDir::homePath() + QStringLiteral("/Documents");
     }
-    return docs + QStringLiteral("/AzaharFrame Reports");
+    return docs + QLatin1Char('/') + QString::fromUtf8(Common::FrameApp::Get().reports_folder);
 }
 
 void Detect() {
@@ -872,7 +872,10 @@ void ShowAngelsAimReport(QWidget* parent, const Core::AngelsReport::Info& info) 
 
 QDialog* MakeAbout(QWidget* parent, bool links_open) {
     auto* d = new QDialog(parent);
-    d->setWindowTitle(QObject::tr("About Azahar for Frame"));
+    const QString app = QString::fromUtf8(Common::FrameApp::Get().long_name);
+    const std::string github = Common::FrameApp::Get().project_url;
+    d->setWindowTitle(QObject::tr("About Azahar for Frame")
+                          .replace(QStringLiteral("Azahar for Frame"), app));
     // links readable on a dark theme (Qt's default link blue is not; the theme is a style sheet,
     // so the palette does not tell)
     const bool dark = UISettings::values.theme.contains(QStringLiteral("dark")) ||
@@ -881,7 +884,7 @@ QDialog* MakeAbout(QWidget* parent, bool links_open) {
     auto* layout = new QVBoxLayout(d);
     layout->setContentsMargins(24, 24, 24, 16);
     layout->setSpacing(12);
-    layout->addWidget(Headline(QObject::tr("Azahar for Frame")));
+    layout->addWidget(Headline(app));
     auto* grid = new QGridLayout;
     grid->setHorizontalSpacing(24);
     grid->setVerticalSpacing(8);
@@ -908,7 +911,9 @@ QDialog* MakeAbout(QWidget* parent, bool links_open) {
             QStringLiteral("%1 %2").arg(QString::fromUtf8(Common::g_scm_branch),
                                         QString::fromUtf8(Common::g_scm_desc)),
             nullptr);
-    add_row(QObject::tr("GitHub"), {}, kGitHubUrl);
+    if (!github.empty()) {
+        add_row(QObject::tr("GitHub"), {}, github.c_str());
+    }
     add_row(QObject::tr("Ko-fi"), {}, kKofiUrl);
     grid->setColumnStretch(1, 1);
     layout->addLayout(grid);
@@ -920,9 +925,15 @@ QDialog* MakeAbout(QWidget* parent, bool links_open) {
     credits->document()->setDefaultStyleSheet(link_css);
     const QString notices = NoticesText();
     if (notices.isEmpty()) {
-        credits->setPlainText(QObject::tr("THIRD_PARTY_NOTICES.md: %1/blob/steam-frame/"
-                                          "THIRD_PARTY_NOTICES.md")
-                                  .arg(QString::fromUtf8(kGitHubUrl)));
+        credits->setPlainText(github.empty()
+                                  ? QStringLiteral("THIRD_PARTY_NOTICES.md")
+                                  : QObject::tr("THIRD_PARTY_NOTICES.md: %1/blob/steam-frame/"
+                                                "THIRD_PARTY_NOTICES.md")
+                                        .arg(QString::fromStdString(github)));
+#ifdef HAVE_POKEDAISY // its licence's 7(b) term, word for word: the APK has no notices file here
+        credits->append(
+            QStringLiteral("Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com"));
+#endif
     } else {
         credits->setMarkdown(notices);
         if (dark) {

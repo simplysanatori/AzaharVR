@@ -2,21 +2,23 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 //
-// Lazily-allocated VR overlay quad for the PokeDaisy 3DS Companion. Uses one Vis::AsyncOverlay
-// swapchain only while Companion is enabled on a supported Pokémon 3DS title (zero swapchain
-// cost for every other game). Supports both Secondary Screen replacement (default) and a
-// floating Side Panel beside the Primary Screen.
+// Lazily-allocated VR overlay quad for the PokeDaisy Companion (common/pokedaisy_companion.h),
+// the 3DS and the DS games' alike. Uses one Vis::AsyncOverlay swapchain only while the Companion
+// is on in a supported Pokémon game (zero swapchain cost for every other game). Supports both a
+// floating Side Panel beside the Primary Screen (default) and Secondary Screen replacement.
 
 #pragma once
 
 #include <array>
 #include <cstdint>
+#include <optional>
+#include <vector>
 
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/input/geometry.h"
-#include "frame_xr/menu/pokedaisy_companion.h"
+#include "frame_xr/side_panel_place.h"
 #include "frame_xr/vis/async_overlay.h"
 #include "frame_xr/xr_includes.h"
 
@@ -44,7 +46,7 @@ public:
     };
 
     struct Out {
-        bool replace_secondary = false; ///< true: draw `quad` in place of the 3DS Secondary Screen
+        bool replace_secondary = false; ///< true: draw `quad` in place of the Secondary Screen
         bool show_side_panel = false;   ///< true: submit `quad` as a UI layer beside Primary Screen
         Quad quad{};
     };
@@ -57,17 +59,30 @@ public:
         return last_side_panel_;
     }
 
+    /// AzaharVR sidepanel: the player's own place for the Side Panel, or none (beside the Primary
+    /// Screen), from the next Update. VrUi keeps it, per game (side-panel.txt).
+    void SetSidePanelPlace(const std::optional<SidePanel::Place>& place) {
+        place_ = place;
+    }
+    /// The place that is `pose` (LOCAL) with the Primary Screen where the last Update had it.
+    SidePanel::Place SidePanelPlaceAt(const Input::Posef& pose, float percent) const {
+        return SidePanel::PlaceOf(pose, primary_, primary_height_, percent);
+    }
+
     /// Ray-hit + trigger rising-edge click handling for the Side Panel; swallows trigger on hits.
     void HandleSidePanelInput(Input::InputFrame& in, bool have_input);
 
 private:
     Vis::AsyncOverlay chain_;
-    Menu::PokeDaisyCompanion companion_;
+    std::vector<uint32_t> pixels_; ///< the picture to upload (Common::PokeDaisyCompanion::Render)
     bool create_failed_ = false;
     uint64_t rendered_gen_ = UINT64_MAX;
-    bool last_secondary_mode_ = true;
+    bool last_secondary_mode_ = false;
     Input::PanelQuad last_side_panel_{};
     std::array<bool, 2> side_trigger_down_{false, false};
+    std::optional<SidePanel::Place> place_;
+    Input::Posef primary_{};      ///< the Primary Screen of the last Side Panel
+    float primary_height_ = 1.0f;
 };
 
 } // namespace FrameXr

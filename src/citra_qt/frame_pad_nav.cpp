@@ -40,6 +40,7 @@
 #include "frame_xr/frame_xr.h"
 #include "frame_xr/input/devices.h"
 #include "frame_xr/input/gamepads.h"
+#include "frame_xr/stall_watch.h" // AzaharVR stallwatch
 
 QT_BEGIN_NAMESPACE
 Q_GUI_EXPORT void qt_handleKeyEvent(QWindow* w, QEvent::Type t, int k, Qt::KeyboardModifiers mods,
@@ -466,6 +467,7 @@ bool FramePadNav::Listening(QWidget* window) const {
 }
 
 void FramePadNav::Tick() {
+    FrameXr::StallWatch::QtTick(); // AzaharVR stallwatch: the Qt thread is alive
     auto& hub = FrameXr::Input::Devices::Hub();
     const std::int64_t now = NowNs();
     const float dt = last_ns ? std::min(0.1f, (now - last_ns) / 1e9f) : 0.016f;

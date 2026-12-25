@@ -1770,3 +1770,108 @@ TEST_CASE("CTGP-7 mods: a pack this build doesn't know is never installed", "[mo
     CHECK(out.result == InstallResult::NotAvailable);
     CHECK(net.log.empty());
 }
+
+// AzaharVR rfmods: a file of a repository checked by its SHA-256, and Azahar RF's mods
+TEST_CASE("Mods: a repository file with a SHA-256 is checked at install", "[mods][rfmods]") {
+    const std::string commit(40, 'c');
+    const std::string sum = "50f16c2cddd8ac7a8ef5fb70d2c66fd25d1d33a35ad10707ee464138368753ea"; // of "PATCHEOF"
+    const auto catalog = [](const std::string& source, const std::string& extra = "") {
+        return R"({"schema":1,"mods":[{"id":"sum","name":"Sum","title_ids":["0004000000033500"],
+            "source":)" +
+               source + "," + extra + R"("install":{"rules":[{"from":"code.ips","to":"exefs/code.ips"}]}}]})";
+    };
+    const auto source = [](const std::string& type, const std::string& ref, const std::string& path,
+                           const std::string& sha) {
+        return R"({"type":")" + type + R"(","repo":"a/b","ref":")" + ref + R"(","path":")" + path +
+               R"(","sha256":")" + sha + R"("})";
+    };
+    const auto kept = [](const std::string& json) {
+        const auto c = ParseCatalog(json);
+        REQUIRE(c.has_value());
+        return c->mods.size() == 1;
+    };
+    const std::string good = source("github_repo_path", commit, "m/code.ips", sum);
+    CHECK(kept(catalog(good)));
+    CHECK_FALSE(kept(catalog(source("github_repo_path", "main", "m/code.ips", sum))));
+    CHECK_FALSE(kept(catalog(source("github_repo_path", commit.substr(0, 39), "m/code.ips", sum))));
+    CHECK_FALSE(kept(catalog(source("github_repo_path", commit, "m/", sum))));
+    CHECK_FALSE(kept(catalog(source("github_repo_path", commit, "m/code.ips", sum.substr(1)))));
+    CHECK_FALSE(kept(catalog(source("github_repo_path", commit, "m/code.ips", ""))));
+    CHECK_FALSE(kept(catalog(source("owner_repo_path", commit, "m/code.ips", sum))));
+    CHECK_FALSE(kept(catalog(good, R"("parts":[)" + good + "],")));
+    CHECK_FALSE(kept(catalog(
+        good, R"("parts":[{"type":"github_repo_path","repo":"a/b","path":"m/code.ips"}],)")));
+
+    const std::string url = "https://raw.githubusercontent.com/a/b/" + commit + "/m/code.ips";
+    for (const bool same : {true, false}) {
+        const std::string dir = TempDir(same ? "sum_ok" : "sum_bad");
+        FakeNet net;
+        net.Ok(url, same ? "PATCHEOF" : "PATCHxEOF");
+        const std::string json = catalog(good);
+        Library library = MakeLibrary(dir, net, json.c_str());
+        const auto out = library.Install(kTid, "sum");
+        CHECK((out.result == InstallResult::Ok) == same);
+        CHECK(fs::exists(dir + "mods/" + kTidText + "/exefs/code.ips") == same);
+        CHECK(net.log == std::vector<std::string>{url});
+    }
+}
+
+TEST_CASE("Mods: the compiled-in Azahar RF entries", "[mods][rfmods]") {
+    std::vector<std::string> warnings;
+    const auto c = ParseCatalog(DefaultCatalogJson(), nullptr, &warnings);
+    REQUIRE(c.has_value());
+    REQUIRE(warnings.empty());
+    std::size_t count = 0;
+    for (const CatalogEntry& e : c->mods) {
+        if (e.id.rfind("rf-", 0) != 0) {
+            continue;
+        }
+        ++count;
+        INFO(e.id);
+        CHECK(e.author == "rfandango");
+        CHECK(e.licence == "GPL-3.0");
+        CHECK_FALSE(e.verified);
+        CHECK_FALSE(e.recommended);
+        CHECK(e.source.type == Source::Type::GithubRepoPath);
+        CHECK(e.source.repo == "rfandango/azahar-rf");
+        CHECK(e.source.ref == "c6b535df8e9e157a91fa0f82ff7ab5872749cd73");
+        CHECK(e.source.sha256.size() == 64);
+        CHECK(e.parts.empty());
+        CHECK(e.requires_pack == kRequiresCodeManifest);
+        REQUIRE(e.code_manifest.has_value());
+        CHECK_FALSE(e.code_manifest->exheader_sha256.empty());
+        CHECK_FALSE(e.code_manifest->code_sha256.empty());
+        REQUIRE(e.rules.size() == 1);
+        CHECK(e.rules[0].to == "exefs/code.ips");
+        CHECK(e.source.path.size() > e.rules[0].from.size());
+        CHECK(e.source.path.substr(e.source.path.rfind('/') + 1) == e.rules[0].from);
+    }
+    CHECK(count == 20);
+    const auto* oot = c->Find("rf-oot3d-60fps-usa");
+    REQUIRE(oot != nullptr);
+    CHECK(oot->code_manifest->bss_size == 0x883E8);
+    CHECK(c->Find("rf-luigis-mansion-60fps-usa")->code_manifest->bss_size == 0);
+}
+
+// Every Azahar RF patch from GitHub at the pinned commit, through the compiled-in catalog, so each
+// SHA-256 is checked against the real file. AZAHAR_RF_INSTALL: keep the installed folders there.
+TEST_CASE("Mods: real install of the Azahar RF mods", "[.network][rfmods]") {
+    const char* keep = std::getenv("AZAHAR_RF_INSTALL");
+    const std::string root = keep ? std::string(keep) + "/" : TempDir("real_rf");
+    const Catalog catalog = DefaultCatalog();
+    for (const CatalogEntry& e : catalog.mods) {
+        if (e.id.rfind("rf-", 0) != 0) {
+            continue;
+        }
+        const u64 tid = e.title_ids.front();
+        const std::string dir = root + e.id + "/";
+        fs::create_directories(dir);
+        Library library(dir);
+        const auto out = library.Install(tid, e.id);
+        INFO(e.id << ": " << out.error);
+        REQUIRE(out.result == InstallResult::Ok);
+        const std::string mods = dir + "mods/" + TitleIdText(tid) + "/exefs/";
+        CHECK(Read(mods + "code.ips").substr(0, 5) == "PATCH");
+        CHECK(fs::exists(mods + "code.json"));
+    }
+}

@@ -208,6 +208,7 @@ void PerfStats::EndGameFrame() {
     std::scoped_lock lock{object_mutex};
 
     game_frames += 1;
+    total_game_frames += 1;
     PerfStats::game_frames_updated = true;
 }
 
@@ -226,6 +227,11 @@ double PerfStats::GetMeanFrametime() const {
 PerfStats::Clock::duration PerfStats::GetLastSystemFrameTime() const {
     std::scoped_lock lock{object_mutex};
     return last_system_frame_time;
+}
+
+u64 PerfStats::GetGameFrameCount() const {
+    std::scoped_lock lock{object_mutex};
+    return total_game_frames;
 }
 
 PerfStats::Results PerfStats::GetAndResetStats(microseconds current_system_time_us) {
@@ -355,13 +361,22 @@ void FrameLimiter::DoFrameLimiting(microseconds current_system_time_us) {
             std::chrono::steady_clock::now().time_since_epoch())
             .count());
 
+    const int64_t xr_wait_us = // AzaharVR timing: since the last call
+        pace_shared.emu_wait_us.exchange(0, std::memory_order_relaxed);
+
     if (frame_advancing_enabled) {
         // Frame advancing is enabled: wait on event instead of doing framelimiting
+        last_interval_emulated = last_interval_work = microseconds::zero(); // AzaharVR timing
         WaitForFrameAdvance();
         return;
     }
 
     auto now = Clock::now();
+    // AzaharVR timing
+    last_interval_emulated = current_system_time_us - previous_system_time_us;
+    last_interval_work = std::max(duration_cast<microseconds>(now - previous_walltime) -
+                                      microseconds{xr_wait_us},
+                                  microseconds::zero());
     double sleep_scale = Settings::GetFrameLimit() / 100.0 * pace.speed;
 
     if (Settings::GetFrameLimit() == 0) {

@@ -269,7 +269,7 @@ s32 KiuSkyTextures::Get(Surface& surface, const std::array<bool, kCopies>& in_us
     c = Copy{};
     c.handle = std::make_unique<Handle>(instance);
     c.handle->Create(from.width, from.height, from.levels, VideoCore::TextureType::Texture2D,
-                     format,
+                     format, vk::SampleCountFlagBits::e1,
                      vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled, {},
                      vk::ImageAspectFlagBits::eColor, false, "kiu sky copy");
     c.source = source;

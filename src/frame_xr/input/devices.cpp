@@ -511,11 +511,14 @@ public:
         // Once per change: what came, for the owner's logs (no serials, names and ids only).
         for (const auto& info : out) {
             LOG_INFO(Frontend,
-                     "xr: gamepad {:04x}:{:04x} \"{}\" type {} ({}){}{}{}", info.vendor,
+                     "xr: gamepad {:04x}:{:04x} \"{}\" type {} ({}){}, {} touchpad{}{}", info.vendor,
                      info.product, info.name, info.type, PadTypeName(PadTypeOf(info)),
                      info.steam_virtual ? ", Steam Input" : "",
-                     info.has_touchpad ? ", touchpad" : "",
-                     IsFrameOwnPad(info) ? ", the Frame's own: not merged" : "");
+                     info.touchpads, info.touchpads == 1 ? "" : "s", // AzaharVR input
+                     IsFrameOwnPad(info) ? ", the Frame's own: not merged"
+                     : DrivesFrameControls(info.vendor, info.product) // AzaharVR scframe
+                         ? ", drives the Frame controls"
+                         : "");
         }
         if (out.empty()) {
             LOG_INFO(Frontend, "xr: no gamepads");
@@ -647,7 +650,7 @@ std::string TouchpadDevice() {
     return Hub().TouchpadDevice();
 }
 
-PadSample GetTouchpad(const std::string& id) {
+TouchpadPick GetTouchpad(const std::string& id) {
     return Hub().Touchpad(id);
 }
 

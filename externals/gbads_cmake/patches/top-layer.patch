@@ -1,0 +1,88 @@
+diff --git a/include/mgba/internal/gba/renderers/video-software.h b/include/mgba/internal/gba/renderers/video-software.h
+index ce91877..25386c0 100644
+--- a/include/mgba/internal/gba/renderers/video-software.h
++++ b/include/mgba/internal/gba/renderers/video-software.h
+@@ -151,6 +151,11 @@ struct GBAVideoSoftwareRenderer {
+ 	int end;
+ 
+ 	uint8_t lastHighlightAmount;
++
++	// The flags (bits 31 to 24) of the layer each pixel of `row` shows: a pixel in `row` loses its
++	// own once anything is drawn behind it. FLAG_UNWRITTEN: the backdrop. At the end of the struct,
++	// so nothing before it moves.
++	uint8_t topLayer[GBA_VIDEO_HORIZONTAL_PIXELS];
+ };
+ 
+ void GBAVideoSoftwareRendererCreate(struct GBAVideoSoftwareRenderer* renderer);
+diff --git a/src/gba/renderers/software-private.h b/src/gba/renderers/software-private.h
+index 4f7e9f8..5970ac4 100644
+--- a/src/gba/renderers/software-private.h
++++ b/src/gba/renderers/software-private.h
+@@ -38,14 +38,23 @@ static inline unsigned _darken(unsigned color, int y);
+ // The lower the number, the higher the priority, and sprites take precedence over backgrounds
+ // We want to do special processing if the color pixel is target 1, however
+ 
++// The layer behind shows more than the one in front of it: the pixel counts as its
++#define TOP_LAYER_BLENDED(PIXEL, COLOR) \
++	if (renderer->bldb > renderer->blda) { \
++		renderer->topLayer[(PIXEL) - renderer->row] = (COLOR) >> 24; \
++	}
++#define TOP_LAYER_WRITTEN(PIXEL, COLOR) renderer->topLayer[(PIXEL) - renderer->row] = (COLOR) >> 24
++
+ static inline void _compositeBlendObjwin(struct GBAVideoSoftwareRenderer* renderer, uint32_t* pixel, uint32_t color, uint32_t current) {
+ 	if (color >= current) {
+ 		if (current & FLAG_TARGET_1 && color & FLAG_TARGET_2) {
++			TOP_LAYER_BLENDED(pixel, color);
+ 			color = mColorMix5Bit(renderer->blda, current, renderer->bldb, color);
+ 		} else {
+ 			color = current & (0x00FFFFFF | FLAG_REBLEND | FLAG_OBJWIN);
+ 		}
+ 	} else {
++		TOP_LAYER_WRITTEN(pixel, color);
+ 		color = (color & ~FLAG_TARGET_2) | (current & FLAG_OBJWIN);
+ 	}
+ 	*pixel = color;
+@@ -54,11 +63,13 @@ static inline void _compositeBlendObjwin(struct GBAVideoSoftwareRenderer* render
+ static inline void _compositeBlendNoObjwin(struct GBAVideoSoftwareRenderer* renderer, uint32_t* pixel, uint32_t color, uint32_t current) {
+ 	if (color >= current) {
+ 		if (current & FLAG_TARGET_1 && color & FLAG_TARGET_2) {
++			TOP_LAYER_BLENDED(pixel, color);
+ 			color = mColorMix5Bit(renderer->blda, current, renderer->bldb, color);
+ 		} else {
+ 			color = current & (0x00FFFFFF | FLAG_REBLEND | FLAG_OBJWIN);
+ 		}
+ 	} else {
++		TOP_LAYER_WRITTEN(pixel, color);
+ 		color = color & ~FLAG_TARGET_2;
+ 	}
+ 	*pixel = color;
+@@ -68,6 +79,7 @@ static inline void _compositeNoBlendObjwin(struct GBAVideoSoftwareRenderer* rend
+                                            uint32_t current) {
+ 	UNUSED(renderer);
+ 	if (color < current) {
++		TOP_LAYER_WRITTEN(pixel, color);
+ 		color |= (current & FLAG_OBJWIN);
+ 	} else {
+ 		color = current & (0x00FFFFFF | FLAG_REBLEND | FLAG_OBJWIN);
+@@ -80,6 +92,8 @@ static inline void _compositeNoBlendNoObjwin(struct GBAVideoSoftwareRenderer* re
+ 	UNUSED(renderer);
+ 	if (color >= current) {
+ 		color = current & (0x00FFFFFF | FLAG_REBLEND | FLAG_OBJWIN);
++	} else {
++		TOP_LAYER_WRITTEN(pixel, color);
+ 	}
+ 	*pixel = color;
+ }
+diff --git a/src/gba/renderers/video-software.c b/src/gba/renderers/video-software.c
+index c5bc37b..ed9254d 100644
+--- a/src/gba/renderers/video-software.c
++++ b/src/gba/renderers/video-software.c
+@@ -610,6 +610,8 @@ static void GBAVideoSoftwareRendererDrawScanline(struct GBAVideoRenderer* render
+ 
+ 	CLEAN_SCANLINE(softwareRenderer, y);
+ 
++	memset(softwareRenderer->topLayer, FLAG_UNWRITTEN >> 24, sizeof(softwareRenderer->topLayer));
++
+ 	mColor* row = &softwareRenderer->outputBuffer[softwareRenderer->outputBufferStride * y];
+ 	if (GBARegisterDISPCNTIsForcedBlank(softwareRenderer->dispcnt)) {
+ 		int x;

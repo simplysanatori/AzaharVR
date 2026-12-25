@@ -64,7 +64,7 @@ struct FakeSurface : SurfaceBase {
     void Upload(const BufferTextureCopy&, const StagingData&) {}
     void UploadCustom(const Material*, u32) {}
     void Download(const BufferTextureCopy&, const StagingData&) {}
-    void ScaleUp(u32 new_scale) {
+    void ScaleUp(u32 new_scale, u8 = 1) {
         res_scale = new_scale;
     }
     u32 GetInternalBytesPerPixel() const {
@@ -89,6 +89,9 @@ struct FakeRuntime {
     std::vector<u8> staging = std::vector<u8>(1 << 20);
     u64 GetResourceTick() {
         return tick;
+    }
+    u64 GetResourceRecycleTick() {
+        return GetResourceFreeTick();
     }
     u64 GetResourceFreeTick() {
         return tick + 1; // every submission done: whatever was sentenced may go
@@ -152,6 +155,9 @@ public:
     }
     void SwapBuffers() override {}
     void TryPresent(int, bool) override {}
+    void NextFrame() {
+        current_frame++;
+    }
 };
 
 /// A 128x128 RGBA8 render target at `addr` (a tiled colour buffer, as a game's).
@@ -194,6 +200,7 @@ TEST_CASE("Rasterizer cache: a save's ClearAll frees what it drops", "[video_cor
             REQUIRE(id);
         }
         runtime.tick++;
+        renderer.NextFrame();
         cache.TickFrame();
     };
 
@@ -213,10 +220,14 @@ TEST_CASE("Rasterizer cache: a save's ClearAll frees what it drops", "[video_cor
         CHECK(FakeSurface::live == null_surfaces + kWorkingSet);
     }
 
-    // A save with nothing played after it: the dropped surfaces go at the next collection
+    // A save with nothing played after it: the dropped surfaces go once the few frames are over
+    // that the cache keeps them for (RECYCLE_FRAMES, 9, since Azahar 2127.1.1)
     cache.ClearAll(true);
-    runtime.tick++;
-    cache.TickFrame();
+    for (int f = 0; f < 10; f++) {
+        runtime.tick++;
+        renderer.NextFrame();
+        cache.TickFrame();
+    }
     CHECK(FakeSurface::live == null_surfaces);
 }
 

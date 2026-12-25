@@ -75,6 +75,9 @@ struct StallTelemetry {
     std::atomic<std::uint64_t> shader_builds_queued{0};
     std::atomic<std::uint64_t> shader_builds_done{0};
     std::atomic<std::int64_t> emu_frame_end_steady_us{0};
+    // AzaharVR stallwatch: the same for the alt cores (DS, GBA: frame_cores/alt_core_host.cpp),
+    // read only by the stall watch's line (frame_xr/stall_watch.cpp).
+    std::atomic<std::int64_t> alt_frame_end_steady_us{0};
     // AzaharFrame flash3: draws left out because their pipeline was still being built (Vulkan,
     // async shaders), cumulative; the XR thread's per-second line gives the second's.
     std::atomic<std::uint64_t> draws_skipped{0};
@@ -92,6 +95,19 @@ struct StallTelemetry {
     // for Dynamic Resolution.
     std::atomic<std::uint32_t> xr_pass_draws{0};
     std::atomic<std::uint32_t> xr_pass_repeats{0};
+    // AzaharVR: a DS game over 1x (frame_cores ds_gl), cumulative; the XR thread's per-second line
+    // takes (exchanges) them. Its own count only: gpu_busy_ns and Dynamic Resolution never see it.
+    std::atomic<std::uint32_t> ds_gl_frames{0};
+    std::atomic<std::uint32_t> ds_gl_scale{0}; ///< the last frame's
+    std::atomic<std::uint64_t> ds_gl_passes{0};
+    std::atomic<std::uint64_t> ds_gl_store_bytes{0};
+    std::atomic<std::uint64_t> ds_gl_gpu_ns{0};      ///< its command buffers (timestamps)
+    std::atomic<std::uint64_t> ds_gl_gpu_buffers{0}; ///< of them, timed
+    std::atomic<std::uint32_t> ds_gl_eyes_frames{0}; ///< frames with the eyes' pictures drawn
+    std::atomic<std::uint32_t> ds_gl_flat_left_out{0}; ///< of them, the own picture's final pass
+    /// Frames drawn without the eyes' pictures and not shown (NdsDepth::SkipUnseen), counted in
+    /// ds_gl_frames too, not in ds_gl_eyes_frames.
+    std::atomic<std::uint32_t> ds_gl_skipped{0};
     // AzaharFrame bfidr: the renderer's GPU busy timer runs (AZAHARFRAME_GPU_BUSY=1 and the queue
     // has timestamps), for the XR thread's perf line ("not measured" without it).
     std::atomic<bool> gpu_busy_on{false};

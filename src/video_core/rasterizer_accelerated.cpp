@@ -16,6 +16,7 @@
 #include "video_core/rasterizer_accelerated.h"
 #include "video_core/vr_auto_shape.h" // AzaharFrame fixes7
 #include "video_core/kiu_hud.h" // AzaharFrame kiu140
+#include "video_core/kiu_screen_texture.h" // AzaharVR
 #include "video_core/kiu_sheets.h" // AzaharFrame kiu140
 #include "video_core/kiu_view_tap.h" // AzaharFrame kiu2d
 #include "video_core/vr_immersive.h" // AzaharFrame depth
@@ -171,6 +172,41 @@ void RasterizerAccelerated::SetFreeCam(const std::array<f32, 16>& matrix, bool s
 }
 #endif
 
+bool RasterizerAccelerated::WideCameraWhole() {
+    namespace VI = VideoCore::Immersive;
+    const u32 reg = VI::g_drawn_angle.reg.load(std::memory_order_relaxed);
+    const auto& f = pica.vs_setup.uniforms.f;
+    if (vr_factor_y <= VI::kSceneFactor || reg < 4 || reg + 2 >= f.size() ||
+        !VI::g_wide_draws_whole.load(std::memory_order_relaxed)) {
+        vr_wide_told = false;
+        return false;
+    }
+    if (f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f != 240.0f ||
+        f24::FromRaw(regs.rasterizer.viewport_size_y).ToFloat32() * 2.0f != 400.0f) {
+        return false;
+    }
+    float rows[4][4], m[3][3];
+    for (u32 i = 0; i < 4; ++i) {
+        for (u32 j = 0; j < 4; ++j) {
+            rows[i][j] = f[reg - 4 + i][j].ToFloat32();
+            if (i < 3 && j < 3) {
+                m[i][j] = f[reg + i][j].ToFloat32();
+            }
+        }
+    }
+    VI::Projection drawn;
+    const bool whole = VI::LooksLikeWorldView(m) && VI::ProjectionFromRows(rows, drawn) &&
+                       VI::WideDrawnWhole(drawn.tan_half_y,
+                                          VI::g_drawn_angle.want.load(std::memory_order_relaxed),
+                                          vr_factor_y);
+    if (whole && !std::exchange(vr_wide_told, true)) {
+        LOG_INFO(Render, "kiu: the battle's camera drawn at 1x, the picture's factors still {:.2f} x "
+                         "{:.2f}",
+                 vr_factor, vr_factor_y);
+    }
+    return whole;
+}
+
 void RasterizerAccelerated::SyncHudSpacing() {
     // The viewport's size registers hold half the width and height (f24).
     const float width = f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f;
@@ -200,8 +236,18 @@ void RasterizerAccelerated::SyncHudSpacing() {
         }
     }
     const bool as_drawn = bottom || text;
-    const float factor = as_drawn ? 1.0f : vr_factor;
-    const float factor_y = as_drawn ? 1.0f : vr_factor_y;
+    // AzaharVR: the binoculars and the 2D on them; the next world draw or another picture ends it.
+    if (scope_target != 0 &&
+        (regs.framebuffer.output_merger.depth_test_enable != 0 ||
+         regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress() != scope_target)) {
+        scope_target = 0;
+    }
+    const ScopeMask::Factors all = scope_target != 0
+                                       ? scope_factors
+                                       : ScopeMask::Factors{.up = vr_factor_y, .across = vr_factor};
+    const bool whole = as_drawn || WideCameraWhole(); // AzaharVR
+    const float factor = whole ? 1.0f : all.across;
+    const float factor_y = whole ? 1.0f : all.up;
     const float zoom =
         (as_drawn || regs.framebuffer.IsShadowRendering())
             ? 1.0f
@@ -425,7 +471,7 @@ struct HudCost {
 };
 } // namespace
 
-VideoCore::KiuHud::As RasterizerAccelerated::HudDraw() const {
+VideoCore::KiuHud::As RasterizerAccelerated::HudDraw(bool tip) const {
     using VideoCore::KiuHud::As;
     const HudCost cost{VideoCore::Immersive::g_hud_cost_asked};
     if (!VideoCore::KiuHud::g_live.on.load(std::memory_order_relaxed) || vr_immersive_mode < 2 ||
@@ -464,9 +510,57 @@ VideoCore::KiuHud::As RasterizerAccelerated::HudDraw() const {
         VideoCore::KiuHud::MayBeCard(d)) {
         return As::Card;
     }
+    // AzaharFrame kiutip: Midstage Loading's tip.
+    if (VideoCore::KiuHud::g_live.words.load(std::memory_order_relaxed)) {
+        const auto& moment = VideoCore::KiuHud::g_moment;
+        if (tip && moment.loading.load(std::memory_order_relaxed) &&
+            VideoCore::KiuHud::MayBeTip(d)) {
+            return As::Tip;
+        }
+    }
     return VideoCore::KiuHud::Decide(d, in, batch.quads != 0,
                                      VideoCore::KiuHud::g_live.page.load(std::memory_order_relaxed),
                                      reticle != 0 && d.textured && d.texture == reticle);
+}
+
+void RasterizerAccelerated::TraceWords(VideoCore::KiuHud::As as, const char* done) const {
+    namespace H = VideoCore::KiuHud;
+    const auto& t = regs.texturing;
+    const bool words = as == H::As::Tip || as == H::As::Subtitle ||
+                       (t.texture0.width == 512 && t.texture0.height == 128) ||
+                       (t.texture0.width == 128 && t.texture0.height == 32);
+    if (!words || t.main_config.texture0_enable == 0) {
+        return;
+    }
+    H::WordsTrace::Seen seen{done, regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress(),
+                             1e9f, -1e9f, 0.0f, 0.0f};
+    for (std::size_t i = 0; i < hud_flat.size(); ++i) {
+        const H::Vertex& v = hud_flat[i];
+        // A flat vertex left where it was is not scaled; a placed one has its picture's factor in it.
+        const float up = v.x / v.w / (std::abs(v.w - 1.0f) < 1e-4f ? 1.0f : vr_factor_y);
+        const float across = v.y / v.w / (std::abs(v.w - 1.0f) < 1e-4f ? 1.0f : vr_factor);
+        seen.low = std::min(seen.low, up);
+        seen.high = std::max(seen.high, up);
+        seen.across = std::max(seen.across, std::abs(across));
+        seen.alpha = std::max(seen.alpha, vertex_batch[i].color.w);
+    }
+    H::g_words_trace.Add(seen);
+}
+
+bool RasterizerAccelerated::ScopeMaskDraw() const {
+    if (!ScopeMask::g_game.load(std::memory_order_relaxed) ||
+        (vr_factor <= 1.0f && vr_factor_y <= 1.0f)) {
+        return false;
+    }
+    const auto& om = regs.framebuffer.output_merger;
+    const auto& tex = regs.texturing;
+    return regs.pipeline.num_vertices <= ScopeMask::kVertices && om.depth_test_enable == 0 &&
+           om.alphablend_enable != 0 && regs.pipeline.use_gs == Pica::PipelineRegs::UseGS::No &&
+           tex.main_config.texture0_enable != 0 && tex.texture0.width == ScopeMask::kTexture &&
+           tex.texture0.height == ScopeMask::kTexture &&
+           tex.texture0_format == Pica::TexturingRegs::TextureFormat::A4 &&
+           f24::FromRaw(regs.rasterizer.viewport_size_x).ToFloat32() * 2.0f == 240.0f &&
+           f24::FromRaw(regs.rasterizer.viewport_size_y).ToFloat32() * 2.0f == 400.0f;
 }
 
 bool RasterizerAccelerated::HudCensusDraw() const {
@@ -743,7 +837,8 @@ void RasterizerAccelerated::TurnSoftwareVertices() {
     // AzaharFrame kiu140: a piece of the HUD, moved into the view (kiu_hud.h); never with the world.
     using VideoCore::KiuHud::As;
     const bool census = VideoCore::Immersive::g_hud_census.load(std::memory_order_relaxed) != 0;
-    const As as = vertex_batch.size() >= 3 ? HudDraw() : As::Not;
+    As as = vertex_batch.size() >= 3 ? HudDraw() : As::Not;
+    bool tip = false; // AzaharFrame kiutip
     if (as != As::Not) {
         const HudCost cost{VideoCore::Immersive::g_hud_cost_moved};
         namespace H = VideoCore::KiuHud;
@@ -754,6 +849,10 @@ void RasterizerAccelerated::TurnSoftwareVertices() {
             flat[i] = {q.x, q.y, q.z, q.w};
         }
         const H::Place place = H::g_live.Get();
+        if (as == As::Tip) { // AzaharFrame kiutip: the tip, or what the draw is without it
+            tip = H::MoveTip(flat.data(), flat.size(), place, vr_factor, vr_factor_y);
+            as = tip ? as : HudDraw(false);
+        }
         if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) { // test aid
             std::string at;
             for (std::size_t k = 0; k < std::min<std::size_t>(flat.size(), 18); ++k) {
@@ -780,6 +879,10 @@ void RasterizerAccelerated::TurnSoftwareVertices() {
                 placed = true;
                 done = "card";
             }
+        } else if (tip) {
+            done = "tip";
+        } else if (as == As::Not) {
+            // Another plain quad of the loading's: as the game draws it.
         } else if (as == As::Page || place.page) {
             // A page (whatever the draw was taken for a VBlank ago): every quad to its frame.
             done = H::MovePage(flat.data(), flat.size(), place, vr_factor, vr_factor_y) != 0
@@ -813,6 +916,9 @@ void RasterizerAccelerated::TurnSoftwareVertices() {
         if (census) {
             HudCensus(done ? done : "the 2D's, left (the whole frame, or not flat)");
         }
+        if (H::g_words_trace.on.load(std::memory_order_relaxed) && !placed) {
+            TraceWords(as, done ? done : "left");
+        }
         if (done) {
             if (!placed) {
                 put();
@@ -827,6 +933,21 @@ void RasterizerAccelerated::TurnSoftwareVertices() {
         }
     } else if (census && HudCensusDraw()) {
         HudCensus("not hud");
+    }
+    // AzaharVR: Super Mario 3D Land's binoculars cover the whole picture.
+    if (ScopeMaskDraw()) {
+        const auto fit = ScopeMask::Fit(
+            vertex_batch.size(), [this](std::size_t i) { return vertex_batch[i].position; },
+            {.up = vr_factor_y, .across = vr_factor});
+        if (fit) {
+            scope_factors = *fit;
+            scope_target = regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress();
+            // The game's black lets a twentieth of the scenery through, which shows in a headset
+            // as the picture's edges. Its fade in and out stays.
+            for (auto& v : vertex_batch) {
+                v.color.w = v.color.w >= ScopeMask::kNearlyBlack ? 1.0f : v.color.w;
+            }
+        }
     }
     // AzaharFrame kiu131: Reticle Size: the reticle's draw about its middle on the screen.
     // AzaharFrame kiumark: a markers' draw holds several (6 vertices each): each about its own.
@@ -882,6 +1003,21 @@ void RasterizerAccelerated::TurnSoftwareVertices() {
         !VideoCore::Immersive::g_soft_draw_turn.load(std::memory_order_relaxed)) {
         return;
     }
+    // AzaharVR: a pass over the whole picture stays over it (kiu_view_tap.h).
+    if (std::all_of(vertex_batch.begin(), vertex_batch.end(), [](const HardwareVertex& v) {
+            return VideoCore::Immersive::IsWholePassCorner(v.position.x, v.position.y,
+                                                           v.position.w);
+        })) {
+        const bool stays =
+            VideoCore::Immersive::g_whole_pass_stays.load(std::memory_order_relaxed);
+        if (VideoCore::Immersive::g_draw_log.load(std::memory_order_relaxed)) {
+            LOG_INFO(Render, "kiu draw: a pass over the whole picture on the CPU, {}",
+                     stays ? "not turned" : "turned");
+        }
+        if (stays) {
+            return;
+        }
+    }
     const u32 buffer = regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress();
     const SoftClip* clip = nullptr;
     for (const auto& c : vr_soft_clip) {
@@ -919,10 +1055,74 @@ static void MatrixMultiply(float m[16], const float a[16], const float b[16]) {
     }
 }
 
+bool RasterizerAccelerated::SpreadScreenTextures(
+    Pica::Shader::Generator::VSPicaUniformData& vs_uniforms, int projection) {
+    namespace KT = VideoCore::KiuScreenTexture;
+    // As much past the game's frame as this draw's vertices go (the vertex shader's divisors).
+    const float zoom = std::max(vs_data.vr_camera_zoom, 1.0f);
+    const float across = vs_data.vr_immersive_mode_factor * zoom;
+    const float up = vs_data.vr_immersive_mode_factor_y * zoom;
+    if ((across < 1.001f && up < 1.001f) || projection < KT::kFirst + 3 * KT::kMatrices) {
+        return false; // nothing past the frame: a battle's wide camera
+    }
+    auto& f = vs_uniforms.f;
+    float proj[4][4];
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) {
+            proj[i][j] = f[projection + i][j];
+        }
+    }
+    bool any = false;
+    for (int n = 0; n < KT::kMatrices; ++n) {
+        const int at = KT::kFirst + 3 * n;
+        float m[3][4];
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 4; ++j) {
+                m[i][j] = f[at + i][j];
+            }
+        }
+        if (!KT::Spread(proj, vr_world_eye, across, up, m)) {
+            continue;
+        }
+        for (int i = 0; i < 2; ++i) {
+            for (int j = 0; j < 4; ++j) {
+                f[at + i][j] = m[i][j];
+            }
+        }
+        any = true;
+    }
+    return any;
+}
+
+void RasterizerAccelerated::NoteScreenTexture() {
+    const auto& tx = regs.texturing;
+    const u32 texture = tx.main_config.texture0_enable ? tx.texture0.GetPhysicalAddress() : 0u;
+    const u64 key = static_cast<u64>(texture) << 32 | regs.pipeline.num_vertices;
+    if (std::find(vr_screen_textures.begin(), vr_screen_textures.end(), key) !=
+        vr_screen_textures.end()) {
+        return;
+    }
+    vr_screen_textures[vr_screen_textures_next++ % vr_screen_textures.size()] = key;
+    const auto& om = regs.framebuffer.output_merger;
+    LOG_INFO(Render,
+             "kiu screen texture: tex {:08X} {}x{} fmt {} wrap {},{} verts {} blend {} src {} dst {} "
+             "depth test {} write {} covers all that is drawn, {:.2f} x {:.2f} of the game's frame",
+             texture, tx.texture0.width.Value(), tx.texture0.height.Value(),
+             static_cast<u32>(tx.texture0_format.Value()),
+             static_cast<u32>(tx.texture0.wrap_s.Value()),
+             static_cast<u32>(tx.texture0.wrap_t.Value()), regs.pipeline.num_vertices,
+             om.alphablend_enable.Value(),
+             static_cast<u32>(om.alpha_blending.factor_source_rgb.Value()),
+             static_cast<u32>(om.alpha_blending.factor_dest_rgb.Value()),
+             om.depth_test_enable.Value(), om.depth_write_enable.Value(),
+             vs_data.vr_immersive_mode_factor, vs_data.vr_immersive_mode_factor_y);
+}
+
 void RasterizerAccelerated::ApplyVRDataToPicaVSUniforms(Pica::Shader::Generator::VSPicaUniformData &vs_uniforms)
 {
     // AzaharFrame oot: whether the draws with these uniforms go through the patched world camera.
     vr_world_uniforms = false;
+    vr_screen_texture = false;
     // AzaharFrame kiu140: the angle the world is drawn with (kiu_view_tap.h DrawnAngle).
     if (const u32 r = VideoCore::Immersive::g_drawn_angle.reg.load(std::memory_order_relaxed);
         r >= 4 && !VideoCore::Immersive::g_drawn_angle.Enough() && r + 2 < vs_uniforms.f.size() &&
@@ -1306,6 +1506,12 @@ void RasterizerAccelerated::ApplyVRDataToPicaVSUniforms(Pica::Shader::Generator:
                 for (int j = 0; j < 4; ++j) {
                     vr_world_eye[i][j] = f[viewMatrixIndex + i][j];
                 }
+            }
+            // AzaharVR: a texture over the game's screen covers all that is drawn past it
+            // (kiu_screen_texture.h).
+            if (VideoCore::KiuScreenTexture::g_on.load(std::memory_order_relaxed) &&
+                matrixMode == 3 && viewMatrixIndex >= 4) {
+                vr_screen_texture = SpreadScreenTextures(vs_uniforms, viewMatrixIndex - 4);
             }
             if (matrixMode == 2)
             {

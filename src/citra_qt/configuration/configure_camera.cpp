@@ -2,14 +2,16 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
-#include <QCameraDevice>
 #include <QDirIterator>
 #include <QFileDialog>
 #include <QImageReader>
-#include <QMediaDevices>
 #include <QMessageBox>
 #include <QWidget>
 #include <QtGlobal>
+#ifdef ENABLE_QT_CAMERA
+#include <QCameraDevice>
+#include <QMediaDevices>
+#endif
 #include "citra_qt/configuration/configure_camera.h"
 #include "common/settings.h"
 #include "core/frontend/camera/factory.h"
@@ -33,10 +35,21 @@ ConfigureCamera::ConfigureCamera(QWidget* parent)
     camera_name = Settings::values.camera_name;
     camera_config = Settings::values.camera_config;
     camera_flip = Settings::values.camera_flip;
+#ifdef ENABLE_QT_CAMERA
     const QList<QCameraDevice> cameras = QMediaDevices::videoInputs();
     for (const QCameraDevice& camera : cameras) {
         ui->system_camera->addItem(camera.description());
     }
+#else
+    // No System Camera in this build: not offered, and a saved one is Blank (what the game gets too)
+    ui->image_source->removeItem(2);
+    for (std::size_t i = 0; i < camera_name.size(); i++) {
+        if (camera_name[i] == "qt") {
+            camera_name[i] = "blank";
+            camera_config[i].clear();
+        }
+    }
+#endif
     UpdateCameraMode();
     SetConfiguration();
     ConnectEvents();

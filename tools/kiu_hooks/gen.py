@@ -82,14 +82,19 @@ def main():
     p(f"inline constexpr uint32_t kImageVersion = {eur['IMAGE_VERSION'][0]};")
     p(f"inline constexpr uint32_t kImageTag = 0x{words[0]:08X}; ///< \"KIUH\", the image's first word")
     p("// Offsets in the image: the stubs' entries and the literals.")
-    for name in ("eye_stub", "shot_stub", "keep_stub", "shadow_stub", "fov_stub", "fov_pass", "lit_mailbox",
+    for name in ("eye_stub", "shot_stub", "keep_stub", "shadow_stub", "fov_stub", "fov_pass", "fade_stub", "dash_stub", "dodge_stub",
+                 "dodge_way_stub", "flash_stub",
+                 "lit_mailbox",
                  "lit_actor_vtable", "lit_sink_continue", "lit_spawn", "lit_no_target", "lit_path_restart",
-                 "lit_path_vanish", "lit_shadow_continue", "lit_fov_continue"):
+                 "lit_path_vanish", "lit_shadow_continue", "lit_fov_continue", "lit_fade_continue",
+                 "lit_wait_vtable", "lit_fade_vtable",
+                 "lit_dash_continue", "lit_dodge_continue", "lit_way_continue", "lit_flash_continue"):
         p(f"inline constexpr uint32_t k{camel(name)} = 0x{syms[name]:03X};")
     p()
     p("// The mailbox: offsets from its base, and the flags.")
     for name, (value, note) in eq.items():
-        if name.startswith("MB_") or name.startswith(("EYE_", "SHOT_")) and name != "SHOT_SAVED":
+        if name.startswith("MB_") or name.startswith(("EYE_", "SHOT_")) and name != "SHOT_SAVED" \
+                or name in ("DODGE_LAND", "DODGE_AIR"):
             p(f"inline constexpr uint32_t k{camel(name)} = 0x{value:02X};" + (f" ///< {note}" if note else ""))
     p()
     p(f"inline constexpr std::array<uint32_t, {len(words)}> kImage{{{{")

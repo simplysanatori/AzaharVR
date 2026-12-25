@@ -8,6 +8,7 @@
 #include "common/hash.h"
 #include "common/microprofile.h"
 #include "common/stall_telemetry.h" // AzaharFrame stall
+#include "video_core/draw_savings.h"
 #include "video_core/renderer_vulkan/pica_to_vk.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
@@ -103,11 +104,16 @@ bool GraphicsPipeline::TryBuild(bool wait_built) {
 
     // Fallback to (a)synchronous compilation
     Common::NoteShaderBuildQueued(); // AzaharFrame stall
-    worker->QueueWork([this] {
+    SetWork([this] {
         Build();
         Common::NoteShaderBuildDone();
     });
     is_pending = true;
+    // AzaharVR: a draw that waits builds it itself (PipelineCache::BindPipeline): behind the
+    // builds of the draws that don't wait, it stood for all of theirs
+    if (!wait_built) {
+        worker->QueueWork([this] { RunWork(); });
+    }
     return wait_built;
 }
 
@@ -168,8 +174,11 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
     };
 
     const vk::PipelineMultisampleStateCreateInfo multisampling = {
-        .rasterizationSamples = vk::SampleCountFlagBits::e1,
-        .sampleShadingEnable = false,
+        .rasterizationSamples = vk::SampleCountFlagBits(info.state.attachments.sample_count),
+        // AzaharVR foveation: sample shading holds the shading rate at 1x1, so it is only on where
+        // it does something.
+        .sampleShadingEnable = info.state.attachments.sample_count > 1,
+        .minSampleShading = 1.0f,
     };
 
     const auto& blending = info.state.blending;
@@ -193,8 +202,20 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
         alpha_op = vk::BlendOp::eAdd;
     }
 
+    // The PICA blends whenever logic operations are off, and games draw opaque geometry with
+    // "source times one plus destination times zero". Passed on as blending it makes the GPU
+    // fetch the destination of every fragment for nothing, and a driver gives up on what it
+    // does for opaque geometry: Turnip stops updating its coarse depth buffer for the rest of
+    // the render pass at the first draw that blends and writes depth, which is the first draw
+    // of every scene. Copying the source is no blending, so it is not asked for (Azahar RF).
+    const bool blend_copies_source =
+        color_op == vk::BlendOp::eAdd && alpha_op == vk::BlendOp::eAdd &&
+        src_color_factor == vk::BlendFactor::eOne && dst_color_factor == vk::BlendFactor::eZero &&
+        src_alpha_factor == vk::BlendFactor::eOne && dst_alpha_factor == vk::BlendFactor::eZero &&
+        VideoCore::DrawSavings::g_skip_copy_blend.load(std::memory_order_relaxed);
+
     const vk::PipelineColorBlendAttachmentState colorblend_attachment = {
-        .blendEnable = blending.blend_enable,
+        .blendEnable = blending.blend_enable && !blend_copies_source,
         .srcColorBlendFactor = src_color_factor,
         .dstColorBlendFactor = dst_color_factor,
         .colorBlendOp = color_op,
@@ -280,7 +301,7 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
             continue;
         }
 
-        shader->WaitDone();
+        shader->FinishNow(); // AzaharVR: here, if no shader worker has begun it
         shader_stages[shader_count++] = vk::PipelineShaderStageCreateInfo{
             .stage = MakeShaderStage(i),
             .module = shader->Handle(),
@@ -310,7 +331,8 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
         .layout = pipeline_layout,
         .renderPass = renderpass_cache.GetDrawRenderpass(info.state.attachments.color, // AzaharVR
                                                          info.state.attachments.depth,
-                                                         info.density),
+                                                         info.density,
+                                                         info.state.attachments.sample_count),
     };
 
     if (instance.IsFragmentShadingRateSupported()) { // AzaharVR foveation

@@ -149,6 +149,9 @@ public:
 
     /// The headset shows the screens now, not the window.
     bool ShowsInVr() const;
+    /// The last picture presented in VR was drawn aside, and the headset has not taken it yet
+    /// (XrHandoff::Waiting): one presented now would replace it.
+    bool PictureWaiting() const;
 
     /// The window shows the screens side by side (Stereoscopic 3D Mode SBS or SBS Full): it draws
     /// each eye's picture in its own half.

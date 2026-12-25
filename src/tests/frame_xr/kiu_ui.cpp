@@ -661,3 +661,25 @@ TEST_CASE("Kid Icarus UI: the portraits' setting, its switch, and the words that
     CHECK(BottomAlphaFor(50) == 0.5f);
     CHECK(BottomAlphaFor(5) == 0.2f);
 }
+
+TEST_CASE("Kid Icarus UI: Midstage Loading by the game's own flag", "[frame_xr][kiutip]") {
+    constexpr uint32_t kObject = 0x14A132B8, kDialog = kObject + Ui::kDialogsContext;
+    Memory m;
+    CHECK_FALSE(Ui::MidstageLoading(m));
+    m.words = {{Ui::kDialogs, kObject},
+               {kDialog + Ui::kWide, 400},
+               {kDialog + Ui::kHigh, 240},
+               {kDialog + Ui::kDialogsFlags, 3}}; // eleven states, title to results: 1 or 3
+    CHECK_FALSE(Ui::MidstageLoading(m));
+    m.words[kDialog + Ui::kDialogsFlags] = Ui::kDialogsLoading | 3;
+    CHECK(Ui::MidstageLoading(m));
+    m.words[kDialog + Ui::kWide] = 320; // the bottom screen's pass
+    CHECK(Ui::MidstageLoading(m));
+    m.words[kDialog + Ui::kDialogsFlags] = Ui::kDialogsLoading; // not drawn
+    CHECK_FALSE(Ui::MidstageLoading(m));
+    m.words[kDialog + Ui::kDialogsFlags] = 0xFFFFFFFF;
+    m.words[kDialog + Ui::kWide] = 0; // no context there
+    CHECK_FALSE(Ui::MidstageLoading(m));
+    m.words[Ui::kDialogs] = 0x00CEEA1C;
+    CHECK_FALSE(Ui::MidstageLoading(m));
+}

@@ -11,8 +11,10 @@
 namespace Homebrew {
 
 namespace {
-constexpr std::array<PackageInfo, 1> kPackages{{
+constexpr std::array<PackageInfo, 2> kPackages{{
     {"emerald3ds", "Pokémon Emerald 3DS", "ZallaxDev", "emerald-3ds.com"},
+    {"dqxi", "Dragon Quest XI (English)", "World Tree Translation",
+     "github.com/World-Tree-Translation"}, // AzaharVR dqxi
 }};
 } // namespace
 

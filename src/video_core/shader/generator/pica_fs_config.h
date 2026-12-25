@@ -73,6 +73,13 @@ struct FramebufferConfig {
         BitField<6, 4, Pica::FramebufferRegs::LogicOp> logic_op;
         BitField<10, 1, u32> shadow_rendering;
         BitField<11, 1, u32> alphablend_enable;
+        /// The renderer maps depth through the viewport (video_core/draw_savings.h), so the
+        /// shader must not write depth itself. Set by renderers that support it.
+        BitField<12, 1, u32> depth_from_viewport;
+        /// Nothing reads the colour the shader would compute: no colour is written and the
+        /// alpha test passes whatever it is. The shader then only places the fragment
+        /// (scissor) and gives it its depth. See FSConfig::KeepDepthOnly.
+        BitField<13, 1, u32> color_unused;
     };
     BlendConfig requested_rgb_blend{};
     BlendConfig requested_alpha_blend{};
@@ -94,6 +101,7 @@ struct FramebufferConfig {
             // fields
             FIELD_HASH(alpha_test_func), FIELD_HASH(scissor_test_mode), FIELD_HASH(depthmap_enable),
             FIELD_HASH(logic_op), FIELD_HASH(shadow_rendering), FIELD_HASH(alphablend_enable),
+            FIELD_HASH(depth_from_viewport), FIELD_HASH(color_unused),
             FIELD_HASH(requested_rgb_blend), FIELD_HASH(requested_alpha_blend),
             FIELD_HASH(requested_logic_op),
 
@@ -226,6 +234,15 @@ union Light {
     BitField<7, 1, u16> geometric_factor_0;
     BitField<8, 1, u16> geometric_factor_1;
     BitField<9, 1, u16> shadow_enable;
+    // Which of the light's colours are zero. A term that is multiplied by such a colour is
+    // left out of the shader, with the table lookups that only feed it: games give every
+    // material the lights of the scene and leave the terms it does not have black (the
+    // registers hold material times light), and a lookup is the costly part of a light.
+    // Set by LightConfig::NoteBlack.
+    BitField<10, 1, u16> specular_0_zero;
+    BitField<11, 1, u16> specular_1_zero;
+    BitField<12, 1, u16> diffuse_zero;
+    BitField<13, 1, u16> ambient_zero;
 
     static consteval u64 StructHash() {
         constexpr u64 STRUCT_VERSION = 0;
@@ -240,7 +257,9 @@ union Light {
                                    FIELD_HASH(num), FIELD_HASH(directional),
                                    FIELD_HASH(two_sided_diffuse), FIELD_HASH(dist_atten_enable),
                                    FIELD_HASH(spot_atten_enable), FIELD_HASH(geometric_factor_0),
-                                   FIELD_HASH(geometric_factor_1), FIELD_HASH(shadow_enable));
+                                   FIELD_HASH(geometric_factor_1), FIELD_HASH(shadow_enable),
+                                   FIELD_HASH(specular_0_zero), FIELD_HASH(specular_1_zero),
+                                   FIELD_HASH(diffuse_zero), FIELD_HASH(ambient_zero));
     }
 };
 static_assert(std::has_unique_object_representations_v<Light>);
@@ -280,6 +299,9 @@ static_assert(std::has_unique_object_representations_v<LutConfig>);
 
 struct LightConfig {
     explicit LightConfig(const Pica::LightingRegs& regs);
+
+    /// Notes the lights' black colours, so that the shader leaves their terms out.
+    void NoteBlack(const Pica::LightingRegs& regs);
 
     union {
         u32 raw{};
@@ -393,6 +415,13 @@ union UserConfig {
 };
 static_assert(std::has_unique_object_representations_v<UserConfig>);
 
+/// What the renderer found it can leave out of a draw's shader (video_core/draw_savings.h).
+struct FragmentSavings {
+    bool depth_from_viewport = false; ///< FramebufferConfig::depth_from_viewport
+    bool color_unused = false;        ///< FramebufferConfig::color_unused
+    bool skip_black_lights = false;   ///< LightConfig::NoteBlack
+};
+
 struct FSConfig {
     explicit FSConfig(const Pica::RegsInternal& regs);
 
@@ -417,6 +446,13 @@ struct FSConfig {
         framebuffer.ApplyProfile(profile);
         texture.ApplyProfile(profile);
     }
+
+    /// For a draw whose colour nobody reads (FramebufferConfig::color_unused): drops everything
+    /// that only shapes the colour, so that all such draws share one small shader for each way
+    /// of doing scissor and depth. Games draw stencil masks and depth-only geometry with the
+    /// lighting and combiner state of the scene still set, and a GPU that cannot tell the
+    /// result is unused runs that whole program for every pixel of the mask.
+    void KeepDepthOnly();
 
     bool operator==(const FSConfig& other) const noexcept {
         return std::memcmp(this, &other, sizeof(FSConfig)) == 0;

@@ -69,7 +69,9 @@
 #include "video_core/vr_dynamic_resolution.h" // AzaharFrame hangwatch
 #include "video_core/custom_textures/preload_budget.h" // AzaharFrame memguard
 #include "video_core/custom_textures/custom_tex_manager.h" // AzaharFrame savemem
+#ifdef ENABLE_QT_CAMERA
 #include "citra_qt/camera/qt_multimedia_camera.h"
+#endif
 #include "citra_qt/camera/still_image_camera.h"
 #ifdef ENABLE_ALT_CORES
 #include "citra_qt/frame_alt_cheats.h" // lane/cheats-dl
@@ -120,6 +122,7 @@
 #include "citra_qt/uisettings.h"
 #include "common/play_time_manager.h"
 #include "common/cover_strings.h" // AzaharVR
+#include "common/frame_app.h" // AzaharVR appnames
 #include "common/frame_product.h" // AzaharVR
 // AzaharVR: builds with ENABLE_FRAME_XR off (common/, built either way: WindowLayoutOption, FrameAutosaveGates)
 #include "common/frame_flat.h" // AzaharFrame flat3: flat mode's own screen layout
@@ -158,6 +161,7 @@
 #include "common/settings.h"
 #include "common/ds_three_d_screen.h" // AzaharVR ds-follow3d
 #include "common/string_util.h"
+#include "common/tar_file.h"
 #include "common/zstd_compression.h"
 #include "core/arm/exception_handler.h"
 #include "core/core.h"
@@ -206,9 +210,12 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #endif
 #include "citra_qt/frame_branding.h"
 #include "citra_qt/frame_cheats.h" // AzaharFrame cheatstab
+#include "citra_qt/frame_dqxi.h" // AzaharVR dqxi
+#include "citra_qt/frame_game_source.h" // AzaharVR dqxi
 #include "citra_qt/frame_homebrew.h" // AzaharFrame emerald
 #include "citra_qt/frame_ctgp7.h"    // AzaharFrame ctgp7
 #ifdef ENABLE_ALT_CORES
+#include "citra_qt/frame_cover_logins.h"
 #include "citra_qt/frame_games.h" // AzaharVR: the Games tab
 #endif
 #include "core/hle/service/hid/hid.h" // AzaharFrame ctgp7: the installer's A
@@ -248,7 +255,10 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include "frame_xr/kiu_hooks.h"         // AzaharFrame kiuhook
 #include "frame_xr/input/pokedaisy_3ds.h" // PokeDaisy3ds::IsSupportedTitle
 #include "frame_xr/pokedaisy_3ds.h"     // Optional PokeDaisy 3DS mod
+#include "frame_xr/sm3dl_hooks.h"       // AzaharVR sm3dl
+#include "frame_xr/dq8_hooks.h"         // AzaharVR dq8
 #include "frame_xr/kiu_first_person.h"   // AzaharFrame kiu131: Bottom Screen's old keys
+#include "core/file_sys/code_manifest.h" // AzaharVR timing: a mod for another build
 #include "core/file_sys/mod_skip.h"     // AzaharFrame kiu132: a C-Stick mod left out of a run
 #include "core/mods/aspect.h"           // AzaharFrame fixes7
 #include "frame_xr/presets.h" // AzaharFrame vrqol
@@ -697,6 +707,9 @@ struct FrameKeepSetting {
 struct FrameKeepControls {
     FrameKeepControls()
         : touchpad{Settings::values.vr_touchpad_touch},
+          touchpad_side{Settings::values.vr_touchpad_side}, // AzaharVR input
+          touchpad_left{Settings::values.vr_touchpad_touch_left},
+          pointer_dot{Settings::values.vr_pointer_dot},
           reticle{Settings::values.vr_bottom_screen_reticle},
           edge{Settings::values.vr_reticle_at_edge}, speed{Settings::values.vr_reticle_speed},
           center{Settings::values.vr_reticle_center_until_pressed}, // AzaharFrame fixes7
@@ -729,6 +742,9 @@ struct FrameKeepControls {
           preset_done{Settings::values.vr_controls_preset_done} {}
     void Restore() {
         touchpad.Restore();
+        touchpad_side.Restore(); // AzaharVR input
+        touchpad_left.Restore();
+        pointer_dot.Restore();
         reticle.Restore();
         edge.Restore();
         speed.Restore();
@@ -762,6 +778,9 @@ struct FrameKeepControls {
         preset_done.Restore();
     }
     FrameKeepSetting<u32, true> touchpad;
+    FrameKeepSetting<u32, true> touchpad_side; // AzaharVR input
+    FrameKeepSetting<u32, true> touchpad_left;
+    FrameKeepSetting<u32, true> pointer_dot;
     FrameKeepSetting<u32, true> reticle;
     FrameKeepSetting<u32, true> edge;
     FrameKeepSetting<float, true> speed;
@@ -940,6 +959,14 @@ Frontend::WindowSystemType FrameXrWindowSystemType() {
 #endif
 
 constexpr int default_mouse_timeout = 2500;
+
+// AzaharVR appnames: this app's name on message boxes, and in (translated) texts that say Azahar.
+static QString FrameAppName() {
+    return QString::fromUtf8(Common::FrameApp::Get().short_name);
+}
+static QString FrameNamed(const QString& text) {
+    return QString::fromStdString(Common::FrameApp::Named(text.toStdString()));
+}
 
 /**
  * "Callouts" are one-time instructional messages shown to the user. In the config settings, there
@@ -1167,7 +1194,7 @@ GMainWindow::GMainWindow(Core::System& system_)
         }
 
         if (args[i] == QStringLiteral("--version") || args[i] == QStringLiteral("-v")) {
-            const std::string version_string = std::string(Common::FrameProduct::kName) + " " + Common::g_build_fullname; // AzaharVR
+            const std::string version_string = std::string(Common::FrameApp::Get().name) + " " + Common::g_build_fullname; // AzaharVR
             ShowCommandOutput("Version", version_string);
             exit(0);
         }
@@ -1206,9 +1233,11 @@ GMainWindow::GMainWindow(Core::System& system_)
     qRegisterMetaType<Service::AM::InstallStatus>("Service::AM::InstallStatus");
 
     // Register CameraFactory
-    qt_cameras = std::make_shared<Camera::QtMultimediaCameraHandlerFactory>();
     Camera::RegisterFactory("image", std::make_unique<Camera::StillImageCameraFactory>());
+#ifdef ENABLE_QT_CAMERA
+    qt_cameras = std::make_shared<Camera::QtMultimediaCameraHandlerFactory>();
     Camera::RegisterFactory("qt", std::make_unique<Camera::QtMultimediaCameraFactory>(qt_cameras));
+#endif
 
     system.RegisterInfoLEDColorChanged([this]() { emit InfoLEDColorChanged(); });
 
@@ -1325,7 +1354,8 @@ GMainWindow::GMainWindow(Core::System& system_)
 #ifdef ENABLE_QT_UPDATE_CHECKER
     // AzaharVR updatecheck: once per start, off the UI thread, and only when the alert could be
     // shown (no game on the command line); the answer is checked again when it comes.
-    if (UISettings::values.check_for_update_on_start && game_path.isEmpty()) {
+    if (UISettings::values.check_for_update_on_start && game_path.isEmpty() &&
+        Common::FrameApp::Get().HasUpdates()) {
         update_future = QtConcurrent::run([]() -> QString {
             const auto latest_release_tag = UpdateChecker::GetLatestRelease();
             const auto build =
@@ -1860,7 +1890,13 @@ GMainWindow::GMainWindow(Core::System& system_)
                     Qt::QueuedConnection);
             };
             hooks.stop_game = [this] {
-                QMetaObject::invokeMethod(this, [this] { ShutdownGame(); }, Qt::QueuedConnection);
+                QMetaObject::invokeMethod(
+                    this,
+                    [this] {
+                        ShutdownGame();
+                        FrameCloseWithGame();
+                    },
+                    Qt::QueuedConnection);
             };
             hooks.toggle_menu = [this] {
                 QMetaObject::invokeMethod(
@@ -2535,6 +2571,19 @@ GMainWindow::GMainWindow(Core::System& system_)
                             g_frame_cheats = new FrameCheats(
                                 system,
                                 [] { return g_frame_mirror && g_frame_mirror->MenuOpen(); }, this);
+                            // AzaharVR sm3dl: a built-in fix's switch is the game's own setting.
+                            g_frame_cheats->SetSaveGameSettings([] {
+                                if (g_frame_game_config_name.empty()) {
+                                    return;
+                                }
+                                std::optional<QtConfig> game_config;
+                                {
+                                    FrameXr::PerGame::KeepMenuKeys keep;
+                                    game_config.emplace(g_frame_game_config_name,
+                                                        QtConfig::ConfigType::PerGameConfig);
+                                }
+                                game_config->Save();
+                            });
                         }
                         g_frame_cheats->Open(have_id ? title_id : 0, this->game_path.toStdString());
                         if (g_frame_ctgp7) { // AzaharFrame ctgp7
@@ -3904,6 +3953,14 @@ void GMainWindow::ConnectWidgetEvents() {
             FrameXrPushGameDirs();
         }
     });
+    // AzaharVR dqxi: where the player's games are, for the mods built from them; the Mods tab's lists
+    // follow the Homebrew menu's installs
+    FrameGameSource::Register();
+    FrameDqxi::SetModsRefresher([] {
+        if (g_frame_mods) {
+            g_frame_mods->RefreshMods();
+        }
+    });
     // AzaharFrame emerald: the Homebrew menu, before Help; updates checked as the list loads.
     g_frame_homebrew = new FrameHomebrew(this, ui->menubar, ui->menu_Help, [this] {
         game_list->PopulateAsync(UISettings::values.game_dirs);
@@ -3965,7 +4022,8 @@ void GMainWindow::ConnectWidgetEvents() {
         };
         g_frame_ctgp7 = new FrameCtgp7(std::move(h), this);
     }
-    connect(game_list, &GameList::PopulatingCompleted, this, [] {
+    connect(game_list, &GameList::PopulatingCompleted, this, [this] {
+        FrameGameSource::SetList(game_list->GetModel()); // AzaharVR dqxi
         if (g_frame_homebrew) {
             g_frame_homebrew->CheckForUpdates();
         }
@@ -4147,7 +4205,7 @@ void GMainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_About, &GMainWindow::OnMenuAboutCitra, QAction::AboutRole);
     // AzaharFrame qtfit: the build's own name (main.ui says Azahar for Frame; the PC build is
     // Azahar VR)
-    ui->action_About->setText(tr("About %1").arg(QString::fromUtf8(Common::FrameProduct::kName)));
+    ui->action_About->setText(tr("About %1").arg(QString::fromUtf8(Common::FrameApp::Get().name)));
 #ifdef ENABLE_FRAME_XR
     // AzaharFrame crashreport: Report a Problem... over About (the VR menu's About Azahar for
     // Frame is FrameCrashDialog::ShowAbout). The screenshot is the game's top and bottom screens (Tools > Capture Screenshot's
@@ -4285,7 +4343,7 @@ static std::optional<QDBusObjectPath> HoldWakeLockLinux(u32 window_id = 0) {
     //: TRANSLATORS: This string is shown to the user to explain why Citra needs to prevent the
     //: computer from sleeping
     options.insert(QString::fromLatin1("reason"),
-                   QCoreApplication::translate("GMainWindow", "Azahar is running an application"));
+                   FrameNamed(QCoreApplication::translate("GMainWindow", "Azahar is running an application")));
     // 0x4: Suspend lock; 0x8: Idle lock
     QDBusReply<QDBusObjectPath> reply =
         xdp.call(QString::fromLatin1("Inhibit"),
@@ -4401,7 +4459,7 @@ bool GMainWindow::LoadROM(const QString& filename) {
 
         case Core::System::ResultStatus::ErrorLoader_ErrorGbaTitle:
             QMessageBox::critical(this, tr("Unsupported application"),
-                                  tr("GBA Virtual Console is not supported by Azahar."));
+                                  FrameNamed(tr("GBA Virtual Console is not supported by Azahar.")));
             break;
 
         case Core::System::ResultStatus::ErrorArticDisconnected:
@@ -4686,6 +4744,13 @@ void GMainWindow::ApplyAltSettings() {
             static_cast<float>(g.shader_strength.GetValue()) / 100.0f, std::memory_order_relaxed);
         Common::Diorama::Get().split_all_bg.store(v.gba_map_layer_split.GetValue(),
                                                   std::memory_order_relaxed);
+        auto& layers = Common::LayerDepth::Get(); // Custom Layer Depth
+        layers.offsets[0] = v.gba_layer_offset_bg0.GetValue();
+        layers.offsets[1] = v.gba_layer_offset_bg1.GetValue();
+        layers.offsets[2] = v.gba_layer_offset_bg2.GetValue();
+        layers.offsets[3] = v.gba_layer_offset_bg3.GetValue();
+        layers.offsets[4] = v.gba_layer_offset_sprites.GetValue();
+        layers.custom = v.gba_custom_layers.GetValue();
     }
     if (caps.can_edit_game) {
         alt_core_host->SetEditing(v.gba_allow_editing.GetValue());
@@ -4732,23 +4797,6 @@ void GMainWindow::BootGame(const QString& filename) {
         return;
     }
 #endif
-
-    // NOTE: We could make this not hardcoded, but it's a temp thing anyway so probs not worth. -OS
-    if (Settings::values.graphics_api.GetValue() == Settings::GraphicsAPI::Vulkan &&
-        Settings::values.texture_filter.GetValue() == Settings::TextureFilter::Anime4K) {
-        const auto answer = QMessageBox::warning(
-            this, tr("Incompatible texture filter"),
-            tr("The selected texture filter (Anime4K) is not compatible with the Vulkan "
-               "renderer.\nThe texture filter will be set to None.\nProceed?"),
-            QMessageBox::Yes | QMessageBox::No);
-
-        if (answer == QMessageBox::No) {
-            return;
-        }
-        if (answer == QMessageBox::Yes) {
-            Settings::values.texture_filter = Settings::TextureFilter::NoFilter;
-        }
-    }
 
     const bool is_artic = filename.startsWith(QString::fromStdString("articbase:/")) ||
                           filename.startsWith(QString::fromStdString("articinio:/")) ||
@@ -4817,14 +4865,11 @@ void GMainWindow::BootGame(const QString& filename) {
                 FrameXr::ResetAngelsAimToDefaults(*cp);
             }
             // AzaharFrame kiuedge: C-Stick at Edge only with a C-Stick mod installed for the game.
-            bool direct_aim = FrameXr::CStickModInstalled(title_id);
-#ifdef AZAHARVR_QUEST
             // Angel's Aim aims with the controller without the mod, and is laid out for it.
-            direct_aim |= FrameXr::Kiu::IsAngelsAimTitle(title_id) &&
-                          Settings::values.vr_immersive_mode.GetValue() ==
-                              FrameXr::Kiu::FirstPerson::kModeAngelsAim;
-#endif
-            FrameXr::ApplyControlsPreset(*cp, direct_aim);
+            FrameXr::ApplyControlsPreset(
+                *cp, FrameXr::Kiu::FirstPerson::DirectAimFromStart(
+                         FrameXr::CStickModInstalled(title_id), title_id,
+                         Settings::values.vr_immersive_mode.GetValue()));
         }
 #endif
     }
@@ -4834,6 +4879,7 @@ void GMainWindow::BootGame(const QString& filename) {
     // European game, Immersive Mode 4, in VR) leaves a turned-on C-Stick mod's files out of the
     // loader (FileSys::ModSkip), with the mod library left as it is; any other run loads it.
     FileSys::ModSkip::Clear();
+    FileSys::CodeManifest::TakeNotice(); // AzaharVR timing: none from a boot before
     FrameXr::Kiu::FirstPerson::SetCStickMod(false, false);
     bool frame_cstick_left_out = false;
     if (Loader::ResultStatus::Success == res && FrameXr::Kiu::IsKidIcarus(title_id)) {
@@ -4872,6 +4918,8 @@ void GMainWindow::BootGame(const QString& filename) {
     FrameXr::AutoShape::SetHint(Loader::ResultStatus::Success == res && !frame_cstick_left_out
                                     ? Mods::EnabledModsAspectHint(title_id).value_or(0.0f)
                                     : 0.0f);
+    FrameGameSource::SetRunning(Loader::ResultStatus::Success == res ? title_id : 0,
+                                filename.toStdString()); // AzaharVR dqxi
     FrameHomebrew::ApplyBootSettings(filename); // AzaharFrame emerald: e.g. HLE audio
     if (g_frame_ctgp7) { // AzaharFrame ctgp7: the launcher's plugin loader; the installer's run
         g_frame_ctgp7->GameBooted(Loader::ResultStatus::Success == res ? title_id : 0, filename);
@@ -4948,6 +4996,11 @@ void GMainWindow::BootGame(const QString& filename) {
         }
         FrameXr::PokeDaisy3ds::OnGameBoot(title_id, std::move(pd_romfs));
     }
+    // AzaharVR sm3dl: Super Mario 3D Land's built-in fixes (frame_xr/sm3dl_hooks.h): the VBlank
+    // hook (once), the code read again for this run.
+    FrameXr::Sm3dl::OnGameBoot(Loader::ResultStatus::Success == res && !is_artic ? title_id : 0);
+    // AzaharVR dq8: Dragon Quest VIII's (frame_xr/dq8_hooks.h), the same way.
+    FrameXr::Dq8::OnGameBoot(Loader::ResultStatus::Success == res && !is_artic ? title_id : 0);
 #endif
 
     // Set everything up
@@ -5061,6 +5114,29 @@ void GMainWindow::BootGame(const QString& filename) {
             Qt::QueuedConnection);
     StartFrameShaderNotice();
 #endif
+    // AzaharVR timing: a mod left out because it is for another build of the game
+    // (core/file_sys/code_manifest.h): a toast in the headset, else the status bar. A moment later,
+    // so the loading messages don't cover it.
+    if (const std::string left_out = FileSys::CodeManifest::TakeNotice(); !left_out.empty()) {
+        QTimer::singleShot(4000, this, [this, left_out] {
+            LOG_WARNING(Frontend, "mods: told the player \"{}\"", left_out);
+#ifdef ENABLE_FRAME_XR
+            if (FrameXr::VrShowing()) {
+                FrameXr::ShowToastText(left_out, FrameXr::ToastTime::Long);
+                return;
+            }
+#endif
+            if (!message_label_used_for_movie) {
+                const QString text = QString::fromStdString(left_out);
+                message_label->setText(text);
+                QTimer::singleShot(6000, this, [this, text] {
+                    if (!message_label_used_for_movie && message_label->text() == text) {
+                        message_label->clear();
+                    }
+                });
+            }
+        });
+    }
 
     // Update the GUI
     registersWidget->OnDebugModeEntered();
@@ -5818,7 +5894,7 @@ void GMainWindow::OnGameListDumpRomFS(QString game_path, u64 program_id) {
                 const auto& [base, update] = future_watcher->result();
                 if (base != Loader::ResultStatus::Success) {
                     QMessageBox::critical(
-                        this, QStringLiteral("Azahar"),
+                        this, FrameAppName(),
                         tr("Could not dump base RomFS.\nRefer to the log for details."));
                     return;
                 }
@@ -6031,7 +6107,7 @@ void GMainWindow::OnMenuSetUpSystemFiles() {
 void GMainWindow::OnMenuInstallCIA() {
     QStringList filepaths = QFileDialog::getOpenFileNames(
         this, tr("Load Files"), UISettings::values.roms_path,
-        tr("3DS Installation File") + QStringLiteral(" (*.cia *.zcia *.bcia);;") + tr("All Files") +
+        tr("3DS Installation File") + QStringLiteral(" (*.cia *.bcia *.zcia);;") + tr("All Files") +
             QStringLiteral(" (*.*)"));
 
     if (filepaths.isEmpty()) {
@@ -6219,10 +6295,10 @@ void GMainWindow::UninstallTitles(
     future_watcher.waitForFinished();
 
     if (failed) {
-        QMessageBox::critical(this, QStringLiteral("Azahar"),
+        QMessageBox::critical(this, FrameAppName(),
                               tr("Failed to uninstall '%1'.").arg(failed_name));
     } else if (!future_watcher.isCanceled()) {
-        QMessageBox::information(this, QStringLiteral("Azahar"),
+        QMessageBox::information(this, FrameAppName(),
                                  tr("Successfully uninstalled '%1'.").arg(first_name));
         emit InstalledTitlesChanged();
     }
@@ -6257,7 +6333,9 @@ void GMainWindow::OnResumeGame(bool first_start) {
         return;
     }
 #endif
+#ifdef ENABLE_QT_CAMERA
     qt_cameras->ResumeCameras();
+#endif
 
     PreventOSSleep();
 
@@ -6314,7 +6392,9 @@ void GMainWindow::OnPauseGame() {
     }
 #endif
     system.frame_limiter.SetFrameAdvancing(true);
+#ifdef ENABLE_QT_CAMERA
     qt_cameras->PauseCameras();
+#endif
 
     play_time_manager->Stop();
 
@@ -6357,6 +6437,16 @@ void GMainWindow::OnStopGame() {
     graphics_api_button->setEnabled(true);
     Settings::RestoreGlobalState(false);
     UpdateStatusButtons();
+    FrameCloseWithGame();
+}
+
+// AzaharVR appnames: an app of one game goes with it (Close Game, Stop, the game's own end). Not
+// from ShutdownGame: Restart and a new game stop the old one through it too.
+void GMainWindow::FrameCloseWithGame() {
+    if (Common::FrameApp::Get().close_with_game && !emulation_running) {
+        LOG_INFO(Frontend, "the game was closed: closing the app with it");
+        QTimer::singleShot(0, this, &QWidget::close);
+    }
 }
 
 void GMainWindow::OnLoadComplete() {
@@ -6575,6 +6665,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
             return;
         }
         ShutdownGame();
+        FrameCloseWithGame();
         return;
     case C::SwitchToFlat:
         if (g_frame_xr_switch) {
@@ -6653,6 +6744,8 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
 #endif
         return;
     case C::DownloadThumbnails: // AzaharVR: covers
+    case C::CoversRomM:
+    case C::CoversGridKey:
     case C::GameCovers:
     case C::GameCover:
 #ifdef ENABLE_ALT_CORES
@@ -6934,6 +7027,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::FaceButtons:
         set(v.vr_face_buttons, u);
         break;
+    case S::ShareButtons: // AzaharVR: Edit Controls, global
+        set(v.vr_share_buttons, std::min<u32>(u, 1));
+        break;
     case S::PcFaceButtons: // AzaharVR: per game
         set(v.vr_pc_face_buttons, std::min<u32>(u, 2));
         break;
@@ -7091,6 +7187,15 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::TouchpadTouch: // AzaharFrame menu
         set(v.vr_touchpad_touch, std::min<u32>(u, 2));
         break;
+    case S::TouchpadSide: // AzaharVR input
+        set(v.vr_touchpad_side, std::min<u32>(u, 2));
+        break;
+    case S::TouchpadTouchLeft:
+        set(v.vr_touchpad_touch_left, std::clamp<u32>(u, 1, 2));
+        break;
+    case S::PointerDot:
+        set(v.vr_pointer_dot, std::min<u32>(u, 2));
+        break;
     case S::InternalResolution: // AzaharFrame menuux: the renderer reads it every frame
         set(Settings::RunningGraphics().resolution_factor, std::clamp<u32>(u, 1, 18));
         break;
@@ -7110,6 +7215,12 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::AccurateImageCopies: // AzaharFrame accxfer, xfergpu: from the next image copy
         set(v.image_copy_accuracy, static_cast<Settings::ImageCopyAccuracy>(std::min<u32>(u, 2)));
+        break;
+    case S::EvenFramePacing: // AzaharVR timing: read each time
+        set(v.pace_render_ahead, r.value != 0);
+        break;
+    case S::New3dsClock: // AzaharVR timing: read each time
+        set(v.new_3ds_clock, r.value != 0);
         break;
     case S::FastForwardAudio: // AzaharFrame ffaudio: the audio thread reads it each block
         set(v.fast_forward_audio, Settings::FastForwardAudioFromIndex(u));
@@ -7301,6 +7412,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::KiuStickClick: // AzaharFrame kiucam
         set(v.vr_kiu_stick_click, std::min<u32>(u, 1));
         break;
+    case S::KiuDodge:
+        set(v.vr_kiu_dodge, std::min<u32>(u, 2));
+        break;
     case S::Kiu60Fps: // AzaharFrame kiu60
         set(v.vr_kiu_60fps, r.value != 0);
         break;
@@ -7319,6 +7433,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::Pd3dsCompanionLocation:
         set(v.vr_pd3ds_companion_location, std::min<u32>(u, 1));
         break;
+    case S::PdCompanionFlat:
+        set(v.pd_companion_flat, r.value != 0);
+        break;
     case S::KiuHideOffHand: // AzaharFrame kiuhands
         set(v.vr_kiu_hide_off_hand, r.value != 0);
         break;
@@ -7336,6 +7453,9 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::KiuTalkPortraitsOpacity:
         set(v.vr_kiu_talk_portraits_opacity, std::clamp<u32>(u, 20, 100));
+        break;
+    case S::KiuPortraitsBoth:
+        set(v.vr_kiu_portraits_both, r.value != 0);
         break;
     case S::KiuPortraitsLinked:
         set(v.vr_kiu_portraits_linked, r.value != 0);
@@ -7554,6 +7674,24 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::GbaMapSplit:
         set(v.gba_map_layer_split, r.value != 0);
+        break;
+    case S::CustomLayers:
+        set(v.gba_custom_layers, r.value != 0);
+        break;
+    case S::LayerBackground1:
+        set(v.gba_layer_offset_bg0, static_cast<s32>(std::clamp(r.value, -100, 100)));
+        break;
+    case S::LayerBackground2:
+        set(v.gba_layer_offset_bg1, static_cast<s32>(std::clamp(r.value, -100, 100)));
+        break;
+    case S::LayerBackground3:
+        set(v.gba_layer_offset_bg2, static_cast<s32>(std::clamp(r.value, -100, 100)));
+        break;
+    case S::LayerBackground4:
+        set(v.gba_layer_offset_bg3, static_cast<s32>(std::clamp(r.value, -100, 100)));
+        break;
+    case S::LayerSprites:
+        set(v.gba_layer_offset_sprites, static_cast<s32>(std::clamp(r.value, -100, 100)));
         break;
     }
 #ifdef ENABLE_ALT_CORES
@@ -7941,7 +8079,7 @@ std::optional<GMainWindow::FrameStates> GMainWindow::FrameRunningStates() const 
 bool GMainWindow::FrameSaveStateAsk(bool save, u32 slot) {
     if (UISettings::values.save_state_warning) {
         FrameAsk(QString::fromUtf8(Core::kSaveStatesAboutTitle),
-                 QString::fromUtf8(Core::kSaveStatesAboutBody),
+                 QString::fromStdString(Core::SaveStatesAboutBody()),
                  QString::fromUtf8(Core::kSaveStatesAboutButton), {}, [this, save, slot](bool yes) {
                      if (!yes) {
                          return; // closed without Got It: shown again next time
@@ -8140,7 +8278,38 @@ void GMainWindow::FrameMakeGamesTab() {
         FrameXr::ShowToastText(text.toStdString(), FrameXr::ToastTime::Long);
         statusBar()->showMessage(text, 5000);
     };
+    FrameCoverLogins::MenuHooks m;
+    m.open = [] { return g_frame_mirror && g_frame_mirror->MenuOpen(); };
+    m.ask = [this](const FrameCoverLogins::MenuHooks::Dialog& d, std::function<void(int)> answer) {
+        if (frame_notice_answer) {
+            std::exchange(frame_notice_answer, {})(0);
+        }
+        frame_notice_answer = [this, answer = std::move(answer)](int choice) {
+            frame_notice_stays = true;
+            answer(choice);
+        };
+        FrameXr::SetInGameMenuNotice(d.title.toStdString(), d.body.toStdString(),
+                                     d.confirm.toStdString(), d.cancel.toStdString(),
+                                     d.extra.toStdString(), d.rows);
+    };
+    m.close = [this] {
+        frame_notice_answer = {};
+        FrameXr::SetInGameMenuNotice("", "", "", "");
+    };
+    m.toast = h.toast;
+    auto* const logins = new FrameCoverLogins(
+        FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "online/", std::move(m));
+    h.cover_logins = &logins->Store();
     g_frame_games = new FrameGames(std::move(h), this);
+    logins->setParent(g_frame_games); // it goes after the covers' thread
+    const auto push = [logins] {
+        FrameXr::SetInGameMenuCoverLogins(logins->RomM(), logins->GridKey());
+        if (g_frame_games) {
+            g_frame_games->CoverLoginsChanged();
+        }
+    };
+    push();
+    connect(logins, &FrameCoverLogins::Changed, g_frame_games, push);
     connect(game_list, &GameList::PopulatingCompleted, g_frame_games,
             [] { g_frame_games->Listed(); });
 }
@@ -8164,6 +8333,12 @@ void GMainWindow::FrameCoverCommand(const FrameXr::MenuRequest& r) {
         g_frame_games->DownloadThumbnails(paths);
         return;
     }
+    case FrameXr::MenuCommand::CoversRomM:
+        FrameCoverLogins::Instance()->PressRomM(nullptr);
+        return;
+    case FrameXr::MenuCommand::CoversGridKey:
+        FrameCoverLogins::Instance()->PressGridKey(nullptr);
+        return;
     case FrameXr::MenuCommand::GameCovers:
         UISettings::values.download_covers = r.value != 0;
         config->Save();
@@ -8504,6 +8679,7 @@ void GMainWindow::FrameNoticeAnswer(int choice) {
     auto answer = std::exchange(frame_notice_answer, {});
     const bool opened = std::exchange(frame_notice_opened_menu, false);
     const bool yes = choice != 0;
+    frame_notice_stays = false;
     if (answer) {
         answer(choice);
     }
@@ -8513,7 +8689,7 @@ void GMainWindow::FrameNoticeAnswer(int choice) {
     }
     // The answer went on (saved, loaded, stopped the game): the menu closes; Cancel goes back to
     // the menu, unless the question opened it
-    if ((yes || opened) && emulation_running && g_frame_xr_set_menu) {
+    if ((yes || opened) && !frame_notice_stays && emulation_running && g_frame_xr_set_menu) {
         g_frame_xr_set_menu(false);
     }
 #endif
@@ -8533,6 +8709,7 @@ void GMainWindow::FrameSaveStateHalfLoaded() {
              [this](bool) {
                  if (emulation_running) {
                      ShutdownGame();
+                     FrameCloseWithGame();
                  }
              });
 }
@@ -9199,7 +9376,7 @@ void GMainWindow::OnCompressFile() {
 
     QStringList filepaths = QFileDialog::getOpenFileNames(
         this, tr("Load 3DS ROM Files"), UISettings::values.roms_path,
-        tr("3DS ROM Files") + QStringLiteral(" (*.cia *.cci *.3dsx *.cxi *.3ds);;") +
+        tr("3DS ROM Files") + QStringLiteral(" (*.cci *.cia *.cxi *.3dsx *.3ds);;") +
             tr("All Files") + QStringLiteral(" (*.*)"));
 
     QString out_path;
@@ -9314,7 +9491,7 @@ void GMainWindow::OnDecompressFile() {
 
     QStringList filepaths = QFileDialog::getOpenFileNames(
         this, tr("Load 3DS Compressed ROM Files"), UISettings::values.roms_path,
-        tr("3DS Compressed ROM Files") + QStringLiteral(" (*.zcia *zcci *z3dsx *zcxi)") +
+        tr("3DS Compressed ROM Files") + QStringLiteral(" (*.z3dsx *.zcci *.zcia *.zcxi)") +
             QStringLiteral(";;") + tr("All Files") + QStringLiteral(" (*.*)"));
 
     QString out_path;
@@ -9426,7 +9603,7 @@ void GMainWindow::OnDecompressFile() {
 void GMainWindow::OnCreateBundle() {
     QString filepath = QFileDialog::getOpenFileName(
         this, tr("Load Main 3DS ROM File"), UISettings::values.roms_path,
-        tr("3DS ROM Files") + QStringLiteral(" (*.cci *.zcci *.cia *.zcia *.cxi *.3ds);;") +
+        tr("3DS ROM Files") + QStringLiteral(" (*.cci *.cia *.cxi *.zcci *.zcia *.zcxi *.3ds);;") +
             tr("All Files") + QStringLiteral(" (*.*)"));
 
     if (filepath.isEmpty()) {
@@ -9466,10 +9643,10 @@ void GMainWindow::OnCreateBundle() {
         return;
     }
 
-    QStringList depends = QFileDialog::getOpenFileNames(
-        this, tr("Load CIA File Dependencies"), UISettings::values.roms_path,
-        tr("3DS ROM Files") + QStringLiteral(" (*.cia *.zcia);;") + tr("All Files") +
-            QStringLiteral(" (*.*)"));
+    QStringList depends =
+        QFileDialog::getOpenFileNames(this, tr("Load CIA File Dependencies"), QString(),
+                                      tr("3DS CIA Files") + QStringLiteral(" (*.cia *.zcia);;") +
+                                          tr("All Files") + QStringLiteral(" (*.*)"));
 
     if (depends.isEmpty()) {
         return;
@@ -9511,10 +9688,47 @@ void GMainWindow::OnCreateBundle() {
 }
 
 void GMainWindow::OnExtractBundle() {
-    // TODO(PabloMK7): Implement before 2127 release, do not translate temporary strings.
-    QMessageBox::warning(
-        this, tr("Bundle File"),
-        QStringLiteral("Bundle extraction is not implemented yet, please use a TAR file browser."));
+    QString filepath = QFileDialog::getOpenFileName(
+        this, tr("Select 3DS Bundle File"), UISettings::values.roms_path,
+        tr("3DS Bundle Files") + QStringLiteral(" (*.bcci *.bcia *.bcxi);;") + tr("All Files") +
+            QStringLiteral(" (*.*)"));
+
+    if (filepath.isEmpty()) {
+        return;
+    }
+
+    auto file_info = Loader::GetLoaderFileInfo(filepath.toStdString());
+    if (!file_info.is_valid || !file_info.is_bundle_supported) {
+        LOG_ERROR(Frontend,
+                  "Error extracting file {}, the selected file is not a compatible 3DS ROM "
+                  "format.",
+                  filepath.toStdString());
+        emit BundleFinished(false, false);
+        return;
+    }
+    if (!file_info.is_bundled) {
+        LOG_ERROR(Frontend, "Error extracting file {}, the selected file is not bundled.",
+                  filepath.toStdString());
+        emit BundleFinished(false, false);
+        return;
+    }
+
+    QString outputFolder = QFileDialog::getExistingDirectory(this, tr("Select output folder"));
+    if (outputFolder.isEmpty()) {
+        return;
+    }
+
+    emit UpdateProgress(0, 0);
+
+    (void)QtConcurrent::run([this, outputFolder, filepath] {
+        const auto progress = [&](std::size_t written, std::size_t total) {
+            emit UpdateProgress(written, total);
+        };
+
+        emit BundleFinished(false,
+                            FileUtil::TarArchive::ExtractTarFile(outputFolder.toStdString(),
+                                                                 filepath.toStdString(), progress));
+    });
 }
 
 #ifdef ENABLE_FFMPEG
@@ -9523,6 +9737,27 @@ void GMainWindow::OnStartVideoDumping() {
         ui->action_Dump_Video->setChecked(false);
         return;
     }
+    if (Settings::values.graphics_api.GetValue() == Settings::GraphicsAPI::Vulkan) {
+        QMessageBox::critical(
+            this, FrameAppName(),
+            tr("Video dumping is not yet supported when using the Vulkan renderer.")
+#ifdef __APPLE__
+                + QStringLiteral("\n") +
+                tr("Because of this, using video dumping on macOS is not currently possible.")
+#endif
+        );
+        ui->action_Dump_Video->setChecked(false);
+        return;
+    }
+
+    if (Settings::values.graphics_api.GetValue() == Settings::GraphicsAPI::Software) {
+        QMessageBox::critical(
+            this, FrameAppName(),
+            tr("Video dumping is not yet supported when using the Software renderer."));
+        ui->action_Dump_Video->setChecked(false);
+        return;
+    }
+
     DumpingDialog dialog(this, system);
     if (dialog.exec() != QDialog::DialogCode::Accepted) {
         ui->action_Dump_Video->setChecked(false);
@@ -9546,7 +9781,7 @@ void GMainWindow::StartVideoDumping(const QString& path) {
         system.RegisterVideoDumper(dumper);
     } else {
         QMessageBox::critical(
-            this, QStringLiteral("Azahar"),
+            this, FrameAppName(),
             tr("Could not start video dumping.<br>Please ensure that the video encoder is "
                "configured correctly.<br>Refer to the log for details."));
         ui->action_Dump_Video->setChecked(false);
@@ -9574,6 +9809,7 @@ void GMainWindow::OnStopVideoDumping() {
             if (game_shutdown_delayed) {
                 game_shutdown_delayed = false;
                 ShutdownGame();
+                FrameCloseWithGame();
             } else if (game_paused_for_dumping) {
                 game_paused_for_dumping = false;
                 OnResumeGame(false);
@@ -9861,7 +10097,11 @@ void GMainWindow::mouseReleaseEvent([[maybe_unused]] QMouseEvent* event) {
     OnMouseActivity();
 }
 
-void GMainWindow::showEvent([[maybe_unused]] QShowEvent* event) {
+void GMainWindow::showEvent(QShowEvent* event) {
+    // AzaharVR: a window restored from minimized gets one too (spontaneous), and each one scans
+    // the folders again; logged, to see how often that happens around a PC VR freeze
+    LOG_INFO(Frontend, "main window shown ({}): the game list is scanned again",
+             event->spontaneous() ? "by the system" : "by Azahar");
     game_list->LoadCompatibilityList();
     game_list->PopulateAsync(UISettings::values.game_dirs);
 }
@@ -9944,6 +10184,7 @@ void GMainWindow::OnCoreError(Core::System::ResultStatus result, std::string det
         if (ShowExceptionDialog(result, details)) {
             if (emu_thread) {
                 ShutdownGame();
+                FrameCloseWithGame();
                 return;
             }
         }
@@ -10054,11 +10295,11 @@ void GMainWindow::OnCoreError(Core::System::ResultStatus result, std::string det
     } else if (result == Core::System::ResultStatus::ErrorShaderCacheCrash) {
         title = tr("Shader Cache Crash");
         message =
-            tr("Azahar closed unexpectedly the last time it built the Vulkan shader cache of the "
+            FrameNamed(tr("Azahar closed unexpectedly the last time it built the Vulkan shader cache of the "
                "current title. The graphics driver may have crashed on one of the cached shaders, "
                "and continuing may crash it again.<br/><br/>To reset the shader cache, "
                "right-click the application in the game list and select "
-               "<b>Disk Shader Cache &gt; Delete Vulkan Shader Cache</b>.");
+               "<b>Disk Shader Cache &gt; Delete Vulkan Shader Cache</b>."));
         status_message = tr("Shader cache crash");
         error_severity_icon = QMessageBox::Icon::Critical;
     } else {
@@ -10087,6 +10328,7 @@ void GMainWindow::OnCoreError(Core::System::ResultStatus result, std::string det
             message_box.clickedButton() == abort_button) {
             if (emu_thread) {
                 ShutdownGame();
+                FrameCloseWithGame();
                 return;
             }
         }
@@ -10119,7 +10361,7 @@ bool GMainWindow::ConfirmClose() {
     }
 
     QMessageBox::StandardButton answer =
-        QMessageBox::question(this, QStringLiteral("Azahar"), tr("Would you like to exit now?"),
+        QMessageBox::question(this, FrameAppName(), tr("Would you like to exit now?"),
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     return answer != QMessageBox::No;
 }
@@ -10164,8 +10406,8 @@ static bool IsSingleFileDropEvent(const QMimeData* mime) {
 }
 
 static const std::array<std::string, 13> AcceptedExtensions = {
-    "cci",  "cxi",  "bin",   "3dsx", "app",  "elf", "axf",
-    "zcci", "zcxi", "z3dsx", "3ds",  "bcci", "bcxi"};
+    "3ds", "3dsx", "app", "axf",  "bcci", "bcxi", "bin",
+    "cci", "cxi",  "elf", "zcci", "zcxi", "z3dsx"};
 
 static bool IsCorrectFileExtension(const QMimeData* mime) {
     const QString& filename = mime->urls().at(0).toLocalFile();
@@ -10226,7 +10468,7 @@ bool GMainWindow::ConfirmChangeGame() {
     }
 
     auto answer = QMessageBox::question(
-        this, QStringLiteral("Azahar"),
+        this, FrameAppName(),
         tr("The application is still running. Would you like to stop emulation?"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     return answer != QMessageBox::No;
@@ -10444,7 +10686,7 @@ void GMainWindow::OnEmulatorUpdateAvailable() {
 
     const auto prompt_box =
         UpdatePrompt::Make(this, version_string, QString::fromStdString(current.value_or(std::string{})),
-                           QString::fromUtf8(Common::FrameProduct::kName));
+                           QString::fromUtf8(Common::FrameApp::Get().name));
     QMessageBox& update_prompt = *prompt_box;
 #ifdef __ANDROID__
     // The standalone headsets install it from here. Not the XR Elite: Android asks on a 2D page,
@@ -10656,12 +10898,12 @@ void GMainWindow::UpdateWindowTitle() {
     const QString full_name = QString::fromUtf8(Common::g_build_fullname);
 
     if (game_title.isEmpty()) {
-        setWindowTitle(QString::fromLatin1(Common::FrameProduct::kName) + QStringLiteral(" %1").arg(full_name));
+        setWindowTitle(QString::fromLatin1(Common::FrameApp::Get().name) + QStringLiteral(" %1").arg(full_name));
     } else {
-        setWindowTitle(QString::fromLatin1(Common::FrameProduct::kName) + QStringLiteral(" %1 | %2").arg(full_name, game_title));
+        setWindowTitle(QString::fromLatin1(Common::FrameApp::Get().name) + QStringLiteral(" %1 | %2").arg(full_name, game_title));
         render_window->setWindowTitle(
-            QString::fromLatin1(Common::FrameProduct::kName) + QStringLiteral(" %1 | %2 | %3").arg(full_name, game_title, tr("Primary Window")));
-        secondary_window->setWindowTitle(QString::fromLatin1(Common::FrameProduct::kName) + QStringLiteral(" %1 | %2 | %3")
+            QString::fromLatin1(Common::FrameApp::Get().name) + QStringLiteral(" %1 | %2 | %3").arg(full_name, game_title, tr("Primary Window")));
+        secondary_window->setWindowTitle(QString::fromLatin1(Common::FrameApp::Get().name) + QStringLiteral(" %1 | %2 | %3")
                                              .arg(full_name, game_title, tr("Secondary Window")));
     }
 }
@@ -10890,11 +11132,12 @@ int LaunchQtFrontend(int argc, char* argv[]) {
 #endif
 
     // Init settings params
-    QCoreApplication::setOrganizationName(QStringLiteral("Azahar Developers"));
-    QCoreApplication::setOrganizationDomain(QStringLiteral("azahar_emu.org"));
-    QCoreApplication::setApplicationName(QStringLiteral("Azahar"));
+    const auto& identity = Common::FrameApp::Get(); // AzaharVR appnames
+    QCoreApplication::setOrganizationName(QString::fromUtf8(identity.qt_organization));
+    QCoreApplication::setOrganizationDomain(QString::fromUtf8(identity.qt_domain));
+    QCoreApplication::setApplicationName(QString::fromUtf8(identity.qt_application));
 #ifdef ENABLE_FRAME_XR // AzaharFrame: the name the desktop and SteamVR know this app by
-    QGuiApplication::setDesktopFileName(QStringLiteral("azaharframe"));
+    QGuiApplication::setDesktopFileName(QString::fromUtf8(identity.id));
 #else
     QGuiApplication::setDesktopFileName(QStringLiteral("org.azahar_emu.Azahar"));
 #endif
@@ -11467,7 +11710,7 @@ void GMainWindow::FrameLoadAutosave(const std::string& id) {
     const Core::Autosave::Entry e = frame_autosaves[static_cast<std::size_t>(index)];
     if (UISettings::values.save_state_warning) { // About Save States the first time, as a slot
         FrameAsk(QString::fromUtf8(Core::kSaveStatesAboutTitle),
-                 QString::fromUtf8(Core::kSaveStatesAboutBody),
+                 QString::fromStdString(Core::SaveStatesAboutBody()),
                  QString::fromUtf8(Core::kSaveStatesAboutButton), {}, [this, id](bool yes) {
                      if (!yes) {
                          return;

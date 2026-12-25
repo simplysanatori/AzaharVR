@@ -15,11 +15,15 @@ it. CitraVR is released under the GNU General Public License, version 3 or any
 later version: see [LICENSE.txt](LICENSE.txt). CitraVR's own README is kept as
 [README.upstream.md](README.upstream.md).
 
+## Azahar RF
+
+Speed and frame pacing work is taken from Azahar RF (https://github.com/rfandango/azahar-rf) by rfandango, released under the GNU General Public License, version 3; the source files that carry it say so. The Mods list also offers Azahar RF's 60 FPS, 30 FPS, free camera and high detail mods. None of them is shipped: when the player installs one, its patch is downloaded from that repository at a fixed commit and checked against the SHA-256 the list gives. The free camera's idea comes from Nessy's OoT3D Standalone Free Cam and the OoT3D Randomizer's free camera.
+
 ## Azahar and Citra
 
 The emulator is Azahar (https://github.com/azahar-emu/azahar), which continues
 the Citra project (https://github.com/citra-emu/citra). CitraVR carries Azahar
-2127.0-alpha4, which Azahar for Frame is merged with. Citra's code is under the GNU
+2127.0-alpha4; Azahar for Frame is merged with 2127.1.1. Citra's code is under the GNU
 General Public License, version 2 or later; Azahar's changes are under version 3
 or any later version, and so is Azahar for Frame as a whole. Source files carry the
 notice "Copyright Citra Emulator Project / Azahar Emulator Project, licensed
@@ -38,12 +42,12 @@ Game Boy Advance core modules and second-screen map capture are provided by gba-
 
 ## mGBA
 
-Game Boy Advance, Game Boy, and Game Boy Color emulation is powered by libmgba from mGBA (https://github.com/mgba-emu/mgba) by Vicki Pfau (endrift) and contributors, licensed under the Mozilla Public License, version 2.0. Full licence text: [steam-frame/portable/licenses/mGBA-LICENSE.txt](steam-frame/portable/licenses/mGBA-LICENSE.txt).
+Game Boy Advance, Game Boy, and Game Boy Color emulation is powered by libmgba from mGBA (https://github.com/mgba-emu/mgba) by Vicki Pfau (endrift) and contributors, licensed under the Mozilla Public License, version 2.0. Full licence text: [steam-frame/portable/licenses/mGBA-LICENSE.txt](steam-frame/portable/licenses/mGBA-LICENSE.txt). It is built with gba-ds's patches on mGBA's sources (`externals/gba-ds/third_party/mgba-patches`, by cmyksoda and kyannon, under mGBA's licence, MPL-2.0), applied to a copy in the build folder; `gba-audio-fast.patch` is left out.
 
 ## PokeDaisy
 
-Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
-(PokeDaisy is now at https://gitlab.com/pokedaisy/pokedaisy.)
+Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
+(Source: https://gitlab.com/pokedaisy/pokedaisy.)
 
 The companion second screen and game editing for Pokémon games on Game Boy, Game Boy Color and Game Boy Advance are PokeDaisy, Copyright (C) 2026 Lidor Itzhari, under the GNU General Public License, version 3, with an additional term under section 7(b): the line above must be kept in the NOTICE file, the README and the credits. The files of its shared C code that the program builds are in `externals/pokedaisy`, unmodified, with its LICENSE and NOTICE; the build and our stubs are in `externals/pokedaisy_cmake`.
 
@@ -75,6 +79,14 @@ For a DS game it has a widescreen hack for, the Mods tab's widescreen mod is tha
 
 The Download Cheats button, the Mods tab's downloads and the Homebrew downloads talk HTTPS with cpp-httplib 0.14.0 (MIT) and LibreSSL 4.4.1 (https://www.libressl.org/, ISC licence with OpenSSL and SSLeay terms for its older parts), both from `externals/` (LibreSSL is the official release tarball without its tools and tests, see `externals/libressl/AZAHARFRAME-VENDORED.txt`) and linked into the program. LibreSSL's licence text is in `externals/libressl/COPYING`.
 
+## OnlineLibrary
+
+The client for RomM and SteamGridDB is OnlineLibrary from Boto VR (https://github.com/simplysanatori/BotoVR, `Source/Core/OnlineLibrary`), by the Boto VR contributors, under the GNU General Public License, version 2 or any later version. It is in `externals/online-library`, unmodified, at the commit `AZAHARVR-VENDORED.txt` there gives. Its tests are not built.
+
+## picojson
+
+OnlineLibrary reads JSON with picojson (https://github.com/kazuho/picojson) by Cybozu Labs, Inc. and Kazuho Oku, under the BSD 2-Clause licence. Full licence text: [steam-frame/portable/licenses/picojson-LICENSE.txt](steam-frame/portable/licenses/picojson-LICENSE.txt).
+
 ## 7-Zip
 
 The release ships Igor Pavlov's official 7-Zip command line program, version 26.06 (the statically linked linux-arm64 build `7zz`, https://www.7-zip.org, in `tools/`; in the Android APKs the same version built from its source by `android/build-7zip.sh`, as `lib7zz.so`), unmodified. It is used only as a fallback to unpack mod and texture pack downloads that the system's bsdtar cannot read (zips with Deflate64, solid RAR4 archives, RAR5 archives with a very large dictionary). 7-Zip is licensed under the GNU LGPL; the code of the RAR decoder carries the "unRAR restriction" (it may not be used to re-create the RAR compression algorithm), and some files are BSD-licensed. The full terms are in `licenses/7zip-License.txt`, and the source is available from https://www.7-zip.org. It is run as a separate program (no linking), with a fixed argument list and no shell.
@@ -86,6 +98,10 @@ The Textures list of the VR menu's Mods tab downloads texture packs for a game f
 ## Emerald 3DS
 
 The Homebrew menu (and the Homebrew segment of the VR menu's Mods tab) installs Emerald 3DS, a fan port of Pokémon Emerald to the Nintendo 3DS by ZallaxDev and its contributors (https://github.com/ZallaxDev/emerald-3ds, https://emerald-3ds.com), released under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 licence from version 0.5.0 (MIT up to 0.4.x). Nothing from it is shipped or re-hosted, and none of its code is in this program: when the player asks, its latest release is downloaded from GitHub, and the game's data pack is made from the player's own Pokémon Emerald ROM by this program's own builder (`src/core/homebrew/emerald3ds_build.cpp`, written for this program), which follows the data recipe in that release's `Emerald3DS-WebPayload.zip`. Nothing downloaded is run. No ROM, Nintendo firmware or Emerald 3DS file is included; the ROM is the player's own and is never downloaded. The `3ds/dspfirm.cdc` this program writes when none exists is a text placeholder with no firmware in it. Emerald 3DS is an unofficial fan project, not affiliated with or endorsed by Nintendo, Game Freak, Creatures or The Pokémon Company; Pokémon and Pokémon Emerald are trademarks of their respective owners.
+
+## Dragon Quest XI (English)
+
+The Homebrew menu and the Mods tab install World Tree Translation's English patch for the Japanese Dragon Quest XI on the Nintendo 3DS (https://github.com/World-Tree-Translation/DragonQuestXI3DSTranslation). Nothing from it is shipped or re-hosted: when the player asks, its latest release is downloaded from GitHub, and the English files are built from the player's own game.
 
 ## XZ Embedded
 
@@ -141,6 +157,12 @@ replace those libraries with your own build of the same Qt version. A program
 built on the Frame with `steam-frame/build.sh` links the Qt 6 that SteamOS provides
 instead.
 
+The Linux PC release (x86_64) carries Debian's Qt 6 libraries and plugins, unchanged,
+in `lib/` and `plugins/`, with the other Debian libraries they need. `licenses/PACKAGES.txt`
+names the Debian package and version each file comes from, and `licenses/` has each
+package's copyright file. Their source is Debian's (https://sources.debian.org). You
+can replace them with your own builds of the same versions.
+
 The Android APKs carry the Qt Company's own Qt 6.12.0 for Android, as separate
 libraries, unmodified, under the same licence, and the NDK's C++ library (libc++,
 Apache License 2.0 with LLVM exceptions).
@@ -187,11 +209,41 @@ The readers of Nintendo's darc archives and NW4C CGFX (`.bcres`) models (`src/co
 
 - The weapon models are the game's own. They are made on your machine from your copy of the game (`azahar --frame-weapon-models`, or when the game starts), kept in your user folder, and are not part of this repository or of the release.
 
+## Kid Icarus: Uprising's fixes from UprisingHack
+
+60 FPS for Kid Icarus: Uprising uses the six word changes of [UprisingHack](https://github.com/patricksmill/UprisingHack)'s 60 FPS patch (`src/core/file_sys/kiu_60fps.h`) and starts a scripted fade as its script fade fix does (`fade_stub` in `tools/kiu_hooks/stubs.s`). It dashes and dodges on a button where its Dodge does (`dash_stub`, `dodge_stub` and `dodge_way_stub` there). Those parts are under the MIT License:
+
+```
+MIT License
+
+Copyright (c) 2026 fearkov
+Copyright (c) 2026 Patrick Mill
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Frame Generation (Lossless Scaling Frame Generation)
 
 The frame generation code (`src/frame_xr/vis/lsfg/`, `src/frame_xr/vis/frame_gen.cpp`) is adapted
 from the Eden emulator and Peanuts Native, which adapted it from lsfg-vk. Copyright 2025 lsfg-vk, copyright 2026 Eden
-Emulator Project. GNU GPL version 3 or later (`LICENSE.txt`).
+Emulator Project. GNU GPL version 3 or later (`LICENSE.txt`). `lsfg_dxbc.c` and `lsfg_dxbc.h` there are this project's own,
+GNU GPL version 2 or later.
 
 - Lossless Scaling's own frame generation shaders are not part of Azahar VR. They are read at run
   time from your own copy of Lossless Scaling's `Lossless.dll`, which you import yourself.

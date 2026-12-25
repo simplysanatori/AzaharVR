@@ -21,10 +21,12 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "common/alt_core_types.h"
 #include "common/common_types.h"
+#include "common/cover_strings.h"
 #include "frame_xr/image_lag.h" // AzaharFrame imglag: ShownPicture
 #include "frame_xr/input/input_frame.h"
 #include "frame_xr/toast_fit.h" // AzaharFrame ui3: ToastTime
@@ -330,6 +332,8 @@ enum class MenuCommand {
     GameCover,     ///< the same: its cover; `value`: GameCoverAction
     GameCovers,    ///< Download Game Covers; `value`: 1 on, 0 off
     DownloadThumbnails, ///< for the games of `text`: their paths, one a line
+    CoversRomM,    ///< the RomM Server row
+    CoversGridKey, ///< the SteamGridDB Key row
 };
 /// AzaharVR: the covers' items of a tile's Options.
 enum class GameCoverAction : int { Box, Title, Snap, None, Own, Reset };
@@ -399,6 +403,9 @@ enum class MenuSetting {
     FreeScreenPosition,  ///< `value` 0 or 1 (vr_free_screen_position)
     SecondaryScreenSize, ///< `value` 25 to 1000 % (vr_secondary_screen_scale)
     TouchpadTouch, ///< AzaharFrame menu: `value` 1 Tap for Input, 2 Click for Input (0 Off)
+    TouchpadSide,      ///< AzaharVR input: `value` 0 Left, 1 Right, 2 Both (vr_touchpad_side)
+    TouchpadTouchLeft, ///< `value` 1 Tap for Input, 2 Click for Input (vr_touchpad_touch_left)
+    PointerDot,        ///< `value` 0 Off, 1 While Touching, 2 Always (vr_pointer_dot)
     BottomScreenReticle, ///< AzaharFrame mouse: `value` 0 Off, 1 Left, 2 Right, 3 Headset
     ReticleAtEdge,       ///< AzaharFrame mouse: `value` 0 Follow, 1 Snap to Middle
     CustomTextures,  ///< AzaharFrame texui: `value` 0 or 1 (Settings::values.custom_textures)
@@ -415,6 +422,8 @@ enum class MenuSetting {
     ReticleSpeed,  ///< AzaharFrame reticle: `value` tenths of 1x, 5 to 40 (vr_reticle_speed)
     AccurateImageCopies, ///< AzaharFrame accxfer, xfergpu: `value` 0 Off, 1 Automatic, 2 On
                          ///< (image_copy_accuracy)
+    EvenFramePacing, ///< AzaharVR timing: `value` 0 or 1 (pace_render_ahead)
+    New3dsClock, ///< AzaharVR timing: `value` 0 or 1 (new_3ds_clock)
     /// AzaharFrame fovonce: Match Game Camera's Set Once measured the game on view: `value` its
     /// Immersive Game FOV (degrees), with vr_immersive_fov_measured, in the game's own file.
     MeasuredGameFov,
@@ -480,14 +489,17 @@ enum class MenuSetting {
     KiuSubtitleSize, ///< AzaharFrame kiu140: `value` a slider, 50 to 250 percent (vr_kiu_subtitle_size)
     KiuTalkPortraits, ///< AzaharFrame kiuaim: `value` index: Hidden, Shown (vr_kiu_talk_portraits)
     KiuTalkPortraitsOpacity, ///< `value` percent, 20 to 100 (vr_kiu_talk_portraits_opacity)
+    KiuPortraitsBoth, ///< `value` index: Off Hand, Both Sides (vr_kiu_portraits_both)
     KiuPortraitsLinked, ///< `value` index: Separate, Linked (vr_kiu_portraits_linked)
     KiuPortraitsAcross, ///< `value` a slider, -40 to 40 degrees (vr_kiu_portraits_across)
     KiuPortraitsHeight, ///< `value` a slider, -40 to 40 degrees (vr_kiu_portraits_height)
     KiuStickClick, ///< AzaharFrame kiucam: `value` index: Switch Camera, Swap Screens
+    KiuDodge, ///< `value` index: Off, L3, B (vr_kiu_dodge)
     Kiu60Fps, ///< AzaharFrame kiu60: `value` index: Off, On (vr_kiu_60fps)
     Pd3dsCamera, ///< Optional PokeDaisy 3DS mod: `value` index: Off, On (vr_pd3ds_camera)
     Pd3dsCompanion,         ///< `value`: Off, On (vr_pd3ds_companion)
     Pd3dsCompanionLocation, ///< `value`: 0 Secondary Screen, 1 Side Panel
+    PdCompanionFlat,        ///< `value`: Off, On (pd_companion_flat)
     Pd3dsZoom,   ///< Optional PokeDaisy 3DS mod: `value` index: 1x, 1.35x, 1.75x (vr_pd3ds_zoom)
     PokeHudUpscaling, ///< PokeDaisy's HUD: 0 MMPX, 1 xBRZ, 2 Same as Game, 3 Off
     KiuHideOffHand, ///< AzaharFrame kiuhands: `value` index: Off, On (vr_kiu_hide_off_hand)
@@ -551,9 +563,16 @@ enum class MenuSetting {
     ColorCorrection, ///< `value`: 0 Off, 1 On / DS Lite, 2 DS Phat (GB/GBA/DS, per game)
     GbPalette,      ///< `value`: 0 Auto, 1..9 curated GB/GBC palettes (GB, per game)
     GbaMapSplit,    ///< `value`: 0 Merged, 1 Split All (GBA Depth Layers, per game)
+    CustomLayers,   ///< `value`: 0 or 1 (gba_custom_layers, per game)
+    LayerBackground1, ///< `value`: -100..+100 % (gba_layer_offset_bg0 to _bg3, _sprites, per game)
+    LayerBackground2,
+    LayerBackground3,
+    LayerBackground4,
+    LayerSprites,
     CameraZoom,     ///< `value`: 100..160 % experimental 3DS 3D Camera Zoom (per game)
     CameraPullback, ///< `value`: -100..+300 cm Immersive Full (6DoF) Camera Pullback (per game)
     GazeDimAmount,  ///< `value`: 10..90 % Gaze-Dim Secondary Screen's dimming (vr_gaze_dim_amount, per game)
+    ShareButtons,   ///< `value`: 0 Off, 1 On: Edit Controls adds a button instead of swapping (vr_share_buttons, global)
 };
 struct MenuRequest {
     MenuCommand command = MenuCommand::Continue;
@@ -692,10 +711,11 @@ struct MenuSaveSlot {
 /// AzaharFrame savestate: a dialog over the in-game menu ("About Save States", "This Save State Is
 /// From an Older Version"), answered with MenuCommand::NoticeAnswer; `title` "" takes it away;
 /// `cancel` "" is a dialog of one button. AzaharFrame memwarn: `extra` a third button before
-/// them (NoticeAnswer 2). Any thread.
+/// them (NoticeAnswer 2). AzaharVR: `rows` label and value rows under the text. Any thread.
 void SetInGameMenuNotice(const std::string& title, const std::string& body,
                          const std::string& confirm, const std::string& cancel,
-                         const std::string& extra = {});
+                         const std::string& extra = {},
+                         const std::vector<std::pair<std::string, std::string>>& rows = {});
 void SetInGameMenuInfo(const std::string& title, const std::vector<MenuSaveSlot>& slots,
                        bool per_game);
 /// AzaharFrame cheatstab: the Mods tab's segments' values (frame_xr/menu/cheats_tab.h,
@@ -727,6 +747,8 @@ void SetInGameMenuHomebrew(const Menu::HomebrewTabModel& homebrew); ///< citra_q
 void SetInGameMenuGames(std::shared_ptr<const Menu::GamesSnapshot> games,
                         const std::string& running,
                         bool download_covers = false); ///< citra_qt/frame_games.cpp
+/// AzaharVR: the logins for covers. Any thread.
+void SetInGameMenuCoverLogins(Common::CoverText::Login romm, Common::CoverText::Login grid_key);
 /// AzaharFrame autosave: the running game's autosaves for Load State's card (newest first), and
 /// the Undo Load snackbar's text ("" none). Any thread.
 void SetInGameMenuAutosaves(const std::vector<Menu::AutosaveCard>& autosaves,

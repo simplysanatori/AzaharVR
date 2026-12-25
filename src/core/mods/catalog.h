@@ -36,6 +36,8 @@
 //    "asset_pattern": "Name-*-Mods.zip"}                                       a release asset ('*' = any text)
 //   {"type": "github_repo_path", "repo": "owner/name", "ref": "main", "path": "dir/" or "file"}
 //   path ending in '/' = every file under that folder (names relative to it); else one file.
+//   AzaharVR rfmods: with "sha256": "<64 hex>" the file is checked before it is installed. Only for
+//   one file of an entry's "source" (not "parts"), with "ref" a full commit id (40 hex).
 //   {"type": "gamebanana", "mod": 695893, "file_pattern": "*.zip"}            AzaharFrame modcat: a
 //   GameBanana mod; its newest clean file matching the pattern is found through GameBanana's public
 //   API at install time (nothing re-hosted, nothing pinned to one file id).
@@ -80,12 +82,24 @@
 //     any other value: a newer build's pack, never installed here)
 //   "ctgp7_install": {"rules": [{"from": "*.chpack", "to": "MyStuff/Characters/"},
 //                               {"from": "Menu3D.szs", "to": "gamefs/"}]}
+//
+// AzaharVR timing, optional: a code patch that needs more .bss, or that must only meet the builds of
+// the game it was made for:
+//   "requires": "code-manifest"   must go with it: builds before it then don't install the mod
+//   "code_manifest": {"format": 1, "bss_size": "0x5C2000", "exheader_sha256": [...],
+//                     "code_sha256": [...]}   written as code.json beside the patch, and checked each
+//     time the game starts (core/file_sys/code_manifest.h). A mod may bring its own code.json instead.
 //     the second install target: CTGP-7's folder on the emulated SD card (sdmc/CTGP-7/). "from" is a
 //     '*' glob (GlobMatch) of a file's name, or of its whole path when it has a '/'; "to" is relative
 //     to sdmc/CTGP-7/ and starts with MyStuff/ (character packs: MyStuff/Characters/, where CTGP-7's
 //     installer puts its own .chpack files) or gamefs/ (CTGP-7's game files, e.g. a Menu3D.szs, as
 //     its author says); "to" ending in '/' keeps the file's name. The first rule that matches wins.
 //     Removing or turning the mod off takes out only the files it put there.
+//
+// AzaharVR layerpatches, optional:
+//   "requires": "layerpatches"   the release is a LayerPatches package (patch.json, code.bps, patches in
+//     romfs/): its files are made from the player's own game when it is installed (layerpatches.h), and
+//     install.rules see the finished ones, code.bps and romfs/... Older builds don't install it.
 //
 // install.rules map an archive's (or folder's) file paths to the game's mods folder
 // (<LoadDir>/mods/<TID>/). The first rule whose "from" matches wins; files no rule matches are
@@ -106,6 +120,7 @@
 #include <string_view>
 #include <vector>
 #include "common/common_types.h"
+#include "core/file_sys/code_manifest.h" // AzaharVR timing
 
 namespace Mods {
 
@@ -129,6 +144,7 @@ struct Source {
     u64 gb_mod = 0;            // Gamebanana: the mod's id (gamebanana.com/mods/<id>)
     std::string ref = "main";  // repo paths
     std::string path;          // repo paths
+    std::string sha256;        // AzaharVR rfmods: GithubRepoPath, one file: its SHA-256, "" not checked
     // AzaharFrame catalog3 round 2: sources shared with the texture list
     std::string url;                // Https: the direct link
     std::string file_id;            // Gdrive: a public file's id
@@ -170,6 +186,7 @@ struct CatalogEntry {
     /// AzaharFrame ctgp7: "requires" ("ctgp7"; "" none) and the CTGP-7 folder's rules
     std::string requires_pack;
     std::vector<Rule> ctgp7_rules;
+    std::optional<FileSys::CodeManifest::Manifest> code_manifest; // AzaharVR timing
 
     bool ServesTitle(u64 title_id) const;
     /// The code CRC32s for this title ID: its own list in the per-title form (none for a title ID
@@ -188,6 +205,8 @@ struct Catalog {
 
 /// AzaharFrame ctgp7: the pack a "requires" names that this build knows.
 constexpr const char* kRequiresCtgp7 = "ctgp7";
+/// AzaharVR timing: an entry with a "code_manifest" needs a build that reads it.
+constexpr const char* kRequiresCodeManifest = "code-manifest";
 
 constexpr const char* kOwnerRepo = "simplysanatori/3ds-game-fixes";
 constexpr const char* kCatalogPath = "catalog/mods.json";

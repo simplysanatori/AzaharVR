@@ -217,3 +217,29 @@ TEST_CASE("LayerDepth: DominantEye preserves exact disparity while leaving domin
     CHECK(EdgeShift(5, 240, EdgeMode::Crop, DominantEye::Left) == Approx(10.0 / 240.0));
     CHECK(EdgeShift(5, 240, EdgeMode::Crop, DominantEye::Right) == Approx(10.0 / 240.0));
 }
+
+TEST_CASE("LayerDepth: Custom Layer Depth moves a layer within the depth", "[common][layer_depth]") {
+    for (uint32_t level = 0; level <= kMaxLevel; ++level) {
+        for (uint32_t step = 0; step <= 3; ++step) {
+            for (const float max : {kNoLimit, 0.02f, kOnScreen, 0.0f}) {
+                CHECK(MovedShift(level, step, 3, 240, max, 0) == LayerShift(level, step, 3, 240, max));
+                uint32_t last = 0;
+                for (int32_t offset = -kMaxOffset; offset <= kMaxOffset; offset += 5) {
+                    const uint32_t now = MovedShift(level, step, 3, 240, max, offset);
+                    CHECK(now >= last); // farther with every step of the slider
+                    CHECK(now <= LayerShift(level, 3, 3, 240, max));
+                    last = now;
+                }
+                CHECK(MovedShift(level, step, 3, 240, max, -kMaxOffset) == 0);
+                CHECK(MovedShift(level, step, 3, 240, max, kMaxOffset) ==
+                      LayerShift(level, 3, 3, 240, max));
+            }
+        }
+    }
+    CHECK(MovedShift(3, 1, 0, 240, kNoLimit, 50) == 0);
+    Shared shared;
+    shared.offsets[kSpriteLayer] = 300;
+    CHECK(shared.Offsets() == LayerOffsets{});
+    shared.custom = true;
+    CHECK(shared.Offsets() == LayerOffsets{0, 0, 0, 0, kMaxOffset});
+}

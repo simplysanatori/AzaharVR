@@ -36,7 +36,7 @@ needed.
   x86-64 JIT, the fast interpreter, the old interpreter): a patch takes effect at once and so does
   taking it out. I: the aarch64 JIT of the headset (the same call; not run here).
 - **The code cave** is the text segment's unused tail, `0xC95370–0xC96000` (0xC90 bytes; all zero
-  in the game, nothing refers to it). The stubs' image goes to `0xC95380` (110 words now), written
+  in the game, nothing refers to it). The stubs' image goes to `0xC95380` (333 words now), written
   once before the first site that jumps to it and never changed or cleared afterwards (a guest
   thread may be stopped inside it). An image with our tag but other words (another version of the
   app in a save state) is replaced; anything else in the cave keeps the stub groups out.
@@ -81,6 +81,8 @@ V on land (Practice Range) and in the air (Chapter 1).
 | 0x58 | f32 the angle to give it, up and down (radians) | the same |
 | 0x5C | f32 the shape to give it (across / up and down) | the same |
 | 0x60 | f32 the game's own shape, kept to put back (a record, not read by the stub) | the same |
+| 0x64 | the dodge button's four words ("The dodge button" below) | the dodge button |
+| 0x74 | u32 not 0: the player's shots make no muzzle flash | first person in the air |
 
 In code: `Mailbox`, `EyeRequest`, `ShotRequest`, `Fill`. First person's shots
 (`AZAHARFRAME_KIU_SHOTS_6DOF`, below) fill a `ShotRequest` with `absolute`: the rotation is the
@@ -105,6 +107,7 @@ spawn, so the app does not have to know the game's aim beforehand.
 | | 0x6D1680 | `0A00001F` beq 0x6D1704 | `EA00001F` b 0x6D1704 | the aim box is the whole screen on the ground too (the air's box), so the game's clamp never turns the camera for the reticle |
 | first person in a battle ("wide camera") | 0x45E04C | `EDD00A0F` vldr s1, [r0, #0x3C] | b fov_stub | the scene camera's setter: the camera named in the mailbox gets our angle and shape |
 | `AZAHARFRAME_KIU_FIRST_PERSON=1` ("player shadow") | 0x57B054 | `E92D4030` push {r4, r5, lr} | b shadow_stub | the player's own round shadow is not put in the frame's shadow list; everyone else's is |
+| first person ("shot flash"; `AZAHARFRAME_KIU_AIR_HITS=0` keeps it out) | 0x539004 | `E3570000` cmp r7, #0 | b flash_stub | the player's shots make no muzzle flash in the air ("Pit's muzzle flash in the air" below) |
 
 "Aim hold" is for the game **without** the C-Stick & Gyro mod only: its context holds three words
 of the reticle's code where the mod has its hooks (0x6D219C, 0x6D280C, 0x6D2F7C), so with the mod
@@ -165,6 +168,12 @@ mailbox's player the stub returns at once (`bx lr`), so his shadow is not in the
 it runs the replaced push and goes on at 0x57B058. No player in the mailbox: every shadow, as the
 game. Uses r2, r12 and the flags only (the function writes r2 before reading it and never reads
 r12; its own early exit changes r2 and the flags too).
+
+**flash_stub** (0x539004 → `b flash_stub`). A shooter that has just fired tests the effect its weapon
+gives the shot (r7 = the effect's id, 0 or less: none; r6 = the shooter's actor) before it puts it at
+the weapon. With the mailbox's word at 0x74 set and r6 the mailbox's player, r7 becomes 0; then the
+replaced cmp, and on at 0x539008, the game's own `ble` past the effect. The bullet and its sound are
+done by then. Uses r0, r12 and the flags only.
 
 ## The switches (all live; `kiu_hooks.h`)
 
@@ -320,11 +329,14 @@ them.
 | `AZAHARFRAME_KIU_WRIST_SCREEN=0\|1` | Angel's Aim's Secondary Screen on the off hand's wrist (default 0, off; unset: the setting Bottom Screen's Wrist, `vr_kiu_bottom_screen`, AzaharFrame kiu131; before it Secondary Screen on Wrist; `1` wins over Persistent): shown while the wrist is turned up, touched by the aiming hand's beam without a shot ("The Secondary Screen on the wrist" below) |
 | `AZAHARFRAME_KIU_FP_FACTOR=<f>` | the most the game draws past its own frame on either axis in first person (1 to 8, default 6); past it the screen is smaller on that axis ("The screen in first person" below) |
 | `AZAHARFRAME_KIU_CLEAR=0\|1` | what nothing draws in the picture is black (default 1 in first person): the game fills each eye's depth, never its colour, and past its frame a colour buffer kept the bottom screen's pieces (EUR 18000000) or the last pictures'; a picture that starts with a world draw (after the fills) is cleared first (`video_core/kiu_clear.h`; AzaharFrame kiuhs3). V (Chapter 2, the eye 60 units under the floor, 30 and 60): the pieces and smears gone in both eyes, the hub's picture the same on and off; the game's own exposure (from the whole picture) goes up over the black |
+| `AZAHARFRAME_KIU_WHOLE_PASS=0` | a pass over the whole picture (a copy of it, the glow, a fade) that is shaded on the CPU turns with the world, as before; without it, it stays over the picture (first person; `video_core/kiu_view_tap.h` `IsWholePassCorner`, "The game's sprites" below) |
+| `AZAHARFRAME_KIU_SCREEN_TEXTURE=0` | a texture the game lays over its screen through its own camera (the light in the bosses' scenes) covers the game's frame only, as before: a veil with a hard edge in the middle of the view; without it, it covers all that is drawn (any immersive view, live; `video_core/kiu_screen_texture.h`, "The light over a scene" below) |
+| `AZAHARFRAME_KIU_WIDE_FACTOR=0` | the battle's wide camera is drawn by the scene's factors for a few pictures as a scene ends, as before; without it, at 1x ("The first pictures of a battle" below) |
 | `AZAHARFRAME_KIU_KEEP_SKY=0` | what nothing draws is cleared black, as before; without it (First Person) a picture the game leaves its sky out of gets the sky it drew last, else the last sky colour (`video_core/kiu_sky.h`, "The sky kept" below). `=<RRGGBB>`: a test aid, the clear in that colour |
 | `AZAHARFRAME_KIU_HIDE_TRAILS=0` | the game's cone of streaks round the camera (a dark one, 18402B00, 128x128 ETC1, and a bright one, 1843B080, 64x64 RGB8; 36 vertices, no depth test) drawn in Angel's Aim's First Person; without it the cone is not drawn there (Third Person and the Game's Camera always draw it; `video_core/kiu_view_tap.h` `CameraConeHidden`). Desktop, Chapter 1's grassland, head 60° left: drawn, a band of light streaks up the view; hidden, none |
 | `AZAHARFRAME_KIU_PROBE_TEX=<hex>[,<hex>...]` | a test aid, with the draw log (`AZAHARFRAME_KIU_DRAW_LOG`): each draw with one of these textures (up to 4) logs its 96 float uniforms as the game set them and 48 of its vertices shaded on the CPU, in and out (`kiu probe`; `pica_core.cpp` ProbeDraw) |
 | `AZAHARFRAME_KIU_PAGE=0`, `AZAHARFRAME_KIU_HUD_EXACT=0` | off: the 2D as before ("Single screen" below; AzaharFrame kiuhud); on without them, first person only, live |
-| `AZAHARFRAME_KIU_HUD_CENSUS=<n>`, `AZAHARFRAME_KIU_HUD_COST=1` | log only, off by default: each kind of 2D draw of the top screen once (and again for another `<n>`) with what was made of it; the HUD's cost every 300 VBlanks |
+| `AZAHARFRAME_KIU_HUD_CENSUS=<n>`, `AZAHARFRAME_KIU_HUD_COST=1` | test aids, off by default: each kind of 2D draw of the top screen logged once (and again for another `<n>`) with what was made of it (the census has the small draws shaded on the CPU: up to 96 vertices, 1024 with no depth test); the HUD's cost every 300 VBlanks |
 | `AZAHARFRAME_KIU_TALK_TOP=1`, `AZAHARFRAME_KIU_PAUSE_PANEL=1`, `AZAHARFRAME_KIU_PORTRAITS=1`, `AZAHARFRAME_KIU_MENU_SCREENS=1`, `AZAHARFRAME_KIU_MENU_PANEL=1`, `AZAHARFRAME_KIU_UI_TRACE=1` | the single screen's, each off without it, first person only, live ("Single screen" below; AzaharFrame kiu1s) |
 | `AZAHARFRAME_KIU_FP_TRACE=1\|2`, `AZAHARFRAME_KIU_FP_PROBE=<hex>` | a line of `key=value` words a second (2: a VBlank): the scene camera, the view register, the rest pose, the head, the hand's ray in the world, the reticle, the mailbox; and an actor's place in the world and in the head's view. AzaharFrame kiupit: `cam_node_44=` the scene camera node's ten words from +0x44, as floats (to find its near plane) |
 
@@ -556,6 +568,37 @@ screen. A ray that leaves the game's view holds the reticle at the screen's edge
   with the switch 0 and 1: not one pixel differs. Left: at V2100 a faint straight edge where the clouds' meshes end
   near the horizon. Pictures sky9 to sky17.
 
+### The light over a scene (lane/kiu-haze)
+
+- **What it was (V, desktop, EUR).** In the Chapter 2 boss's scene a magenta veil with a hard edge up the middle of the view, in both
+  eyes. It's one draw: 21D6D880 (128x64, 36 vertices, added light, no depth test), hidden alone the veil is gone. A cube round the
+  camera whose texture matrix (registers 11 to 13) is the game's camera's own projection, so the texture covers the 3DS screen once: a
+  soft light from the upper left in the game's flat picture. We draw past that frame (3.4x across there) and left the matrix alone:
+  the whole gradient in the middle third, its last column drawn on to the side.
+- **What it does.** `Spread` (`video_core/kiu_screen_texture.h`) makes that matrix as much wider as the draw's vertices are (the shader's
+  factors). Told by the matrix: its last row is the camera's depth ahead and its other two are 0.5 and half the projection's own scale,
+  1% either way. A light's, a shadow's or a reflection's has another camera. On in any immersive view, live;
+  `AZAHARFRAME_KIU_SCREEN_TEXTURE=0`: as before. Off in other games (only the hooks turn it on).
+- **What it changed (V).** Each texture is logged once ("kiu screen texture"). The Chapter 1, 2 and 5 bosses (scenes, and the start of the fights) and
+  Chapter 1's land and air had four, all in the scenes, all 36 vertices, blended, no depth test: 21D6D880 and 21D70180 (Chapter 2),
+  1843A200 (Chapter 1), 18400000 (Chapter 5: it repeats, so the scene was tiled with blue and pink bands; now one smooth wash).
+- **The head (V).** The light stays with the world: turned 30 degrees either way it's left behind like the trees, moved 0.3 m it
+  doesn't move (it's far away). The same as before the change.
+- **Cost.** In a battle (factor 1) it's two compares per camera upload. Past the frame: the matrices' last rows checked (two dot
+  products each), the rest only for one that matches.
+- **Not done.** Draws shaded on the CPU keep the game's matrix (none of these are). VR needs Vulkan; OpenGL shares the code, not run.
+
+### The first pictures of a battle
+
+- **What it was (V, desktop, EUR).** As the white faded into the Chapter 2 boss fight, a strip along the bottom of both eyes had no
+  floor, with a straight edge, for 3 VBlanks (50 ms). The battle's camera was already the wide one (111.5 degrees high) and the
+  factors were still the scene's (3.52 x 4.39, made for 37 degrees). So 160 degrees were drawn into the view and the floor was
+  cut by the camera's near plane (3.5 units). From the eye's height that puts the edge at .83 and .73 of the height: measured
+  .829 and .726.
+- **What it does.** A draw through the wide camera is at 1x while the factor is over 1.25 (`WideDrawnWhole`, `video_core/kiu_view_tap.h`),
+  told by the draw's own projection. `AZAHARFRAME_KIU_WIDE_FACTOR=0`: as before. Off in other games (they have no such camera).
+- **Not done.** Pit himself is still drawn in the first of those pictures (one VBlank).
+
 ### The wide camera (AzaharFrame kiuwide)
 
 In first person, once a battle has a player, the "wide camera" group gives the game's own scene
@@ -779,6 +822,18 @@ the game's picture, not this app's layer.
   25 left with 10 up were run too; the triangles' matching between runs was too unreliable
   there for a number, by eye they sit above their enemies with the fix and off by the turn
   without it.
+- **Not the passes over the whole picture (lane/kiu-floor-box).** The Chapter 2 boss's scene had a copy of the picture in
+  a box in the middle, from the horizon down, in one test run: the one with `HUD_CENSUS` on. V: not there without it. The
+  game ends each eye's picture by drawing it over itself (18080000 or 18000000 into itself, 256 x 512 RGBA8, 6 vertices,
+  flat, blend one and zero) and adding its glow (18328000, 18354000, 32 x 64). The census has them shaded on the CPU, and
+  those turn with the world: no longer flat, the vertex shader made the copy 1 over the factor as large (the game's own
+  frame), and the near plane cut its upper part. With the wide camera (factor 1, a battle) the same is a seam low in the
+  picture. Such a pass (every vertex flat and on or past the frame's edges both ways) is left as it is now;
+  `AZAHARFRAME_KIU_WHOLE_PASS=0`: turned. V (desktop, census on, 0 then 1): the box there in the Chapter 2 and 5 bosses'
+  scenes, then gone; the seam there in Chapter 1's land and air, then gone. The Chapter 1 boss's scene had no box either
+  way (why was not looked at). V (census off, draw logs of half a second or less): no such pass was on the CPU in those
+  five, so nothing changes there. The draw log says when one is ("a pass over the whole picture on the CPU"; its "turned"
+  is "left to the turn", which there may be none of).
 - **Not done.** Sprites drawn on the host's GPU (none seen in a battle) and the HUD keep the
   head-locked picture, as before. The game's own reticle ring was not checked.
 - **Pit's own body (V, Chapter 1's land section).** Looking down in first person shows a
@@ -960,6 +1015,26 @@ the game's picture, not this app's layer.
 - Shots outside the one spawn call (dash shots, melee, powers) are not hooked.
 - Whether the rail's axes always are the world's (they were in Chapter 1's air section).
 
+### Pit's muzzle flash in the air (group `ShotFlash`; `AZAHARFRAME_KIU_AIR_HITS=0`: as before)
+
+In first person in the air every shot threw a ring of red streaks round the reticle, like a hit marker on the screen. It's the muzzle flash of the weapon Pit
+holds himself (the palm: PtcPalm01RapidFlash, two draws: a glow, 18202080, and six sparks, 181FC080; the addresses change with the scene). His weapon isn't
+drawn in first person, but what the game attaches to it is.
+
+- **Why only in the air.** The eye is 3 units above his position there, 12.3 on land. In the air the flash is 4 to 14 units in front of the eye (7.69 a metre) and up to
+  most of the view wide; its sparks shift 27 pixels of 1680 more between the eyes than the enemies do, about 1.4 m away (V). On land the same glow is submitted with none
+  of it in the view (V, the same palm); that the eye's height is the reason is I.
+- **The fix.** The flash's effect is left out for the player's shots, where the shot asks for it (0x538EE0, called for a pooled shot and any other; the sound is in the same
+  function, before it: read, not heard, the runs are silent). By the effect, not by a texture or a place. Only first person in the air with the eye at him: not on land, not in Third Person or
+  the Game's Camera (`KH::HideShotFlash`). The flash on the weapon in hand is the app's own (Muzzle Flash) and stays.
+- V, mock, Europe, the palm: the two draws in view in 5 s of fire, 7 to 29 with the switch at 0 and none at 1, in Chapter 1's air at 30 and two air battles at 60. The game's
+  own "no flash" branch forced gives none too. The same state and shots score 1800 with both.
+- Left as it is: the burst a charged shot starts with (the shot itself, over half the view for a moment; on land too, smaller), and the white over the view when Pit
+  is hit (land too).
+- Every weapon loses the effect its shot names there, whatever it is; the orbitars have an explosion and a hit effect among those numbers, and whether a shot of theirs names
+  one wasn't looked at.
+- Not seen: other weapons, USA Rev 1 running (its words are the same code, matched), the Frame.
+
 ### Angel's Aim for 1.3.0 (AzaharFrame kiu131)
 
 #### Pit's own model, by its draw: the doubled weapon
@@ -1073,8 +1148,8 @@ other build is off.
   - `gen_usa.py`: writes the rows.
   The code words at the patch sites are the same as the European game's, apart from branch
   offsets.
-- **Stubs.** The stubs are position-independent. The USA image is the European one with its six
-  return and call literals relocated (`ImageFor`, `kStubTargetsUsaRev1`). It goes at the same
+- **Stubs.** The stubs are position-independent. The USA image is the European one with its twelve
+  literals that name the game's places relocated (`ImageFor`, `kStubTargetsUsaRev1`). It goes at the same
   `0xC95380`, with the mailbox at `0xC95F00`: USA's text ends at 0xC950F0, and its tail up to
   0xC96000 is all zero with no word referring to it.
 - **Seen on the mock (V, USA Rev 1, mode 4):**
@@ -1209,7 +1284,7 @@ The game's power panel is at +0xB64 of the battle UI's 2D context (`[0xEE3098 + 
 ### Single screen (AzaharFrame kiu1s; test switches, all off)
 
 Where to look was learnt from **UprisingHack** (https://github.com/patricksmill/UprisingHack,
-GPL-3.0-or-later), a PC port of the game, from its notes on USA Rev 1. Each address was found again
+GPL-3.0-or-later then, MIT since), a PC port of the game, from its notes on USA Rev 1. Each address was found again
 in both builds by its code; no code or layout of it is used.
 
 - **The battle UI (`kiu_ui.h`).** One 2D context, `[0xEE3098 + 0x140]`, for both screens: the top pass
@@ -1239,6 +1314,13 @@ in both builds by its code; no code or layout of it is used.
   world's turn for that eye ("The game's sprites" above; the picture before's while this one's world is not drawn yet, none with `AZAHARFRAME_KIU_FP_2D=0`: with the head).
   V (30 and 60 FPS): at rest where it was (words on the same pixels, bag within 3 of 1600); the head turned 15 and 30, 15 down, moved 0.4 m, re-centred turned 30: with the room; rolled 20 (30 FPS) too; the words change with the choice, the battle that follows has none of it.
   Other pages and a battle's results as before.
+  AzaharFrame kiutip: Midstage Loading (between a chapter's air, land and boss) has no camera: the screen
+  stays as wide as the battle's (factor 1), so its page was the whole view and the tip 42 to 61 degrees down, its ends out of view.
+  Known by the game's own flag: the dialogs' context (`[0xE703E4] + 0x154`; frame 400 x 240 at +0x104), +0x270 & 0x4000000
+  (EUR 0x725820, `kiu_ui.h` `MidstageLoading`; the USA build has the same words 0x198 lower and the same object, not run). Its bar (an untextured
+  quad, rows 181 to 240) and its words (128 x 32 letter sheets, a draw a sheet) go where the subtitles are (`WithWords`,
+  `MoveTip`: Subtitle Height and Size); the orb stays. The log says when it turns on and off. `AZAHARFRAME_KIU_LOADING_TIP=0`: as before.
+  `AZAHARFRAME_KIU_WORDS_TRACE=1`: a log line for each VBlank with words, how many degrees down they are, each eye's picture apart.
 - **`AZAHARFRAME_KIU_HUD_EXACT` (on; `0` off).** The HUD's draws are the top screen's draws of that context
   (vertex base and index offset, `KiuHud::InBatch`) and no others but the console's battery (the dialogs' context; `IsBattery`), each moved as one by its own middle.
   The flush (EUR 0x92F5A0) only adds to a list that is replayed later for both eyes, so a draw's caller
@@ -1274,7 +1356,7 @@ in both builds by its code; no code or layout of it is used.
   portraits, the rect 1280 x 792 at 0,168 of 1280 x 960, away while paused and 0.35 s after the words, 6 layers all the time. The
   card at 13 below (the plan) was over the words' left end at their usual size, so it is above them. On land the same (25.3 left,
   7.2 below in the trace), away with Bottom Screen: Persistent. An illustration is in the same cut (rows 55 to 184) and shows in
-  the card. A boss's card is not shown.
+  the card. A boss's card is the Bottom Screen HUD's (below).
 - **The characters alone** (`video_core/kiu_talk.h`; with Character Portraits, `AZAHARFRAME_KIU_TALK_CUTOUT=0` for the card). The draws of the
   bottom pass that are the portraits' and the illustration's are drawn again, coloured as the game does, into a transparent copy of the
   bottom screen under its picture in the same XR image (below the powers' strip); the card's quad shows that, all rows (the tallest
@@ -1288,6 +1370,11 @@ in both builds by its code; no code or layout of it is used.
   - How many the game says it draws (`frame_xr/kiu_talk.h`: the places' colour and wipe, the pieces' alpha). Fewer found, or an illustration
     not as known, for 8 pictures: the strip has the card's part of the picture instead. The code another: that at once.
   - The opacity is on the whole, so nothing shows through a portrait in front of another.
+- **Portrait Side: Both Sides** (`vr_kiu_portraits_both`, on by default; off: Off Hand; `AZAHARFRAME_KIU_PORTRAITS_BOTH=0|1` wins). The game's left
+  speakers left and its right ones right (`SideOf`), at the card's place and its mirror (`PortraitsBothPlace`; Left/Right moves both
+  out or in, never nearer the middle than 3 degrees). One quad an eye as before: it reaches across both, the strip has a card at each end
+  (`KiuTalk::CellFor`), so no layer more, but fewer pixels a degree (4x at the default place: about 30). An illustration, and the card
+  when a draw can't be told, on the off hand's side.
 - **The weapon in the hand** (no switch, first person): not drawn, nor Pit's arm and the muzzle's effects, while one of the game's
   menus is up outside a battle (`WeaponHiddenFor`, by its own `SteadyMenu`: the one-frame gaps between menus do not count). The
   Practice Range's shooting is a battle with no menu and the pause screen is none either: the weapon stays there.
@@ -1341,6 +1428,12 @@ alpha twice (1 - red) + (1 - green)). Drawn premultiplied with the talk's pipeli
   286..320 x 206..240 and the pop-up 23..301 x 118..191 (seen with the owner's states). A piece drawn but not found keeps its last place 6 VBlanks.
 - **Shown when.** In a battle, the Secondary Screen not whole on view, the HUD up, no page, not paused.
   Hearts not with the talk on the bottom screen (its band covers the strip), an illustration or a boss's art.
+- **A boss's card** (`AZAHARFRAME_KIU_HUD2_BOSS=0` off; no row, on with any of the three). The art with the name in it is two tiles of the
+  bottom pass, 0..256 and 256..320 x 0..240, all the time a boss is there (ui+0x294 the art, 0 or more; ui+0x298 its share). Whole
+  (0.4 of the HUD's pixels) in the middle under where the row is while they are shown (ctx+0x31BC bit 0, the health bar, clear), then its
+  top 64 rows, the name (0.5), above the row, clear of the aim, the powers and the pop-up. Opaque: the texture's alpha is a grey copy the game does not use
+  (stage 2: 0x0FE00F03, ops 1). In its own colours (the game dims it behind the talk). The effect over it
+  (one quad, 320 wide) is left out. The bottom image's part is as before without a boss.
   The item box not with the Power Menu's powers, the power icon not with its dots (they show the same).
 - **Place (`video_core/kiu_hud2.h`).** Bottom pixels at 0.7 of the HUD's (as the powers'). Hearts right under
   the score, the item box or the power icon left under the bar, the item held under them, the pop-up between
@@ -1355,8 +1448,25 @@ alpha twice (1 - red) + (1 - green)). Drawn premultiplied with the talk's pipeli
   The owner's states (a grenade ahead; a weapon picked up): the pop-up (23..301 x 118..191, texture 2 as the
   reference says) up and gone with the game's own (about 3 s, or at once when the grenade is thrown); the
   item held (+0x114 = 0x66 for the grenade; its tab 286..320 x 206..240) after the pop-up, gone when used with
-  L (the fire trigger). Not run: a boss, the Frame.
+  L (the fire trigger). A boss: Chapters 1 and 2 (the card, kiubosscard). Not run: the Frame.
 - The weapon's pop-up stays while the game's does (10 s with no input in the mock: the bottom picture too).
+
+### The dodge button (`vr_kiu_dodge`, off; group `Dodge`; `AZAHARFRAME_KIU_DODGE=1` / `=0`, `AZAHARFRAME_KIU_DODGE_PRESS`: each new value a press)
+
+The game dashes (land) on a flick of the Circle Pad and dodges (air) on a quick reversal. The button says so instead; the rest is the game's own, with its tiredness
+and its rules. Where the game decides was learnt from UprisingHack (MIT); addresses EUR / USA Rev 1.
+
+- **Land** (`dash_stub`, 0x61003C / 0x60FEF0). Right after the flick's decision, for the player's pad only (0xEFD2F0, the second of the input object's two): the flick's
+  bit 0x800 goes into the held bits. The way is the lean's (the pad's +0x64 right, +0x68 back); with none, back.
+- **Air** (`dodge_stub`, 0x4E377C / 0x4E36AC). The flight's request byte (+0x28: 2 right, 1 left), where its update reads it, unless the game's own block (controller +0x80)
+  is on. `dodge_way_stub` (0x4E37E4 / 0x4E3714): with no lean the game divides 0 by 0 there and Pit is thrown to the edge; it gets the way he last moved, left before he has.
+- V, at 30 and 60: a press is one dash (forward, back, left, right; with no lean back), entered one or two VBlanks after it is asked. In the air the flight's velocity goes
+  from nothing to 300 a second left with no lean, 319 left or right, 270 up or down. As with the flick, a press does nothing while the flight is in another state (the
+  dodge itself, about 54 VBlanks, and one the game also enters by itself) or in the 0.33 s the game blocks after one (0x4E4250).
+- **The press** (`kiu_dodge.h`). Up for two of the game's updates, counted by the pad's history (+0x16C, one of 15, one an update), so it's one dash at 30 and at 60: the
+  game takes only a new press. Not in a cutscene, a pause or a menu; not in the air with fire held (the game's rule).
+- **The button.** L3 only while the stick is pushed over half way, where the app ignores its click for Hide or Show Secondary Screen and Screen Layout; or B, which the
+  game then doesn't get in a battle. The way is relative to the game's camera, as walking is, so in first person it's the view's.
 
 ### 60 FPS (AzaharFrame kiu60; `vr_kiu_60fps`, off; `AZAHARFRAME_KIU_60FPS=1` / `=0` wins over it)
 
@@ -1364,8 +1474,27 @@ alpha twice (1 - red) + (1 - green)). Drawn premultiplied with the talk's pipeli
 code that isn't exactly the game's is left alone, with a log line. The setting is read at the start (a toast says so if it's
 changed after). Run by the desktop's flat build and VR mock; see reports/102/rig60 for the runs.
 
-- **Five words** make the game's loop 60: the vsync manager's rate and interval (30 and 2 to 60 and 1), the wait's parity, the updates
+- **Six words.** Five make the game's loop 60: the vsync manager's rate and interval (30 and 2 to 60 and 1), the wait's parity, the updates
   a picture, and the update's length (2.0 to 1.0 of a 60th). V: walk and dash end at the same speed; a picture every VBlank.
+- **The lip** (the sixth word, EUR 0x57AA5C, USA 0x57A98C, `bics r0, r8, r0, lsr #31` to `movs r0, r8`). A character's move is lifted and held under a ceiling
+  (0x48C158); the game skips the hold for the one update after he passed a one-way floor from below, and at 60 that one update doesn't get him over (UprisingHack
+  found it at Chapter 8's jump pad, MIT). Now every update he moves is held. A 60 state or `code.ips` from before it still counts as 60 and gets the word at a
+  VBlank (`LipTo`); `AZAHARFRAME_KIU_60FPS_LIP=0` takes it out, live. V: told he passed such a floor every update (+0xB0's bit 2 forced), he is
+  held in 60 of 60 updates with the word and in none without. Not seen at the jump pad itself.
+- **Script fades** (group `ScriptFade`, `fade_stub` at EUR 0x48C610 / USA 0x48C578; in only while the code steps a 60th an update; `AZAHARFRAME_KIU_60FPS_FADES=0`
+  takes it out, live). A gimmick's script plans its last wait to end in the update its owner goes in; at 60 the owner goes with up to two updates (4 frames) of the
+  wait left, the fade in after it never runs and the screen stays black (UprisingHack: Seafloor Palace's elevator; MIT). The stub is where the script's works
+  are cleared: on a wait with 4.0 frames or fewer left and a fade in from white or black next, it starts that fade as the game's own 0x464278 does. V: the screen put to
+  black and 0x48C610 called on a script with 2.0 frames left comes back, and stays black with the switch at 0; 3.25 left comes back, 4.5 doesn't. Not seen at the
+  elevator itself (no save there).
+- **An item's time** (group `ItemTime`, EUR 0x7C5FD0 / USA 0x7C5E38, 1/30 to 1/60; `AZAHARFRAME_KIU_60FPS_ITEMS=0`). The timer at an item's +0x74 starts at 4.0 s
+  (0x7C5F94) and loses a fixed 1/30 s an update (0x7C5FBC, called once from the item's own update), so at 60 it was over in 2 s. Read in the code, no item with it running
+  was met in a run.
+- **Doppler is weaker at 60, not fixed.** The pitch shift (0x8FFCE4) takes how far the listener and a sound moved in an update, half as far at 60 (V: walk 0.54 and
+  0.27, run 3.54 and 1.77), times a fixed 1/32. A fix needs that and the listener's limit (0x929DCC) changed together.
+- **Not doubled at 60** (no patch): the reload (0x4D4678) and the time between shots (0x4D4774) add up the update's own length. Measured, fire held for 10 s in
+  Chapter 1: a shot every 8 VBlanks at 30 and at 60, the first after 72 and 71, the longest break 132 and 132. The enemies' fire (0x620CA4) adds the same length
+  and an item's movement (0x3E5FF4, 0x405C20) is scaled by it: read in the code only.
 - **The touch camera.** The game's touch speed at 60 was doubled where the stylus moved every other VBlank: an update with no movement
   in it kept the last speed that was not zero (a ring of two), so a step was counted twice. 25 words (`kTouch`) in the
   speed's update replace the ring by the mean of the last two updates, held for two more when it is zero, and ease it at 60 not 30. What isn't

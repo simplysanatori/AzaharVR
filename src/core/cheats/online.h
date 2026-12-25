@@ -93,6 +93,9 @@ using HttpGet = std::function<HttpResult(const std::string& host, const std::str
 /// HTTPS GET with certificate checks against the system's store (static LibreSSL, httplib).
 HttpResult HttpsGet(const std::string& host, const std::string& path);
 
+/// The system's certificate store (nullptr: none found).
+const char* CaBundle();
+
 struct RawReply {
     int status = 0;       // 0: no reply
     std::string body;     // capped at max_body

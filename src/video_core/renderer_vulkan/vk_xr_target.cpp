@@ -523,9 +523,10 @@ void XrPresentTarget::Drain() {
     const auto start = std::chrono::steady_clock::now();
     cv.notify_all();
     cv.wait(lock, [this] { return handoff.Idle(); });
-    sink.NoteEmuWait(static_cast<u32>(std::chrono::duration_cast<std::chrono::microseconds>(
-                                          std::chrono::steady_clock::now() - start)
-                                          .count()));
+    const auto waited = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - start);
+    sink.NoteEmuWait(static_cast<u32>(waited.count()));
+    Common::XrPacer::NoteEmuWait(waited.count()); // AzaharVR timing
 }
 
 bool XrPresentTarget::Prepare(const std::array<vk::Extent2D, kScreens>& sizes) {
@@ -675,6 +676,11 @@ void XrPresentTarget::EndFrame(u64 tick) {
     handoff.EndFrame(frame, tick);
     frame = {};
     cv.notify_all();
+}
+
+bool XrPresentTarget::Waiting() {
+    std::scoped_lock lock{mutex};
+    return handoff.Waiting();
 }
 
 void XrPresentTarget::RunArm() {

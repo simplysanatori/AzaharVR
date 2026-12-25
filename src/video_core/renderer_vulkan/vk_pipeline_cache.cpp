@@ -109,6 +109,8 @@ PipelineCache::PipelineCache(const Instance& instance_, Scheduler& scheduler_,
         .has_custom_border_color = instance.IsCustomBorderColorSupported(),
         .has_fragment_shader_interlock = instance.IsFragmentShaderInterlockSupported(),
         .has_fragment_shader_barycentric = instance.IsFragmentShaderBarycentricSupported(),
+        .has_float16 = instance.IsShaderFloat16Supported() &&
+                       Settings::values.shaders_fast_precision.GetValue(),
         .has_blend_minmax_factor = false,
         .has_minus_one_to_one_range = false,
         .has_logic_op = !instance.NeedsLogicOpEmulation(),
@@ -487,6 +489,13 @@ void PipelineCache::SwitchDiskCache(u64 title_id, const std::atomic_bool& stop_l
     bool new_applet = is_applet(disk_caches[new_pos]->GetProgramID());
     curr_disk_cache = disk_caches[new_pos];
 
+    // AzaharVR: a queued build points into its cache
+    const auto erase = [this](auto it) {
+        pipeline_workers.WaitForRequests();
+        shader_workers.WaitForRequests();
+        return disk_caches.erase(it);
+    };
+
     if (prev_applet) {
         // If we came from an applet, clean up all other applets
         for (auto it = disk_caches.begin(); it != disk_caches.end();) {
@@ -495,7 +504,7 @@ void PipelineCache::SwitchDiskCache(u64 title_id, const std::atomic_bool& stop_l
                 it++;
                 continue;
             }
-            it = disk_caches.erase(it);
+            it = erase(it);
         }
     }
     if (!new_applet) {
@@ -505,7 +514,7 @@ void PipelineCache::SwitchDiskCache(u64 title_id, const std::atomic_bool& stop_l
                 it++;
                 continue;
             }
-            it = disk_caches.erase(it);
+            it = erase(it);
         }
     }
 }
@@ -521,8 +530,8 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
     if (!pipeline->IsDone() && !pipeline->TryBuild(wait_built)) {
         return false;
     }
-    if (wait_built && !pipeline->IsDone()) {
-        pipeline->WaitDone();
+    if (wait_built) {
+        pipeline->FinishNow(); // AzaharVR: here, if no pipeline worker has begun it
     }
     if (pipeline->IsDone() && pipeline->Failed()) {
         return false;
@@ -559,14 +568,16 @@ void PipelineCache::RecordBind(GraphicsPipeline* pipeline, const PipelineInfo& i
                       current_depth_stencil = current_info.state.depth_stencil,
                       rasterization = info.state.rasterization,
                       depth_stencil = info.state.depth_stencil](vk::CommandBuffer cmdbuf) {
-        if (dynamic.viewport != current_dynamic.viewport || is_dirty) {
+        if (dynamic.viewport != current_dynamic.viewport ||
+            dynamic.depth_min != current_dynamic.depth_min ||
+            dynamic.depth_max != current_dynamic.depth_max || is_dirty) {
             const vk::Viewport vk_viewport = {
                 .x = static_cast<f32>(dynamic.viewport.left),
                 .y = static_cast<f32>(dynamic.viewport.top),
                 .width = static_cast<f32>(dynamic.viewport.GetWidth()),
                 .height = static_cast<f32>(dynamic.viewport.GetHeight()),
-                .minDepth = 0.f,
-                .maxDepth = 1.f,
+                .minDepth = dynamic.depth_min,
+                .maxDepth = dynamic.depth_max,
             };
             cmdbuf.setViewport(0, vk_viewport);
         }
@@ -745,9 +756,10 @@ void PipelineCache::UseTrivialGeometryShader() {
 }
 
 void PipelineCache::UseFragmentShader(const Pica::RegsInternal& regs,
-                                      const Pica::Shader::UserConfig& user) {
+                                      const Pica::Shader::UserConfig& user,
+                                      const Pica::Shader::FragmentSavings& savings) {
 
-    auto res = curr_disk_cache->UseFragmentShader(regs, user);
+    auto res = curr_disk_cache->UseFragmentShader(regs, user, savings);
 
     if (res.has_value()) {
         current_shaders[ProgramType::FS] = (*res).second;

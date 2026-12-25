@@ -102,7 +102,10 @@ private:
                                      const Pica::FramebufferConfig& framebuffer);
     void ConfigureRenderPipeline();
     void PrepareRendertarget();
-    void LimitFramesAheadOfGpu();
+    void LimitFramesAheadOfGpu() override;
+    /// AzaharFrame: VR waits for the VBlank before the last one's work, whatever the setting says:
+    /// its pacing relies on the GPU never being further behind.
+    void LimitXrFramesAheadOfGpu();
     void RenderScreenshot();
     void RenderScreenshotWithStagingCopy();
     bool TryRenderScreenshotWithHostMemory();
@@ -111,6 +114,7 @@ private:
                         bool flipped);
 #ifndef HAVE_LIBRETRO
     bool RenderToXr(); // AzaharFrame: renderer_vulkan_xr.cpp; true: drew and submitted
+    bool HeldAfterLoad() const; // AzaharVR: video_core/load_hold.h
     /// AzaharFrame kiupowers: the power bar's sprites into the strip (in the bottom screen's pass).
     void DrawKiuPowers(u32 width, u32 height, float alpha);
     /// AzaharFrame kiutalk: renderer_vulkan_kiu_talk.cpp.
@@ -191,7 +195,7 @@ private:
     bool isSecondaryWindow;
     bool secondaryWindowEnabled;
     bool screenRendered;
-    u64 previous_frame_tick{};
+    u64 previous_frame_tick{}; // AzaharFrame: LimitXrFramesAheadOfGpu's, by VBlank
 #ifndef HAVE_LIBRETRO
     // AzaharFrame kiutalk
     std::unique_ptr<KiuTalkPass> kiu_talk_pass;
@@ -207,6 +211,7 @@ private:
     u64 xr_target_generation = 0;               // AzaharFrame: of the swapchains it uses
     std::chrono::steady_clock::time_point xr_window_alive{}; // AzaharFrame: last window present in VR
 #endif
+    u64 previous_game_frame_tick{};
 };
 
 } // namespace Vulkan

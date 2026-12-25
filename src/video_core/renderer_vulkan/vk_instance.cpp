@@ -1,6 +1,6 @@
 // Copyright 2023-2026 Citra Emulator Project / Azahar Emulator Project
-// Licensed under GPLv2 or any later version
-// Refer to the misc/licenses/gplv2.txt file included.
+// Licensed under GPLv3 or any later version
+// Refer to the LICENSE.txt file included.
 
 #include <span>
 #include <boost/container/static_vector.hpp>
@@ -538,7 +538,7 @@ bool Instance::CreateDevice() {
         return false;
     }
 
-    boost::container::static_vector<const char*, 24> enabled_extensions;
+    boost::container::static_vector<const char*, 32> enabled_extensions;
     const auto add_extension = [&](std::string_view extension, bool blacklist = false,
                                    std::string_view reason = "") -> bool {
         const auto result =
@@ -567,6 +567,8 @@ bool Instance::CreateDevice() {
 
     add_extension(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
     image_format_list = add_extension(VK_KHR_IMAGE_FORMAT_LIST_EXTENSION_NAME);
+    create_renderpass2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
+    depth_stencil_resolve = add_extension(VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME);
     shader_stencil_export = add_extension(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
     external_memory_host = add_extension(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME);
     tooling_info = add_extension(VK_EXT_TOOLING_INFO_EXTENSION_NAME, is_moltenvk,
@@ -636,10 +638,9 @@ bool Instance::CreateDevice() {
          has_avail(VK_EXT_FRAGMENT_DENSITY_MAP_OFFSET_EXTENSION_NAME));
     const bool want_fdm = Common::FrameProduct::kQuest || (foveation_ready && can_fdm_offset);
     const bool has_fdm = want_fdm && add_extension(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME);
-    bool has_rp2 = false;
+    const bool has_rp2 = create_renderpass2; // enabled above
     bool has_fdm_offset = false;
     if (has_fdm && can_fdm_offset) {
-        has_rp2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
         if (has_rp2) {
             has_fdm_offset =
                 add_extension(VK_QCOM_FRAGMENT_DENSITY_MAP_OFFSET_EXTENSION_NAME) ||
@@ -648,9 +649,6 @@ bool Instance::CreateDevice() {
     }
     bool has_fsr = false;
     if (foveation_ready && !has_fdm_offset) {
-        if (!has_rp2) {
-            has_rp2 = add_extension(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
-        }
         has_fsr = has_rp2 && add_extension(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
     }
 
@@ -699,6 +697,7 @@ bool Instance::CreateDevice() {
                 // DS games over 1x: the 3D pass writes its two targets through different masks
                 .independentBlend = features.independentBlend,
                 .geometryShader = features.geometryShader,
+                .sampleRateShading = features.sampleRateShading,
                 .logicOp = features.logicOp,
                 .samplerAnisotropy = features.samplerAnisotropy,
                 // AzaharFrame: compressed custom textures (BC on desktop, ASTC on Adreno)
@@ -706,6 +705,7 @@ bool Instance::CreateDevice() {
                 .textureCompressionBC = features.textureCompressionBC,
                 .fragmentStoresAndAtomics = features.fragmentStoresAndAtomics,
                 .shaderStorageImageExtendedFormats = features.shaderStorageImageExtendedFormats,
+                .shaderStorageImageMultisample = features.shaderStorageImageMultisample,
                 .shaderStorageImageWriteWithoutFormat =
                     features.shaderStorageImageWriteWithoutFormat,
                 .shaderClipDistance = features.shaderClipDistance,
@@ -812,6 +812,7 @@ bool Instance::CreateDevice() {
     if (has_float16_int8 &&
         feature_chain.get<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>().shaderFloat16) {
         device_chain.get<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>().shaderFloat16 = true;
+        shader_float16 = true;
     } else {
         device_chain.unlink<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>();
     }

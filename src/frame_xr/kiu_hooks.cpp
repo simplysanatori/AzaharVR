@@ -24,6 +24,7 @@
 #include "core/memory.h"
 #include "frame_xr/auto_shape.h" // AzaharFrame kiufix2
 #include "frame_xr/frame_xr.h"
+#include "frame_xr/input/kiu_dodge.h"
 #include "frame_xr/input/kiu_hooks.h"
 #include "frame_xr/input/kiu_model.h" // AzaharFrame kiu133
 #include "frame_xr/input/kiu_room.h" // AzaharFrame kiuvr
@@ -44,9 +45,11 @@
 #include "video_core/kiu_powers.h" // AzaharFrame kiupowers
 #include "video_core/kiu_clear.h" // AzaharFrame kiuhs3
 #include "video_core/kiu_sky.h"   // AzaharVR
+#include "video_core/kiu_screen_texture.h" // AzaharVR
 #include "video_core/kiu_sheets.h" // AzaharFrame kiu140
 #include "video_core/kiu_view_tap.h"
 #include "video_core/vr_view_matrix.h" // AzaharVR: NarrowShapeFor
+#include "video_core/vr_gaze.h" // AzaharFrame kiutip
 
 // AzaharFrame kiuhook (kiu_hooks.h)
 namespace FrameXr::Kiu::Hooks {
@@ -78,6 +81,9 @@ constexpr const char* kSwitchGroupKeep = "AZAHARFRAME_KIU_GROUP_KEEP";
 constexpr const char* kSwitchNoFollow = "AZAHARFRAME_KIU_NO_FOLLOW";
 constexpr const char* kSwitchNoPlayerShadow = "AZAHARFRAME_KIU_NO_PLAYER_SHADOW"; // kiuperf
 constexpr const char* kSwitchFp2d = "AZAHARFRAME_KIU_FP_2D"; // AzaharFrame kiu2d
+constexpr const char* kSwitchWholePass = "AZAHARFRAME_KIU_WHOLE_PASS"; // AzaharVR
+constexpr const char* kSwitchScreenTexture = "AZAHARFRAME_KIU_SCREEN_TEXTURE"; // AzaharVR
+constexpr const char* kSwitchWideFactor = "AZAHARFRAME_KIU_WIDE_FACTOR"; // AzaharVR
 constexpr const char* kSwitchClear = "AZAHARFRAME_KIU_CLEAR"; // AzaharFrame kiuhs3
 constexpr const char* kSwitchReticleSize = "AZAHARFRAME_KIU_RETICLE_SIZE"; // AzaharFrame kiu131
 constexpr const char* kSwitchReticleTexture = "AZAHARFRAME_KIU_RETICLE_TEX";
@@ -85,6 +91,14 @@ constexpr const char* kSwitchSheets = "AZAHARFRAME_KIU_SHEETS"; // AzaharFrame k
 constexpr const char* kSwitchSheetsOut = "AZAHARFRAME_KIU_SHEETS_OUT"; // AzaharFrame kiu140
 constexpr const char* kSwitchSheetsSky = "AZAHARFRAME_KIU_SHEETS_SKY"; // AzaharFrame kiu140
 constexpr const char* kSwitchTrace = "AZAHARFRAME_KIU_HOOK_TRACE";
+// What 60 FPS needs besides the loader's words, on with it; =0 takes one out (live).
+constexpr const char* kSwitch60Fades = "AZAHARFRAME_KIU_60FPS_FADES";
+constexpr const char* kSwitch60Items = "AZAHARFRAME_KIU_60FPS_ITEMS";
+// The dodge button (kiu_dodge.h; vr_kiu_dodge): =1 puts its stubs in without the setting, =0 keeps
+// them out; _PRESS: each new value is a press.
+constexpr const char* kSwitchDodge = "AZAHARFRAME_KIU_DODGE";
+constexpr const char* kSwitchDodgePress = "AZAHARFRAME_KIU_DODGE_PRESS";
+constexpr const char* kSwitchAirHits = "AZAHARFRAME_KIU_AIR_HITS"; // =0: Pit's flash in the air
 // AzaharFrame kiu1s: the single screen's, all off by default (KIU_HOOKS.md, "Single screen").
 constexpr const char* kSwitchPage = "AZAHARFRAME_KIU_PAGE";
 constexpr const char* kSwitchHudExact = "AZAHARFRAME_KIU_HUD_EXACT";
@@ -97,6 +111,9 @@ constexpr const char* kSwitchHud2Trace = "AZAHARFRAME_KIU_HUD2_TRACE";
 // AzaharFrame kiuhud: test aids (video_core/kiu_view_tap.h).
 constexpr const char* kSwitchHudCensus = "AZAHARFRAME_KIU_HUD_CENSUS";
 constexpr const char* kSwitchHudCost = "AZAHARFRAME_KIU_HUD_COST";
+// AzaharFrame kiutip
+constexpr const char* kSwitchLoadingTip = "AZAHARFRAME_KIU_LOADING_TIP"; ///< 0: the tip as it was
+constexpr const char* kSwitchWordsTrace = "AZAHARFRAME_KIU_WORDS_TRACE";
 // AzaharFrame kiuvr (kiu_first_person.h)
 constexpr const char* kSwitchFpTrace = "AZAHARFRAME_KIU_FP_TRACE";
 constexpr const char* kSwitchFpProbe = "AZAHARFRAME_KIU_FP_PROBE";
@@ -217,6 +234,9 @@ struct State {
     /// (KiuModel::FindModel; 0: not found), and the VBlanks until the next look when it was not.
     uint32_t model_actor = 0;
     std::string draw_log_seen; ///< AzaharFrame kiu133: AZAHARFRAME_KIU_DRAW_LOG's last value
+    Input::KiuDodge::Request dodge; ///< the dodge button's flags for the stubs
+    std::string dodge_press_seen;   ///< AZAHARFRAME_KIU_DODGE_PRESS's last value
+    uint32_t dodge_test_presses = 0;
     int64_t draw_log_until = 0;
     uint32_t model_off = 0;
     int model_retry = 0;
@@ -542,10 +562,40 @@ void UiQuiet(State& s) {
     s.ui_menu = {};
     s.menu_up = Ui::kNoMenu;
     Kiu::FirstPerson::SetBattleUi(false, false);
+    VideoCore::KiuHud::g_moment.loading.store(false, std::memory_order_relaxed); // AzaharFrame kiutip
     Kiu::FirstPerson::SetPortraits(Kiu::FirstPerson::PortraitState::Off);
     Kiu::FirstPerson::SetMenu(Ui::kNoMenu, false);
     VideoCore::KiuHud::g_batch.Set({});
     VideoCore::KiuHud2::g_live.SetPieces({}); // AzaharFrame kiuhud2
+}
+
+/// AzaharFrame kiutip: Midstage Loading, for the draws of this VBlank on (kiu_hud.h Moment).
+void TipState(State& s, const KH::GameMemory& mem, const Ui::State& now, bool battle) {
+    auto& moment = VideoCore::KiuHud::g_moment;
+    const bool loading =
+        s.ui_code != 0 && Ui::MidstageLoading(mem) && !SwitchIs(kSwitchLoadingTip, "0");
+    if (loading != moment.loading.exchange(loading, std::memory_order_relaxed)) {
+        LOG_INFO(Frontend, "xr: Kid Icarus hooks: Midstage Loading {} (battle UI {}, menu {}, wide camera {})",
+                 loading ? "on: its tip at the subtitles' place" : "off", now.known, now.menu, battle);
+    }
+    auto& words = VideoCore::KiuHud::g_words_trace;
+    words.on.store(SwitchIs(kSwitchWordsTrace, "1"), std::memory_order_relaxed);
+    if (words.on.load(std::memory_order_relaxed)) {
+        const float half = VideoCore::Gaze::g_half_tan_y.load(std::memory_order_relaxed);
+        const float pitch = std::atan(VideoCore::Gaze::g_middle_tan_y.load(std::memory_order_relaxed));
+        const auto deg = [&](float up) { return (std::atan(up * half) + pitch) / kDegToRad; };
+        std::string line;
+        for (const auto& w : words.Take()) {
+            line += fmt::format(" | {} {:08X} {:.1f}..{:.1f} mid {:.1f} across {:.2f} a {:.2f}", w.kind,
+                                w.picture, deg(w.low), deg(w.high), 0.5f * (deg(w.low) + deg(w.high)),
+                                w.across, w.alpha);
+        }
+        if (!line.empty()) {
+            LOG_INFO(Frontend, "words: battle {} known {} shown {} page {} menu {} talk {} below {} loading {} cut {} place {}{}",
+                     battle, now.known, now.shown, now.page, now.menu, now.talk, now.talk_below, loading,
+                     s.cutscene, VideoCore::KiuHud::g_live.on.load(std::memory_order_relaxed), line);
+        }
+    }
 }
 
 /// AzaharFrame kiu1s: what the game's battle UI shows (kiu_ui.h), for the switches that ask.
@@ -612,6 +662,7 @@ void ReadUi(State& s, const KH::GameMemory& mem, bool battle) {
     const bool is_paused = s.ui_pause.Update(now.paused);
     Kiu::FirstPerson::SetBattleUi(page && is_page, pause && is_paused && battle,
                                   !battle && now.menu == Ui::kMenuHub);
+    TipState(s, mem, now, battle);
     const bool pictures = s.ui_pictures.Update(now.pictures);
     // The pause and menu panels' layer is there whenever the view is (LayerFor).
     Kiu::FirstPerson::SetPortraits(Kiu::FirstPerson::LayerFor(
@@ -810,12 +861,12 @@ void SixtyFps(State& s, uint64_t title, GuestMemory& mem) {
     }
     const K60::Run run = K60::g_run.load(std::memory_order_relaxed);
     if (!s.sixty_off && run != K60::Run::Leave) {
+        const auto read = [&](uint32_t a) {
+            uint32_t v = 0;
+            return mem.Read32(a, v) ? std::optional<uint32_t>(v) : std::nullopt;
+        };
         const K60::Turned turned = K60::TurnTo(
-            *build, run == K60::Run::At60,
-            [&](uint32_t a) {
-                uint32_t v = 0;
-                return mem.Read32(a, v) ? std::optional<uint32_t>(v) : std::nullopt;
-            },
+            *build, run == K60::Run::At60, read,
             [&](uint32_t a, uint32_t v) { mem.WriteCode(a, v); },
             [&](uint32_t a, uint32_t v) { mem.WriteData(a, v); });
         if (turned == K60::Turned::Yes) {
@@ -824,9 +875,25 @@ void SixtyFps(State& s, uint64_t title, GuestMemory& mem) {
         } else if (turned == K60::Turned::Differs) {
             s.sixty_off = true; // the loader's line says where, or a mod did it
         }
+        if (run == K60::Run::At60 && !s.sixty_off) {
+            const bool lip = !SwitchIs(K60::kSwitchLip, "0");
+            if (K60::LipTo(*build, lip, read,
+                           [&](uint32_t a, uint32_t v) { mem.WriteCode(a, v); })) {
+                LOG_INFO(Frontend, "xr: Kid Icarus 60 FPS: the lip's word {}",
+                         lip ? "put in" : "taken out (the switch)");
+            }
+        }
     }
     g_sixty_off.store(s.sixty_off, std::memory_order_relaxed);
     NoteSixtyFps();
+}
+
+/// Whether the game's code, as it is now, steps one 60th of a second an update.
+bool StepsAt60(uint64_t title, const GuestMemory& mem) {
+    namespace K60 = FileSys::Kiu60;
+    const K60::Build* build = K60::BuildFor(title);
+    uint32_t length = 0;
+    return build && mem.Read32(build->words[K60::kLength].address, length) && length == K60::kOne;
 }
 
 void Hook(int64_t ticks) {
@@ -839,6 +906,8 @@ void Hook(int64_t ticks) {
         CutsceneOff(s); // AzaharFrame kiu140
         PowersStrip(false); // AzaharFrame kiupowers
         VideoCore::Immersive::g_soft_draw_turn.store(false, std::memory_order_relaxed); // kiu2d
+        VideoCore::KiuScreenTexture::g_on.store(false, std::memory_order_relaxed); // AzaharVR
+        VideoCore::Immersive::g_wide_draws_whole.store(false, std::memory_order_relaxed);
         VideoCore::KiuClear::g_on.store(false, std::memory_order_relaxed); // kiuhs3
         VideoCore::KiuSky::g_on.store(false, std::memory_order_relaxed); // AzaharVR
         VideoCore::Immersive::g_reticle_texture.store(0, std::memory_order_relaxed); // kiu131
@@ -860,6 +929,8 @@ void Hook(int64_t ticks) {
         Kiu::FirstPerson::SetGameCode(0, false); // AzaharFrame kiumode
         Kiu::FirstPerson::SupplyRegisters(false);
         VideoCore::Immersive::g_soft_draw_turn.store(false, std::memory_order_relaxed); // kiu2d
+        VideoCore::KiuScreenTexture::g_on.store(false, std::memory_order_relaxed); // AzaharVR
+        VideoCore::Immersive::g_wide_draws_whole.store(false, std::memory_order_relaxed);
         VideoCore::KiuClear::g_on.store(false, std::memory_order_relaxed); // kiuhs3
         VideoCore::Immersive::g_reticle_texture.store(0, std::memory_order_relaxed); // kiu131
         VideoCore::KiuSheets::g_mode.store(VideoCore::KiuSheets::Mode::Off,
@@ -943,12 +1014,21 @@ void Hook(int64_t ticks) {
     const auto shadow_text = Switch(kSwitchNoPlayerShadow);
     const bool want_player_shadow =
         KH::GroupWanted(first_person, shadow_text ? shadow_text->c_str() : nullptr);
+    const bool at60 = StepsAt60(title, mem);
+    const bool want_script_fade = at60 && !SwitchIs(kSwitch60Fades, "0");
+    const bool want_item_time = at60 && !SwitchIs(kSwitch60Items, "0");
+    const bool want_dodge =
+        SwitchIs(kSwitchDodge, "1") ||
+        (first_person && Settings::values.vr_kiu_dodge.GetValue() != Input::KiuDodge::kOff &&
+         !SwitchIs(kSwitchDodge, "0"));
+    const bool want_no_flash = first_person && !SwitchIs(kSwitchAirHits, "0");
     const auto trace_text = Switch(kSwitchTrace);
     const int trace = trace_text ? std::atoi(trace_text->c_str()) : 0;
     const bool any = want_nocull || want_keep || want_eye || want_hide || want_shot ||
                      want_keep_timed || want_enemy_keep || want_group_keep || want_no_follow ||
                      trace > 0 || fp_trace > 0 || want_aim_hold || want_aim_box || fp_wanted ||
-                     want_player_shadow;
+                     want_player_shadow || want_script_fade || want_item_time ||
+                     want_dodge;
     if (fp_trace <= 0) {
         VideoCore::Immersive::g_world_view_tap.wanted.store(false, std::memory_order_relaxed);
     }
@@ -960,6 +1040,16 @@ void Hook(int64_t ticks) {
     VideoCore::Immersive::g_soft_draw_turn.store(
         KH::GroupWanted(first_person, fp2d_text ? fp2d_text->c_str() : nullptr),
         std::memory_order_relaxed);
+    // AzaharVR: but not a pass over the whole picture; AZAHARFRAME_KIU_WHOLE_PASS=0 turns those too.
+    VideoCore::Immersive::g_whole_pass_stays.store(!SwitchIs(kSwitchWholePass, "0"),
+                                                   std::memory_order_relaxed);
+    // AzaharVR: a texture laid over the game's screen covers all of the view, in any immersive view
+    // (video_core/kiu_screen_texture.h); AZAHARFRAME_KIU_SCREEN_TEXTURE=0: the game's frame only.
+    VideoCore::KiuScreenTexture::g_on.store(!SwitchIs(kSwitchScreenTexture, "0"),
+                                            std::memory_order_relaxed);
+    // AzaharVR: the battle's camera at 1x from its first picture (video_core/kiu_view_tap.h).
+    VideoCore::Immersive::g_wide_draws_whole.store(
+        first_person && !SwitchIs(kSwitchWideFactor, "0"), std::memory_order_relaxed);
     // AzaharFrame kiuhs3: what nothing draws in the picture (video_core/kiu_clear.h);
     // AZAHARFRAME_KIU_CLEAR=0 leaves what was there, for an A/B.
     const auto clear_text = Switch(kSwitchClear);
@@ -1179,6 +1269,10 @@ void Hook(int64_t ticks) {
         }
     }
     KH::Mailbox mailbox = KH::Fill(p, eye, shot, ++s.serial, keep_seconds);
+    const bool eye_moved = game_camera || // AzaharFrame kiu133: there to see him
+                           eye.own_axes || eye.extra.x != 0.0f || eye.extra.y != 0.0f ||
+                           eye.extra.z != 0.0f;
+    mailbox.no_flash = p.Ok() && KH::HideShotFlash(first_person, p.land, eye_moved);
     // AzaharFrame kiuwide: in first person, in a battle (the player's actor known), the scene
     // camera gets the angle and shape that make the game's own frame what fills the view
     // (Kiu::FirstPerson::WideTarget, AZAHARFRAME_KIU_FP_WIDE); otherwise a shape the app gave it
@@ -1216,6 +1310,25 @@ void Hook(int64_t ticks) {
         }
         Kiu::FirstPerson::PublishGameAspect(s.game_aspect);
     }
+    // A dash or a dodge asked for by the button (kiu_dodge.h).
+    {
+        const std::string press = Switch(kSwitchDodgePress).value_or(std::string{});
+        if (press != s.dodge_press_seen) {
+            s.dodge_press_seen = press;
+            s.dodge_test_presses += press.empty() ? 0 : 1;
+        }
+        const KH::Pad pad = want_dodge ? KH::FindPad(mem) : KH::Pad{};
+        const auto& shared = Input::KiuDodge::g_shared;
+        mailbox.dodge = s.dodge.Update(
+            {.presses = shared.presses.load(std::memory_order_relaxed) + s.dodge_test_presses,
+             .ok = want_dodge && p.Ok() && !event_cutscene,
+             .land = p.land,
+             .fire = pad.fire,
+             .history = pad.history});
+        mailbox.dodge_pad = pad.addr;
+        mailbox.dodge_x = shared.way_x.load(std::memory_order_relaxed);
+        mailbox.dodge_y = shared.way_y.load(std::memory_order_relaxed);
+    }
     const uint32_t wanted = (want_nocull ? KH::Bit(KH::Group::NoCull) : 0u) |
                             (want_keep ? KH::Bit(KH::Group::BulletKeep) : 0u) |
                             (want_eye ? KH::Bit(KH::Group::Eye) : 0u) |
@@ -1230,6 +1343,10 @@ void Hook(int64_t ticks) {
                             (first_person && Kiu::FirstPerson::TalkTopWanted()
                                  ? KH::Bit(KH::Group::TalkTop)
                                  : 0u) | // AzaharFrame kiu1s
+                            (want_script_fade ? KH::Bit(KH::Group::ScriptFade) : 0u) |
+                            (want_item_time ? KH::Bit(KH::Group::ItemTime) : 0u) |
+                            (want_dodge ? KH::Bit(KH::Group::Dodge) : 0u) |
+                            (want_no_flash ? KH::Bit(KH::Group::ShotFlash) : 0u) |
                             (mailbox.wide_node != 0 ? KH::Bit(KH::Group::WideCamera) : 0u);
     const KH::SyncResult r = KH::Sync(mem, wanted, mailbox, code);
     LogChanges(s, r);
@@ -1317,9 +1434,6 @@ void Hook(int64_t ticks) {
     const auto hide_by_text = Switch(kSwitchHideBy);
     const KH::HideBy hide_by = KH::HideByFrom(hide_by_text ? hide_by_text->c_str() : nullptr);
     if (p.actor != 0) {
-        const bool eye_moved = game_camera || // AzaharFrame kiu133: there to see him
-                               eye.own_axes || eye.extra.x != 0.0f || eye.extra.y != 0.0f ||
-                               eye.extra.z != 0.0f;
         const bool by_mode = hide_by == KH::HideBy::Scale &&
                              KH::HideInFirstPerson(first_person, p.land, shots_6dof, eye_moved);
         const bool hide =

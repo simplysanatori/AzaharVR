@@ -2,7 +2,7 @@
 // Licensed under GPLv3 (version 3)
 // Refer to the license.txt file included.
 //
-// Based on PokeDaisy by Lidor Itzhari - https://github.com/lidor30/pokedaisy
+// Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 // Memory maps, CRO scene rules, field camera chains, and PK6/PK7 decoders adapted from
 // PokeDaisy's Gen6Reader.kt, N3dsCart.kt, and N3dsSession.kt.
 //

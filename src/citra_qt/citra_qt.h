@@ -218,6 +218,7 @@ private:
     bool LoadROM(const QString& filename);
     void BootGame(const QString& filename);
     void ShutdownGame();
+    void FrameCloseWithGame(); // AzaharVR appnames
     /// A DS, GBA or GB game runs: emulation_running is true, but there is no emu_thread and no 3DS
     /// application in `system`.
     bool AltGameRunning() const;
@@ -596,6 +597,7 @@ private:
     // AzaharFrame savestate
     std::function<void(int)> frame_notice_answer;  ///< the in-game menu's notice, unanswered
     bool frame_notice_opened_menu = false;         ///< the notice opened the menu (Cancel closes it)
+    bool frame_notice_stays = false; ///< AzaharVR: set by the answer: the menu stays open after it
     // AzaharFrame memwarn
 #ifdef ENABLE_FRAME_XR // AzaharVR: builds with ENABLE_FRAME_XR off
     std::unique_ptr<FrameMemWarn> frame_memwarn;
@@ -652,7 +654,7 @@ private:
 
     HotkeyRegistry hotkey_registry;
 
-    std::shared_ptr<Camera::QtMultimediaCameraHandlerFactory> qt_cameras;
+    std::shared_ptr<Camera::QtMultimediaCameraHandlerFactory> qt_cameras; // null without ENABLE_QT_CAMERA
 
 #ifdef ENABLE_QT_UPDATE_CHECKER
     // Prompt shown when update check succeeds

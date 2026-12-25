@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include "frame_xr/vis/proj_screen.h" // projb: ProjDepth
 #include "frame_xr/xr_includes.h"
@@ -38,16 +39,20 @@ struct ProjScreens {
     std::array<ProjScreenEye, 2> eye{};
     /// projb: the top screen should be on view but its swapchain is new and has no picture yet.
     bool gap = false;
+    /// AzaharVR: the key colour (0..1 RGB) the pass has behind everything (PassCarriesKey).
+    std::optional<std::array<float, 3>> key;
     bool Any() const {
         return eye[0].shown || eye[1].shown;
     }
 };
 
 /// What FrameScreens gives app.cpp: the projection layer (or null), and whether the image it shows
-/// has the top screen in it (else the top screen goes as quads this refresh).
+/// has the top screen in it (else the top screen goes as quads this refresh) and the key colour
+/// behind it (ProjScreens::key).
 struct ProjLayer {
     const XrCompositionLayerBaseHeader* layer = nullptr;
     bool has_screen = false;
+    bool keyed = false;
 };
 
 } // namespace FrameXr::Vis

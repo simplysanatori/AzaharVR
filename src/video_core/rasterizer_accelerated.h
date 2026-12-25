@@ -4,12 +4,14 @@
 
 #pragma once
 
+#include <array>
 #include <set>
 #include <string>
 #include <vector>
 #include "video_core/kiu_hud.h" // AzaharFrame kiuhud
 #include "video_core/kiu_hud_fade.h" // AzaharFrame kiuhs3a
 #include "video_core/rasterizer_interface.h"
+#include "video_core/scope_mask.h" // AzaharVR
 #include "video_core/shader/generator/pica_fs_config.h"
 #include "video_core/shader/generator/shader_uniforms.h"
 #include "common/logging/log.h"     // AzaharFrame hudmove
@@ -114,6 +116,7 @@ protected:
     float vr_game_pos_scaler = 0.f;
     float vr_factor = 1.0f;       ///< AzaharFrame kiu140: the factor set (SetVRData), across
     float vr_factor_y = 1.0f;     ///< and up and down (SetVRFactorY)
+    bool vr_wide_told = false;    ///< AzaharVR: WideCameraWhole logged for this factor
     bool vr_bottom_draw = false;  ///< this draw is the bottom screen's, kept as the game draws it
     float vr_ipd = 0.065f;        ///< AzaharFrame ipd: the headset's IPD (SetVRIpd)
     float vr_ipd_logged = 0.0f;   ///< the separation last logged (0: none yet)
@@ -122,6 +125,9 @@ protected:
     /// AzaharFrame oot: the uniforms uploaded last are the game's world camera, patched
     /// (each draw with them is noted: vr_immersive.h OnWorldDraw), and its projection (trace).
     bool vr_world_uniforms = false;
+    bool vr_screen_texture = false; ///< AzaharVR: these uniforms had a texture over the screen
+    std::array<u64, 16> vr_screen_textures{}; ///< those logged
+    u32 vr_screen_textures_next = 0;
     int vr_world_view_index = -1; ///< AzaharVR: the patched camera's register (kiu_sky.h)
     float vr_world_tan_half_y = 0.0f;
     float vr_world_aspect = 0.0f;
@@ -152,7 +158,15 @@ protected:
     } vr_heuristic;
 
 public:
+    bool WideCameraWhole(); ///< AzaharVR: kiu_view_tap.h WideDrawnWhole
     void ApplyVRDataToPicaVSUniforms(Pica::Shader::Generator::VSPicaUniformData& vs_uniforms);
+    /// AzaharVR: a texture laid over the game's screen covers all that is drawn past it
+    /// (kiu_screen_texture.h); `projection`: its first register, the camera as the game set it.
+    /// Whether there was one.
+    bool SpreadScreenTextures(Pica::Shader::Generator::VSPicaUniformData& vs_uniforms,
+                              int projection);
+    /// Logs a draw with such a texture, once a texture and vertex count.
+    void NoteScreenTexture();
     /// AzaharFrame kiu2d: turns the CPU-shaded vertices about to be drawn (vertex_batch) with
     /// mode 3's world (vr_soft_clip), when g_soft_draw_turn is on and they go to the buffer the
     /// world went to. The backends call it before drawing them.
@@ -168,9 +182,14 @@ public:
     /// AzaharFrame kiu131: whether this draw is the reticle Reticle Size scales (kiu_view_tap.h):
     /// such a draw is not accelerated, so its vertices can be scaled on the CPU.
     bool ReticleDraw() const;
+    /// AzaharVR: whether this draw may be Super Mario 3D Land's binoculars (scope_mask.h): such a
+    /// draw is not accelerated, so its vertices are known.
+    bool ScopeMaskDraw() const;
     /// AzaharFrame kiu140: whether this draw may be a piece of Kid Icarus: Uprising's HUD, moved
     /// into the view on the CPU (kiu_hud.h).
-    KiuHud::As HudDraw() const;
+    KiuHud::As HudDraw(bool tip = true) const;
+    /// AzaharFrame kiutip: where a draw of words went (KiuHud::g_words_trace).
+    void TraceWords(VideoCore::KiuHud::As as, const char* done) const;
     /// AzaharFrame kiuhud: the census (kiu_view_tap.h g_hud_census) wants this draw on the CPU.
     bool HudCensusDraw() const;
     void HudCensus(const char* done);
@@ -180,6 +199,10 @@ public:
     void AddSheetRim();
 
 private:
+    /// AzaharVR: the binoculars' factors, for them and the 2D drawn on them (SyncHudSpacing), and
+    /// the picture they are in (0: none).
+    ScopeMask::Factors scope_factors{};
+    PAddr scope_target = 0;
     std::set<std::string> hud_census_seen; ///< AzaharFrame kiuhud
     std::vector<KiuHud::Vertex> hud_flat; ///< AzaharFrame kiuhud: kept, not made a draw
     u32 hud_census_key = 0;

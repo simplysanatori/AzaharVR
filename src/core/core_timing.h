@@ -29,6 +29,7 @@
 #include "common/logging/log.h"
 #include "common/threadsafe_queue.h"
 #include "core/global.h"
+#include "core/heuristics/clock_governor_policy.h" // AzaharVR timing
 
 // The timing we get from the assembly is 268,111,855.956 Hz
 // It is possible that this number isn't just an integer because the compiler could have
@@ -198,6 +199,10 @@ public:
 
         u64 GetTicks() const;
         u64 GetIdleTicks() const;
+        /// AzaharVR timing: all the ticks this core had no thread to run for, never cleared
+        u64 GetTotalIdleTicks() const {
+            return total_idle_ticks;
+        }
 
         void AddTicks(u64 ticks);
 
@@ -235,6 +240,13 @@ public:
         // Stores a scaling for the internal clockspeed. Changing this number results in
         // under/overclocking the guest cpu
         double cpu_clock_scale = 1.0;
+
+        // AzaharVR timing. Neither is part of a save state.
+        // At more than the Old 3DS's clock: the part of a tick that instructions have taken and
+        // that is not counted yet goes with the next ones.
+        bool carry_fraction = false;
+        double tick_remainder = 0.0;
+        u64 total_idle_ticks = 0;
 
         template <class Archive>
         void serialize(Archive& ar, const unsigned int) {
@@ -281,6 +293,28 @@ public:
      */
     void UpdateClockSpeed(u32 cpu_clock_percentage);
 
+    /**
+     * AzaharVR timing, from Azahar RF (rfandango/azahar-rf): sets how many times the clock of the
+     * Old 3DS's processor the emulated one runs at: 3 for a title that runs at the New 3DS's 804
+     * MHz. The system's own clock, which timers and svcGetSystemTick go by, ticks on as before: the
+     * instructions take less of it. Does nothing when it is that already.
+     */
+    void SetProcessorClockMultiplier(u32 multiplier);
+
+    /// How much of it the title is given now (1 to the multiplier).
+    double GrantedProcessorClock() const {
+        return processor_clock_granted;
+    }
+
+    /**
+     * Fits a multiplied processor clock to what the host can deliver (ClockGovernorPolicy). Called
+     * once per VBlank. With `reproducible` (an input movie is recorded or played back) the title is
+     * given all it asked for: what the emulation does must then not depend on the machine.
+     */
+    void GovernProcessorClock(std::chrono::microseconds emulated,
+                              std::chrono::microseconds host_work, double speed_limit,
+                              bool reproducible);
+
     std::chrono::microseconds GetGlobalTimeUs() const;
 
     std::shared_ptr<Timer> GetTimer(std::size_t cpu_id);
@@ -300,6 +334,14 @@ private:
 
     std::vector<std::shared_ptr<Timer>> timers;
     Timer* current_timer = nullptr;
+
+    // AzaharVR timing: what the scaling of the timers is made of. None of it is part of a save
+    // state: the first is a setting, the others follow from the kernel's state and the host.
+    u32 clock_percentage = 100;
+    u32 processor_clock_multiplier = 1;
+    double processor_clock_granted = 1.0;
+    double processor_clock_logged = 1.0;
+    ClockGovernorPolicy clock_governor;
 
     // When true, the event queue can't be modified. Used while deserializing to workaround
     // destructor side effects.
