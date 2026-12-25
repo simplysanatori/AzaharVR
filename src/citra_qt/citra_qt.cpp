@@ -202,6 +202,8 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include <SDL.h>
 #endif
 
+#include "core/file_sys/code_manifest.h" // AzaharVR timing: a mod for another build
+
 #ifdef ENABLE_FRAME_XR // AzaharFrame
 #include <csignal>
 #ifdef __linux__
@@ -258,7 +260,6 @@ Q_IMPORT_PLUGIN(QWindowsIntegrationPlugin);
 #include "frame_xr/sm3dl_hooks.h"       // AzaharVR sm3dl
 #include "frame_xr/dq8_hooks.h"         // AzaharVR dq8
 #include "frame_xr/kiu_first_person.h"   // AzaharFrame kiu131: Bottom Screen's old keys
-#include "core/file_sys/code_manifest.h" // AzaharVR timing: a mod for another build
 #include "core/file_sys/mod_skip.h"     // AzaharFrame kiu132: a C-Stick mod left out of a run
 #include "core/mods/aspect.h"           // AzaharFrame fixes7
 #include "frame_xr/presets.h" // AzaharFrame vrqol

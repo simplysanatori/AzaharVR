@@ -240,6 +240,15 @@ int closedir(DIR* d) {
     return 0;
 }
 
+int setenv(const char* name, const char* value, int overwrite) {
+    if (!overwrite && getenv(name)) return 0;
+    return _putenv_s(name, value) ? -1 : 0;
+}
+
+int unsetenv(const char* name) {
+    return _putenv_s(name, "") ? -1 : 0;
+}
+
 long sysconf(int name) {
     if (name == _SC_NPROCESSORS_ONLN) {
         SYSTEM_INFO info;
@@ -378,6 +387,10 @@ int pthread_mutex_lock(pthread_mutex_t* m) {
     return 0;
 }
 
+int pthread_mutex_trylock(pthread_mutex_t* m) {
+    return TryAcquireSRWLockExclusive((PSRWLOCK) m) ? 0 : EBUSY;
+}
+
 int pthread_mutex_unlock(pthread_mutex_t* m) {
     ReleaseSRWLockExclusive((PSRWLOCK) m);
     return 0;
@@ -427,6 +440,10 @@ static BOOL CALLBACK Once(PINIT_ONCE once, PVOID fn, PVOID* context) {
 int pthread_once(pthread_once_t* once, void (*fn)(void)) {
     InitOnceExecuteOnce((PINIT_ONCE) once, Once, (PVOID) fn, NULL);
     return 0;
+}
+
+int pthread_num_processors_np(void) {
+    return (int) sysconf(_SC_NPROCESSORS_ONLN);
 }
 
 long syscall(long number) {

@@ -104,6 +104,10 @@ DIR* opendir(const char* path);
 struct dirent* readdir(DIR* dir);
 int closedir(DIR* dir);
 
+/* ---- environment: the C runtime's, where getenv looks */
+int setenv(const char* name, const char* value, int overwrite); /* an empty value unsets it */
+int unsetenv(const char* name);
+
 /* ---- sysconf: only _SC_NPROCESSORS_ONLN (the logical processors); others -1, EINVAL */
 #define _SC_NPROCESSORS_ONLN 84
 long sysconf(int name);
@@ -147,6 +151,7 @@ int pthread_equal(pthread_t a, pthread_t b);
 int pthread_mutex_init(pthread_mutex_t* m, const pthread_mutexattr_t* attr);
 int pthread_mutex_destroy(pthread_mutex_t* m);
 int pthread_mutex_lock(pthread_mutex_t* m);
+int pthread_mutex_trylock(pthread_mutex_t* m); /* EBUSY: held, by this thread too */
 int pthread_mutex_unlock(pthread_mutex_t* m);
 int pthread_cond_init(pthread_cond_t* c, const pthread_condattr_t* attr);
 int pthread_cond_destroy(pthread_cond_t* c);
@@ -155,6 +160,7 @@ int pthread_cond_timedwait(pthread_cond_t* c, pthread_mutex_t* m, const struct t
 int pthread_cond_signal(pthread_cond_t* c);
 int pthread_cond_broadcast(pthread_cond_t* c);
 int pthread_once(pthread_once_t* once, void (*fn)(void));
+int pthread_num_processors_np(void); /* winpthreads' */
 
 /* A thread's nice value, for syscall(SYS_gettid)'s thread, which is always the calling one */
 enum { PRIO_PROCESS };

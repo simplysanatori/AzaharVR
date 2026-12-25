@@ -152,7 +152,7 @@ jobs:
             -DENABLE_DISCORD_RPC=OFF \
             -DENABLE_QT_UPDATE_CHECKER=ON \
             -DENABLE_WEB_SERVICE=OFF
-          ninja
+          ninja -k 0 # every error in one run
           ninja bundle
       - name: Unit tests
         run: |
