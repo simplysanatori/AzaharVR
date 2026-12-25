@@ -18,7 +18,7 @@ static inline int pd_mkdir(const char *path) {
 static inline int pd_rename(const char *from, const char *to) {
   return pd_uwp_rename(from, to);
 }
-#elif defined(_WIN32)
+#elif defined(_WIN32) && !defined(AZAHARVR_WIN32_POSIX_H) // AzaharVR: win32_posix.h has POSIX's mkdir and rename
 #include <direct.h>
 #include <io.h>
 #define fsync(fd) _commit(fd) // a save on its way to the card: Windows flushes a file handle with _commit

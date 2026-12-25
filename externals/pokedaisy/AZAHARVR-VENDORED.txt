@@ -49,7 +49,7 @@ unmodified, with the shared nds/stub/ folder as the source of pk_nds_stub_gen.h 
   linux/libretro-ds/companion_ui.cpp
   linux/libretro-ds/layout.h
   linux/libretro-ds/layout.cpp
-  linux/pd_fs.h
+  linux/pd_fs.h (one line changed: our Windows build takes the POSIX branch)
   3ds/core/pd_ds_save.h
   3ds/core/pd_ds_save.c
   3ds/core/pd_ds_tables_gen.h

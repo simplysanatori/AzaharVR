@@ -44,6 +44,13 @@ typedef unsigned long id_t;
 #undef NEAR
 #define NEAR
 
+/* win32_posix.c is C; PokeDaisy's files for DS games are C++. (direct.h first: after the names below,
+ * its mkdir would be a second wp_mkdir.) */
+#ifdef __cplusplus
+#include <direct.h>
+extern "C" {
+#endif
+
 /* ---- strings */
 #define strcasecmp _stricmp
 #define strncasecmp _strnicmp
@@ -173,5 +180,9 @@ struct utsname {
     char sysname[32], nodename[32], release[32], version[32], machine[32];
 };
 int uname(struct utsname* out);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
