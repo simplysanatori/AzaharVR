@@ -71,6 +71,8 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     input/key_names.h
     input/mouse.cpp # AzaharFrame padsui
     input/mouse.h
+    input/mouse_feed.cpp # AzaharVR: the mouse on Windows and Android
+    input/mouse_feed.h
     input/mouse_pointer.cpp # AzaharFrame padsui: adapted from Frametop (MIT)
     input/mouse_pointer.h
     input/phys_keyboard.cpp # AzaharFrame input2
@@ -81,6 +83,7 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     input/click_gesture.h
     input/geometry.cpp
     input/geometry.h
+    input/head_follow.h
     input/input_bridge.cpp
     input/input_bridge.h
     input/input_frame.h

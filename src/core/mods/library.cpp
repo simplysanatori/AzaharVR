@@ -252,6 +252,7 @@ bool WriteFile(const fs::path& p, std::string_view data) {
         return false;
     }
     out.write(data.data(), static_cast<std::streamsize>(data.size()));
+    out.close(); // a full disk may only show when the last bytes are written out
     return static_cast<bool>(out);
 }
 
@@ -643,6 +644,9 @@ bool Library::RefreshCatalog(std::string* error) {
     }
     if (!parsed || parsed->mods.empty()) {
         return fail(err.empty() ? "Mod list is empty" : err);
+    }
+    if (!parsed->has_ds_mods) { // AzaharVR dsmods: a list from before them
+        parsed->ds_mods = DefaultCatalog().ds_mods;
     }
     SetCatalog(std::move(*parsed));
     // AzaharFrame versions: the catalog's "versions" section (what each game shows for a raw

@@ -284,6 +284,10 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::ScreenLayout;
     case Id::FreeScreenPosition:
         return MenuSetting::FreeScreenPosition;
+    case Id::LockToHead:
+        return MenuSetting::LockToHead;
+    case Id::LockToHeadSmoothing:
+        return MenuSetting::LockToHeadSmoothing;
     case Id::SecondaryScreenSize:
         return MenuSetting::SecondaryScreenSize;
     case Id::Background:
@@ -1226,6 +1230,8 @@ void MenuPanel::Close() {
     open = false;
     view.open_menu = view.dragging = Id::None;
     view.confirm = {}; // AzaharFrame compat: "This May Not Work" goes with the menu
+    view.open_link.clear(); // and so do "Open <host>?" and "Requires CTGP-7"
+    view.requires_ctgp7 = false;
     press_hand = -1;
     bar_press.End(); // AzaharFrame scroll
     list_drag.Cancel();
@@ -1329,6 +1335,9 @@ void MenuPanel::BuildModel(const Host& host) {
             ? std::clamp(host.secondary_size_pct, 25, 1000)
             : static_cast<int>(std::clamp<u32>(v.vr_secondary_screen_scale.GetValue(), 25, 1000));
     m.free_screen_position = v.vr_free_screen_position.GetValue();
+    m.lock_to_head = v.vr_lock_to_head.GetValue();
+    m.lock_to_head_smoothing =
+        static_cast<int>(std::min<u32>(v.vr_lock_to_head_smoothing.GetValue(), 100));
     m.pc_scheme = scheme != Input::ControllerScheme::Frame; // AzaharVR: Move Screens
     m.move_screens = static_cast<int>(std::min<u32>(v.vr_move_screens.GetValue(), 2)); // menu
     m.touchpad_touch = v.vr_touchpad_touch.GetValue() == 2 ? 1 : 0; // AzaharFrame menuux
@@ -1436,7 +1445,7 @@ void MenuPanel::BuildModel(const Host& host) {
             const float gain = Input::MouseScreenGain(mf.speed);
             mouse_test.x = std::clamp(mouse_test.x + mf.motion.x * gain / 320.0f, 0.0f, 1.0f);
             mouse_test.y = std::clamp(mouse_test.y + mf.motion.y * gain / 240.0f, 0.0f, 1.0f);
-            m.devices.pointer = {mf.present && sel.mouse_mode == 0, mf.Touch(), mouse_test.x,
+            m.devices.pointer = {mf.present && sel.mouse_mode != 1, mf.Touch(), mouse_test.x,
                                  mouse_test.y};
         } else if (sel.kind == Menu::DeviceKind::Gamepad && sel.has_touchpad) {
             // AzaharVR input: of two pads the chosen one; with Both the left one while it is
@@ -1467,6 +1476,7 @@ void MenuPanel::BuildModel(const Host& host) {
     m.background = static_cast<int>(std::min<u32>(v.vr_background.GetValue(), 2));
     m.menu_pauses_game = v.vr_menu_pauses_game.GetValue(); // AzaharVR
     m.menu_sounds = v.vr_menu_sounds.GetValue();
+    m.streamer = host.streamer;
     m.passthrough_ok = host.passthrough_ok;                    // AzaharVR passthrough
     m.key_color = static_cast<int>(std::min<u32>(v.vr_chroma_key_color.GetValue(), 2));
     m.see_through_sky = v.vr_see_through_sky.GetValue();
@@ -2041,6 +2051,15 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
     case Id::FreeScreenPosition:
         Apply(v.vr_free_screen_position, value != 0, per_game);
         r.setting = MenuSetting::FreeScreenPosition;
+        break;
+    case Id::LockToHead:
+        Apply(v.vr_lock_to_head, value != 0, per_game);
+        r.setting = MenuSetting::LockToHead;
+        break;
+    case Id::LockToHeadSmoothing:
+        r.value = std::clamp(value, 0, 100);
+        Apply(v.vr_lock_to_head_smoothing, static_cast<u32>(r.value), per_game);
+        r.setting = MenuSetting::LockToHeadSmoothing;
         break;
     case Id::MoveScreens: // AzaharFrame menu, global
         Apply(v.vr_move_screens, std::min<u32>(u, 2), false);
@@ -2620,11 +2639,11 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::KiuSnapTurn;
         break;
     case Id::ShowControllers:
-        Apply(v.vr_show_controllers, value != 0, false);
+        Apply(v.vr_show_controllers, value != 0, per_game);
         r.setting = MenuSetting::ShowControllers;
         break;
-    case Id::ControllersInFront: // AzaharFrame ctrlfront, global
-        Apply(v.vr_controllers_in_front, std::min<u32>(u, 3), false);
+    case Id::ControllersInFront: // AzaharFrame ctrlfront
+        Apply(v.vr_controllers_in_front, std::min<u32>(u, 3), per_game);
         r.setting = MenuSetting::ControllersInFront;
         break;
     case Id::WindowScale:
@@ -3889,10 +3908,10 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::MouseMode: { // AzaharFrame padsui: the mouse's, kept with its mapping
         Input::GamepadMapping mm = Input::Devices::GetMapping(Input::kMouseDeviceId);
-        if (t.index >= 0 && t.index <= 1 && mm.mode != static_cast<uint8_t>(t.index)) {
+        if (t.index >= 0 && t.index < Input::kNumMouseModes && mm.mode != static_cast<uint8_t>(t.index)) {
             mm.mode = static_cast<uint8_t>(t.index);
             Input::Devices::SetMapping(Input::kMouseDeviceId, mm);
-            ShowToastText(t.index == 1 ? "Mouse: Pointer" : "Mouse: Secondary Screen");
+            ShowToastText(Input::MouseModeToast(Input::MouseModeFrom(t.index)));
         }
         break;
     }
@@ -3970,6 +3989,9 @@ void MenuPanel::Click(Target t, Host& host) {
         break;
     case Id::FreeScreenPosition:
         SetSetting(t.id, model.free_screen_position ? 0 : 1, host);
+        break;
+    case Id::LockToHead:
+        SetSetting(t.id, model.lock_to_head ? 0 : 1, host);
         break;
     case Id::ShareButtons: // Edit Controls
         SetSetting(Id::ShareButtons, model.share_buttons ? 0 : 1, host);
@@ -4687,6 +4709,8 @@ void MenuPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool h
         const bool zip_shown = ZipShown(model, view);
         if (view.open_menu != Id::None) {
             view.open_menu = Id::None;
+        } else if (model.notice.kind != Menu::ModsDialogKind::None || view.angels_intro) {
+            Click({Id::DialogCancel}, host); // drawn over every tab: answered first
         } else if (view.tab == Menu::Tab::Mods && !zip_shown &&
                    Menu::CompatConfirmDialog(model, view).kind != Menu::ModsDialogKind::None) {
             Click({Id::DialogCancel}, host); // AzaharFrame compat: "This May Not Work"

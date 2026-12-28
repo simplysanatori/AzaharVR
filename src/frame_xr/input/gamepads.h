@@ -651,6 +651,8 @@ private:
     // AzaharFrame padsui: the mouse.
     MouseLogic mouse_logic_;
     MouseFrame mouse_frame_;
+    /// The mode that isn't Pointer in use last: where Left and Right Click held go back to.
+    MouseMode mouse_screen_mode_ = MouseMode::BottomScreen;
     MouseRaw listen_mouse_;
     bool listen_is_mouse_ = false;
     // AzaharFrame keys: the keyboard.

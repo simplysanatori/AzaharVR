@@ -40,10 +40,21 @@ TEST_CASE("Passthrough: the rows, their words and locks", "[passthrough]") {
     CHECK(BackgroundOptionTip(false, 1) == ExplainOption(Id::Background, 2));
     CHECK(BackgroundOptionTip(true, 1) == ExplainOption(Id::Background, 1));
     CHECK(BackgroundOptionTip(false, 0) == ExplainOption(Id::Background, 0));
+    // On PC Chroma Key's tip names the switch to turn on, by the runtime; no other tip changes.
+    CHECK(StreamerOf("VirtualDesktopXR 1.1.0") == Streamer::VirtualDesktop);
+    CHECK(StreamerOf("SteamVR/OpenXR 2.19.6") == Streamer::SteamVr);
+    CHECK(StreamerOf("Monado(XRT) 25.0.0") == Streamer::Other);
+    CHECK(StreamerOf("") == Streamer::Other);
+    for (const Streamer s : {Streamer::VirtualDesktop, Streamer::SteamVr}) {
+        CHECK(BackgroundOptionTip(false, 1, s) != ExplainOption(Id::Background, 2));
+        CHECK(BackgroundOptionTip(true, 2, s) == BackgroundOptionTip(false, 1, s));
+        CHECK(BackgroundOptionTip(true, 1, s) == ExplainOption(Id::Background, 1));
+        CHECK(BackgroundOptionTip(false, 0, s) == ExplainOption(Id::Background, 0));
+    }
     CHECK(LabelFor(Id::KeyColor) == "Key Colour");
     CHECK(OptionsFor(Id::KeyColor) == std::vector<std::string>{"Green", "Blue", "Magenta"});
     CHECK(ExplainFor(Id::KeyColor) ==
-          "The colour Virtual Desktop or OBS removes to show your room.");
+          "The colour Virtual Desktop, SteamVR or OBS removes to show your room.");
     CHECK(LabelFor(Id::SeeThroughSky) == "See-Through Sky");
     CHECK(ExplainFor(Id::SeeThroughSky) == "Shows the Background where the game draws only its "
                                            "sky, so its world sits in your room.");

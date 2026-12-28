@@ -42,6 +42,9 @@ struct PanelGeometry {
     /// AzaharFrame kiu1s: the screens' place is the game's (Angel's Aim's menu panel): a grip on
     /// either grabs nothing.
     bool no_drag = false;
+    /// Lock to Head: the screens are turned with the head, so their centre line isn't x = 0 here:
+    /// the drag target keeps its own x (`horizontal_lock` is then the caller's).
+    bool head_locked = false;
 };
 
 struct MapperConfig {

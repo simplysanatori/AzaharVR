@@ -217,7 +217,14 @@ XrExtent2Df NormalTopSize(float scale = 1.0f);
 /// AzaharFrame move: the second slot's size at `scale` (1: the bottom screen as CitraVR).
 XrExtent2Df NormalBottomSize(float scale = 1.0f);
 ScreenPlacement DefaultScreenPlacement();
+/// The stored place (with the second slot's worked out): in LOCAL space, or relative to the head
+/// while Lock to Head is on.
 ScreenPlacement GetScreenPlacement();
+/// GetScreenPlacement's as drawn this frame, always in LOCAL space (Lock to Head applied).
+ScreenPlacement DrawnScreenPlacement();
+/// What the stored place is relative to while Lock to Head moves the normal screens; none while it
+/// is off or in Immersive mode, which has its own place. The frame loop's thread.
+std::optional<XrPosef> HeadLockedAt();
 void SetScreenPlacement(const ScreenPlacement& placement);
 
 // ---- Qt side -------------------------------------------------------------------
@@ -401,6 +408,8 @@ enum class MenuSetting {
     Depth3d, ///< AzaharFrame depth3d: `value` 0 to 100 (Settings::values.factor_3d)
     MoveScreens,   ///< AzaharFrame menu: `value` 0 Off, 1 Secondary, 2 Both (Detach Screens)
     FreeScreenPosition,  ///< `value` 0 or 1 (vr_free_screen_position)
+    LockToHead,          ///< `value` 0 or 1 (vr_lock_to_head)
+    LockToHeadSmoothing, ///< `value` 0 to 100 % (vr_lock_to_head_smoothing)
     SecondaryScreenSize, ///< `value` 25 to 1000 % (vr_secondary_screen_scale)
     TouchpadTouch, ///< AzaharFrame menu: `value` 1 Tap for Input, 2 Click for Input (0 Off)
     TouchpadSide,      ///< AzaharVR input: `value` 0 Left, 1 Right, 2 Both (vr_touchpad_side)
@@ -796,6 +805,8 @@ void SetFastForwardShown(bool on);
 /// True when the runtime can show the room behind the screens (Settings "Background:
 /// Passthrough" then works): it offers XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND. False before Start.
 bool PassthroughSupported();
+/// XR thread: the OpenXR runtime ("SteamVR/OpenXR 2.19.3"); empty before Start.
+std::string RuntimeName();
 
 // ---- AzaharFrame vrvis: controls help, stats, controller models (frame_xr/vis) ----------------
 

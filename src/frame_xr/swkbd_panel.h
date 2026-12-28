@@ -92,6 +92,7 @@ private:
     uint64_t posted_rev = 0;
     int posted_hover = -1, posted_pressed = -1;
     uint64_t posted = 0, uploaded = 0;
+    uint64_t placed = 0;     ///< `posted` at Place: drawings up to it are of an older keyboard
     bool our_upload = false; ///< our pixels were uploaded since Place
     bool ready = false;      ///< our pixels are in the chain: the quad may show
 

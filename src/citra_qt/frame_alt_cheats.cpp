@@ -203,8 +203,12 @@ void Start(FrameCores::AltCoreHost& host, std::function<FrameCores::AltCoreHost*
             qApp,
             [=, result = std::move(result)] {
                 FrameCores::AltCoreHost* now = running ? running() : nullptr;
-                if (g_key != key || !now || now->GetRomInfo().title_id != key) {
-                    return; // another game runs now
+                if (g_key != key) {
+                    return; // another game's download has the row now
+                }
+                if (!now || now->GetRomInfo().title_id != key) {
+                    g_state = DownloadState::Idle; // the game closed: Download works again
+                    return;
                 }
                 // The same status lines as the 3DS download
                 Online::DownloadResult shown;

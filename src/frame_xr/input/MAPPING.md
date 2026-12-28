@@ -575,6 +575,10 @@ game.
   hand carries on from there. `input/screen_rig.h`.
 - Horizontal lock is on by default as in CitraVR: dragging never moves the screens sideways (the
   target keeps the top screen's x: 0 unless the D-pad moved it). `MapperConfig::horizontal_lock`.
+- **Lock to Head** (`vr_lock_to_head`): the stored place is relative to the head (`HeadLockedAt`,
+  `input/head_follow.h`); the drawn one, which the beam and the grip meet, is moved by it.
+  `controls.cpp` turns a drag back into the head's frame and keeps the centre line there
+  (`PanelGeometry::head_locked`).
 - AzaharFrame move, **Detach Screens** (`vr_move_screens`, read every frame by `controls.cpp`):
   the mapper reports the held screen as drawn and the hand (`drag_panel`, `drag_hand`), and
   `ScreenView::InMainSlot` gives the slot. Off: as above. Secondary: the main slot as above, the

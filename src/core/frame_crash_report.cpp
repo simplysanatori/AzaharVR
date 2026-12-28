@@ -23,6 +23,7 @@
 #include "common/alt_core_types.h"
 #include "common/frame_app.h"
 #include "common/settings.h"
+#include "common/string_util.h"
 #include "frame_xr/immersive_names.h" // AzaharFrame kiu: header only
 
 #if defined(__linux__)
@@ -522,6 +523,18 @@ Scrubber Scrubber::ForThisMachine() {
     if (gethostname(host, sizeof(host) - 1) == 0) {
         s.host = host;
     }
+#elif defined(_WIN32) // AzaharVR: no HOME there; the name in paths is the profile folder's
+    const auto env = [](const wchar_t* name) {
+        const wchar_t* v = _wgetenv(name);
+        return v ? Common::UTF16ToUTF8(std::wstring(v)) : std::string();
+    };
+    if (const std::string profile = env(L"USERPROFILE"); !profile.empty()) {
+        s.home = profile;
+        s.user = profile.substr(profile.find_last_of("\\/") + 1);
+    } else {
+        s.user = env(L"USERNAME");
+    }
+    s.host = env(L"COMPUTERNAME");
 #endif
     return s;
 }

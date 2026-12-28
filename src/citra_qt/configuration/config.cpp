@@ -828,6 +828,8 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_background);
     ReadGlobalSetting(Settings::values.vr_chroma_key_color); // AzaharVR passthrough
     ReadGlobalSetting(Settings::values.vr_free_screen_position);
+    ReadGlobalSetting(Settings::values.vr_lock_to_head);
+    ReadGlobalSetting(Settings::values.vr_lock_to_head_smoothing);
     ReadGlobalSetting(Settings::values.vr_secondary_screen_scale);
     if (!global) {
         // AzaharFrame kiu: what the Controls preset already decided (a game's file only).
@@ -1697,6 +1699,8 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_background);
     WriteGlobalSetting(Settings::values.vr_chroma_key_color); // AzaharVR passthrough
     WriteGlobalSetting(Settings::values.vr_free_screen_position);
+    WriteGlobalSetting(Settings::values.vr_lock_to_head);
+    WriteGlobalSetting(Settings::values.vr_lock_to_head_smoothing);
     WriteGlobalSetting(Settings::values.vr_secondary_screen_scale);
     if (!global) {
 #ifdef ENABLE_FRAME_XR

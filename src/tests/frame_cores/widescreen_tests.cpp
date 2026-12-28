@@ -19,6 +19,7 @@
 
 #include "core/homebrew/net.h"
 #include "frame_cores/alt_core_host.h"
+#include "frame_cores/nds_main_ram.h"
 #include "frame_cores/rom_info.h"
 #include "frame_cores/widescreen.h"
 
@@ -395,4 +396,29 @@ TEST_CASE("Widescreen: a game with its mod on is 16:10, until it is off",
     CHECK(!host.GetCapabilities().has_mods);
     CHECK(host.GetCapabilities().screens == plain.screens);
     CHECK(colour() == 0);
+}
+
+TEST_CASE("DS main RAM: 8 MB for Dragon Quest IX: Water's Edition only", "[frame_cores]") {
+    const auto rom = [](std::string_view code, std::string_view in_program) {
+        std::vector<std::uint8_t> bytes(0x1000);
+        std::copy(code.begin(), code.end(), bytes.begin() + 0x0C);
+        bytes[0x21] = 0x04; // the ARM9 program: 0x800 bytes at 0x400
+        bytes[0x2D] = 0x08;
+        std::copy(in_program.begin(), in_program.end(), bytes.begin() + 0x923);
+        return bytes;
+    };
+    CHECK(NeedsMoreMainRam(rom("YDQP", "water/walk6.bin")));
+    CHECK_FALSE(NeedsMoreMainRam(rom("YDQP", ""))); // the game itself
+    CHECK_FALSE(NeedsMoreMainRam(rom("YDQE", "data/walk6.bin")));
+    CHECK_FALSE(NeedsMoreMainRam(rom("ABCE", "water/walk6.bin"))); // another game
+    auto outside = rom("YDQP", "");
+    constexpr std::string_view file = "water/walk6.bin";
+    std::copy(file.begin(), file.end(), outside.begin() + 0xD00); // not in its program
+    CHECK_FALSE(NeedsMoreMainRam(outside));
+    auto cut = rom("YDQP", file);
+    cut.resize(0x700); // a program that ends past the file
+    CHECK_FALSE(NeedsMoreMainRam(cut));
+    cut.resize(0x100);
+    CHECK_FALSE(NeedsMoreMainRam(cut));
+    CHECK_FALSE(NeedsMoreMainRam({}));
 }

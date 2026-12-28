@@ -11989,6 +11989,27 @@ const char* DefaultCatalogJson() {
       "notes": "Keeps characters and models at full detail at a distance. Japan. Conflicts with other code patches."
     }
   ],
+  "ds_mods": [
+    {
+      "id": "dqix-waters-edition",
+      "name": "Water's Edition",
+      "title": "Dragon Quest IX: Sentinels of the Starry Skies",
+      "game_code": "YDQP",
+      "header_crc16": "F9CC",
+      "size": 268435456,
+      "sha256": "f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f",
+      "author": "Water130",
+      "licence": "Free for non-commercial use, with credit",
+      "homepage": "https://github.com/Water130/Dragon-Quest-IX-Waters-Edition",
+      "source": {
+        "type": "github_release",
+        "repo": "Water130/Dragon-Quest-IX-Waters-Edition",
+        "tag": "latest",
+        "asset_pattern": "DQIX-Waters-Edition-*.xdelta"
+      },
+      "notes": "Six heroes, two vocations each, new spells and offline DQVC. For the European game. Keeps its own save."
+    }
+  ],
   "versions": [
     {
       "title_ids": [

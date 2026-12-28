@@ -258,7 +258,7 @@ The keyboard is the one from my Moonlight XR. It hangs under the window and type
 
 ## The in-game menu
 
-Hold **Menu** for 1 second in a game. The game pauses and its screens dim (with **Menu Pauses Game** off, in **Settings** > **General**, it plays on in full view), and the menu shows in front of them, with seven tabs down its left side:
+Hold **Menu** for 1 second in a game. The game pauses and its screens dim (with **Menu Pauses Game** off, in **Settings** > **General**, it plays on in full view), and the menu shows in front of them, with its tabs down its left side:
 
 - **Main**: **Continue**, **Quick Save**, **Quick Load**, **Screenshot**, **Save State** and **Load State** (10 slots each, with the time each was saved; a state from another version shows **From** and its version, dimmed, and asks before it loads), **Restart**, **Azahar's Window**, **Switch to Flat** and **Close Game**. **Load State** also has the **Autosave** card above the slots: tap it to load the newest autosave, or, when the game keeps more than one, to pick one from the list. After a slot or an autosave loads, **Undo Load** at the bottom goes back to the moment before. With Autosave off, the card's **Settings** goes to the Saves rows.
 - **Position**: **Reset Position**, **Swap Screens**, **Screen Layout**, **Hide Secondary Screen**, **Detach Screens**, **Aspect Ratio**, **Screen Curve** and the **Immersive Offset**.
@@ -266,7 +266,7 @@ Hold **Menu** for 1 second in a game. The game pauses and its screens dim (with 
 - **Mods**: **Cheats**, **Mods** and **Textures** for the running game (see Cheats, mods and textures).
 - **Homebrew**: Pokémon Emerald 3DS. **Install** asks for your Pokémon Emerald ROM in Azahar's window and builds the game from it. Once it is installed, **Play** starts it, and **Update** shows when a newer release is out. Otherwise **Check for Updates** asks GitHub at once, and **Reinstall** builds the game again. The progress shows on the row.
 - **Stats**: the numbers of the last second before the pause, and the **Show Stats** switch.
-- **Settings**: the VR settings, in three sections: **General** (Background, Window Scale, Fast Forward Speed, Fast Forward Audio, the **Saves** group with **Autosave**, **Every** and **Keep**, **More Settings** and the **Help** group), **Graphics** (3D Depth, Internal Resolution and the rows used most, with the rest behind **More 3D Settings**, **Picture** and **Performance**) and **Immersive** (Immersive Mode, Fill View, World Scale, Follow Screen Size, Scale Mode, Horizontal Scale, Vertical Scale, Render Margin: Horizontal, Render Margin: Vertical, Immersive Game FOV, Detect Game FOV, and under **Experimental** Primary Screen as Panel, HUD Spacing: Horizontal, HUD Spacing: Vertical and Black Frame Insertion). With a DS, Game Boy Advance or Game Boy game, **Console** comes first, with what its console has, such as **Microphone Blow** and **Close Lid**, and **Screen Rotation** is on **Position**. The **Global | Per-Game** switch at the top right (on **Controls** and **Position** too) picks this game only or every game. The menu opens on **Per-Game** each time while a game runs, so a change is for that game unless you pick **Global**; the first change makes the game's own settings. Settings that are the same in every game, such as **Background** and **Dynamic Resolution**, always change for every game. Pointing at **Per-Game** while it is picked shows how many values on the tab (on **Settings**, the section) are set for this game. **Use Global Values for All**, in the **⋮** menu next to the switch, puts them back on the global values. A greyed-out row tells you why when you point at it. The menu remembers the last section until the app closes. **More Settings** opens **Emulation > Configure...**.
+- **Settings**: the VR settings, in three sections: **General** (Background, Window Scale, Fast Forward Speed, Fast Forward Audio, the **Saves** group with **Autosave**, **Every** and **Keep**, **More Settings** and the **Help** group), **Graphics** (3D Depth, Internal Resolution and the rows used most, with the rest behind **More 3D Settings**, **Picture** and **Performance**) and **Immersive** (Immersive Mode, Fill View, World Scale, Follow Screen Size, Scale Mode, Horizontal Scale, Vertical Scale, Render Margin: Horizontal, Render Margin: Vertical, Immersive Game FOV, Detect Game FOV, and under **Experimental** Primary Screen as Panel, HUD Spacing: Horizontal, HUD Spacing: Vertical and Black Frame Insertion). With a DS, Game Boy Advance or Game Boy game, **Console** comes first, with what its console has, such as **Microphone Blow** and **Close Lid**, and **Screen Rotation** is on **Position**. The **Global | Per-Game** switch at the top right (on **Controls** and **Position** too) picks this game only or every game. The menu opens on **Per-Game** each time while a game runs, so a change is for that game unless you pick **Global**; the first change makes the game's own settings. Settings that are the same in every game, such as **Window Scale** and **Dynamic Resolution**, always change for every game. Pointing at **Per-Game** while it is picked shows how many values on the tab (on **Settings**, the section) are set for this game. **Use Global Values for All**, in the **⋮** menu next to the switch, puts them back on the global values. A greyed-out row tells you why when you point at it. The menu remembers the last section until the app closes. **More Settings** opens **Emulation > Configure...**.
 
 Point and pull the trigger or press **A**. Either stick scrolls a long list, faster the further you push it and the longer you hold it; a quick tap moves one row. You can also hold the trigger on a list and drag it, or grab the scrollbar on the right and drag it, or click above or below it to jump a page. Rest the beam on a setting for a moment to see what it does. **Hide Secondary Screen** applies the next time the game starts; the rest apply at once.
 
@@ -334,15 +334,16 @@ Turn Steam Input off for that controller, or Steam keeps the touchpad. On a touc
 
 ### The mouse
 
-A mouse works in VR. **Mouse Mode** on its Edit Controls page has two modes:
+A mouse works in VR. **Mouse Mode** on its Edit Controls page has three modes:
 
 - **Secondary Screen**: the mouse moves a cursor on the Secondary Screen. The left button touches and drags. With **Recentre at Edge** on, a drag that runs into an edge lets go and touches again in the middle.
 - **Pointer**: the mouse moves a pointer around you that works like the right controller's beam, on the menu, Azahar's window and the screens. Moving your head leaves it where it is.
+- **Trackball**: rolling the ball rolls it on the touch screen too, for games with a ball of their own, such as The Wizard of Oz: Beyond the Yellow Brick Road. Hold the left button to aim and let go to tap.
 
 | Mouse | What it does |
 |---|---|
-| Left and right button, held together for 3 seconds | Switches **Mouse Mode**. **Mouse: Pointer** or **Mouse: Secondary Screen** shows |
-| Left button | Touch |
+| Left and right button, held together for 3 seconds | Switches to **Pointer** and back to the mode you had. The mode's name shows |
+| Left button | Touch. In **Trackball**: hold to aim, let go to tap |
 | Right button | A |
 | Back, Forward | L, R |
 | Middle button | Opens and closes the in-game menu |

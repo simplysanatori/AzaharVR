@@ -69,6 +69,55 @@ bool TouchpadTouch::Engage(Source& s, bool engaged) {
     return edge;
 }
 
+TrackballStroke::Out TrackballStroke::Update(const Vec2f& motion, float gain, bool click,
+                                             int64_t now) {
+    Out out;
+    const bool moved = motion.x != 0.0f || motion.y != 0.0f;
+    const float dt = std::clamp(static_cast<float>(now - last_ns_) * 1e-9f, 0.0f, 0.05f);
+    last_ns_ = now;
+    if (!click) {
+        if (click_ && !stale_) {
+            tap_until_ = now + kTapNs;
+        }
+        stale_ = false;
+    }
+    click_ = click;
+    if (click && !stale_) {
+        // Aiming: a stroke or a tap in progress ends.
+        rolling_ = false;
+        tap_until_ = 0;
+        aim_.x = std::clamp(aim_.x + motion.x * gain, 0.0f, kBottomScreenWidthPx - 1.0f);
+        aim_.y = std::clamp(aim_.y + motion.y * gain, 0.0f, kBottomScreenHeightPx - 1.0f);
+        out.aiming = true;
+        out.aim = aim_;
+        return out;
+    }
+    if (now < tap_until_) {
+        out.down = true;
+        out.aim = aim_;
+        return out;
+    }
+    if (moved) {
+        moved_ns_ = now;
+        rolling_ = true;
+    } else if (rolling_ && now - moved_ns_ >= kStillNs) {
+        rolling_ = false;
+    }
+    out.center = true;
+    out.down = rolling_;
+    out.motion = {motion.x * gain, motion.y * gain};
+    const float len = std::hypot(out.motion.x, out.motion.y);
+    if (const float most = kMaxSpeed * dt; len > most) {
+        out.motion.x *= most / len;
+        out.motion.y *= most / len;
+    }
+    return out;
+}
+
+void TrackballStroke::Reset() {
+    *this = TrackballStroke{};
+}
+
 // AzaharFrame padsui: the shared cursor pipeline.
 void TouchpadTouch::CursorStep(TouchpadResult& out, CursorTrack& t, const CursorInput& in,
                                TouchSource who, int64_t now) {
@@ -107,10 +156,28 @@ void TouchpadTouch::CursorStep(TouchpadResult& out, CursorTrack& t, const Cursor
                       uy >= 1.0f - kPadEdge;
             hit_edge = at_edge && !t.at_edge;
         }
+    } else if (in.live && in.at_point) {
+        t.src.px = in.point_px.x;
+        t.src.py = in.point_px.y;
+        t.move_ns = now;
+    } else if (in.live && in.reach > 0.0f && t.gap) {
+        // Lifted between two strokes: the next one begins at the middle.
+        t.move_ns = now;
     } else if (in.live && !hold_centre && (in.delta.x != 0.0f || in.delta.y != 0.0f)) {
-        const float nx = t.src.px + in.delta.x;
-        const float ny = t.src.py + in.delta.y;
+        float nx = t.src.px + in.delta.x;
+        float ny = t.src.py + in.delta.y;
         hit_edge = nx < 0.0f || nx > max_x || ny < 0.0f || ny > max_y;
+        if (in.reach > 0.0f) {
+            // Goes up to the limit first, so that a fast roll of one frame is a stroke as well.
+            const Vec2f mid{kBottomScreenWidthPx * 0.5f, kBottomScreenHeightPx * 0.5f};
+            const float far = std::hypot(nx - mid.x, ny - mid.y);
+            hit_edge = false;
+            if (far > in.reach) {
+                hit_edge = std::hypot(t.src.px - mid.x, t.src.py - mid.y) > in.reach - 1.0f;
+                nx = mid.x + (nx - mid.x) * in.reach / far;
+                ny = mid.y + (ny - mid.y) * in.reach / far;
+            }
+        }
         t.src.px = std::clamp(nx, 0.0f, max_x);
         t.src.py = std::clamp(ny, 0.0f, max_y);
         t.move_ns = now;
@@ -184,7 +251,8 @@ TouchpadResult TouchpadTouch::Update(const TouchpadFrame& frame) {
     }
 
     const bool on = frame.mode != TouchpadMode::Off && frame.bottom_visible;
-    const bool cursor_on = frame.bottom_visible && frame.cursor.on; // AzaharFrame padsui
+    // AzaharFrame padsui. A ball is rolled, not pointed: a hidden screen has it too.
+    const bool cursor_on = frame.cursor.on && (frame.bottom_visible || frame.cursor.trackball);
 
     // The pads. Touch: finger contact is the touch. Click: the click is, contact only aims.
     // AzaharFrame padsui: a pad and the mouse's cursor share one pipeline (CursorStep): the pad
@@ -204,6 +272,19 @@ TouchpadResult TouchpadTouch::Update(const TouchpadFrame& frame) {
         in.down = c.down;
         in.recentre = c.recentre;
         in.center_idle = c.center_until_pressed; // AzaharFrame fixes7
+        if (cursor_on && c.trackball) {
+            const TrackballStroke::Out ball =
+                trackball_.Update(c.motion, c.gain, c.down, frame.time_ns);
+            in.delta = ball.motion;
+            in.down = ball.down;
+            in.recentre = ball.center;
+            in.center_idle = ball.center;
+            in.at_point = !ball.center;
+            in.point_px = ball.aim;
+            in.reach = ball.center ? TrackballStroke::kReachPx : 0.0f;
+        } else {
+            trackball_.Reset();
+        }
         CursorStep(out, cursor_, in, TouchSource::Cursor, frame.time_ns);
         cursor_hover =
             cursor_on && (frame.time_ns - cursor_.move_ns < kMouseIdleNs || (in.live && in.down));
@@ -351,6 +432,7 @@ bool TouchpadTouch::Reset() {
     mouse_ = Source{};
     mouse_seen_ = false;
     cursor_ = CursorTrack{};
+    trackball_.Reset();
     reticle_ = CursorTrack{};
     edge_.Reset(); // AzaharFrame kiu2
     return was;

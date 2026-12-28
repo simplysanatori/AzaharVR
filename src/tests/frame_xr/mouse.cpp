@@ -8,9 +8,11 @@
 #include <vector>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include "frame_xr/input/gamepads.h"
 #include "frame_xr/input/geometry.h"
 #include "frame_xr/input/mouse.h"
+#include "frame_xr/input/mouse_feed.h"
 #include "frame_xr/input/mouse_pointer.h"
 #include "frame_xr/input/touchpad_touch.h"
 
@@ -904,6 +906,186 @@ TEST_CASE("Mouse: the Left and Right chord lifts the touch and holds none", "[fr
         }
         frame(200);
     }
+}
+
+// Mouse Mode: Trackball: rolling strokes the touch screen from the middle with nothing held, lifts
+// at an edge and goes on, and lets go when the ball stops. The click aims, and taps let go.
+TEST_CASE("Mouse: Trackball", "[frame_xr][mouse]") {
+    TouchpadTouch t;
+    int64_t now = 1'000 * kMs;
+    TouchpadFrame f;
+    f.bottom_visible = true;
+    f.cursor.on = true;
+    f.cursor.gain = 1.0f;
+    f.cursor.trackball = true;
+    const auto step = [&](float dx, float dy, bool click, int64_t ms = 10) {
+        now += ms * kMs;
+        f.time_ns = now;
+        f.cursor.motion = {dx, dy};
+        f.cursor.down = click;
+        return t.Update(f);
+    };
+    REQUIRE(step(0, 0, false).event_count == 0);
+
+    SECTION("rolls") {
+        f.bottom_visible = GENERATE(true, false); // a hidden screen is rolled on too
+        TouchpadResult r = step(4, 0, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Pressed);
+        CHECK(r.events[0].x == Approx(160.0f));
+        CHECK(r.events[0].y == Approx(120.0f));
+        r = step(4, -3, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Moved);
+        CHECK(r.events[0].x == Approx(164.0f));
+        CHECK(r.events[0].y == Approx(117.0f));
+        // A slow roll has frames with no counts: still one stroke.
+        CHECK(step(0, 0, false, 60).event_count == 0);
+        r = step(1, 0, false, 50);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Moved);
+        // The ball stops: the touch lets go, and the next roll starts at the middle.
+        r = step(0, 0, false, 130);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Released);
+        r = step(-3, 0, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Pressed);
+        CHECK(r.events[0].x == Approx(160.0f));
+    }
+
+    SECTION("goes on past an edge") {
+        int presses = 0, releases = 0;
+        for (int i = 0; i < 100; i++) { // 1 s, 2000 pixels to the right
+            const TouchpadResult r = step(20, 0, false);
+            for (int e = 0; e < r.event_count; e++) {
+                const TouchEvent& ev = r.events[static_cast<std::size_t>(e)];
+                presses += ev.type == TouchEventType::Pressed;
+                releases += ev.type == TouchEventType::Released;
+                if (ev.type != TouchEventType::Released) {
+                    CHECK(ev.x >= 160.0f);
+                    CHECK(ev.x <= 160.0f + TrackballStroke::kReachPx + 0.01f);
+                }
+            }
+        }
+        CHECK(presses >= 5);
+        CHECK(presses - releases >= 0);
+        CHECK(presses - releases <= 1);
+    }
+
+    SECTION("a hard spin is strokes, not taps") {
+        REQUIRE(step(-300, 400, false).event_count == 1); // 0.5 s of it, 100 times too fast
+        int moves = 0, releases = 0;
+        for (int i = 0; i < 50; i++) {
+            const TouchpadResult r = step(-300, 400, false);
+            for (int e = 0; e < r.event_count; e++) {
+                const TouchEvent& ev = r.events[static_cast<std::size_t>(e)];
+                moves += ev.type == TouchEventType::Moved;
+                releases += ev.type == TouchEventType::Released;
+                if (ev.type != TouchEventType::Released) {
+                    CHECK(std::hypot(ev.x - 160.0f, ev.y - 120.0f) <=
+                          TrackballStroke::kReachPx + 0.01f);
+                }
+            }
+        }
+        CHECK(releases >= 2);
+        CHECK(moves >= releases * 9);
+    }
+
+    SECTION("the click aims, then taps") {
+        REQUIRE(step(4, 0, false).event_count == 1);
+        // Pressed during a roll: the stroke ends, and moving touches nothing.
+        TouchpadResult r = step(0, 0, true);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Released);
+        r = step(-100, 50, true);
+        CHECK(r.event_count == 0);
+        CHECK(r.cursor.visible);
+        CHECK(r.cursor.px == Approx(60.0f));
+        CHECK(r.cursor.py == Approx(170.0f));
+        // Let go: a tap there, held as long as a game needs, and motion doesn't drag it.
+        r = step(2, 0, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Pressed);
+        CHECK(r.events[0].x == Approx(60.0f));
+        CHECK(r.events[0].y == Approx(170.0f));
+        CHECK(step(2, 0, false, 40).event_count == 0);
+        r = step(0, 0, false, 50);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Released);
+        // A plain click taps the same place again.
+        CHECK(step(0, 0, true).event_count == 0);
+        r = step(0, 0, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].x == Approx(60.0f));
+        // Then a roll starts at the middle.
+        step(0, 0, false, 100);
+        r = step(5, 0, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].x == Approx(160.0f));
+    }
+
+    SECTION("a click held from before taps nothing") {
+        t.Reset();
+        CHECK(step(0, 0, true).event_count == 0);
+        CHECK(step(0, 0, false).event_count == 0);
+    }
+}
+
+// Left and Right Click held switch to Pointer and back to the mode in use before; it is saved.
+TEST_CASE("Mouse: the mode's switch keeps Trackball", "[frame_xr][mouse]") {
+    CHECK(MouseModeFrom(2) == MouseMode::Trackball);
+    CHECK(MouseModeFrom(3) == MouseMode::BottomScreen);
+    CHECK(MouseModeFrom(-1) == MouseMode::BottomScreen);
+    MouseSource src;
+    src.raw.present = true;
+    std::string saved;
+    const GamepadStorage storage{[&] { return saved; }, [&](const std::string& text) {
+                                     saved = text;
+                                     return true;
+                                 }};
+    GamepadHub hub(src, storage);
+    int64_t now = 1'000 * kMs;
+    GamepadMapping m = hub.Mapping(kMouseDeviceId, {});
+    m.mode = static_cast<uint8_t>(MouseMode::Trackball);
+    REQUIRE(hub.SetMapping(kMouseDeviceId, m));
+    CHECK(hub.PollMouse(now).mode == MouseMode::Trackball);
+    const auto hold = [&] {
+        src.raw.buttons[0] = src.raw.buttons[1] = true;
+        for (int i = 0; i < 32; i++) {
+            hub.PollMouse(now += 100 * kMs);
+        }
+        src.raw.buttons = {};
+        return hub.PollMouse(now += 100 * kMs).mode;
+    };
+    CHECK(hold() == MouseMode::Pointer);
+    CHECK(hold() == MouseMode::Trackball);
+    GamepadHub again(src, storage);
+    CHECK(again.PollMouse(now).mode == MouseMode::Trackball);
+}
+
+// The feed of Windows and the standalone headsets: whole counts, the rest kept.
+TEST_CASE("Mouse: the feed", "[frame_xr][mouse]") {
+    MouseFeed::Present(true, "Trackball");
+    const MouseRaw before = MouseFeed::Read();
+    CHECK(before.present);
+    CHECK(MouseFeed::Name() == "Trackball");
+    MouseFeed::Move(0.6f, -1.5f);
+    MouseFeed::Move(0.6f, -1.5f);
+    MouseFeed::Wheel(0.5f);
+    MouseFeed::Wheel(0.5f);
+    MouseFeed::Wheel(-2.0f);
+    MouseFeed::Buttons(0b10001);
+    MouseRaw now = MouseFeed::Read();
+    CHECK(now.x - before.x == 1);
+    CHECK(now.y - before.y == -3);
+    CHECK(now.wheel_up - before.wheel_up == 1);
+    CHECK(now.wheel_down - before.wheel_down == 2);
+    CHECK(now.buttons == std::array<bool, kNumMouseButtons>{true, false, false, false, true});
+    MouseFeed::Present(false, "");
+    now = MouseFeed::Read();
+    CHECK_FALSE(now.present);
+    CHECK(now.buttons == std::array<bool, kNumMouseButtons>{});
 }
 
 // AzaharFrame fixes7: Aim Only While Pressed: the cursor waits at the middle, its motion

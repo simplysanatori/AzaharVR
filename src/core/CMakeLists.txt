@@ -134,6 +134,10 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     homebrew/net.cpp # AzaharFrame emerald
     homebrew/net.h # AzaharFrame emerald
     homebrew/packages.cpp # AzaharFrame emerald
+    homebrew/rom_patch.cpp # AzaharVR dsmods: BPS and xdelta3 patches
+    homebrew/rom_patch.h
+    homebrew/rom_patch_xdelta.c # xdelta3 3.1.0 (GPLv2+), decoder only
+    homebrew/rom_patch_xdelta.h
     homebrew/packages.h # AzaharFrame emerald
     homebrew/update_check.cpp # AzaharFrame ui3
     homebrew/update_check.h # AzaharFrame ui3
@@ -612,7 +616,8 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     tracer/recorder.h
 )
 set_source_files_properties(homebrew/xz/xz_crc32.c homebrew/xz/xz_crc64.c homebrew/xz/xz_dec_lzma2.c
-                            homebrew/xz/xz_dec_stream.c PROPERTIES SKIP_PRECOMPILE_HEADERS ON) # C files (AzaharFrame cpphelpers)
+                            homebrew/xz/xz_dec_stream.c homebrew/rom_patch_xdelta.c
+                            PROPERTIES SKIP_PRECOMPILE_HEADERS ON) # C files (AzaharFrame cpphelpers)
 
 if (ENABLE_BUILTIN_KEYBLOB)
     target_sources(citra_core PRIVATE hw/default_keys.h)

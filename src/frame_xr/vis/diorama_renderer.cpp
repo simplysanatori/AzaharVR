@@ -5,7 +5,6 @@
 #include "frame_xr/vis/diorama_renderer.h"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -187,7 +186,7 @@ struct DioramaRenderer::Impl {
         std::array<std::thread, kWorkers> workers;
         std::array<std::vector<uint32_t>, Common::Diorama::kMaxLayers> scratch;
         std::array<Task, Common::Diorama::kMaxLayers> tasks{};
-        std::atomic<uint32_t> next_task{0};
+        uint32_t next_task = 0;
         uint32_t task_count = 0;
         uint32_t remaining = 0;
         uint64_t generation = 0;
@@ -238,7 +237,7 @@ struct DioramaRenderer::Impl {
             {
                 std::lock_guard lock(mtx);
                 task_count = count;
-                next_task.store(0, std::memory_order_relaxed);
+                next_task = 0;
                 remaining = count;
                 ++generation;
             }
@@ -258,9 +257,14 @@ struct DioramaRenderer::Impl {
         }
         void DrainTasks() {
             while (true) {
-                const uint32_t idx = next_task.fetch_add(1, std::memory_order_relaxed);
-                if (idx >= task_count) {
-                    return;
+                uint32_t idx = 0;
+                {
+                    // Under the lock: a worker still here from the last Run never mixes the two.
+                    std::lock_guard lock(mtx);
+                    if (next_task >= task_count) {
+                        return;
+                    }
+                    idx = next_task++;
                 }
                 RunTask(idx);
                 std::lock_guard lock(mtx);

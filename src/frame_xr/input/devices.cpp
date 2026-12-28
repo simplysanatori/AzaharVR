@@ -20,6 +20,7 @@
 #include "common/file_util.h"
 #include "common/logging/log.h"
 #include "frame_xr/input/devices.h"
+#include "frame_xr/input/mouse_feed.h"
 #include "common/settings.h" // AzaharFrame qtfit: Face Buttons
 #include "input_common/frame_xr.h"
 #include "input_common/main.h"
@@ -68,9 +69,13 @@ public:
         for (Node& n : nodes_) {
             Close(n);
         }
+        MouseFeed::Stop();
     }
 
     MouseRaw Read() {
+#if !defined(__linux__) || defined(__ANDROID__)
+        return MouseFeed::Read(); // AzaharVR: Windows and the standalone headsets
+#endif
         const int64_t now = NowNs();
         ScanIfDue(now);
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -164,6 +169,14 @@ public:
 
     /// The mice that count now (the device list's).
     std::vector<MouseInfo> Mice() {
+#if !defined(__linux__) || defined(__ANDROID__)
+        if (MouseFeed::Read().present) { // AzaharVR
+            MouseInfo mouse;
+            mouse.name = MouseFeed::Name();
+            return {mouse};
+        }
+        return {};
+#endif
         ScanIfDue(NowNs());
         return UsableMice(real_, moved_groups_);
     }

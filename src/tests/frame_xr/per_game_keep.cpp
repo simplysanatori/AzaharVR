@@ -509,6 +509,8 @@ TEST_CASE("Per-Game: a moved row keeps its key", "[frame_xr][tabmenu]") {
         {Id::EyeConvergenceSpeed, {"vr_eye_convergence_speed"}},
         {Id::GazeDimSecondary, {"vr_gaze_dim_secondary"}},
         {Id::GazeDimAmount, {"vr_gaze_dim_amount"}},
+        {Id::LockToHead, {"vr_lock_to_head"}},
+        {Id::LockToHeadSmoothing, {"vr_lock_to_head_smoothing"}},
         {Id::FoveatedRendering, {"vr_foveated_rendering"}},
         {Id::FoveationInnerRadius, {"vr_foveation_inner_radius"}},
         {Id::FoveationMiddleRadius, {"vr_foveation_middle_radius"}},

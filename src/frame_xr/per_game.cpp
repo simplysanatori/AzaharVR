@@ -42,6 +42,12 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::FreeScreenPosition:
         f(v.vr_free_screen_position);
         return true;
+    case Id::LockToHead:
+        f(v.vr_lock_to_head);
+        return true;
+    case Id::LockToHeadSmoothing:
+        f(v.vr_lock_to_head_smoothing);
+        return true;
     case Id::SecondaryScreenSize:
         f(v.vr_secondary_screen_scale);
         return true;
@@ -588,7 +594,8 @@ bool UsesGlobal(Menu::Id id) {
         return !Immersive::Margin::GameHasOwn(*axis);
     }
     bool global = true;
-    WithSetting(id, [&global](auto& s) { global = s.UsingGlobal(); });
+    // A row with two settings (Shader, Camera) is the game's own when either is
+    WithSetting(id, [&global](auto& s) { global = global && s.UsingGlobal(); });
     return global;
 }
 
@@ -598,7 +605,7 @@ bool UseGlobalValue(Menu::Id id) {
     }
     bool had = false;
     WithSetting(id, [&had](auto& s) {
-        had = !s.UsingGlobal();
+        had = had || !s.UsingGlobal();
         s.SetGlobal(true);
     });
     return had;
@@ -611,7 +618,7 @@ void FillGameValues(Menu::MenuModel& model) {
         if (const auto axis = MarginAxis(id)) {
             own = Immersive::Margin::GameHasOwn(*axis);
         } else {
-            WithSetting(id, [&own](auto& s) { own = !s.UsingGlobal(); });
+            WithSetting(id, [&own](auto& s) { own = own || !s.UsingGlobal(); });
         }
         model.game_value[static_cast<std::size_t>(i)] = own;
     }

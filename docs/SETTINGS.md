@@ -22,11 +22,11 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Hide Secondary Screen](#hide-secondary-screen) | on or off | off | global and per game | when the game starts |
 | [Primary Screen](#primary-screen) (DS games), in **Settings** > **Console** | **Top Screen**, **3D Screen** | Top Screen (Dragon Quest IX: 3D Screen) | global and per game | at once |
 | [Face Buttons](#face-buttons) | **By Position (Nintendo)**, **By Label (Xbox)**; Meta Quest, Vive XR Elite and Valve Index controllers: **By Label**, **By Position**, **Alternate** | By Position (Nintendo); By Label | global; per game for those controllers | at once |
-| [Background](#background) | **Black**, **Passthrough** | Black | global | at once |
+| [Background](#background) | **Black**, **Passthrough**, **Chroma Key** | Black | global and per game | at once |
 | [Window Scale](#window-scale) | **100%**, **150%**, **200%** | 150% | global | when you press **OK** |
 | [Motion Controls](#motion-controls) | **Off**, **Right Controller**, **Left Controller**, **Headset** | Right Controller (Kid Icarus: Uprising: Off) | global and per game | at once, or next VR start from Off |
-| [Show Controllers](#show-controllers) | on or off | on | global | at once |
-| [Controllers in Front of Screen](#controllers-in-front-of-screen) | **Off**, **Primary**, **Secondary**, **Both** | Both | global | at once |
+| [Show Controllers](#show-controllers) | on or off | on | global and per game | at once |
+| [Controllers in Front of Screen](#controllers-in-front-of-screen) | **Off**, **Primary**, **Secondary**, **Both** | Both | global and per game | at once |
 | [Show Stats](#show-stats) | on or off | off | global | at once |
 | [Stats Position](#stats-position) | **In Front**, **On Wrist** | In Front | global | at once |
 | [Screen Layout](#screen-layout) | **Stacked**, **Side by Side**, **Wrist** | Stacked | global and per game | at once |
@@ -58,12 +58,14 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Turn Zone](#angels-aim) | 0% to 30% | 10% | global and per game | at once |
 | [Horizontal Turn Speed](#angels-aim) | 0.2x to 4.0x | 1.0x | global and per game | at once |
 | [Vertical Turn Speed](#angels-aim) | 0.2x to 4.0x | 0.4x | global and per game | at once |
-| [Mouse Mode](#mouse-mode) | **Secondary Screen**, **Pointer** | Secondary Screen | the mouse | at once |
+| [Mouse Mode](#mouse-mode) | **Secondary Screen**, **Pointer**, **Trackball** | Secondary Screen | the mouse | at once |
 | [Recentre at Edge](#recentre-at-edge) | on or off | on for the mouse, off for a touchpad | the mouse, each touchpad | at once |
 | [Autosave](#autosave) | on or off | off | global and per game | at once |
 | [Every](#autosave) | **1**, **2**, **5**, **10**, **15** minutes | 5 | global and per game | at once |
 | [Keep](#autosave) | 1 to 10 | 3 | global and per game | at once |
-| [Screen Curve](#screen-curve) | **Off**, **15°**, **30°**, **45°**, **60°**, **75°**, **90°** | Off | global | at once |
+| [Lock to Head](#lock-to-head) | on or off | off | global and per game | at once |
+| [Smoothing](#lock-to-head) | **Off**, 5% to 100%, in 5% steps | 50% | global and per game | at once |
+| [Screen Curve](#screen-curve) | **Off**, **15°**, **30°**, **45°**, **60°**, **75°**, **90°** | Off | global and per game | at once |
 | [3D Depth](#3d-depth) | 0% to 100%, in 5% steps | 50% (Full modes: 100%) | global and per game | at once |
 | [Dynamic Resolution](#dynamic-resolution) | on or off | off | global | at once |
 | [Aspect Ratio](#aspect-ratio) | **3DS (5:3)**, **Widescreen (16:9)**, **Ultrawide (21:9)**, **Standard (4:3)**, **3:2**, **16:10**, **Automatic** | Automatic | global and per game | at once |
@@ -81,7 +83,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Follow Screen Size](#follow-screen-size) | on or off | on | global and per game | eased in |
 | [Primary Screen as Panel](#primary-screen-as-panel) (Experimental) | on or off | off | global and per game | at once |
 | [Black Frame Insertion](#black-frame-insertion) (Experimental), in **Immersive**: the Full modes | on or off | off | global and per game | at once |
-| [Black Frame Insertion](#black-frame-insertion) (Experimental), in **Graphics**: the Off and Wide modes | on or off | off | global and per game | at once |
+| [Black Frame Insertion](#black-frame-insertion) (Experimental), in **Graphics** > **Performance**: the Off and Wide modes | on or off | off | global and per game | at once |
 | [Match Bottom Screen Brightness](#match-bottom-screen-brightness), under either **Black Frame Insertion** row while it's on | on or off | off | global and per game | at once |
 | [View Matrix Register](#view-matrix-register) | **Auto**, 0 to 92 | Auto | global and per game | — |
 | [Eye Indicator Register](#eye-indicator-register) | empty for auto, or a register and index such as `87,2` | empty | global and per game | — |
@@ -112,7 +114,13 @@ Meta Quest, Vive XR Elite and Valve Index controllers have their own **Face Butt
 
 ## Background
 
-What shows behind the screens. **Passthrough** shows your room through the headset's cameras, when SteamVR offers it to apps. If it doesn't, the background stays black.
+What shows behind the screens. **Passthrough** shows your room through the headset's cameras, when SteamVR offers it to apps. If it isn't offered, the menu leaves it out. **Chroma Key** fills it with **Key Color**, for Virtual Desktop, SteamVR or OBS to remove.
+
+On PC VR, **Passthrough** is only there when the streaming app passes it to games. Virtual Desktop doesn't, so use **Chroma Key** and the streaming app's own switch, with the same colour:
+
+- Virtual Desktop: **VR Passthrough** in the headset's **Streaming** tab, at 90 Hz or lower. Green is red 0, green 255, blue 0.
+- SteamVR 2.19 or later, on a Quest with the Steam Link beta: chroma key in SteamVR's **Settings** > **Play Area**.
+- ALVR: its own chroma key.
 
 The in-game menu has the same choice on its **Settings** tab, and your choice is kept.
 
@@ -195,15 +203,21 @@ Save states made while you play, separate from the 10 slots and Quick Save. **Ev
 
 ## Mouse Mode
 
-What a mouse does in VR. **Secondary Screen**: it moves a cursor on the Secondary Screen, and the left button touches. **Pointer**: it moves a pointer around you that works like the controller's beam. Hold the left and right buttons together for 3 seconds to switch. See [CONTROLS.md](CONTROLS.md#the-mouse).
+What a mouse does in VR. **Secondary Screen**: it moves a cursor on the Secondary Screen, and the left button touches. **Pointer**: it moves a pointer around you that works like the controller's beam. **Trackball**: the ball rolls on the touch screen; hold the left button to aim and let go to tap. Hold the left and right buttons together for 3 seconds to switch to **Pointer** and back. See [CONTROLS.md](CONTROLS.md#the-mouse).
 
 ## Recentre at Edge
 
 For the mouse in **Secondary Screen** mode and for touchpads. A drag that runs into an edge of the Secondary Screen lets go and touches again in the middle, so you can keep turning a camera that follows the touch screen. It is off for a touchpad, so the pad matches the screen point for point.
 
+## Lock to Head
+
+In the in-game menu's **Position** tab. The screens stay in front of you wherever you look, for example when you play lying down. Off by default. You can still move and size the screens with a grip; the place you give them is then relative to your head. Immersive mode isn't affected, and a screen on your wrist stays there.
+
+**Smoothing** shows under it while it is on. **Off** keeps the screens fixed to your head. Higher values let them follow more gently.
+
 ## Screen Curve
 
-Bends the Primary Screen toward you, like a curved monitor. After a swap, that is the screen in the main place. The Secondary Screen stays flat. The picture keeps its size and shape. Immersive mode stays flat. In VR, hold the screens with a grip and press D-pad up or down. A label shows the new value, for example **Screen Curve: 45°**, and it is kept. The steps are **Off** (flat) and 15° to 90° in 15° steps: the angle the screen's width spans. In the menu's **Position** tab, pick it from the list.
+Bends the Primary Screen toward you, like a curved monitor. After a swap, that is the screen in the main place. The Secondary Screen stays flat. The picture keeps its size and shape. Immersive mode stays flat. In VR, hold the screens with a grip and press D-pad up or down. A label shows the new value, for example **Screen Curve: 45°**, and it is kept. The steps are **Off** (flat) and 15° to 90° in 15° steps: the angle the screen's width spans. In the menu's **Position** tab it is a slider.
 
 ## Aspect Ratio
 
@@ -304,7 +318,7 @@ Experimental. Formerly **Motion Clarity**. Shows each game picture once, for one
 There are two **Black Frame Insertion** rows, each on its own and off by default, and neither is ever greyed out:
 
 - In **Settings > Immersive**: the Full modes. On, the Primary screen is a panel there, whatever **Primary Screen as Panel** says (Black Frame Insertion needs it). Off, **Primary Screen as Panel** decides. It does nothing in the Off and Wide modes.
-- In **Settings > Graphics**: the **Off** and **Wide (3DoF)** modes. Only the 3DS's top screen flashes, while it's the Primary screen; when you swap the bottom screen into the Primary place, the top screen shows as before. The bottom screen never flashes. With **Screen Curve** on, the screen stays curved. It does nothing in the Full modes.
+- In **Settings > Graphics > Performance**: the **Off** and **Wide (3DoF)** modes. Only the 3DS's top screen flashes, while it's the Primary screen; when you swap the bottom screen into the Primary place, the top screen shows as before. The bottom screen never flashes. With **Screen Curve** on, the screen stays curved. It does nothing in the Full modes.
 
 In Azahar's settings they're **Black Frame Insertion in Immersive Modes** and **Black Frame Insertion in Off and Wide Modes**.
 

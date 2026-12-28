@@ -42,6 +42,7 @@
 #include "common/pokedaisy_companion.h"
 #include "common/settings.h"
 #include "frame_cores/cheat_merge.h"
+#include "frame_cores/nds_main_ram.h"
 #include "frame_cores/nds_resolution.h"
 #include "frame_cores/nds_stereo_renderer.h"
 #include "frame_cores/pokedaisy_nds.h"
@@ -660,6 +661,7 @@ bool NdsCore::Load(const std::string& rom_path, const CorePaths& paths,
     nds_args.OutputSampleRate = kDsAudioRate;
     nds_args.BitDepth = melonDS::AudioBitDepth::Auto;
     nds_args.Interpolation = melonDS::AudioInterpolation::Linear;
+    nds_args.DebugMainRAM = NeedsMoreMainRam(rom_bytes);
 
     if (opts.jit_enabled) {
         melonDS::JITArgs jit{};
@@ -752,8 +754,8 @@ bool NdsCore::Load(const std::string& rom_path, const CorePaths& paths,
 #endif
     impl->loaded = true;
 
-    LOG_INFO(Core, "NdsCore: booted {} in {} mode (JIT={}, threaded3D={})", rom_path,
-             use_dsi ? "DSi" : "DS", impl->nds->IsJITEnabled(), opts.threaded_3d);
+    LOG_INFO(Core, "NdsCore: booted {} in {} mode ({} MB of RAM, JIT={}, threaded3D={})", rom_path,
+             use_dsi ? "DSi" : "DS", (impl->nds->MainRAMMask + 1) >> 20, impl->nds->IsJITEnabled(), opts.threaded_3d);
     return true;
 }
 

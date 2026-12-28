@@ -363,6 +363,36 @@ ScreenPlacement GetScreenPlacement() {
     return WithSecondSlot(DefaultScreenPlacement());
 }
 
+namespace {
+Input::Posef PoseOf(const XrPosef& p) {
+    return {{p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w},
+            {p.position.x, p.position.y, p.position.z}};
+}
+
+XrPosef PoseOf(const Input::Posef& p) {
+    return {{p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w},
+            {p.position.x, p.position.y, p.position.z}};
+}
+} // namespace
+
+std::optional<XrPosef> HeadLockedAt() {
+    const auto* rt = GetRuntime();
+    if (!rt || !rt->head_follow.on || Immersive::Engaged()) {
+        return std::nullopt;
+    }
+    return PoseOf(rt->head_follow.at);
+}
+
+ScreenPlacement DrawnScreenPlacement() {
+    ScreenPlacement place = GetScreenPlacement();
+    if (const auto at = HeadLockedAt()) {
+        for (XrPosef* pose : {&place.top_pose, &place.bottom_pose, &place.second_pose}) {
+            *pose = PoseOf(Input::ComposePoses(PoseOf(*at), PoseOf(*pose)));
+        }
+    }
+    return place;
+}
+
 void SetScreenPlacement(const ScreenPlacement& placement) {
     if (auto* rt = GetRuntime()) {
         std::scoped_lock lock{rt->placement_mutex};
@@ -1056,6 +1086,7 @@ void Runtime::FrameLoop() {
     bool exit_requested = false;
     auto exit_deadline = Clock::time_point::max();
     double flat_seconds = 0.0;
+    XrTime follow_time = 0; // Lock to Head: the last display time
     std::vector<ScreenOrQuadLayer> quad_layers; // AzaharFrame curve: the screens may be cylinders
     std::vector<Input::PanelQuad> toast_screens; // AzaharFrame kiu2: the screens, for the toast
     std::vector<Quad> ui_quads;
@@ -1314,6 +1345,7 @@ void Runtime::FrameLoop() {
         if (!running) {
             sent_serial = 0; // AzaharFrame imglag: nothing of ours in the pipeline meanwhile
             last_display_time = 0;
+            last_wait = Clock::time_point{}; // the time not running is not a frame's period
             Watchdog::Idle();
             loop_phase = "waiting for the session to run or end";
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -1378,6 +1410,15 @@ void Runtime::FrameLoop() {
 
         LevelLocalSpace(fs.predictedDisplayTime); // AzaharVR pcfloor
         LocateViews(fs.predictedDisplayTime);
+        {
+            const ViewPose view = LatestViewPose();
+            const double dt_s = follow_time ? (fs.predictedDisplayTime - follow_time) * 1e-9 : 0.0;
+            follow_time = fs.predictedDisplayTime;
+            head_follow.Update(Settings::values.vr_lock_to_head.GetValue(),
+                               view.valid, PoseOf(view.head),
+                               static_cast<float>(std::clamp(dt_s, 0.0, 1.0)),
+                               Settings::values.vr_lock_to_head_smoothing.GetValue());
+        }
         phases.views_ms = Ms(Clock::now() - mark); // AzaharVR xreblue
 
         FrameInfo info{instance,
@@ -1688,16 +1729,12 @@ void Runtime::FrameLoop() {
                               std::memory_order_relaxed);
         const bool proj_also_quads = // AzaharFrame projscreen: a mock check only
             proj_mode && TestSwitches::OnFrom(Common::FrameTestSwitches::Value(Vis::kProjAlsoQuadsSwitch));
+        bool wrist_layer = false; // a screen on the wrist among the layers: it goes with the hand
         if (fs.shouldRender && screens_state.Live()) {
-            ScreenPlacement place;
-            {
-                std::scoped_lock lock{placement_mutex};
-                place = placement;
-            }
-            place.top_size = NormalTopSize(place.top_scale); // AzaharFrame: "VR Screen Shape"
-            place = WithSecondSlot(place); // AzaharFrame layout: as GetScreenPlacement
+            const ScreenPlacement place = DrawnScreenPlacement();
             // Immersive mode (immersive.cpp) may move the top screen and hide the bottom one.
             const Immersive::ScreenLayers shown = Immersive::Screens(local_space, view_space, place);
+            wrist_layer = shown.bottom_on_wrist;
             // AzaharFrame kiu131: Bottom Screen Opacity, for the bottom screen's next pictures
             // (opaque when swapped into the Primary slot).
             shader_alpha_bottom.store(
@@ -2505,6 +2542,21 @@ void Runtime::FrameLoop() {
                 proj_placed = false;
             }
         }
+        // Lock to Head without smoothing: the screens' layers in the head's own space, so the
+        // compositor keeps them on it with the pose of the moment they show, not this frame's.
+        if (head_follow.rigid && !Immersive::Engaged() && !wrist_layer) {
+            const Input::Posef from_room = Input::Inverse(PoseOf(LatestViewPose().head));
+            for (ScreenOrQuadLayer& l : quad_layers) {
+                const bool bent =
+                    l.Header()->type == XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR;
+                XrSpace& space = bent ? l.cylinder.space : l.quad.space;
+                XrPosef& pose = bent ? l.cylinder.pose : l.quad.pose;
+                if (space == local_space) {
+                    space = view_space;
+                    pose = PoseOf(Input::ComposePoses(from_room, PoseOf(pose)));
+                }
+            }
+        }
         // AzaharFrame flash: the quads after the screens go through the slot map.
         const std::size_t screen_layers = quad_layers.size();
         const auto slot_add = [&](LayerSlots::Group group, XrSpace space, const Quad& q) {
@@ -3185,6 +3237,11 @@ void SetFastForwardShown(bool on) {
 bool PassthroughSupported() {
     auto* rt = GetRuntime();
     return rt && rt->PassthroughSupported();
+}
+
+std::string RuntimeName() {
+    auto* rt = GetRuntime();
+    return rt ? rt->runtime_name : std::string{};
 }
 
 void SetFrontendHooks(FrontendHooks hooks) {

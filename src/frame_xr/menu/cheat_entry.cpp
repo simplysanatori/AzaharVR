@@ -36,7 +36,10 @@ std::string Trim(const std::string& s) {
 std::vector<std::string> Lines(const std::string& text) {
     std::vector<std::string> out;
     std::string line;
-    for (const char c : text) {
+    // a file saved as UTF-8 with a byte order mark: not part of its first line
+    const std::size_t start = text.rfind("\xEF\xBB\xBF", 0) == 0 ? 3 : 0;
+    for (std::size_t i = start; i < text.size(); i++) {
+        const char c = text[i];
         if (c == '\n') {
             out.push_back(line);
             line.clear();

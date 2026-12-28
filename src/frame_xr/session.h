@@ -32,6 +32,7 @@
 #include "frame_xr/hud.h" // AzaharFrame vrqol
 #include "frame_xr/power_layers.h" // AzaharFrame kiupowers
 #include "frame_xr/pokedaisy_layer.h" // Optional PokeDaisy 3DS companion
+#include "frame_xr/input/head_follow.h"
 #include "frame_xr/instance_policy.h" // AzaharFrame flat2
 #include "frame_xr/local_origin.h" // AzaharVR pcfloor
 #include "frame_xr/pacing.h" // AzaharFrame pacing
@@ -285,6 +286,7 @@ public:
     XrPassthroughFB fb_passthrough = XR_NULL_HANDLE;
     XrPassthroughLayerFB fb_passthrough_layer = XR_NULL_HANDLE;
     bool fb_passthrough_running = false;
+    uint32_t fb_start_failed_frames = 0; ///< since its start last failed; 0: it has not
     XrPassthroughHTC htc_passthrough = XR_NULL_HANDLE;
     // AzaharVR ptguard (passthrough_guard.h): checked once; when it last started; marker gone
     bool pt_guard_checked = false;
@@ -423,6 +425,7 @@ public:
     ViewPose view_pose;
     std::mutex placement_mutex;
     ScreenPlacement placement;
+    Input::HeadFollow head_follow; ///< Lock to Head; the frame loop's own (LocateViews)
 
 private:
     /// AzaharFrame frameblack: counts a release against FrameEnds (frame_ends.h).

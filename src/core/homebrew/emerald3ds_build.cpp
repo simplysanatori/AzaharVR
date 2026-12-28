@@ -2184,6 +2184,7 @@ Result BuildPack(const Options& options) {
             {
                 std::ofstream out(tmp, std::ios::binary);
                 out.write(pak.data(), static_cast<std::streamsize>(pak.size()));
+                out.close(); // a full disk may only show when the last bytes are written out
                 if (!out) {
                     std::remove(tmp.c_str());
                     return fail("Not enough free space (or the disk is read-only).");
@@ -2206,6 +2207,7 @@ Result BuildPack(const Options& options) {
             }
             std::ofstream out(options.out_dir + "/" + std::string(name), std::ios::binary);
             out.write(data->data(), static_cast<std::streamsize>(data->size()));
+            out.close();
             if (!out) {
                 return fail("Not enough free space (or the disk is read-only).");
             }

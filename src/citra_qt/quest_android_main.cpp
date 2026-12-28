@@ -19,6 +19,7 @@
 #include "common/frame_test_switches.h"
 #include "common/file_util.h"
 #include "core/custom_tex/delete.h"
+#include "frame_xr/input/mouse_feed.h"
 
 int LaunchQtFrontend(int argc, char* argv[]);
 void SetQuestAndroidContext(void* vm, void* activity);
@@ -135,6 +136,21 @@ Java_org_azaharvr_quest_AzaharVrActivity_nativeRequestQuit(JNIEnv*, jclass) {
     if (QCoreApplication* app = QCoreApplication::instance()) {
         QMetaObject::invokeMethod(app, &QCoreApplication::quit, Qt::QueuedConnection);
     }
+}
+
+// The activity's mouse (AzaharVrActivity.java).
+extern "C" JNIEXPORT void JNICALL Java_org_azaharvr_quest_AzaharVrActivity_nativeMouse(
+    JNIEnv*, jclass, jfloat dx, jfloat dy, jfloat wheel, jint buttons) {
+    namespace Feed = FrameXr::Input::MouseFeed;
+    Feed::Move(dx, dy);
+    Feed::Wheel(wheel);
+    Feed::Buttons(static_cast<unsigned>(buttons));
+}
+
+extern "C" JNIEXPORT void JNICALL Java_org_azaharvr_quest_AzaharVrActivity_nativeMousePresent(
+    JNIEnv* env, jclass, jboolean present, jstring j_name) {
+    FrameXr::Input::MouseFeed::Present(present == JNI_TRUE,
+                                       j_name ? FromJString(env, j_name) : std::string{});
 }
 
 #endif // __ANDROID__

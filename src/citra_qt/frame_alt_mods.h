@@ -2,8 +2,9 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
-// The Mods tab's Mods segment for a DS game (the 3DS one is frame_mods.cpp): its one mod, the
-// widescreen hack (frame_cores/widescreen.h). Every change applies from the next start of the game.
+// The Mods tab's Mods segment for a DS game (the 3DS one is frame_mods.cpp): the widescreen hack
+// (frame_cores/widescreen.h) and the mod list's patches for the game (frame_cores/ds_mods.h), of
+// which one is on at a time. Every change applies from the next start of the game.
 // GUI thread only.
 
 #pragma once

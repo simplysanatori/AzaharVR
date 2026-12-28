@@ -5,6 +5,7 @@ add_executable(tests
     frame_xr/input_mapper.cpp # AzaharFrame
     frame_xr/screen_rig.cpp # AzaharFrame vrsize
     frame_xr/screen_view.cpp # AzaharFrame screenswap
+    frame_xr/head_follow.cpp # AzaharVR
     frame_xr/ds_follow.cpp # AzaharVR ds-follow3d
     frame_xr/screens_state.cpp
     frame_xr/touchpad_touch.cpp # AzaharFrame touchpad
@@ -35,6 +36,7 @@ add_executable(tests
     ../frame_xr/input/touchpad_touch.cpp # AzaharFrame touchpad
     ../frame_xr/input/gamepads.cpp # AzaharFrame pads
     ../frame_xr/input/mouse.cpp # AzaharFrame padsui
+    ../frame_xr/input/mouse_feed.cpp # AzaharVR
     ../frame_xr/input/key_device.cpp # AzaharFrame keys
     frame_xr/keys.cpp # AzaharFrame keys
     ../frame_xr/input/mouse_pointer.cpp # AzaharFrame padsui
@@ -207,6 +209,8 @@ add_executable(tests
     core/emerald_detect.cpp # AzaharFrame emhb
     core/homebrew_update_check.cpp # AzaharFrame ui3
     core/homebrew_handheld.cpp # AzaharVR homebrew
+    core/rom_patch.cpp # AzaharVR dsmods
+    core/rom_patch_fixtures.h
     core/homebrew_dqxi.cpp # AzaharVR dqxi
     core/savestate_frame.cpp # AzaharFrame savestate
     core/savestate_memory.cpp # AzaharFrame savemem
@@ -281,7 +285,8 @@ if (TARGET frame_cores)
         frame_cores/second_screen_tests.cpp frame_cores/frame_driver_tests.cpp
         frame_cores/nds_stereo_tests.cpp
         frame_cores/pokedaisy_driver_tests.cpp frame_cores/cheat_db_tests.cpp
-        frame_cores/widescreen_tests.cpp)
+        frame_cores/widescreen_tests.cpp
+        frame_cores/ds_mods_tests.cpp)
     target_link_libraries(tests PRIVATE frame_cores)
     if (WIN32) # AzaharVR: a directory of their own, the compiler is another one
         add_subdirectory(frame_cores)

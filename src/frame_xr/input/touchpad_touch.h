@@ -67,6 +67,43 @@ struct CursorSample {
     /// the middle, its motion ignored, until the touch input is held; it touches there, drags
     /// from there, and goes back to the middle when let go.
     bool center_until_pressed = false;
+    bool trackball = false; ///< Mouse Mode: Trackball: `down` is the click (TrackballStroke)
+};
+
+/// Mouse Mode: Trackball: what the ball and its click are to the touch screen. Rolling touches at
+/// the middle and drags; it lets go once the ball has been still for kStillNs. While the click is
+/// held the ball moves a cursor that doesn't touch, and letting go taps where it is.
+class TrackballStroke {
+public:
+    /// The ball reports nothing between two counts of a slow roll: that is not a stop.
+    static constexpr int64_t kStillNs = 120'000'000;
+    /// As long as a game needs to see a tap.
+    static constexpr int64_t kTapNs = 80'000'000;
+    /// 3DS pixels from the middle: a stroke stays on a ball drawn there (The Wizard of Oz: 70 below
+    /// the middle) and off the buttons around it.
+    static constexpr float kReachPx = 64.0f;
+    /// 3DS pixels a second: a hard spin still makes strokes of several game frames; faster ones
+    /// look like taps to a game.
+    static constexpr float kMaxSpeed = 600.0f;
+
+    struct Out {
+        bool down = false;   ///< touching
+        bool center = false; ///< waits at the middle and starts there; else at `aim`
+        bool aiming = false; ///< the cursor is shown, nothing touches
+        Vec2f motion;        ///< 3DS pixels for the stroke
+        Vec2f aim;           ///< 3DS pixels
+    };
+    Out Update(const Vec2f& motion, float gain, bool click, int64_t now);
+    void Reset();
+
+private:
+    Vec2f aim_{kBottomScreenWidthPx * 0.5f, kBottomScreenHeightPx * 0.5f};
+    int64_t last_ns_ = 0;
+    int64_t moved_ns_ = 0;
+    int64_t tap_until_ = 0;
+    bool rolling_ = false;
+    bool click_ = false;
+    bool stale_ = true; ///< the click was held when it began: no tap
 };
 
 /// AzaharFrame mouse: Bottom Screen Reticle (reticle.h): a controller's absolute point.
@@ -168,6 +205,11 @@ public:
         /// AzaharFrame fixes7: relative only: not touching, at the middle and still; the frame
         /// it touches, at the middle (that frame's motion is not taken).
         bool center_idle = false;
+        /// Relative only: the cursor is put here (3DS pixels), `delta` not taken.
+        bool at_point = false;
+        Vec2f point_px;
+        /// Relative only: this far from the middle (3DS pixels) is an edge too (0: the screen's).
+        float reach = 0.0f;
     };
 
 private:
@@ -217,6 +259,7 @@ private:
     bool left_contact_ = false;
     TouchSource last_dot_ = TouchSource::None;
     CursorTrack cursor_;
+    TrackballStroke trackball_;
     CursorTrack reticle_; ///< AzaharFrame mouse
     Source mouse_;
     bool mouse_seen_ = false;

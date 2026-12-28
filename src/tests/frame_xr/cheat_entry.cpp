@@ -60,6 +60,12 @@ TEST_CASE("Cheat entry: Citra's cheat file", "[frame_xr][cheats]") {
     REQUIRE(plain.cheats.size() == 1);
     CHECK(plain.cheats[0].name == "Codes");
     CHECK(plain.cheats[0].code == "12345678 00000001\n87654321 00000002");
+    // Saved with a UTF-8 byte order mark: the first cheat is read as the others.
+    const CheatFileText bom =
+        ParseCheatFile("\xEF\xBB\xBF[Max Money]\n12345678 00000001\n", "Codes");
+    REQUIRE(bom.cheats.size() == 1);
+    CHECK(bom.cheats[0].name == "Max Money");
+    CHECK(bom.skipped == 0);
     // Not a cheat file at all.
     const CheatFileText none = ParseCheatFile("Hello, this is a readme.\n", "Readme");
     CHECK(none.cheats.empty());

@@ -482,6 +482,9 @@ std::vector<std::string> Wrap(const Kit& kit, const std::string& s, float size, 
         lines.resize(static_cast<std::size_t>(max_lines));
         // Fit cuts with an ellipsis; Tooltip is the 14 dp style, so cut by the ratio of sizes.
         while (last.size() > 1 && kit.TextWidthSized(size, medium, last + "…") > width) {
+            while (last.size() > 1 && (static_cast<uint8_t>(last.back()) & 0xC0) == 0x80) {
+                last.pop_back(); // not in the middle of a UTF-8 sequence
+            }
             last.pop_back();
         }
         lines.back() = last + "…";

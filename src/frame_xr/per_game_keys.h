@@ -36,6 +36,8 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_screen_gap);
     f(v.vr_screen_layout);
     f(v.vr_free_screen_position);
+    f(v.vr_lock_to_head);
+    f(v.vr_lock_to_head_smoothing);
     f(v.vr_secondary_screen_scale);
     f(v.vr_pc_face_buttons); // AzaharVR
     f(v.vr_wrist_screen_size); // AzaharVR

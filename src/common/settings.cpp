@@ -368,6 +368,8 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_wrist_screen_arm.SetGlobal(true); // AzaharVR
     values.vr_move_screens.SetGlobal(true);       // AzaharFrame menu
     values.vr_free_screen_position.SetGlobal(true);
+    values.vr_lock_to_head.SetGlobal(true);
+    values.vr_lock_to_head_smoothing.SetGlobal(true);
     values.vr_secondary_screen_scale.SetGlobal(true);
     values.vr_touchpad_touch.SetGlobal(true);     // AzaharFrame menu
     values.vr_touchpad_side.SetGlobal(true);      // AzaharVR input

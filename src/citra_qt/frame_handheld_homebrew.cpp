@@ -194,9 +194,12 @@ void FrameHandheldHomebrew::UninstallNow(bool /*delete_save*/, std::function<voi
         return;
     }
     const std::string error = H::Remove(root, entry);
-    present = false;
-    broken = false;
-    verified = false;
+    // Not removed: the file is still there, and so is Uninstall
+    std::error_code ec;
+    present = !error.empty() && std::filesystem::is_regular_file(
+                                    FrameCores::FsPath(H::EntryPath(root, entry)), ec);
+    broken = broken && present;
+    verified = verified && present;
     status = Q(error);
     emit Changed();
     done(Q(error));

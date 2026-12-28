@@ -16,6 +16,10 @@ import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
+import android.hardware.input.InputManager;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
 import android.view.WindowManager;
 
 import java.io.File;
@@ -54,6 +58,8 @@ public class AzaharVrActivity extends Activity {
     private static native void nativeRun(Activity activity, String nativeLibDir,
                                          String filesDir, String externalDir);
     private static native void nativeRequestQuit();
+    private static native void nativeMouse(float dx, float dy, float wheel, int buttons);
+    private static native void nativeMousePresent(boolean present, String name);
 
     private static synchronized void loadNativeLibraries() {
         if (sLibsLoaded) {
@@ -156,6 +162,7 @@ public class AzaharVrActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getSystemService(InputManager.class).registerInputDeviceListener(mDevices, mHandler);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         try {
@@ -211,6 +218,99 @@ public class AzaharVrActivity extends Activity {
             startNative();
         }
         UpdateInstaller.onResume(this);
+    }
+
+    // ---- A mouse or trackball (frame_xr/input/mouse_feed.h). The pointer is captured while one is
+    // connected, for its motion past the edges of a window nobody sees. ----
+
+    private int mMouseId = -1; // the one that moved or clicked; -1 none
+
+    private final InputManager.InputDeviceListener mDevices =
+            new InputManager.InputDeviceListener() {
+        @Override
+        public void onInputDeviceAdded(int id) {
+            captureMouse();
+        }
+
+        @Override
+        public void onInputDeviceChanged(int id) {
+        }
+
+        @Override
+        public void onInputDeviceRemoved(int id) {
+            if (id == mMouseId) {
+                mMouseId = -1;
+                nativeMousePresent(false, null);
+            }
+        }
+    };
+
+    // A real one: the headset's own controllers can come as a virtual pointer.
+    private static boolean isMouse(InputDevice device) {
+        return device != null && !device.isVirtual()
+                && (device.supportsSource(InputDevice.SOURCE_MOUSE)
+                        || device.supportsSource(InputDevice.SOURCE_MOUSE_RELATIVE));
+    }
+
+    private void captureMouse() {
+        final View view = getWindow().getDecorView();
+        if (!view.hasWindowFocus()) {
+            return; // onWindowFocusChanged
+        }
+        for (int id : InputDevice.getDeviceIds()) {
+            if (isMouse(InputDevice.getDevice(id))) {
+                view.setFocusableInTouchMode(true);
+                view.requestFocus();
+                view.setOnCapturedPointerListener((v, event) -> onMouse(event));
+                view.requestPointerCapture();
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) {
+            captureMouse();
+        } else if (mMouseId != -1 && sLibsLoaded) {
+            nativeMouse(0, 0, 0, 0); // nothing stays held
+        }
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        return onMouse(event) || super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        return onMouse(event) || super.dispatchTouchEvent(event);
+    }
+
+    private boolean onMouse(MotionEvent event) {
+        final boolean captured = event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE);
+        if (!sLibsLoaded || (!captured && !event.isFromSource(InputDevice.SOURCE_MOUSE))
+                || !isMouse(event.getDevice())) {
+            return false;
+        }
+        if (mMouseId != event.getDeviceId()) {
+            mMouseId = event.getDeviceId();
+            Log.i(TAG, "Mouse: " + event.getDevice().getName() + (captured ? ", captured" : ""));
+            nativeMousePresent(true, event.getDevice().getName());
+        }
+        final int x = captured ? MotionEvent.AXIS_X : MotionEvent.AXIS_RELATIVE_X;
+        final int y = captured ? MotionEvent.AXIS_Y : MotionEvent.AXIS_RELATIVE_Y;
+        float dx = event.getAxisValue(x);
+        float dy = event.getAxisValue(y);
+        for (int i = 0; i < event.getHistorySize(); i++) {
+            dx += event.getHistoricalAxisValue(x, i);
+            dy += event.getHistoricalAxisValue(y, i);
+        }
+        final float wheel = event.getActionMasked() == MotionEvent.ACTION_SCROLL
+                ? event.getAxisValue(MotionEvent.AXIS_VSCROLL) : 0;
+        nativeMouse(dx, dy, wheel, event.getButtonState() & 31);
+        return true;
     }
 
     // The update check's Update button (citra_qt/quest_update.cpp).
@@ -331,6 +431,7 @@ public class AzaharVrActivity extends Activity {
             }
         }
         super.onDestroy();
+        getSystemService(InputManager.class).unregisterInputDeviceListener(mDevices);
         mDestroyed = true;
         mHandler.removeCallbacksAndMessages(null);
         if (mNativeThread == null || !mNativeThread.isAlive()) {

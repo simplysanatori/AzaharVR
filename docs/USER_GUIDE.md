@@ -226,10 +226,11 @@ A gamepad's touchpad is the Secondary Screen. The pad covers the whole screen, a
 
 **Bottom Screen Reticle**, on the **Controls** tab, lets a controller or your head aim at the Secondary Screen like a stylus, for games that aim with the touch screen, such as Kid Icarus: Uprising. Its trigger touches and its grip recentres. While it aims in a game, that controller draws no beam. **Reticle Speed**, under it, sets how far the reticle moves when you turn: at the default 2.0x your head turns about 15 degrees to cross the screen. Both can be set per game, and Kid Icarus: Uprising starts with **Headset**. Details: [CONTROLS.md](CONTROLS.md#bottom-screen-reticle).
 
-The mouse has two modes, in **Mouse Mode** on its Edit Controls page. Hold the left and right buttons together for 3 seconds to switch; **Mouse: Pointer** or **Mouse: Secondary Screen** shows.
+The mouse has three modes, in **Mouse Mode** on its Edit Controls page. Hold the left and right buttons together for 3 seconds to switch to **Pointer** and back.
 
 - **Secondary Screen**: the mouse moves a cursor on the Secondary Screen, and the left button touches and drags. With **Recentre at Edge** on, a drag that runs into an edge lets go and starts again from the middle, for games that turn the camera with the touch screen. A touchpad has the same choice.
 - **Pointer**: the mouse moves a pointer around you, like the beam, for the menu, Azahar's window and the screens. It is adapted from [Frametop](https://github.com/Frametop/frametop)'s pointer.
+- **Trackball**: rolling the ball rolls it on the touch screen too, for games with a ball of their own, such as The Wizard of Oz: Beyond the Yellow Brick Road. Hold the left button to aim and let go to tap.
 
 By default the right button is A, the back and forward buttons are L and R, and the middle button opens the in-game menu. Edit Controls changes them.
 
@@ -295,7 +296,7 @@ Global, not per game: **100%**, **150%** (default) or **200%**. It makes Azahar'
 
 ### Background
 
-Global, not per game: **Black** (default), **Passthrough** or **Chroma Key**. Passthrough shows the room behind the screens, through the headset's cameras, when SteamVR (or your headset's own OpenXR runtime) offers it to apps. When SteamVR does not offer it, the choice is greyed out and the background stays black. Chroma Key fills the background with **Key Color** (**Green**, **Blue** or **Magenta**), the colour Virtual Desktop or OBS removes to show your room. The in-game menu's **Settings** tab has both.
+Global and per game: **Black** (default), **Passthrough** or **Chroma Key**. Passthrough shows the room behind the screens, through the headset's cameras, when SteamVR (or your headset's own OpenXR runtime) offers it to apps. When it isn't offered, the menu leaves Passthrough out. Virtual Desktop doesn't offer it. Chroma Key fills the background with **Key Color** (**Green**, **Blue** or **Magenta**), the colour Virtual Desktop, SteamVR or OBS removes to show your room ([how to set it up](SETTINGS.md#background)). The in-game menu's **Settings** tab has both.
 
 **Custom Layer Depth**, for GBA games with **Layer Separation** on, is in **Settings** > **Graphics** > **More 3D Settings**. It gives each background and the sprites a slider: plus is farther, minus is closer, and 0 is the game's own place. Only the layers the game is using are listed.
 
@@ -315,7 +316,7 @@ After you load a slot or an autosave, **Undo Load** under the slots goes back to
 
 ### Autosave
 
-Autosave makes save states of its own while you play, so you can go back a few minutes. It is off at first. Turn it on in the in-game menu (**Settings** > **General**, the **Saves** group at the end), in **Emulation > Autosave**, or in **Emulation > Configure > General**. **Every** sets the minutes of play between autosaves (1, 2, 5, 10 or 15; 5 at first), and **Keep** how many each game keeps (1 to 10; 3 at first). When there are more, the oldest go.
+Autosave makes save states of its own while you play, so you can go back a few minutes. It is off at first. Turn it on in the in-game menu (**Settings** > **General**, the **Saves** group), in **Emulation > Autosave**, or in **Emulation > Configure > General**. **Every** sets the minutes of play between autosaves (1, 2, 5, 10 or 15; 5 at first), and **Keep** how many each game keeps (1 to 10; 3 at first). When there are more, the oldest go.
 
 All three can be set for one game: in the in-game menu choose **Per-Game** (the menu opens on it while a game runs), or in the game's **Properties** choose **Set autosave** under **General > Autosave**. A game without its own values uses the ones for every game. Lowering **Keep** removes that game's extra autosaves at once; other games keep theirs until their next autosave.
 

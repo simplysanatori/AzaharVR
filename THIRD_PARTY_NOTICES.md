@@ -75,6 +75,10 @@ For DS, GBA, Game Boy and Game Boy Color games, the Cheats tab's Download button
 
 For a DS game it has a widescreen hack for, the Mods tab's widescreen mod is that hack: one file of Action Replay codes from TWiLight Menu++ (https://github.com/DS-Homebrew/TWiLightMenu, `resources/widescreen/`), by RadDude McCoolguy, fintogive, KazoWAR, Vague Rant, gamemasterplc, Rocket Robz, ChampionLeake, DeadSkullzJr, spellboundtriangle and LedyBacer as its README credits them, and CheatFreak47, deisuke1234 and icup321 as its list of games does. The repository is released under the GNU General Public License, version 3 (its LICENSE file). No hack is shipped or re-hosted: the open game's file is downloaded from a fixed commit, only when the player installs it, checked against the size and SHA-256 listed for it, and kept in the game's own folder. `src/frame_cores/widescreen_index.cpp` lists the game codes, header checksums, file names, sizes and checksums (a copy of `widescreen/twilight-index.tsv` of https://github.com/simplysanatori/ds-gba-game-fixes).
 
+## Dragon Quest IX: Water's Edition
+
+The Mods tab installs Water's Edition, a mod for the European Dragon Quest IX by Water (https://github.com/Water130/Dragon-Quest-IX-Waters-Edition). Its terms (LICENSE.md there) allow non-commercial use with credit to Water, and no sharing of a patched game. Nothing from it is shipped or re-hosted: when the player asks, the patch of its latest release is downloaded from GitHub and applied to the player's own game file, on the device.
+
 ## LibreSSL
 
 The Download Cheats button, the Mods tab's downloads and the Homebrew downloads talk HTTPS with cpp-httplib 0.14.0 (MIT) and LibreSSL 4.4.1 (https://www.libressl.org/, ISC licence with OpenSSL and SSLeay terms for its older parts), both from `externals/` (LibreSSL is the official release tarball without its tools and tests, see `externals/libressl/AZAHARFRAME-VENDORED.txt`) and linked into the program. LibreSSL's licence text is in `externals/libressl/COPYING`.
@@ -106,6 +110,10 @@ The Homebrew menu and the Mods tab install World Tree Translation's English patc
 ## XZ Embedded
 
 `src/core/homebrew/xz/` is XZ Embedded by Lasse Collin and Igor Pavlov (https://tukaani.org/xz/embedded.html), in the public domain (BSD Zero Clause License, 0BSD), with CRC-64 turned on. It reads the .xz data in Emerald 3DS's release payload.
+
+## xdelta3
+
+`src/core/homebrew/xdelta3/` is the decoder of xdelta 3.1.0 by Joshua MacDonald (https://github.com/jmacd/xdelta), GPL-2.0-or-later. It applies xdelta patches on the device. Changes: its LZMA calls go to XZ Embedded (`xd3_lzma_shim.h`), and the FGK encoder is left out of a decoder-only build.
 
 ## Frametop
 

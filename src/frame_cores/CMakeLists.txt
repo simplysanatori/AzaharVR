@@ -58,6 +58,8 @@ add_library(frame_cores STATIC EXCLUDE_FROM_ALL
     rom_info.h
     second_screen.cpp
     second_screen.h
+    ds_mods.cpp
+    ds_mods.h
     widescreen.cpp
     widescreen.h
     widescreen_index.cpp
@@ -78,6 +80,7 @@ target_link_libraries(frame_cores
         audio_core
         video_core
     PRIVATE
+        json-headers
         melonds_hires
         melonds_core
         vulkan-headers # the presenter's: one dispatcher, one layout

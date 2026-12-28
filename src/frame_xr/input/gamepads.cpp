@@ -1021,7 +1021,8 @@ void MappingFile::Parse(const std::string& text) {
                 const int8_t value = n >= -1 && n < kNumMouseInputs ? static_cast<int8_t>(n) : -1;
                 (k == "touch" ? e.mapping.touch : e.mapping.open_menu) = value;
             } else if (k == "mode") {
-                e.mapping.mode = v == "1" ? 1 : 0;
+                e.mapping.mode = static_cast<uint8_t>(
+                    MouseModeFrom(static_cast<int>(std::strtol(v.c_str(), nullptr, 10))));
             } else if (k == "speed") {
                 const long n = std::strtol(v.c_str(), nullptr, 10);
                 e.mapping.speed = static_cast<uint8_t>(std::clamp<long>(n, 0, kNumCursorSpeeds - 1));
@@ -2004,10 +2005,15 @@ MouseFrame GamepadHub::PollMouse(int64_t now_ns) {
         f.disabled = present;
     }
     if (f.switch_mode) {
-        m.mode = m.mode == 0 ? 1 : 0;
+        // To Pointer, and back to the mode it was in before.
+        const bool pointer = MouseModeFrom(m.mode) == MouseMode::Pointer;
+        m.mode = static_cast<uint8_t>(pointer ? mouse_screen_mode_ : MouseMode::Pointer);
         SetMouseMappingLocked(m);
     }
-    f.mode = m.mode == 1 ? MouseMode::Pointer : MouseMode::BottomScreen;
+    f.mode = MouseModeFrom(m.mode);
+    if (f.mode != MouseMode::Pointer) {
+        mouse_screen_mode_ = f.mode;
+    }
     f.speed = m.speed;
     f.recentre = m.recentre;
     f.touch_input = m.touch;

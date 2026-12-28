@@ -7182,6 +7182,12 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
     case S::FreeScreenPosition:
         set(v.vr_free_screen_position, r.value != 0);
         break;
+    case S::LockToHead:
+        set(v.vr_lock_to_head, r.value != 0);
+        break;
+    case S::LockToHeadSmoothing:
+        set(v.vr_lock_to_head_smoothing, std::clamp(u, 0u, 100u));
+        break;
     case S::SecondaryScreenSize:
         set(v.vr_secondary_screen_scale, std::clamp(u, 25u, 1000u));
         break;

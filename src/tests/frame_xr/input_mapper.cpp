@@ -439,6 +439,16 @@ TEST_CASE("FrameXr mapper: a grip drags the screen under the ray", "[frame_xr]")
         REQUIRE(out.commands.top_drag_target.x == Approx(0.0f));
         REQUIRE(out.commands.top_drag_target.y == Approx(0.4f).margin(1e-3));
     }
+    SECTION("the horizontal lock is the caller's while the screens go with the head") {
+        MapperConfig locked;
+        locked.horizontal_lock = true;
+        Runner locked_runner(locked);
+        locked_runner.panels.head_locked = true;
+        locked_runner.Step(frame);
+        Point(frame, Hand::Right, Vec3f{0.9f, 0.6f, -2.0f});
+        const MapperOutput out = locked_runner.Step(frame);
+        REQUIRE(out.commands.top_drag_target.x == Approx(0.4f).margin(1e-3));
+    }
     SECTION("the horizontal lock keeps a nudged screen where it is sideways") {
         // AzaharFrame vrsize: the D-pad turned the pair 0.3 m to the right.
         MapperConfig locked;

@@ -9,6 +9,18 @@
 // AzaharFrame padsui
 namespace FrameXr::Input {
 
+const char* MouseModeToast(MouseMode mode) {
+    switch (mode) {
+    case MouseMode::Pointer:
+        return "Mouse: Pointer";
+    case MouseMode::Trackball:
+        return "Mouse: Trackball";
+    case MouseMode::BottomScreen:
+        break;
+    }
+    return "Mouse: Secondary Screen";
+}
+
 const char* MouseInputName(int input) {
     switch (static_cast<MouseInput>(input)) {
     case MouseInput::LeftClick:

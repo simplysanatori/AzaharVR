@@ -77,6 +77,8 @@ enum class Id : int {
     PrimaryScreenSize,
     SecondaryScreenSize,
     FreeScreenPosition,
+    LockToHead,          ///< the normal screens go with the head
+    LockToHeadSmoothing, ///< how gently, 0 to 100 % (slider, under it while on)
     MoveScreens,  ///< AzaharFrame menu
     ScreenShape,
     ScreenCurve,
@@ -97,7 +99,7 @@ enum class Id : int {
     RemapReset,          ///< AzaharFrame remap: Reset to Default
     RemapDone,           ///< AzaharFrame remap: Done
     EditDevice,          ///< AzaharFrame padsui, index: the device in MenuModel::devices
-    MouseMode,           ///< AzaharFrame padsui, index: 0 Bottom Screen, 1 Pointer
+    MouseMode,           ///< AzaharFrame padsui, index: 0 Bottom Screen, 1 Pointer, 2 Trackball
     RecentreAtEdge,      ///< AzaharFrame padsui: the selected device's Recentre at Edge
     UseDevice,           ///< AzaharFrame padsui: the selected device's Use This Device
     CursorSpeed,         ///< AzaharFrame padsui: the mouse's Cursor Speed (a slider, 0 to 4)
@@ -614,6 +616,9 @@ constexpr bool AngelsIntroDue(int stored_before, int index_after, bool kiu_open,
     return kiu_open && !shown && stored_before == 0 && (index_after == 1 || index_after == 2);
 }
 
+/// AzaharVR passthrough: who turns Chroma Key's colour into the room, on PC.
+enum class Streamer { Other = 0, VirtualDesktop, SteamVr };
+
 struct MenuModel {
     std::string game_title;
     bool quick_load_available = true;
@@ -627,6 +632,8 @@ struct MenuModel {
     bool second_free = false; ///< the Secondary Screen has a place of its own (Detach Screens)
     int primary_screen_size = 100;   ///< 50 to 1000 % (top_scale)
     int secondary_screen_size = 100; ///< 25 to 1000 % (linked vr_secondary_screen_scale or second_scale)
+    bool lock_to_head = false;            ///< vr_lock_to_head
+    int lock_to_head_smoothing = 50;      ///< vr_lock_to_head_smoothing (0..100 %)
     bool free_screen_position = false; ///< move screen anywhere in 3D space (vr_free_screen_position)
     int move_screens = 0;  ///< 0 Off, 1 Secondary, 2 Both (AzaharFrame menu)
     bool pc_scheme = false; ///< AzaharVR: a PC controller scheme: the Move Screens button shows
@@ -671,6 +678,7 @@ struct MenuModel {
     bool menu_pauses_game = true; ///< AzaharVR: vr_menu_pauses_game
     bool passthrough_ok = true; ///< AzaharVR passthrough: the runtime offers Passthrough
     int key_color = 0;          ///< AzaharVR passthrough: vr_chroma_key_color
+    Streamer streamer = Streamer::Other; ///< whose chroma key Chroma Key's tip names
     bool see_through_sky = false; ///< AzaharVR passthrough: vr_see_through_sky
     bool cpu_narrowed = false;    ///< AzaharVR cpuwide: the session gave fewer CPUs than online
     bool use_all_cpu_cores = true; ///< AzaharVR cpuwide: vr_use_all_cpu_cores
@@ -1091,7 +1099,9 @@ std::vector<std::string> BackgroundOptions(bool passthrough_ok);
 int BackgroundValue(bool passthrough_ok, int index);
 /// The tooltip of Background's segment `index` as drawn: Passthrough is not drawn where it is
 /// not offered, so Chroma Key's segment keeps Chroma Key's tip.
-std::string BackgroundOptionTip(bool passthrough_ok, int index);
+std::string BackgroundOptionTip(bool passthrough_ok, int index, Streamer streamer = Streamer::Other);
+/// PC: `runtime` as the session logs it ("VirtualDesktopXR 1.1.0").
+Streamer StreamerOf(std::string_view runtime);
 int BackgroundIndex(bool passthrough_ok, int value);
 /// AzaharVR passthrough: See-Through Sky's lock: BackgroundBlack while the Background shows black
 /// (Black, or Passthrough where the runtime does not offer it), else None.

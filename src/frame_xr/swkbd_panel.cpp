@@ -306,6 +306,7 @@ bool SwkbdPanel::Poll() {
             request = r.seq;
             model.emplace(r.spec);
             hover = pressed = press_hand = -1;
+            posted_any = false; // a new model's revision may equal the last one's
             trigger_down = {true, true}; // held from the game: no key until let go
             a_down = b_down = true;
             LOG_INFO(Frontend, "xr: game keyboard: open ({} buttons, up to {} characters{})",
@@ -395,6 +396,7 @@ void SwkbdPanel::Place(const XrPosef& at, float width) {
     posted_any = false;
     ready = false;
     our_upload = false;
+    placed = posted;
 }
 
 void SwkbdPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool have_input,
@@ -510,7 +512,8 @@ void SwkbdPanel::Frame(const FrameInfo& info, const Input::InputFrame& in, bool 
     bool fresh_upload = false;
     {
         std::scoped_lock lock{shared->mutex};
-        if (shared->done_seq != uploaded && !shared->pixels.empty() && chain.Valid() &&
+        if (shared->done_seq != uploaded && shared->done_seq > placed &&
+            !shared->pixels.empty() && chain.Valid() &&
             chain.Width() == static_cast<uint32_t>(kTexW) &&
             chain.Height() == static_cast<uint32_t>(kTexH)) {
             uploaded = shared->done_seq;

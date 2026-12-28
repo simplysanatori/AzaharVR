@@ -459,8 +459,8 @@ void VrUi::MouseTick(const FrameInfo& info, Input::InputFrame& in, bool have_inp
     const bool pointer_mode = mouse_frame.mode == Input::MouseMode::Pointer;
     if (mouse_frame.switch_mode) {
         LOG_INFO(Frontend, "xr: mouse: Left and Right Click held: Mouse Mode {}",
-                 pointer_mode ? "Pointer" : "Bottom Screen");
-        ShowToastText(pointer_mode ? "Mouse: Pointer" : "Mouse: Secondary Screen");
+                 pointer_mode ? "Pointer" : "Bottom Screen or Trackball");
+        ShowToastText(Input::MouseModeToast(mouse_frame.mode));
         if (bridge_live) {
             bridge.Release(); // no touch carries over into the other mode
             bridge_live = false;
@@ -981,7 +981,7 @@ void VrUi::EnterMenu() {
                                       : Input::Vec3f{0, 0, -1};
     forward.y = 0.0f;
     forward = Input::Length(forward) > 1e-3f ? Input::Normalized(forward) : Input::Vec3f{0, 0, -1};
-    const ScreenPlacement place = GetScreenPlacement();
+    const ScreenPlacement place = DrawnScreenPlacement();
     const float top = Input::Length(ToInput(place.top_pose).position - head);
     const float bottom = Input::Length(ToInput(place.bottom_pose).position - head);
     const float d =
@@ -1037,7 +1037,7 @@ void VrUi::EnterSwkbd() {
                                       : Input::Vec3f{0, 0, -1};
     forward.y = 0.0f;
     forward = Input::Length(forward) > 1e-3f ? Input::Normalized(forward) : Input::Vec3f{0, 0, -1};
-    const ScreenPlacement place = GetScreenPlacement();
+    const ScreenPlacement place = DrawnScreenPlacement();
     const float top = Input::Length(ToInput(place.top_pose).position - head);
     const float bottom = Input::Length(ToInput(place.bottom_pose).position - head);
     const float d =
@@ -1249,6 +1249,9 @@ void VrUi::TabMenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFr
     MenuPanel::Host host;
     host.curve_ok = cylinder_ok;
     host.passthrough_ok = PassthroughSupported();
+    if constexpr (Common::FrameProduct::kPc) {
+        host.streamer = Menu::StreamerOf(RuntimeName());
+    }
     const ScreenPlacement current_place = GetScreenPlacement();
     host.second_free =
         current_place.second_free &&
@@ -1389,7 +1392,7 @@ void VrUi::MoveMenuByGrip(const Input::InputFrame& in) {
             const Input::Ray ray = Input::RayFromPose(aim);
             if (!Input::IntersectQuad(ray, quad).in_bounds) {
                 // A screen behind the menu: held as in a game, the menu away until let go.
-                const ScreenPlacement place = GetScreenPlacement();
+                const ScreenPlacement place = DrawnScreenPlacement();
                 const auto on = [&ray](const XrPosef& pose, const XrExtent2Df& size) {
                     return Input::IntersectQuad(ray, {ToInput(pose), size.width * 1.1f,
                                                       size.height * 1.1f, true})
@@ -2448,7 +2451,12 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     // pointer and the touch follow them. A hidden screen or the immersive screen is not a target.
     const bool managed = Immersive::CanToggleBottom();
     const Immersive::ScreenLayers shown =
-        Immersive::Screens(info.local_space, info.view_space, place);
+        Immersive::Screens(info.local_space, info.view_space, DrawnScreenPlacement());
+    // Lock to Head: the stored place (`place`) is relative to this; the grip moves that one.
+    const std::optional<XrPosef> locked_at = HeadLockedAt();
+    const bool head_locked = locked_at.has_value();
+    const Input::Posef to_stored =
+        head_locked ? Input::Inverse(ToInput(*locked_at)) : Input::Posef{};
     const Input::PanelQuad main_slot{ToInput(shown.top_pose[0]), shown.top_size[0].width,
                                      shown.top_size[0].height, shown.show_top && shown.top_pointable};
     // AzaharFrame kiupanel: a bottom screen for reading only (Angel's Aim's talk panel) is no
@@ -2468,6 +2476,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     panels.bottom_fixed = shown.bottom_on_wrist && !screen_view.bottom_focus();
     panels.top_fixed = shown.bottom_on_wrist && screen_view.bottom_focus();
     panels.no_drag = shown.screens_fixed; // AzaharFrame kiu1s
+    panels.head_locked = head_locked;
     // AzaharFrame statspos: the beam stops at the stats in front of the screens; the stats are
     // never placed behind the screens as drawn, the immersive one too.
     panels.occluder = visuals.StatsOccluder();
@@ -3433,7 +3442,9 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         linked_secondary_dirty = true;
     };
     const ViewPose head_view = LatestViewPose();
-    const Input::Vec3f eye = head_view.valid ? ToInput(head_view.head).position : Input::Vec3f{};
+    const Input::Vec3f eye_room =
+        head_view.valid ? ToInput(head_view.head).position : Input::Vec3f{};
+    const Input::Vec3f eye = Input::Transform(to_stored, eye_room); // as the stored place
     if (cmd.reset_panels) {
         ResetPlacement(rt);
         // AzaharFrame controls: the 1 s hold resets the screens and re-centres, in every mode; a
@@ -3445,8 +3456,8 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     } else if (drag_free && cmd.drag_hand >= 0) {
         // AzaharFrame move: a free slot, as the stats panel In Front: round you with the beam,
         // facing you; the stick sets its distance and size.
-        const Input::Ray ray =
-            Input::RayFromPose(game_in.hand[static_cast<std::size_t>(cmd.drag_hand)].aim);
+        const Input::Ray ray = Input::RayFromPose(Input::ComposePoses(
+            to_stored, game_in.hand[static_cast<std::size_t>(cmd.drag_hand)].aim));
         XrPosef& pose_xr = move_second_slot ? place.second_pose : place.top_pose;
         Input::Posef pose = ToInput(pose_xr);
         if (!free_held || free_held_main != !move_second_slot || free_rebase) {
@@ -3489,7 +3500,12 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             // (the main slot) by the same amount.
             const Input::Vec3f main_target =
                 screen_view.MainDragTarget(cmd.top_drag_target, quads.top, main_slot);
-            const Input::Vec3f target = top.position + (main_target - main_slot.pose.position);
+            Input::Vec3f by = main_target - main_slot.pose.position;
+            if (head_locked) { // in the head's frame, on its centre line
+                by = Input::Rotate(to_stored.orientation, by);
+                by.x = 0.0f;
+            }
+            const Input::Vec3f target = top.position + by;
             // The bottom screen follows the top one: no distance check between them.
             if (auto moved = Input::SolveSphereDrag(top, target, {0, 0, 0}, nullptr, limits)) {
                 top = *moved;
@@ -3665,7 +3681,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
     }
     // AzaharFrame touchpad: the dot of the touchpad or the mouse on the bottom screen.
     if (const Input::TouchpadCursor& pad_dot = bridge.touchpad_cursor(); pad_dot.visible) {
-        const Input::DotPose dot = Input::DotOnQuad(panels.bottom, pad_dot.u, pad_dot.v, eye);
+        const Input::DotPose dot = Input::DotOnQuad(panels.bottom, pad_dot.u, pad_dot.v, eye_room);
         const XrPosef pose{{dot.orientation.x, dot.orientation.y, dot.orientation.z,
                             dot.orientation.w},
                            {dot.position.x, dot.position.y, dot.position.z}};

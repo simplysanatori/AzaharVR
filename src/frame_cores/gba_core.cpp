@@ -104,13 +104,18 @@ bool AtomicCopyFile(const std::string& src, const std::string& dst) {
         }
     }
     std::error_code ec;
+    bool moved = false;
     if (std::filesystem::exists(FsPath(dst), ec)) {
         std::filesystem::rename(FsPath(dst), FsPath(dst + ".bak"), ec);
+        moved = !ec;
         ec.clear();
     }
     std::filesystem::rename(FsPath(tmp), FsPath(dst), ec);
     if (ec) {
         std::filesystem::remove(FsPath(tmp), ec);
+        if (moved) { // the save that was there goes back
+            std::filesystem::rename(FsPath(dst + ".bak"), FsPath(dst), ec);
+        }
         return false;
     }
     return true;

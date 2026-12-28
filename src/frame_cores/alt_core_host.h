@@ -219,8 +219,10 @@ public:
     bool AddCheat(const std::string& name, const std::string& code);
     /// Downloaded cheats, off (CoreBackend::ImportCheats); returns how many were added.
     int ImportCheats(const std::vector<CheatEntry>& cheats);
-    /// The ROM file the game runs from ("" when none runs).
+    /// The player's ROM file ("" when none runs); with a DS mod on, its patched copy runs.
     std::string RomPath() const;
+    /// The id of the DS mod (ds_mods.h) this run plays, "" none.
+    std::string RunningDsMod() const;
 
     /// The microphone's settings changed.
     void ReloadMicrophone();

@@ -1177,6 +1177,11 @@ struct Values {
     // Free Screen Position (Position tab): Off locks grabbing to the vertical centre track;
     // On lets the Primary Screen (and its linked Secondary Screen) be placed anywhere in 3D space.
     SwitchableSetting<bool> vr_free_screen_position{false, "vr_free_screen_position"};
+    // Lock to Head (Position tab): the normal screens go with the head; Smoothing (0..100 %, 0 =
+    // stuck to it) is how gently they follow (frame_xr/input/head_follow.h).
+    SwitchableSetting<bool> vr_lock_to_head{false, "vr_lock_to_head"};
+    SwitchableSetting<u32, true> vr_lock_to_head_smoothing{50, 0, 100,
+                                                           "vr_lock_to_head_smoothing"};
     // Secondary Screen Size multiplier (25..1000%, default 100%) when linked in Stacked / Side by Side.
     SwitchableSetting<u32, true> vr_secondary_screen_scale{100, 25, 1000,
                                                            "vr_secondary_screen_scale"};

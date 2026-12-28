@@ -38,6 +38,7 @@ Add a folder with `.nds`, `.gba`, `.gb` or `.gbc` files (or zips of them) to the
 - **Second Screen**: GBA games that gba-ds supports get a Secondary Screen of their own, and Pokémon games get PokeDaisy's companion pages. If a game supports both, you can choose either.
 - **Primary Screen**: **3D Screen** keeps the screen with the 3D picture as the Primary Screen. Dragon Quest IX starts with it.
 - **DS widescreen hacks**: TWiLight Menu++'s widescreen hacks install from the **Mods** tab.
+- **DS mods**: [Water's Edition](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition) for Dragon Quest IX installs from the **Mods** tab, onto your own European game file.
 - **Saves**: one folder per game for saves, save states and cheats. Save states, autosave, **Undo Load** and **Load Anyway** work as for 3DS games.
 - **Cheats**: downloaded from [libretro-database](https://github.com/libretro/libretro-database) and my [ds-gba-game-fixes](https://github.com/simplysanatori/ds-gba-game-fixes).
 - **Covers**: **Download Game Covers** for the VR **Games** tab. It is off by default; Azahar VR asks once when new games are added.
@@ -324,6 +325,7 @@ If you want to support this app or my other Steam Frame ports, such as PrimedFra
 - [gba-ds](https://github.com/kyannon/gba-ds) by kyannon: the second screen of Game Boy Advance games
 - The second screen of Pokémon games: Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com (source: https://gitlab.com/pokedaisy/pokedaisy)
 - [TWiLight Menu++](https://github.com/DS-Homebrew/TWiLightMenu) by the DS-Homebrew team: the DS widescreen hacks, downloaded from their own source
+- [Dragon Quest IX: Water's Edition](https://github.com/Water130/Dragon-Quest-IX-Waters-Edition) by Water: downloaded from there
 - [Qt](https://www.qt.io), [SDL](https://www.libsdl.org), [OpenXR](https://www.khronos.org/openxr/): window, gamepad, VR
 - [astcenc](https://github.com/ARM-software/astc-encoder) by Arm: the texture pack encoder
 - [Frametop](https://github.com/Frametop/frametop) by DeeJanuz: the 3D mouse pointer is adapted from it

@@ -425,6 +425,58 @@ CatalogEntry ParseEntry(const nlohmann::json& j) {
     return e;
 }
 
+// AzaharVR dsmods. Throws std::string with the reason.
+DsEntry ParseDsEntry(const nlohmann::json& j) {
+    if (!j.is_object()) {
+        throw std::string("not an object");
+    }
+    DsEntry e;
+    e.id = Str(j, "id");
+    e.name = Str(j, "name");
+    if (!IdOk(e.id) || e.name.empty()) {
+        throw std::string("bad id or name");
+    }
+    e.title = Str(j, "title");
+    e.author = Str(j, "author");
+    e.licence = Str(j, "licence");
+    e.homepage = Str(j, "homepage");
+    e.notes = Str(j, "notes");
+    e.updated = Str(j, "updated");
+    if (!e.updated.empty() && !DateOk(e.updated)) {
+        e.updated.clear();
+    }
+    if (const auto rec = j.find("recommended"); rec != j.end() && rec->is_boolean()) {
+        e.recommended = rec->get<bool>();
+    }
+    const auto all_of = [](std::string_view s, std::size_t size, std::string_view digits) {
+        return s.size() == size && s.find_first_not_of(digits) == std::string_view::npos;
+    };
+    e.game_code = Str(j, "game_code");
+    const std::string crc = Str(j, "header_crc16");
+    if (!all_of(e.game_code, 4, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ") ||
+        !all_of(crc, 4, "0123456789ABCDEF")) {
+        throw std::string("bad game");
+    }
+    e.header_crc16 = static_cast<u16>(std::stoul(crc, nullptr, 16));
+    e.rom_sha256 = Str(j, "sha256");
+    const auto size = j.find("size");
+    if (!all_of(e.rom_sha256, 64, "0123456789abcdef") || size == j.end() ||
+        !size->is_number_unsigned() || size->get<u64>() < 0x200 ||
+        size->get<u64>() > 512ULL * 1024 * 1024) {
+        throw std::string("bad size or sha256");
+    }
+    e.rom_size = size->get<u64>();
+    const auto src = j.find("source");
+    if (src == j.end() || !src->is_object()) {
+        throw std::string("no source");
+    }
+    e.source = ParseSource(*src);
+    if (e.source.type != Source::Type::GithubRelease) {
+        throw std::string("not a GitHub release");
+    }
+    return e;
+}
+
 } // namespace
 
 std::vector<u32> CatalogEntry::CodeCrcsFor(u64 title_id) const {
@@ -505,6 +557,35 @@ std::optional<Catalog> ParseCatalog(std::string_view json, std::string* error,
                                                 item.is_object() ? Str(item, "id") : std::string("?"),
                                                 why));
             }
+        }
+    }
+    // AzaharVR dsmods
+    if (const auto ds = root.find("ds_mods"); ds != root.end() && ds->is_array()) {
+        out.has_ds_mods = true;
+        for (const auto& item : *ds) {
+            try {
+                DsEntry entry = ParseDsEntry(item);
+                if (std::any_of(out.ds_mods.begin(), out.ds_mods.end(),
+                                [&](const DsEntry& e) { return e.id == entry.id; })) {
+                    throw std::string("duplicate id");
+                }
+                out.ds_mods.push_back(std::move(entry));
+            } catch (const std::string& why) {
+                if (warnings) {
+                    warnings->push_back(
+                        fmt::format("{}: {}", item.is_object() ? Str(item, "id") : "?", why));
+                }
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<DsEntry> Catalog::ForDsGame(std::string_view game_code, u16 header_crc16) const {
+    std::vector<DsEntry> out;
+    for (const DsEntry& e : ds_mods) {
+        if (e.game_code == game_code && e.header_crc16 == header_crc16) {
+            out.push_back(e);
         }
     }
     return out;

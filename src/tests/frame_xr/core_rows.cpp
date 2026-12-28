@@ -52,7 +52,7 @@ const std::set<Id> kCommon{
     Id::AboutApp,         Id::ExperimentalHeader, Id::GamesHeader,
     Id::DownloadGameCovers, Id::DownloadThumbnails, Id::MoveScreensMode,
     Id::CoversRomM,       Id::CoversGridKey,
-    Id::PrimaryScreenSize, Id::FreeScreenPosition,
+    Id::PrimaryScreenSize, Id::FreeScreenPosition, Id::LockToHead, Id::LockToHeadSmoothing,
     Id::ControllerType, // AzaharVR pchelp
     Id::PcFaceButtons,
     // Shaders & Super Resolution / Frame Generation / Optimize: every console
@@ -276,21 +276,21 @@ TEST_CASE("The Mods tab: a DS game's, with a mod and without", "[frame_xr][tabme
 TEST_CASE("The Position tab's rows", "[frame_xr][tabmenu]") {
     CHECK(RowIds(Tab::Position, Game(CoreCaps::ForN3DS())) ==
           std::vector<Id>{Id::ScreenLayout, Id::ScreenGap, Id::PrimaryScreenSize,
-                          Id::SecondaryScreenSize, Id::HideBottomScreen, Id::FreeScreenPosition,
+                          Id::SecondaryScreenSize, Id::HideBottomScreen, Id::FreeScreenPosition, Id::LockToHead,
                           Id::MoveScreens, Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
     CHECK(RowIds(Tab::Position, Game(CoreCaps::ForNDS())) ==
           std::vector<Id>{Id::ScreenLayout, Id::DsScreenRotation, Id::ScreenGap,
                           Id::PrimaryScreenSize, Id::SecondaryScreenSize, Id::HideBottomScreen,
-                          Id::FreeScreenPosition, Id::MoveScreens, Id::ScreenCurve});
+                          Id::FreeScreenPosition, Id::LockToHead, Id::MoveScreens, Id::ScreenCurve});
     CHECK(RowIds(Tab::Position, Game(CoreCaps::ForGB())) ==
-          std::vector<Id>{Id::PrimaryScreenSize, Id::FreeScreenPosition, Id::ScreenCurve});
+          std::vector<Id>{Id::PrimaryScreenSize, Id::FreeScreenPosition, Id::LockToHead, Id::ScreenCurve});
     // AzaharVR: Screen Layout: Wrist has the wrist's rows in Screen Gap's place.
     MenuModel wrist = Game(CoreCaps::ForN3DS());
     wrist.screen_layout = 2;
     CHECK(RowIds(Tab::Position, wrist) ==
           std::vector<Id>{Id::ScreenLayout, Id::WristScreenSize, Id::WristScreenOpacity,
                           Id::WristScreenAngle, Id::WristScreenAlong, Id::PrimaryScreenSize,
-                          Id::HideBottomScreen, Id::FreeScreenPosition, Id::MoveScreens,
+                          Id::HideBottomScreen, Id::FreeScreenPosition, Id::LockToHead, Id::MoveScreens,
                           Id::ScreenShape, Id::ScreenCurve, Id::ImmersiveOffset});
 }
 
@@ -690,7 +690,7 @@ TEST_CASE("Sections: the scope's count follows the rows", "[frame_xr][tabmenu][s
     m.scale_mode = 0;
     CHECK(GameValueRows(m, Tab::Position) ==
           std::vector<Id>{Id::ScreenLayout, Id::ScreenGap, Id::SecondaryScreenSize,
-                          Id::HideBottomScreen, Id::FreeScreenPosition, Id::ScreenShape,
+                          Id::HideBottomScreen, Id::FreeScreenPosition, Id::LockToHead, Id::ScreenShape,
                           Id::ScreenCurve});
     CHECK(GameValueRows(m, Tab::Settings, SettingsSection::General) ==
           std::vector<Id>{Id::Background, Id::FastForwardAudio, Id::Autosave,
@@ -726,7 +726,7 @@ TEST_CASE("Core rows: Use Global Values counts only the console's rows", "[frame
     CHECK(GameValueRows(m, Tab::Position) ==
           std::vector<Id>{Id::ScreenLayout, Id::DsScreenRotation, Id::ScreenGap,
                           Id::SecondaryScreenSize, Id::HideBottomScreen,
-                          Id::FreeScreenPosition, Id::ScreenCurve});
+                          Id::FreeScreenPosition, Id::LockToHead, Id::ScreenCurve});
 }
 
 TEST_CASE("Core rows: the text", "[frame_xr][tabmenu]") {

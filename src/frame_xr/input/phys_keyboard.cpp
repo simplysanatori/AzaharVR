@@ -422,6 +422,7 @@ std::vector<KeyAction> PhysicalKeyboards::Poll(int64_t now) {
                     LOG_INFO(Frontend, "xr: game keyboard: \"{}\" stopped reading: gone", n.name);
                     ::close(n.fd);
                     n.fd = -1;
+                    translator_.Reset(); // a Shift or Ctrl held on it never sends its release
                     rescan_ = true; // asleep or unplugged: look again next frame
                 }
                 break;

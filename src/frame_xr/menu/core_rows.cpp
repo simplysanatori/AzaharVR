@@ -71,6 +71,8 @@ constexpr Rule kRules[] = {
     {Id::PrimaryScreenSize, Need::Any},
     {Id::SecondaryScreenSize, Need::Bottom},
     {Id::FreeScreenPosition, Need::Any},
+    {Id::LockToHead, Need::Any},
+    {Id::LockToHeadSmoothing, Need::Any},
     {Id::MoveScreens, Need::Bottom},
     {Id::SwapScreens, Need::Bottom},
     {Id::ScreenCurve, Need::Any},

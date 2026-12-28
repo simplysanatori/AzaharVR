@@ -607,8 +607,9 @@ void FrameEmerald::Start(QWidget* parent, Job job) {
     dialog->setValue(0);
     auto* timer = new QTimer(dialog);
     connect(timer, &QTimer::timeout, dialog, [this, dialog, shown] {
-        dialog->setValue(shown->load());
+        // first: setValue handles events, the run's end among them, and that is not busy again
         SetBusy(true, status, shown->load());
+        dialog->setValue(shown->load());
     });
     timer->start(100);
     connect(dialog, &QProgressDialog::canceled, this, [cancel] { cancel->store(true); });

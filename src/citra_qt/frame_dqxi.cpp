@@ -355,8 +355,9 @@ void FrameDqxi::Start(QWidget* parent, Job job, bool replace) {
         const D::Progress p = D::ProgressOf(st, progress);
         const int value = p.permille;
         dialog->setLabelText(Q(p.text));
-        dialog->setValue(value);
+        // first: setValue handles events, the run's end among them, and that is not busy again
         SetBusy(true, Q(p.text), value);
+        dialog->setValue(value);
         if (stop_at > 0 && value >= stop_at) {
             LOG_INFO(Frontend, "dqxi: automatic run: Cancel at {} ({})", value, p.text);
             stop_at = 0;

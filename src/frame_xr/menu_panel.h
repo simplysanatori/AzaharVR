@@ -70,6 +70,7 @@ public:
         bool aim_calibration_ok = false;
         bool curve_ok = true;       ///< the runtime takes cylinder layers (Screen Curve)
         bool passthrough_ok = true; ///< the runtime offers passthrough (Background)
+        Menu::Streamer streamer = Menu::Streamer::Other; ///< PC: for Chroma Key's tip
         bool second_free = false;   ///< the Secondary Screen has a place of its own (Screen Gap)
         int primary_size_pct = 100; ///< live Primary Screen scale in percent (50..1000)
         int secondary_size_pct = 100; ///< live detached Secondary Screen scale in percent (25..1000)

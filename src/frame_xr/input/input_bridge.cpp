@@ -165,11 +165,12 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
         }
     }
     // AzaharFrame padsui: the mouse in Bottom Screen mode, a game running and the menu closed.
-    if (mouse_here && gamepads && mouse->mode == MouseMode::BottomScreen) {
+    if (mouse_here && gamepads && mouse->mode != MouseMode::Pointer) {
         touch.cursor = {true, mouse->motion, MouseScreenGain(mouse->speed), mouse->Touch(),
                         mouse->recentre,
                         // AzaharFrame fixes7: Aim Only While Pressed, as the reticle's
-                        Settings::values.vr_reticle_center_until_pressed.GetValue()};
+                        Settings::values.vr_reticle_center_until_pressed.GetValue(),
+                        mouse->mode == MouseMode::Trackball};
     }
     if (reticle) {
         touch.reticle = *reticle; // AzaharFrame mouse
@@ -270,7 +271,10 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
                 const float v = std::clamp(event.y / kBottomScreenHeightPx, 0.0f, 1.0f);
                 Common::PokeDaisyCompanion::Tap(u, v);
             }
-            continue;
+            // A touch the game already had still ends when the Companion takes the screen's place.
+            if (event.type != TouchEventType::Released) {
+                continue;
+            }
         }
         switch (event.type) {
         case TouchEventType::Pressed:

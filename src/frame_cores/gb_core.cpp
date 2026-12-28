@@ -78,13 +78,18 @@ bool AtomicWriteBytes(const std::string& path, const uint8_t* data, std::size_t 
         }
     }
     std::error_code ec;
+    bool moved = false;
     if (std::filesystem::exists(FsPath(path), ec)) {
         std::filesystem::rename(FsPath(path), FsPath(path + ".bak"), ec);
+        moved = !ec;
         ec.clear();
     }
     std::filesystem::rename(FsPath(tmp), FsPath(path), ec);
     if (ec) {
         std::filesystem::remove(FsPath(tmp), ec);
+        if (moved) { // the save that was there goes back
+            std::filesystem::rename(FsPath(path + ".bak"), FsPath(path), ec);
+        }
         return false;
     }
     return true;
@@ -526,6 +531,10 @@ bool GbCore::StateSafeNow() const {
 }
 
 void GbCore::AfterStateLoad() {
+    // A state holds the colours it was saved with. Auto keeps them: they can be the boot ROM's.
+    if (impl->active_palette != 0) {
+        impl->ApplyGbPalette();
+    }
     impl->driver.AfterStateLoad();
 }
 

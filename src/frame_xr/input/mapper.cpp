@@ -606,7 +606,7 @@ MapperOutput Mapper::Update(const InputFrame& frame, const PanelGeometry& panels
         out.commands.top_drag_active = true;
         out.commands.top_drag_target = drag_last_target_;
         out.commands.drag_panel = drag_panel_; // AzaharFrame move
-        if (config_.horizontal_lock) {
+        if (config_.horizontal_lock && !panels.head_locked) {
             // AzaharFrame vrsize: where it is sideways (0 unless the D-pad nudged it).
             out.commands.top_drag_target.x = panels.top.pose.position.x;
         }

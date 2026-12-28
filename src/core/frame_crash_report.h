@@ -92,7 +92,7 @@ struct Scrubber {
     std::string user; ///< becomes "<user>" (not "steamos" or "deck": SteamOS's own names)
     std::string host; ///< becomes "<host>"
     std::string Apply(std::string_view text) const;
-    /// From $HOME, the login name and the host name of this machine.
+    /// From $HOME (on Windows the profile folder), the login name and the host name of this machine.
     static Scrubber ForThisMachine();
 };
 

@@ -5740,6 +5740,30 @@ TEST_CASE("Tab menu: Dim Amount drops down under Gaze-Dim Secondary Screen", "[f
     CHECK(*(at + 1) == Id::GazeDimAmount);
 }
 
+// Lock to Head's Smoothing: under it while it is on, Off (0) to 100 % in 5s, 50 by default.
+TEST_CASE("Tab menu: Smoothing drops down under Lock to Head", "[frame_xr][tabmenu][headlock]") {
+    const SliderRange sr = SliderFor(Id::LockToHeadSmoothing);
+    CHECK(sr.min == 0.0f);
+    CHECK(sr.max == 100.0f);
+    CHECK(sr.step == 5.0f);
+    CHECK(PerGameSetting(Id::LockToHead));
+    CHECK(PerGameSetting(Id::LockToHeadSmoothing));
+    for (const auto& core : {CoreCaps::ForN3DS(), CoreCaps::ForNDS(), CoreCaps::ForGB()}) {
+        MenuModel m;
+        m.core = core;
+        const auto ids = [&m] { return RowIds(Tab::Position, m, SettingsSection::General); };
+        const auto off = ids();
+        CHECK(std::count(off.begin(), off.end(), Id::LockToHead) == 1);
+        CHECK(std::count(off.begin(), off.end(), Id::LockToHeadSmoothing) == 0);
+        m.lock_to_head = true;
+        const auto on = ids();
+        const auto at = std::find(on.begin(), on.end(), Id::LockToHead);
+        REQUIRE(at != on.end());
+        REQUIRE(at + 1 != on.end());
+        CHECK(*(at + 1) == Id::LockToHeadSmoothing);
+    }
+}
+
 // AzaharVR: Frame Generation's rows are left out where it isn't offered (the Quest and the XR
 // Elite: frame_gen_logic.h FrameGenOffered), with a mode stored from a copied config too.
 TEST_CASE("Tab menu: Frame Generation's rows only where it is offered", "[tabmenu][framegen]") {

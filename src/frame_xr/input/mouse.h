@@ -15,7 +15,7 @@
 // motion, the inputs held for the game, Open Menu, the mode-switch chord) and, in Pointer mode,
 // MousePointer (mouse_pointer.h) into a ray that stands in for a controller's.
 //
-// Two modes (the mouse's mapping, Edit Controls' Mouse Mode):
+// Three modes (the mouse's mapping, Edit Controls' Mouse Mode):
 //   Bottom Screen  the mouse moves a cursor on the bottom screen (relative, clamped to it); the
 //                  touch input (Left Click by default) touches there, held it drags; with
 //                  Recentre at Edge, a drag that runs into an edge lifts and touches again at
@@ -24,7 +24,10 @@
 //                  works the menu, the screens and the grab bars as a controller's beam does:
 //                  the touch input is its trigger. Picking up the right controller hands it
 //                  back; moving the mouse on purpose takes it again.
-// Left and Right Click held together for 3 s switch the mode (pressed within 80 ms of each other:
+//   Trackball      moving it strokes the bottom screen, with nothing held (TrackballStroke): for
+//                  a trackball, and games with a ball to roll. The touch input held moves a
+//                  cursor instead, and let go it taps there.
+// Left and Right Click held together for 3 s switch between Pointer and the other mode in use (pressed within 80 ms of each other:
 // both are let go for the game at once). The other inputs are the 3DS
 // buttons of the mapping, and Open Menu (Middle Click by default) opens and closes the menu.
 namespace FrameXr::Input {
@@ -61,7 +64,15 @@ struct MouseRaw {
     std::array<bool, kNumMouseButtons> buttons{};
 };
 
-enum class MouseMode : uint8_t { BottomScreen = 0, Pointer = 1 };
+enum class MouseMode : uint8_t { BottomScreen = 0, Pointer = 1, Trackball = 2 };
+constexpr int kNumMouseModes = 3;
+/// A stored mode; what isn't one is Bottom Screen.
+constexpr MouseMode MouseModeFrom(int value) {
+    return value > 0 && value < kNumMouseModes ? static_cast<MouseMode>(value)
+                                               : MouseMode::BottomScreen;
+}
+/// "Mouse: Pointer", as the toast says it.
+const char* MouseModeToast(MouseMode mode);
 
 /// Cursor Speed: five steps, the middle one Normal. It scales the mouse's counts in both modes
 /// (and a relative cursor's motion in TouchpadTouch).

@@ -32,7 +32,9 @@
 #include "common/transient_memory.h"
 #include "common/xr_pacer.h"
 #include "common/zstd_compression.h"
+#include "core/mods/library.h"
 #include "core/savestate.h"
+#include "frame_cores/ds_mods.h"
 #include "frame_cores/gb_core.h"
 #include "frame_cores/gba_core.h"
 #include "frame_cores/nds_core.h"
@@ -138,7 +140,9 @@ struct AltCoreHost::Impl {
     CorePaths paths{};
     CoreBootOptions boot_opts{};
     std::string rom_path;
-    std::string rom_stem;
+    std::string rom_stem;   ///< of the file the core has
+    bool more_mods = false; ///< the mod list has one for the game
+    std::string ds_mod;     ///< the DS mod (ds_mods.h) this run plays, "" none
     Common::AltCore::Capabilities caps = Common::AltCore::Capabilities::ForN3DS();
 
     mutable std::mutex core_mutex;
@@ -173,6 +177,12 @@ struct AltCoreHost::Impl {
 
     std::atomic<bool> write_ok{true}; ///< the writer's last state
     Core::Autosave::Writer writer;    ///< last: its thread ends before the rest goes
+
+    /// The core's, and what only the host knows.
+    void TakeCaps() {
+        caps = core->GetCapabilities();
+        caps.has_mods |= more_mods;
+    }
 
     std::string StatesDir() const {
         return FsUtf8(FsPath(paths.game_dir) / "");
@@ -743,7 +753,7 @@ struct AltCoreHost::Impl {
         holding.store(last_frame.held, std::memory_order_relaxed);
 
         if (last_frame.caps_changed) {
-            caps = core->GetCapabilities();
+            TakeCaps();
             if (callbacks.on_capabilities) {
                 callbacks.on_capabilities(caps);
             }
@@ -941,8 +951,21 @@ bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
 
     impl->rom_info = *probed;
     impl->rom_path = rom_path;
-    impl->rom_stem = FsUtf8(FsPath(rom_path).stem());
     impl->paths = BuildCorePaths(impl->rom_info, data_dir);
+    // A DS mod that is on: its patched game, with a folder of its own in the place of the game's.
+    // To everything else it is still the player's game.
+    std::string core_rom = rom_path;
+    impl->ds_mod.clear();
+    const bool is_ds = Common::AltCore::IsDs(impl->rom_info.kind);
+    const std::string own_dir = impl->paths.game_dir;
+    if (is_ds) {
+        if (auto mod = DsMods::Prepare(own_dir, rom_path)) {
+            core_rom = std::move(mod->rom);
+            impl->paths.game_dir = std::move(mod->dir);
+            impl->ds_mod = std::move(mod->id);
+        }
+    }
+    impl->rom_stem = FsUtf8(FsPath(core_rom).stem());
     impl->boot_opts = opts;
     impl->headless = headless_for_test;
 
@@ -952,7 +975,7 @@ bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
     }
 
     impl->core->SetMicrophone(impl->frontend.microphone);
-    if (!impl->core->Load(rom_path, impl->paths, opts)) {
+    if (!impl->core->Load(core_rom, impl->paths, opts)) {
         impl->core.reset();
         return false;
     }
@@ -973,7 +996,13 @@ bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
         impl->core->SetGraphics(&graphics);
     }
 
-    impl->caps = impl->core->GetCapabilities();
+    impl->more_mods =
+        is_ds && (!DsMods::List(own_dir).empty() ||
+                  !Mods::Default()
+                       .GetCatalog()
+                       .ForDsGame(impl->rom_info.game_code, impl->rom_info.header_crc16)
+                       .empty());
+    impl->TakeCaps();
     impl->last_frame = FrameOutput{};
     impl->page_before = false;
     impl->hidden_frames = 0;
@@ -1351,6 +1380,11 @@ std::string AltCoreHost::RomPath() const {
     return impl->core ? impl->rom_path : std::string{};
 }
 
+std::string AltCoreHost::RunningDsMod() const {
+    std::lock_guard lock(impl->core_mutex);
+    return impl->core ? impl->ds_mod : std::string{};
+}
+
 void AltCoreHost::ReloadMicrophone() {
     std::lock_guard lock(impl->core_mutex);
     if (impl->core) {
@@ -1468,7 +1502,7 @@ void AltCoreHost::SetScreenRotation(int deg) {
     std::lock_guard lock(impl->core_mutex);
     if (impl->core) {
         impl->core->SetScreenRotation(deg);
-        impl->caps = impl->core->GetCapabilities();
+        impl->TakeCaps();
         if (impl->callbacks.on_screen_metrics) {
             impl->callbacks.on_screen_metrics(impl->caps.screens);
         } else if (impl->callbacks.on_capabilities) {
@@ -1493,7 +1527,7 @@ void AltCoreHost::SetConsoleMode(bool dsi) {
     impl->last_frame = FrameOutput{}; // the core starts again
     impl->undo = {};                  // a state of the other console
     impl->core->SetConsoleMode(dsi);
-    impl->caps = impl->core->GetCapabilities();
+    impl->TakeCaps();
     impl->audio.Flush();
     if (impl->callbacks.on_capabilities) {
         impl->callbacks.on_capabilities(impl->caps);

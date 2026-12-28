@@ -196,9 +196,36 @@ struct CatalogEntry {
     bool Installable() const;
 };
 
+/// AzaharVR dsmods: a mod for a DS game, from the list's "ds_mods" (builds before it don't read
+/// that part). Its release has one patch (xdelta3 or BPS) for the player's own game file:
+///   {"id", "name", "title", "game_code": "YDQP", "header_crc16": "F9CC", "size": <bytes>,
+///    "sha256": <the game's>, "author", "licence", "homepage", "updated", "notes", "recommended",
+///    "source": {"type": "github_release", "repo", "tag", "asset_pattern"}}
+struct DsEntry {
+    std::string id;
+    std::string name;
+    std::string title;
+    std::string game_code;
+    u16 header_crc16 = 0;
+    u64 rom_size = 0;
+    std::string rom_sha256; // lower case
+    std::string author;
+    std::string licence;
+    std::string homepage;
+    std::string updated;
+    std::string notes;
+    bool recommended = false;
+    Source source; // GithubRelease
+};
+
 struct Catalog {
     int schema = 1;
     std::vector<CatalogEntry> mods;
+    std::vector<DsEntry> ds_mods; // AzaharVR dsmods
+    bool has_ds_mods = false;     ///< the list has that part, empty or not
+
+    /// The mods made for a DS game, by the game code and the CRC16 in its header.
+    std::vector<DsEntry> ForDsGame(std::string_view game_code, u16 header_crc16) const;
 
     const CatalogEntry* Find(std::string_view id) const;
 };

@@ -191,12 +191,12 @@ std::string SliderText(Id id, float value) {
     if (id == Id::KiuSubtitleSize) { // AzaharFrame kiu140
         return Format("%.0f%%", value);
     }
-    if (id == Id::LayerDepth && value < 0.5f) {
+    if ((id == Id::LayerDepth || id == Id::LockToHeadSmoothing) && value < 0.5f) {
         return "Off";
     }
     if (id == Id::Ds3dDepth || id == Id::ShaderStrength || id == Id::CrtCurvature ||
         id == Id::SuperResolutionSharpness || id == Id::EyeConvergenceSpeed ||
-        id == Id::FrameGenFlow || id == Id::GazeDimAmount) {
+        id == Id::FrameGenFlow || id == Id::GazeDimAmount || id == Id::LockToHeadSmoothing) {
         return Format("%.0f%%", value);
     }
     if (id == Id::AutosaveEvery) { // AzaharFrame autosave: the stop's minutes
@@ -605,6 +605,15 @@ std::vector<Row> AllRowsFor(Tab tab, const MenuModel& m, SettingsSection section
             }
         }
         rows.push_back(row(Id::FreeScreenPosition, RowKind::Switch, 0, m.free_screen_position));
+        rows.push_back(row(Id::LockToHead, RowKind::Switch, 0, m.lock_to_head));
+        if (m.lock_to_head) { // drops down under it while it is on
+            Row smooth = row(Id::LockToHeadSmoothing, RowKind::Slider);
+            const SliderRange hr = SliderFor(Id::LockToHeadSmoothing);
+            const float hv = std::clamp(static_cast<float>(m.lock_to_head_smoothing), hr.min, hr.max);
+            smooth.t = (hv - hr.min) / (hr.max - hr.min);
+            smooth.value = SliderText(Id::LockToHeadSmoothing, hv);
+            rows.push_back(smooth);
+        }
         rows.push_back(row(Id::MoveScreens, RowKind::Segmented, m.move_screens)); // AzaharFrame menu
         rows.push_back(row(Id::ScreenShape, RowKind::MenuButton, m.screen_shape));
         Row curve = row(Id::ScreenCurve, RowKind::Slider);
@@ -1396,6 +1405,8 @@ bool PerGameSetting(Id id) {
     case Id::GazeDimAmount:
     case Id::ScreenLayout:
     case Id::FreeScreenPosition:
+    case Id::LockToHead:
+    case Id::LockToHeadSmoothing:
     case Id::SecondaryScreenSize:
     case Id::ScreenCurve: // AzaharVR: per game too
     case Id::ScreenShape:
@@ -1852,7 +1863,8 @@ const std::vector<std::string>& OptionsFor(Id id) {
     static const std::vector<std::string> kReticle{"Off", "Left Controller", "Right Controller",
                                                    "Headset"}; // AzaharFrame input2: Headset
     static const std::vector<std::string> kAtEdge{"Follow", "Snap to Middle"};
-    static const std::vector<std::string> kMouseMode{"Secondary Screen", "Pointer"}; // padsui
+    static const std::vector<std::string> kMouseMode{"Secondary Screen", "Pointer",
+                                                      "Trackball"}; // padsui
     static const std::vector<std::string> kStatsAt{"In Front", "On Wrist"}; // statspos
     static const std::vector<std::string> kPage{"In Game", "Azahar's Window"};
     static const std::vector<std::string> kControlsSections{"Buttons", "Pointing", "Motion"};
@@ -2323,8 +2335,23 @@ int BackgroundValue(bool passthrough_ok, int index) {
     return !passthrough_ok && i == 1 ? 2 : i;
 }
 
-std::string BackgroundOptionTip(bool passthrough_ok, int index) {
-    return ExplainOption(Id::Background, BackgroundValue(passthrough_ok, index));
+Streamer StreamerOf(std::string_view runtime) {
+    return runtime.starts_with("VirtualDesktopXR") ? Streamer::VirtualDesktop
+           : runtime.starts_with("SteamVR")        ? Streamer::SteamVr
+                                                   : Streamer::Other;
+}
+
+std::string BackgroundOptionTip(bool passthrough_ok, int index, Streamer streamer) {
+    const int value = BackgroundValue(passthrough_ok, index);
+    if (value == 2 && streamer == Streamer::VirtualDesktop) { // draft
+        return "One flat colour, which VR Passthrough in Virtual Desktop's Streaming tab turns "
+               "into your room.";
+    }
+    if (value == 2 && streamer == Streamer::SteamVr) { // draft
+        return "One flat colour, which the chroma key in SteamVR's Settings > Play Area turns "
+               "into your room.";
+    }
+    return ExplainOption(Id::Background, value);
 }
 
 Lock SeeThroughSkyLock(bool passthrough_ok, int background) {
@@ -2397,6 +2424,10 @@ std::string LabelFor(Id id) {
         return "Secondary Screen Size";
     case Id::FreeScreenPosition: // draft label
         return "Free Screen Position";
+    case Id::LockToHead: // draft
+        return "Lock to Head";
+    case Id::LockToHeadSmoothing: // draft
+        return "Smoothing";
     case Id::MoveScreens:
         return "Detach Screens";
     case Id::TouchpadTouch: // AzaharFrame menuux
@@ -3265,6 +3296,10 @@ std::string ExplainFor(Id id) {
         return "How large the Secondary Screen is.";
     case Id::FreeScreenPosition: // draft tooltip
         return "Move the screen anywhere in space instead of locking it to the centre track.";
+    case Id::LockToHead: // draft
+        return "The screens stay in front of you wherever you look, except in Immersive mode.";
+    case Id::LockToHeadSmoothing: // draft
+        return "How gently the screens follow your head; Off keeps them fixed to it.";
     case Id::ImmersiveOffset:
         return "Moves the immersive screen to fit your lenses, in every game.";
     case Id::ShowStats:
@@ -3276,7 +3311,7 @@ std::string ExplainFor(Id id) {
     case Id::Background:
         return "What shows behind the screens.";
     case Id::KeyColor: // AzaharVR passthrough
-        return "The colour Virtual Desktop or OBS removes to show your room.";
+        return "The colour Virtual Desktop, SteamVR or OBS removes to show your room.";
     case Id::SeeThroughSky:
         return "Shows the Background where the game draws only its sky, so its world sits in "
                "your room.";
@@ -3761,6 +3796,9 @@ SliderRange SliderFor(Id id) {
     }
     if (id == Id::EyeConvergenceSpeed) {
         return {5.0f, 100.0f, 5.0f};
+    }
+    if (id == Id::LockToHeadSmoothing) {
+        return {0.0f, 100.0f, 5.0f};
     }
     if (id == Id::GazeDimAmount) { // 0 to 100 %, steps of 10, 70 the default (owner 2026-12-08)
         return {0.0f, 100.0f, 10.0f};
@@ -5563,10 +5601,12 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
         const float own_x0 = c.x0 + LabelRoom(kit, model, r.id, view.tab) + kLabelGap; // useglobal
         const bool row_hit = r.kind == RowKind::Switch || r.kind == RowKind::Link;
         if (row.y1 > list.y0 && row.y0 < list.y1) {
-            // AzaharFrame kiufire: Trigger Layout's label says what the chosen layout does.
+            // AzaharFrame kiufire: Trigger Layout's label says what the chosen layout does (greyed
+            // out, why it is, as every row's).
             anchors.push_back({r.id, c.x0, std::max(row.y0, list.y0) + 6.0f, r.lock, -1, -1.0f,
-                               r.id == Id::TriggerLayout ? ExplainOption(r.id, r.selected)
-                                                         : std::string()});
+                               r.id == Id::TriggerLayout && enabled
+                                   ? ExplainOption(r.id, r.selected)
+                                   : std::string()});
         }
         if (row_hit && enabled) {
             kit.StateLayer(row, 16.0f, Tok::kOnSurface, StateOf(view, whole));
@@ -5640,7 +5680,8 @@ float TabMenu::DrawRowItems(Kit& kit, const MenuModel& model, const MenuView& vi
                                             e[static_cast<std::size_t>(i + 1)]) *
                                                0.5f,
                                            r.id == Id::Background
-                                               ? BackgroundOptionTip(model.passthrough_ok, i)
+                                               ? BackgroundOptionTip(model.passthrough_ok, i,
+                                                                     model.streamer)
                                                : ExplainOption(r.id, i)});
                     }
                 }

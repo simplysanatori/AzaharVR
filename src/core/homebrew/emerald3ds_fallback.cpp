@@ -664,6 +664,7 @@ bool SaveChoices(const std::string& path, const Choices& choices) {
     {
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         out << choices.ToJson();
+        out.close(); // a full disk may only show here
         if (!out) {
             return false;
         }

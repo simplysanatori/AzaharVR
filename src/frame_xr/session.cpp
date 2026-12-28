@@ -239,18 +239,28 @@ bool Runtime::SyncExtensionPassthrough(bool want) {
                 }
             }
             if (!fb_passthrough_running) {
+                // A start that failed is tried again about once a second, logged the first time.
+                constexpr uint32_t kRetryFrames = 90;
+                if (fb_start_failed_frames != 0 && fb_start_failed_frames++ < kRetryFrames) {
+                    return false;
+                }
                 const XrResult sr = xr.xrPassthroughStartFB(fb_passthrough);
                 const XrResult rr = xr.xrPassthroughLayerResumeFB(fb_passthrough_layer);
                 if (XR_FAILED(sr) || XR_FAILED(rr)) {
-                    LOG_ERROR(Frontend, "xr: starting FB passthrough: {} / {}", ResultName(sr),
-                              ResultName(rr));
+                    if (fb_start_failed_frames == 0) {
+                        LOG_ERROR(Frontend, "xr: starting FB passthrough: {} / {}",
+                                  ResultName(sr), ResultName(rr));
+                    }
+                    fb_start_failed_frames = 1;
                     return false;
                 }
+                fb_start_failed_frames = 0;
                 fb_passthrough_running = true;
                 LOG_INFO(Frontend, "xr: XR_FB_passthrough started");
             }
             return fb_passthrough_layer != XR_NULL_HANDLE;
         }
+        fb_start_failed_frames = 0;
         if (fb_passthrough_running) {
             if (fb_passthrough_layer && xr.xrPassthroughLayerPauseFB) {
                 xr.xrPassthroughLayerPauseFB(fb_passthrough_layer);
@@ -281,12 +291,12 @@ bool Runtime::SyncExtensionPassthrough(bool want) {
                 if (XR_FAILED(r)) {
                     LOG_ERROR(Frontend, "xr: xrCreatePassthroughHTC: {}", ResultName(r));
                     htc_passthrough_supported = false;
+                    // AzaharVR pcpt: Virtual Desktop's runtime lists XR_HTC_passthrough with
+                    // the XR Elite but answers XR_ERROR_FUNCTION_UNSUPPORTED, and the handle
+                    // came back set anyway (destroyed at the session's end, and the menu's
+                    // dim taken as off for passthrough): there is no passthrough to keep.
+                    htc_passthrough = XR_NULL_HANDLE;
                     if constexpr (Common::FrameProduct::kPc) {
-                        // AzaharVR pcpt: Virtual Desktop's runtime lists XR_HTC_passthrough with
-                        // the XR Elite but answers XR_ERROR_FUNCTION_UNSUPPORTED, and the handle
-                        // came back set anyway (destroyed at the session's end, and the menu's
-                        // dim taken as off for passthrough): there is no passthrough to keep.
-                        htc_passthrough = XR_NULL_HANDLE;
                         LOG_WARNING(Frontend,
                                     "xr: the runtime lists XR_HTC_passthrough but cannot start "
                                     "it: Background Passthrough is not offered; try Chroma Key "
@@ -778,6 +788,19 @@ bool Runtime::CreateSession() {
         rs.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_STAGE; // optional: none is fine
         if (XR_FAILED(xr.xrCreateReferenceSpace(session, &rs, &stage_space))) {
             stage_space = XR_NULL_HANDLE;
+        }
+        // AzaharVR pcpt: Virtual Desktop lists XR_HTC_passthrough with an XR Elite and cannot start
+        // it: asked now, so the menu never offers a Passthrough that shows nothing.
+        if (htc_passthrough_supported && runtime_name.starts_with("VirtualDesktopXR")) {
+            XrPassthroughCreateInfoHTC ci{XR_TYPE_PASSTHROUGH_CREATE_INFO_HTC};
+            ci.form = XR_PASSTHROUGH_FORM_PLANAR_HTC;
+            XrPassthroughHTC probe = XR_NULL_HANDLE;
+            const XrResult pr = xr.xrCreatePassthroughHTC(session, &ci, &probe);
+            htc_passthrough_supported = XR_SUCCEEDED(pr);
+            if (htc_passthrough_supported) {
+                xr.xrDestroyPassthroughHTC(probe);
+            }
+            LOG_INFO(Frontend, "xr: Virtual Desktop's XR_HTC_passthrough: {}", ResultName(pr));
         }
     }
 
