@@ -41,6 +41,10 @@
 #pragma warning(push, 0)
 #endif
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#define PRINTF_ATTRIBUTE(x, y) /* the default is GCC's __attribute__ */
+#endif
+
 #include "xdelta3/xdelta3.c"
 
 #if defined(__clang__) || defined(__GNUC__)
