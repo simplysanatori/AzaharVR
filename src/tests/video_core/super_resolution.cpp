@@ -48,6 +48,58 @@ TEST_CASE("SuperResOutputSize handles portrait 3DS and landscape DS/GBA without 
           std::pair<u32, u32>{960, 1600});
 }
 
+TEST_CASE("PostProcessOutputSize caps the 3DS's turned pictures like upright ones",
+          "[video_core][super_resolution]") {
+    using Vulkan::PostProcessOutputSize;
+    using Vulkan::PostShaderId;
+    const auto id = PostShaderId::DotMatrix;
+    CHECK(PostProcessOutputSize(240, 400, 960, 1600, id) == std::pair<u32, u32>{960, 1600});
+    CHECK(PostProcessOutputSize(240, 320, 960, 1280, id) == std::pair<u32, u32>{960, 1280});
+    CHECK(PostProcessOutputSize(240, 400, 240, 400, id) == std::pair<u32, u32>{960, 1600});
+    CHECK(PostProcessOutputSize(240, 400, 1440, 2400, id) == std::pair<u32, u32>{960, 1600});
+    CHECK(PostProcessOutputSize(256, 192, 2048, 1536, id) == std::pair<u32, u32>{1600, 1200});
+}
+
+TEST_CASE("The passes read the shown part of a surface along the right axes",
+          "[video_core][super_resolution]") {
+    using Rect = Common::Rectangle<float>;
+    CHECK(Vulkan::PassUvRect(Rect{0.0f, 0.0f, 1.0f, 1.0f}) ==
+          std::array<float, 4>{0.0f, 0.0f, 1.0f, 1.0f});
+    // A 240 wide picture in a surface 256 wide: u ends at 0.9375, v is whole
+    CHECK(Vulkan::PassUvRect(Rect{0.0f, 0.0f, 1.0f, 0.9375f}) ==
+          std::array<float, 4>{0.0f, 0.0f, 0.9375f, 1.0f});
+}
+
+TEST_CASE("UsedBindings finds what a custom shader reads", "[video_core][super_resolution]") {
+    const auto used = [](std::string_view body) {
+        const std::string code = std::string{R"(#version 450
+layout(set = 0, binding = 2) uniform sampler2D Source;
+layout(set = 0, binding = 4) uniform sampler2D PassOutput0;
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 color;
+vec4 Read(sampler2D s) { return texture(s, uv); }
+)"} + std::string{body};
+        const auto spv = Vulkan::CompileGLSL(code, vk::ShaderStageFlagBits::eFragment);
+        REQUIRE_FALSE(spv.empty());
+        return Vulkan::UsedBindings(spv);
+    };
+    CHECK(used("void main() { color = texture(Source, uv); }") == std::vector<u32>{2});
+    CHECK(used("void main() { color = texture(Source, uv) + texture(PassOutput0, uv); }") ==
+          std::vector<u32>{2, 4});
+    CHECK(used("void main() { color = texture(Source, uv) + Read(PassOutput0); }") ==
+          std::vector<u32>{2, 4});
+    CHECK(Vulkan::UsedBindings({}).empty());
+}
+
+TEST_CASE("SplitSlangSource keeps Original apart from OriginalHistory",
+          "[video_core][super_resolution]") {
+    const std::string original = "layout(set = 0, binding = 3) uniform sampler2D Original;\n";
+    const std::string history = "layout(set = 0, binding = 5) uniform sampler2D OriginalHistory1;\n";
+    CHECK(Vulkan::SplitSlangSource(original + history).original_binding == 3);
+    CHECK(Vulkan::SplitSlangSource(history + original).original_binding == 3);
+    CHECK(Vulkan::SplitSlangSource(history).original_binding == 5);
+}
+
 TEST_CASE("Super Resolution built-in GLSL shaders compile to valid SPIR-V",
           "[video_core][super_resolution]") {
     const auto cas_spv = Vulkan::CompileGLSL(Vulkan::SuperResFragSource(SuperResMode::AmdCas),

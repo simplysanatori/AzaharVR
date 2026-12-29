@@ -23,6 +23,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <boost/serialization/shared_ptr.hpp>
 #include <boost/serialization/split_member.hpp>
 #include <boost/serialization/vector.hpp>
 #include "common/common_types.h"
@@ -354,6 +355,7 @@ private:
         ar & current_timer;
         if (Archive::is_loading::value) {
             event_queue_locked = true;
+            UpdateClockSpeed(clock_percentage); // the loaded timers are new ones, at 100%
         }
     }
     friend class boost::serialization::access;

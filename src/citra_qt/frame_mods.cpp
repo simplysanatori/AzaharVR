@@ -62,6 +62,25 @@ namespace Menu = FrameXr::Menu;
 
 namespace {
 
+/// A job's result when it threw. These say success by default; the others' default is a failure.
+template <typename T>
+void JobThrew(T&) {}
+void JobThrew(Mods::InstallOutcome& o) {
+    o.result = Mods::InstallResult::Error;
+    o.error = "Stopped by an error";
+}
+void JobThrew(Mods::RemoveOutcome& o) {
+    o.ok = false;
+    o.error = "Stopped by an error";
+}
+void JobThrew(std::string& error) { // the hand model's: empty is success
+    error = "Stopped by an error";
+}
+void JobThrew(Mods::Zip::Outcome& o) {
+    o.result = Mods::Zip::Outcome::Result::Error;
+    o.error = "Stopped by an error";
+}
+
 /// `work` on a thread of its own, then `done` with its result on the GUI thread (if `self` is
 /// still there).
 template <typename Work, typename Done>
@@ -70,14 +89,16 @@ void OffThread(FrameMods* self, Work work, Done done) {
     std::thread([guard, work = std::move(work), done = std::move(done)] {
         // AzaharFrame jsoncrash: an exception out of the job (a bad file, a JSON type error) was
         // an uncaught exception on a thread of its own: std::terminate, the whole app gone.
-        // The job's result type is default-constructible: its "empty" answer is the failure.
+        // The job's result type is default-constructible: JobThrew makes that the failure.
         decltype(work()) result{};
         try {
             result = work();
         } catch (const std::exception& e) {
             LOG_ERROR(Frontend, "xr: mods: a background job failed: {}", e.what());
+            JobThrew(result);
         } catch (...) {
             LOG_ERROR(Frontend, "xr: mods: a background job failed");
+            JobThrew(result);
         }
         QMetaObject::invokeMethod(
             qApp,
@@ -1147,7 +1168,7 @@ void FrameMods::RefreshPacks() {
         [this, tid](const std::tuple<std::shared_ptr<CustomTex::Layers::Game>,
                                      std::map<std::string, CustomTex::Deletion::Target>,
                                      std::map<std::string, PackParts>>& result) {
-            if (tid != title_id) {
+            if (tid != title_id || !std::get<0>(result)) { // null: the job threw
                 return;
             }
             layers = std::get<0>(result);
@@ -2148,6 +2169,10 @@ struct Opened {
     std::shared_ptr<Zip::Job> job;
     std::string error;
 };
+void JobThrew(Opened& o) {
+    o.job = std::make_shared<Zip::Job>();
+    o.error = "Stopped by an error";
+}
 
 } // namespace
 

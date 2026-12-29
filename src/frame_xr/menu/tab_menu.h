@@ -72,7 +72,7 @@ enum class Id : int {
     SwapScreens,
     HideBottomScreen,
     GazeDimSecondary, ///< Gaze-aware secondary screen / PokeDaisy dimming (switch)
-    GazeDimAmount,    ///< how much it dims, 10 to 90 % (slider, under it while on)
+    GazeDimAmount,    ///< how much it dims, 0 to 100 % (slider, under it while on)
     ScreenLayout, ///< AzaharFrame layout
     PrimaryScreenSize,
     SecondaryScreenSize,
@@ -814,7 +814,7 @@ struct MenuModel {
     bool holo_window = false;             ///< vr_holo_window
     int eye_convergence_speed = 25;       ///< vr_eye_convergence_speed (5..100%)
     bool gaze_dim_secondary = false;      ///< vr_gaze_dim_secondary
-    int gaze_dim_amount = 70;             ///< vr_gaze_dim_amount (10..90 %)
+    int gaze_dim_amount = 70;             ///< vr_gaze_dim_amount (0..100 %)
     // AzaharFrame autosave: the running game's values (Per-Game, else Global)
     bool autosave = false;
     int autosave_every = 2; ///< index into kAutosaveEvery
@@ -959,6 +959,8 @@ constexpr bool TabHasScope(Tab tab) {
 /// The Controls tab's per-game rows (in the order they show; At Edge and Reticle Speed only show
 /// while the reticle is on, but are counted and cleared all the same).
 const std::vector<Id>& ControlsScopeRows();
+/// The folder above `folder` ('/' between names): "C:/Users" gives "C:/", "/home" gives "/".
+std::string ParentFolder(const std::string& folder);
 /// AzaharFrame kiurows: whether an Aiming row does something only in Kid Icarus: Uprising (it reads
 /// that game's memory or feeds Angel's Aim alone): on the Angel's Aim page only, never on the
 /// Controls tab, with its saved value untouched.

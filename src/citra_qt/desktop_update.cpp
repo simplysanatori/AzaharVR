@@ -278,7 +278,8 @@ bool SpawnApplyScript(const QString& stage_dir, const QString& extracted_root,
         return false;
     }
 
-    // Launch hidden with CREATE_NO_WINDOW; /S with doubled quotes handles spaces in script_path.
+    // Launch hidden with CREATE_NO_WINDOW (not DETACHED_PROCESS too: Windows then gives cmd no
+    // console, chcp does nothing, and a path with an accent is misread); /S with doubled quotes handles spaces in script_path.
     std::wstring cmdline =
         L"cmd.exe /S /C \"\"" + QDir::toNativeSeparators(script_path).toStdWString() + L"\"\"";
     STARTUPINFOW si{};
@@ -287,7 +288,7 @@ bool SpawnApplyScript(const QString& stage_dir, const QString& extracted_root,
     si.wShowWindow = SW_HIDE;
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(nullptr, cmdline.data(), nullptr, nullptr, FALSE,
-                        CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr, &si, &pi)) {
+                        CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
         return false;
     }
     CloseHandle(pi.hThread);
@@ -481,8 +482,7 @@ Result Run(QWidget* parent, const std::string& tag) {
                 return;
             }
 
-            // 2) Verify SHA-256 against SHA256SUMS (required on Steam Frame; verified when
-            // published on PCVR).
+            // 2) Verify SHA-256 against SHA256SUMS: a file it doesn't list isn't installed.
             state.store(kStateVerifying);
             bool sha_verified = false;
             if (!sums_url.empty()) {
@@ -512,16 +512,12 @@ Result Run(QWidget* parent, const std::string& tag) {
                     }
                 }
             }
-#if defined(__linux__) && defined(__aarch64__)
             if (!sha_verified) {
                 LOG_ERROR(Frontend, "Auto-update: SHA256SUMS missing or lacks entry for {}",
                           filename);
                 state.store(kStateNotDownloaded);
                 return;
             }
-#else
-            (void)sha_verified;
-#endif
 
             // 3) Pre-extract and validate the archive before quitting.
             state.store(kStateExtracting);

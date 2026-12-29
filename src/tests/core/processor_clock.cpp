@@ -6,9 +6,11 @@
 // (rfandango/azahar-rf), src/tests/core/core_timing.cpp.
 
 #include <chrono>
+#include <sstream>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "common/archives.h"
 #include "core/core_timing.h"
 #include "core/heuristics/clock_governor_policy.h"
 
@@ -62,6 +64,21 @@ TEST_CASE("Processor clock: the fraction of a tick is carried at 804 MHz", "[cor
     const s64 both = Counted(timing, 12000, 1);
     CHECK(both >= 999);
     CHECK(both <= 1001);
+}
+
+TEST_CASE("Processor clock: a loaded state keeps CPU Clock Speed", "[core]") {
+    const Core::Timing saved(1, 400, 0);
+    std::stringstream stream{std::ios_base::in | std::ios_base::out | std::ios_base::binary};
+    {
+        oarchive oa{stream};
+        oa << saved;
+    }
+    Core::Timing loaded(1, 400, 0);
+    {
+        iarchive ia{stream};
+        ia >> loaded;
+    }
+    CHECK(Counted(loaded, 300, 4) == 300);
 }
 
 TEST_CASE("Processor clock: what the governor makes of a stretch", "[core]") {

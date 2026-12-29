@@ -1179,6 +1179,7 @@ void Runtime::FrameLoop() {
     }
     Vis::PathChoice proj_choice; // AzaharFrame projdef
     Vis::SayOnChange<std::pair<bool, bool>> diorama_said; ///< set, and with layers
+    bool frame_gen_game_on = false;        ///< a game ran at the last frame (look for the DLL again)
     Vis::SayOnChange<bool> frame_gen_said; ///< AzaharVR: a stored mode where it isn't offered
     Vis::ProjScreens proj;
     // The top screen's quads, sent instead while the projection layer has no image with it yet.
@@ -1472,6 +1473,13 @@ void Runtime::FrameLoop() {
                      "headset ({}=1 offers it): off", frame_gen_stored,
                      Vis::kFrameGenStandaloneSwitch);
         }
+        // Another game: a Lossless.dll put there since is found (a missing one ends the looking)
+        const bool game_on_now = screens_state.GameOn();
+        if (game_on_now && !frame_gen_game_on &&
+            Vis::GetFrameGenState() == Vis::FrameGenState::MissingDll) {
+            Vis::RequestFrameGenRecheck();
+        }
+        frame_gen_game_on = game_on_now;
         const Vis::FrameGenState fg_state = Vis::GetFrameGenState();
         if (!frame_gen_setting && fg_state != Vis::FrameGenState::Off) {
             Vis::SetFrameGenState(Vis::FrameGenState::Off);

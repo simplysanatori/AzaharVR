@@ -34,6 +34,27 @@ float Alpha(float cutoff_hz, float dt) {
 
 } // namespace
 
+void GazeTriggers::Take(Owner& owner, float press, bool starts) {
+    if (press <= BottomScreenReticle::kTriggerRelease) {
+        owner = Owner::None;
+    } else if (owner == Owner::None && press >= BottomScreenReticle::kTriggerPress) {
+        owner = starts ? Owner::Touch : Owner::Game;
+    }
+}
+
+GazeTriggers::Out GazeTriggers::Update(const std::array<float, kNumHands>& trigger,
+                                       const std::array<float, kNumHands>& trackpad, bool gazing,
+                                       bool starts) {
+    Out out;
+    for (std::size_t h = 0; h < trigger_.size(); h++) {
+        Take(trigger_[h], trigger[h], starts);
+        Take(trackpad_[h], trackpad[h], starts);
+        out.touch |= gazing && (trigger_[h] == Owner::Touch || trackpad_[h] == Owner::Touch);
+        out.swallow[h] = trigger_[h] == Owner::Touch || (gazing && trigger_[h] != Owner::Game);
+    }
+    return out;
+}
+
 namespace {
 std::atomic<bool> g_rezero{false};
 }

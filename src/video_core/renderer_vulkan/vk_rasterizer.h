@@ -177,7 +177,7 @@ private:
     float HudShiftFor(const Framebuffer* framebuffer, bool right_draw);
     /// A texture unit's image and sampler, kept for DrawRightEye. `copy`: the surface's copy view.
     void EyeUnit(vk::DescriptorSet set, u32 unit, vk::ImageView view, vk::Sampler sampler,
-                 Surface* surface = nullptr, bool copy = false);
+                 VideoCore::SurfaceId surface = {}, bool copy = false);
     /// AzaharVR: every kept sky dropped.
     void KiuSkyDrop();
 
@@ -307,7 +307,7 @@ private:
         bool bound = false;
         vk::ImageView view;
         vk::Sampler sampler;
-        Surface* surface = nullptr;
+        VideoCore::SurfaceId surface{}; ///< an id: the next unit's lookup can move the surfaces
         bool copy = false;
     };
     std::array<EyeUnitBound, 4> eye_units{}; ///< SyncTextureUnits's, units 0-3

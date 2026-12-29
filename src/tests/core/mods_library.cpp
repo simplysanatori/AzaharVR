@@ -1402,6 +1402,39 @@ TEST_CASE("Mods: version chip catalog fields are checked", "[mods]") {
     REQUIRE(warnings.size() == 3);
 }
 
+TEST_CASE("Mods: a wrong type costs that entry only", "[mods]") {
+    std::vector<std::string> warnings;
+    const auto c = ParseCatalog(R"({"mods":[
+      {"id":"ok","name":"x","title_ids":["0004000000033500"],"source":{"type":"owner_repo_path","path":"a"}},
+      {"id":"null","name":"x","title_ids":["0004000000033500"],"verified":null,
+       "source":{"type":"owner_repo_path","path":"a"}},
+      {"id":"key","name":"x","title_ids":["0004000000033500"],"source":{"type":"owner_repo_path","path":"a"},
+       "version_chip":{"label":"1.0","code_crc32":{"zzzzzzzzzzzzzzzz":["9d9683e5"]}}}]})",
+                                nullptr, &warnings);
+    REQUIRE(c.has_value());
+    REQUIRE(c->mods.size() == 2);
+    CHECK(c->mods[1].id == "null");
+    CHECK_FALSE(c->mods[1].verified);
+    CHECK(warnings.size() == 1);
+}
+
+TEST_CASE("Mods: a file name that isn't UTF-8 fails the install, not the app", "[mods]") {
+    const std::string dir = TempDir("badname");
+    FakeNet net;
+    auto library = MakeLibrary(dir, net);
+    const std::string api = "https://api.github.com/repos/a/reframed/releases/latest";
+    const std::string url = "https://github.com/a/reframed/releases/download/v2.5.1/Reframed-2.5.1-Mods.zip";
+    const std::string folder = "North-America/load/mods/0004000000033500/";
+    net.Ok(api, ReleaseJson("v2.5.1", "Reframed-2.5.1-Mods.zip", url));
+    net.Ok(url, MakeZip({{folder + "romfs/\x82.bin", "x"}}));
+    CHECK(library.Install(kTid, "reframed").result == InstallResult::Error);
+    CHECK(library.GetState().phase == State::Phase::Failed);
+    CHECK_FALSE(fs::exists(dir + "mod-library/" + kTidText + "/reframed"));
+    CHECK(library.ListLoaded(kTid).empty());
+    net.Ok(url, MakeZip({{folder + "romfs/a.bin", "x"}}));
+    CHECK(library.Install(kTid, "reframed").result == InstallResult::Ok);
+}
+
 TEST_CASE("Mods: code CRC32s per title ID", "[mods]") {
     const auto c = ParseCatalog(R"({"mods":[
       {"id":"t","name":"x","title_ids":["0004000000033500","0004000000033600"],

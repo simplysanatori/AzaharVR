@@ -224,13 +224,13 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
         {motion_combo});
     layout->addWidget(motion_row);
 
-    // AzaharFrame vrvis: global only (Settings::values.vr_show_controllers, vr_show_stats).
+    // AzaharFrame vrvis: the global values (a game's own are set in the in-game menu).
     show_controllers_check = new QCheckBox(tr("Show Controllers"), this);
     show_controllers_check->setObjectName(QStringLiteral("frame_vr_show_controllers_check"));
     show_controllers_check->setToolTip(
         tr("Shows the Steam Frame controllers in VR. They hide when you put them down."));
     layout->addWidget(show_controllers_check);
-    // AzaharFrame ctrlfront: global only. Values 0..3 are
+    // AzaharFrame ctrlfront: the global value. Values 0..3 are
     // Settings::values.vr_controllers_in_front (frame_xr/vis/model_plane.h).
     controllers_in_front_combo = new QComboBox(this);
     controllers_in_front_combo->addItem(tr("Off"));
@@ -624,6 +624,8 @@ void ConfigureFrameVr::SetupPerGameUI() {
         hint(shape_combo, Settings::values.vr_top_aspect.UsingGlobal());
         hint(background_combo, Settings::values.vr_background.UsingGlobal());
         hint(key_color_combo, Settings::values.vr_chroma_key_color.UsingGlobal());
+        hint(show_controllers_check, Settings::values.vr_show_controllers.UsingGlobal());
+        hint(controllers_in_front_combo, Settings::values.vr_controllers_in_front.UsingGlobal());
         hint(screen_layout_combo, Settings::values.vr_screen_layout.UsingGlobal());
         hint(curve_combo, Settings::values.vr_screen_curve.UsingGlobal());
         hint(fov_spin, Settings::values.vr_immersive_game_fov.UsingGlobal());
@@ -805,9 +807,9 @@ void ConfigureFrameVr::SetConfiguration() {
             static_cast<int>(std::min<u32>(Settings::values.vr_background.GetValue(true), 2)));
         key_color_combo->setCurrentIndex(static_cast<int>( // AzaharVR passthrough
             std::min<u32>(Settings::values.vr_chroma_key_color.GetValue(true), 2)));
-        show_controllers_check->setChecked(Settings::values.vr_show_controllers.GetValue());
+        show_controllers_check->setChecked(Settings::values.vr_show_controllers.GetValue(true));
         controllers_in_front_combo->setCurrentIndex(static_cast<int>(
-            std::min<u32>(Settings::values.vr_controllers_in_front.GetValue(), 3))); // ctrlfront
+            std::min<u32>(Settings::values.vr_controllers_in_front.GetValue(true), 3))); // ctrlfront
         show_stats_check->setChecked(Settings::values.vr_show_stats.GetValue());
         stats_position_combo->setCurrentIndex(
             static_cast<int>(Settings::values.vr_stats_position.GetValue())); // statspos
@@ -1023,9 +1025,20 @@ void ConfigureFrameVr::ApplyConfiguration() {
             kc.SetValue(static_cast<u32>(std::max(key_color_combo->currentIndex(), 0)));
             kc.SetGlobal(!kc_own);
         }
-        Settings::values.vr_show_controllers.SetValue(show_controllers_check->isChecked());
-        Settings::values.vr_controllers_in_front.SetValue(
-            static_cast<u32>(controllers_in_front_combo->currentIndex())); // AzaharFrame ctrlfront
+        {
+            auto& s = Settings::values.vr_show_controllers;
+            const bool own = !s.UsingGlobal();
+            s.SetGlobal(true);
+            s.SetValue(show_controllers_check->isChecked());
+            s.SetGlobal(!own);
+        }
+        {
+            auto& s = Settings::values.vr_controllers_in_front;
+            const bool own = !s.UsingGlobal();
+            s.SetGlobal(true);
+            s.SetValue(static_cast<u32>(controllers_in_front_combo->currentIndex()));
+            s.SetGlobal(!own);
+        }
         Settings::values.vr_show_stats.SetValue(show_stats_check->isChecked());
         Settings::values.vr_stats_position.SetValue(
             static_cast<u32>(stats_position_combo->currentIndex())); // AzaharFrame statspos

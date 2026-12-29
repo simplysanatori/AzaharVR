@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include "frame_xr/input/input_frame.h"
 #include "frame_xr/input/types.h"
@@ -215,6 +216,31 @@ private:
     State state_ = State::Touch;
     int64_t since_ns_ = 0;
     Vec2f last_push_; ///< the floor toward the edge that pushed last (Return)
+};
+
+/// Eye Gaze: whose a trigger's pull is, from the press to the release: the touch's when the eyes
+/// were on the bottom screen as it was pulled, else the game's. Looking away and back changes
+/// nothing for a trigger already held.
+class GazeTriggers {
+public:
+    struct Out {
+        bool touch = false;                     ///< touches where the eyes are (while gazing)
+        std::array<bool, kNumHands> swallow{};  ///< the game doesn't get this hand's trigger
+    };
+    /// Each hand's trigger, and its trackpad pressed as one (an owner each: on some controllers the
+    /// trackpad is the D-Pad, and holding it says nothing about the trigger). `gazing`: the eyes are
+    /// on the bottom screen. `starts`: a pull that begins now is a touch (also in a blink there).
+    Out Update(const std::array<float, kNumHands>& trigger,
+               const std::array<float, kNumHands>& trackpad, bool gazing, bool starts);
+    void Reset() {
+        *this = {};
+    }
+
+private:
+    enum class Owner : uint8_t { None, Touch, Game };
+    static void Take(Owner& owner, float press, bool starts);
+    std::array<Owner, kNumHands> trigger_{};
+    std::array<Owner, kNumHands> trackpad_{};
 };
 
 ReticleAim ReticleAimOf(const HandInput& hand);

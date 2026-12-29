@@ -312,6 +312,9 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_synthetic_3d.SetGlobal(true);
     values.vr_hud_depth.SetGlobal(true);
     values.vr_convergence.SetGlobal(true);
+    values.vr_eye_tracked_convergence.SetGlobal(true);
+    values.vr_holo_window.SetGlobal(true);
+    values.vr_eye_convergence_speed.SetGlobal(true);
     values.vr_stereo_debug_tint.SetGlobal(true); // AzaharVR passthrough
     values.vr_camera_zoom.SetGlobal(true);
     values.vr_immersive_pullback.SetGlobal(true);
@@ -324,6 +327,8 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_immersive_world_set.SetGlobal(true);
     values.vr_immersive_eye_per_far.SetGlobal(true);
     values.vr_hide_bottom_screen.SetGlobal(true);
+    values.vr_gaze_dim_secondary.SetGlobal(true);
+    values.vr_gaze_dim_amount.SetGlobal(true);
     values.vr_top_aspect.SetGlobal(true);
     values.vr_screen_gap.SetGlobal(true);
     values.vr_immersive_game_fov.SetGlobal(true);

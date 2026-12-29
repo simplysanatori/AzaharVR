@@ -32,6 +32,7 @@
 
 #include "common/common_types.h"
 #include "common/math_util.h"
+#include "video_core/rasterizer_cache/slot_id.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 
 namespace VideoCore {
@@ -62,10 +63,11 @@ public:
     void MarkSource(const Surface& color);
     bool IsSource(const Surface& color) const;
     /// The source being drawn now, for the convergence probe (RasterizerVulkan::EyeSceneProbe);
-    /// cleared when one of its surfaces goes.
+    /// cleared when one of its surfaces goes. Ids: the record outlives its draw, and the cache
+    /// moves its surfaces when it grows.
     struct Scene {
-        Surface* color = nullptr;
-        Surface* depth = nullptr;
+        VideoCore::SurfaceId color{};
+        VideoCore::SurfaceId depth{};
         Common::Rectangle<u32> rect{};
     };
     Scene& SceneNow() {
@@ -122,7 +124,7 @@ public:
     void DropEyes();
     /// The surface goes: the cache makes it again from guest memory (an upload of what it held),
     /// so its right eye stays as it is for the next surface of the same buffer.
-    void Forget(const Surface& left);
+    void Forget(const Surface& left, VideoCore::SurfaceId id);
     /// True 3D was turned off: every right eye goes.
     void Clear();
 

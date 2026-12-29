@@ -575,7 +575,14 @@ bool Library::WriteManifest(const std::string& dir, const Manifest& m) const {
     if (!m.ctgp7_files.empty()) {
         j["ctgp7_files"] = m.ctgp7_files; // AzaharFrame ctgp7
     }
-    return Common::WriteFileAtomic(dir + "manifest.json", j.dump(2) + "\n"); // AzaharFrame harden: fsynced, atomic
+    std::string text;
+    try {
+        text = j.dump(2) + "\n";
+    } catch (const nlohmann::json::exception& e) { // a file name in the archive that isn't UTF-8
+        LOG_ERROR(Frontend, "Mods: the manifest of {} can't be written: {}", m.id, e.what());
+        return false;
+    }
+    return Common::WriteFileAtomic(dir + "manifest.json", text); // AzaharFrame harden: fsynced, atomic
 }
 
 void Library::SetState(State::Phase phase, const std::string& mod_id, const std::string& text) {
@@ -902,10 +909,27 @@ bool Library::DownloadMegaFolder(const CatalogEntry& entry, u64 title_id, std::s
         }
         total += f->size;
     }
-    const fs::path mega_dir = fs::path(WorkDir(entry.id)) / "mega";
+    const std::string work = WorkDir(entry.id);
+    const fs::path mega_dir = fs::path(work) / "mega";
     std::error_code ec;
+    // What the kept files were downloaded from, as parts.txt: another list starts over
+    std::vector<std::string> lines;
+    for (const auto* f : picks) {
+        lines.push_back(fmt::format("{}\t{}\t{}\n", f->handle, f->size, f->path));
+    }
+    std::sort(lines.begin(), lines.end());
+    std::string list;
+    for (const std::string& line : lines) {
+        list += line;
+    }
+    std::string kept;
+    const bool same = ReadFile(work + "mega.txt", kept) && kept == list;
+    if (!same) {
+        fs::remove_all(mega_dir, ec);
+        ec.clear();
+    }
     fs::create_directories(mega_dir, ec);
-    if (ec) {
+    if (ec || (!same && !Common::WriteFileAtomic(work + "mega.txt", list))) {
         error = "Cannot write the download folder";
         return false;
     }
@@ -1462,8 +1486,15 @@ bool Library::DownloadParts(const CatalogEntry& entry, u64 title_id, std::string
             fs::create_directories(out_dir, ec);
             std::set<std::string> used;
             for (std::size_t i = 0; i < files.size(); ++i) {
-                std::string name = names[i].empty() ? fmt::format("part{:03}", i + 1) : names[i];
-                if (!used.insert(name).second || name.find('/') != std::string::npos) {
+                // The name can be the host's: on Windows a '\\' in it is a folder too
+                const auto safe = SafeRelativePath(
+                    names[i].empty() ? fmt::format("part{:03}", i + 1) : names[i]);
+                if (!safe || safe->empty() || safe->find('/') != std::string::npos) {
+                    error = "The download holds an unsafe file name";
+                    return false;
+                }
+                const std::string& name = *safe;
+                if (!used.insert(name).second) {
                     error = "Two parts have the same file name";
                     return false;
                 }
@@ -2268,7 +2299,21 @@ InstallOutcome Library::RunInstall(u64 title_id, const std::string& mod_id, bool
         Multipart::LowerThisThreadPriority();
         allow_unscanned_ = allow_unscanned;
         hit_unscanned_ = false;
-        outcome = InstallImpl(title_id, mod_id, replace, other_version, again);
+        std::string thrown;
+        try {
+            outcome = InstallImpl(title_id, mod_id, replace, other_version, again);
+        } catch (const std::exception& e) { // nothing above this thread would catch it
+            thrown = e.what();
+        } catch (...) {
+            thrown = "unknown";
+        }
+        if (!thrown.empty()) {
+            LOG_ERROR(Frontend, "Mods: install of {} stopped: {}", mod_id, thrown);
+            outcome = {};
+            outcome.result = InstallResult::Error;
+            outcome.error = "Stopped by an error";
+            SetState(State::Phase::Failed, mod_id, "Install failed: " + outcome.error);
+        }
         outcome.unscanned = hit_unscanned_;
         if (hit_unscanned_) {
             std::lock_guard lock{mutex_};

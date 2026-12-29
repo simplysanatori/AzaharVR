@@ -960,10 +960,15 @@ typename RasterizerCache<T>::SurfaceRect_Tuple RasterizerCache<T>::GetSurfaceSub
 template <class T>
 typename T::Surface& RasterizerCache<T>::GetTextureSurface(
     const Pica::TexturingRegs::FullTextureConfig& config) {
+    return slot_surfaces[GetTextureSurfaceId(config)];
+}
+
+template <class T>
+SurfaceId RasterizerCache<T>::GetTextureSurfaceId(
+    const Pica::TexturingRegs::FullTextureConfig& config) {
     const auto info = Pica::Texture::TextureInfo::FromPicaRegister(config.config, config.format);
     const u32 max_level = MipLevels(info.width, info.height, config.config.lod.max_level) - 1;
-    const SurfaceId surface_id = GetTextureSurface(info, max_level);
-    return slot_surfaces[surface_id];
+    return GetTextureSurface(info, max_level);
 }
 
 template <class T>
@@ -2182,7 +2187,7 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
         runtime.GetDepthShift().Forget(surface_id.index);
     }
     if constexpr (requires(Runtime& r) { r.GetTrueStereo(); }) { // Next-gen 3D
-        runtime.GetTrueStereo().Forget(surface);
+        runtime.GetTrueStereo().Forget(surface, surface_id);
     }
 
     if (surface.type != SurfaceType::Fill) {

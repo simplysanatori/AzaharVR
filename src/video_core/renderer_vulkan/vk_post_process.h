@@ -12,12 +12,14 @@
 #include <array>
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include "common/common_types.h"
+#include "common/math_util.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 
 VK_DEFINE_HANDLE(VmaAllocation)
@@ -84,9 +86,17 @@ SlangPresetSpec ParseSlangPresetFile(const std::filesystem::path& path);
 SlangSplitResult SplitSlangSource(std::string_view source,
                                   const std::unordered_map<std::string, float>& overrides = {});
 
+/// The part of a shown surface as the passes take it (u0, v0, u1, v1): in a ScreenInfo's texcoords
+/// left and right are v, top and bottom u (the 3DS's pictures lie on their side).
+std::array<float, 4> PassUvRect(const Common::Rectangle<float>& texcoords);
+
+/// The descriptor bindings a compiled shader reads (declared alone does not count), sorted.
+std::vector<u32> UsedBindings(std::span<const u32> spv);
+
 /// Computes the post-process output resolution for a screen of native size (`base_w` x `base_h`)
 /// and current source texture size (`src_w` x `src_h`). Screen-space grid/CRT shaders render at
-/// least 4x native (capped at 1600x1200) so subpixel grids and scanlines stay crisp.
+/// least 4x native (capped at 1600x1200, turned for a tall picture: the 3DS's are drawn on their
+/// side) so subpixel grids and scanlines stay crisp.
 std::pair<u32, u32> PostProcessOutputSize(u32 base_w, u32 base_h, u32 src_w, u32 src_h,
                                           PostShaderId shader);
 

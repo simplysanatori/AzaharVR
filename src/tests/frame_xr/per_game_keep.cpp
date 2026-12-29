@@ -184,6 +184,17 @@ TEST_CASE("Per-Game: every per-game row's key is kept across the read of the gam
     CHECK(std::adjacent_find(sorted.begin(), sorted.end()) == sorted.end());
 }
 
+TEST_CASE("Per-Game: every row's setting follows the global one again when the game closes",
+          "[frame_xr]") {
+    AllGlobal cleanup;
+    FrameXr::PerGame::ForEachMenuKey([](auto& s) { s.SetGlobal(false); });
+    Settings::RestoreGlobalState(false);
+    FrameXr::PerGame::ForEachMenuKey([](auto& s) {
+        INFO(s.GetLabel());
+        CHECK(s.UsingGlobal());
+    });
+}
+
 TEST_CASE("Per-Game: a value the menu writes sticks after the game's file is read again",
           "[frame_xr][fixa]") {
     AllGlobal reset;

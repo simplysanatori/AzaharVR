@@ -6580,6 +6580,7 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         (r.setting == S::MeasuredGameFov || r.setting == S::WorldScaleSaved ||
          r.setting == S::KiuBottomX || r.setting == S::KiuBottomY ||
          r.setting == S::KiuBottomSize || // AzaharFrame kiu140: sized by a grip's stick
+         r.setting == S::SecondaryScreenSize || // the same, and the reset held in play
          r.setting == S::KiuOverShoulder || // AzaharFrame kiucam: the camera by the right stick
          (r.setting == S::Depth3d && r.text == kFrameDepthShortcut));
     if (!emulation_running ||
@@ -9337,7 +9338,7 @@ void GMainWindow::OnCaptureScreenshot() {
             path = FileUtil::GetUserPath(FileUtil::UserPath::UserDir) + "screenshots";
         }
         if (!FileUtil::IsDirectory(path)) {
-            if (!FileUtil::CreateFullPath(path)) {
+            if (!FileUtil::CreateFullPath(path + "/")) { // the last folder needs its slash
                 QMessageBox::information(
                     this, tr("Invalid Screenshot Directory"),
                     tr("Cannot create specified screenshot directory. Screenshot "

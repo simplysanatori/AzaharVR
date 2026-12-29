@@ -97,6 +97,10 @@ TrackballStroke::Out TrackballStroke::Update(const Vec2f& motion, float gain, bo
         out.aim = aim_;
         return out;
     }
+    if (tap_until_ != 0 && now < tap_until_ + kTapGapNs) {
+        out.aim = aim_;
+        return out;
+    }
     if (moved) {
         moved_ns_ = now;
         rolling_ = true;
@@ -352,7 +356,9 @@ TouchpadResult TouchpadTouch::Update(const TouchpadFrame& frame) {
     // The dot: where the touch is, or where it would be (pad contact in Click mode, the pointer).
     TouchpadCursor& c = out.cursor;
     const bool reticle_shown = frame.bottom_visible && frame.reticle.on; // AzaharFrame mouse
-    if ((on || cursor_on || reticle_shown) && owner_ != TouchSource::Beam) {
+    // Not on a hidden screen (the trackball still touches there)
+    if (frame.bottom_visible && (on || cursor_on || reticle_shown) &&
+        owner_ != TouchSource::Beam) {
         const bool pad_hover = frame.pad.present && (frame.pad.contact || frame.pad.click);
         // AzaharVR input: two pads: the one touched last.
         const bool left_hover =

@@ -256,7 +256,9 @@ void RendererVulkan::PrepareRendertarget() {
             post_process = std::make_unique<PostProcess>(instance, scheduler, update_queue);
         }
         const vk::Device device = instance.GetDevice();
-        const u32 res_scale = std::max(1u, Settings::values.resolution_factor.GetValue());
+        // What the game is drawn at: the setting with Auto, the immersive modes' two steps more and
+        // Dynamic Resolution
+        const u32 res_scale = std::max(1u, GetResolutionScaleFactor());
         const auto ensure_target = [&](PostTarget& pt, u32 dst_w, u32 dst_h) {
             if (pt.image && pt.width == dst_w && pt.height == dst_h) {
                 return;
@@ -321,6 +323,8 @@ void RendererVulkan::PrepareRendertarget() {
         // Super Resolution pass (AMD FidelityFX CAS or Qualcomm SGSR 1.0)
         if (sr_mode != SuperResMode::Off) {
             const vk::ImageView orig_top_left = screen_infos[0].image_view;
+            const auto orig_top_uv = screen_infos[0].texcoords;
+            bool top_drawn = false;
             const float sharpness =
                 static_cast<float>(Settings::values.vr_super_resolution_sharpness.GetValue()) /
                 100.0f;
@@ -328,9 +332,12 @@ void RendererVulkan::PrepareRendertarget() {
                 if (!screen_infos[i].image_view) {
                     continue;
                 }
-                if (i == 1 && screen_infos[1].image_view == orig_top_left && sr_targets[0].view) {
-                    screen_infos[1].image_view = sr_targets[0].view;
-                    screen_infos[1].texcoords = screen_infos[0].texcoords;
+                if (i == 1 && screen_infos[1].image_view == orig_top_left &&
+                    screen_infos[1].texcoords == orig_top_uv) {
+                    if (top_drawn) { // else both eyes keep the game's own picture
+                        screen_infos[1].image_view = screen_infos[0].image_view;
+                        screen_infos[1].texcoords = screen_infos[0].texcoords;
+                    }
                     continue;
                 }
                 const u32 base_w = 240u;
@@ -343,13 +350,13 @@ void RendererVulkan::PrepareRendertarget() {
                 ensure_target(st, dst_w, dst_h);
                 if (st.framebuffer) {
                     renderpass_cache.EndRendering(VideoCore::GpuPasses::Why::Present);
-                    const auto& tc = screen_infos[i].texcoords;
-                    const std::array<float, 4> uv_rect{tc.left, tc.top, tc.right, tc.bottom};
+                    const auto uv_rect = PassUvRect(screen_infos[i].texcoords);
                     if (post_process->DrawSuperRes(sr_mode, ColorCorrectionMode::Off,
                                                    screen_infos[i].image_view, st.framebuffer,
                                                    src_w, src_h, base_w, base_h, dst_w, dst_h,
                                                    vk::ImageLayout::eGeneral, sharpness, uv_rect,
                                                    false, st.image, i)) {
+                        top_drawn |= i == 0;
                         screen_infos[i].image_view = st.view;
                         screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
                         transition_to_general(st.image);
@@ -367,6 +374,8 @@ void RendererVulkan::PrepareRendertarget() {
             const u32 cur_scale =
                 sr_mode != SuperResMode::Off ? SuperResScale(res_scale, sr_mode) : res_scale;
             const vk::ImageView orig_top_left = screen_infos[0].image_view;
+            const auto orig_top_uv = screen_infos[0].texcoords;
+            bool top_drawn = false;
             const bool shader_secondary = Settings::values.vr_shader_secondary.GetValue();
             for (u32 i = 0; i < 3; ++i) {
                 if (i == 2 && !shader_secondary) {
@@ -375,9 +384,12 @@ void RendererVulkan::PrepareRendertarget() {
                 if (!screen_infos[i].image_view) {
                     continue;
                 }
-                if (i == 1 && screen_infos[1].image_view == orig_top_left && post_targets[0].view) {
-                    screen_infos[1].image_view = post_targets[0].view;
-                    screen_infos[1].texcoords = screen_infos[0].texcoords;
+                if (i == 1 && screen_infos[1].image_view == orig_top_left &&
+                    screen_infos[1].texcoords == orig_top_uv) {
+                    if (top_drawn) { // else both eyes keep the game's own picture
+                        screen_infos[1].image_view = screen_infos[0].image_view;
+                        screen_infos[1].texcoords = screen_infos[0].texcoords;
+                    }
                     continue;
                 }
                 const u32 base_w = 240u;
@@ -394,15 +406,18 @@ void RendererVulkan::PrepareRendertarget() {
                         static_cast<float>(Settings::values.vr_shader_strength.GetValue()) / 100.0f;
                     const float curvature =
                         static_cast<float>(Settings::values.vr_crt_curvature.GetValue()) / 100.0f;
-                    const auto& tc = screen_infos[i].texcoords;
-                    const std::array<float, 4> uv_rect{tc.left, tc.top, tc.right, tc.bottom};
+                    const auto uv_rect = PassUvRect(screen_infos[i].texcoords);
                     if (post_process->Draw(shader_id, ColorCorrectionMode::Off, custom_path,
                                            screen_infos[i].image_view, pt.framebuffer, src_w, src_h,
                                            base_w, base_h, dst_w, dst_h, post_frame_count,
                                            vk::ImageLayout::eGeneral, strength, curvature, uv_rect,
                                            false)) {
+                        top_drawn |= i == 0;
                         screen_infos[i].image_view = pt.view;
-                        screen_infos[i].texcoords = Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
+                        if (shader_id != PostShaderId::Custom) { // a custom chain takes all of it
+                            screen_infos[i].texcoords =
+                                Common::Rectangle<f32>{0.0f, 0.0f, 1.0f, 1.0f};
+                        }
                         transition_to_general(pt.image);
                     }
                 }

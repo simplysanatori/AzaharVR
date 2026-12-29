@@ -4,7 +4,7 @@
 
 // In-app self-updater for Steam Frame (Linux ARM64) and PCVR (Windows / Linux x86_64).
 // Downloads the platform release archive over verified HTTPS (strict GitHub host allowlist),
-// verifies SHA-256 against the release's SHA256SUMS when present, pre-extracts and validates
+// verifies SHA-256 against the release's SHA256SUMS (required), pre-extracts and validates
 // the bundle before quitting, and spawns a detached helper to swap files and relaunch once the
 // running process exits. User data (~/.local/share/AzaharFrame/user or Windows user/) is never
 // touched.

@@ -195,6 +195,9 @@ void MaybeStartRomFsLoadLocked(uint8_t language, std::thread& old_thread_to_join
             g_comp_gen.fetch_add(1, std::memory_order_release);
         } else {
             g_db_loading = false;
+            if (g_run_serial == serial) {
+                g_db_requested_lang = 0; // cancelled (VR ended): the next look at the game asks again
+            }
         }
     });
 }

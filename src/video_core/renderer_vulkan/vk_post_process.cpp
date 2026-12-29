@@ -982,6 +982,7 @@ SlangSplitResult SplitSlangSource(std::string_view source,
     std::string common_buf;
     std::string vert_buf;
     std::string frag_buf;
+    bool has_original = false;
 
     std::size_t pos = 0;
     while (pos <= source.size()) {
@@ -1033,8 +1034,13 @@ SlangSplitResult SplitSlangSource(std::string_view source,
                     const u32 b = static_cast<u32>(std::stoul(std::string(TrimView(trimmed.substr(eq + 1)))));
                     if (trimmed.find("Source") != std::string_view::npos) {
                         res.source_binding = b;
+                    } else if (trimmed.find("OriginalHistory") != std::string_view::npos) {
+                        if (!has_original) { // no history is kept: this frame's picture
+                            res.original_binding = b;
+                        }
                     } else if (trimmed.find("Original") != std::string_view::npos) {
                         res.original_binding = b;
+                        has_original = true;
                     }
                 } catch (...) {
                 }
@@ -1071,6 +1077,44 @@ SlangSplitResult SplitSlangSource(std::string_view source,
     return res;
 }
 
+std::array<float, 4> PassUvRect(const Common::Rectangle<float>& texcoords) {
+    return {texcoords.top, texcoords.left, texcoords.bottom, texcoords.right};
+}
+
+std::vector<u32> UsedBindings(std::span<const u32> spv) {
+    constexpr u32 kOpFunctionCall = 57, kOpLoad = 61, kOpAccessChain = 65,
+                  kOpInBoundsAccessChain = 66, kOpDecorate = 71, kDecorationBinding = 33;
+    std::unordered_map<u32, u32> bindings; // variable -> binding
+    std::vector<u32> used;
+    const auto use = [&](u32 id) {
+        if (const auto it = bindings.find(id); it != bindings.end()) {
+            used.push_back(it->second);
+        }
+    };
+    // The decorations come before the code
+    for (std::size_t at = 5; at < spv.size();) {
+        const std::size_t words = spv[at] >> 16;
+        const u32 op = spv[at] & 0xffffu;
+        if (words == 0 || at + words > spv.size()) {
+            break;
+        }
+        if (op == kOpDecorate && words >= 4 && spv[at + 2] == kDecorationBinding) {
+            bindings[spv[at + 1]] = spv[at + 3];
+        } else if ((op == kOpLoad || op == kOpAccessChain || op == kOpInBoundsAccessChain) &&
+                   words >= 4) {
+            use(spv[at + 3]);
+        } else if (op == kOpFunctionCall) { // a sampler handed to a function
+            for (std::size_t i = 4; i < words; i++) {
+                use(spv[at + i]);
+            }
+        }
+        at += words;
+    }
+    std::sort(used.begin(), used.end());
+    used.erase(std::unique(used.begin(), used.end()), used.end());
+    return used;
+}
+
 std::pair<u32, u32> PostProcessOutputSize(u32 base_w, u32 base_h, u32 src_w, u32 src_h,
                                           PostShaderId shader) {
     if (shader == PostShaderId::Off) {
@@ -1081,8 +1125,11 @@ std::pair<u32, u32> PostProcessOutputSize(u32 base_w, u32 base_h, u32 src_w, u32
     u32 w = std::max(src_w, bw * 4u);
     u32 h = std::max(src_h, bh * 4u);
     // Cap output target at 1600x1200 to keep per-eye GPU budget < 0.3 ms on mobile GPUs
-    if (w > 1600u || h > 1200u) {
-        const float s = std::min(1600.0f / static_cast<float>(w), 1200.0f / static_cast<float>(h));
+    const u32 cap_w = w >= h ? 1600u : 1200u;
+    const u32 cap_h = w >= h ? 1200u : 1600u;
+    if (w > cap_w || h > cap_h) {
+        const float s = std::min(static_cast<float>(cap_w) / static_cast<float>(w),
+                                 static_cast<float>(cap_h) / static_cast<float>(h));
         w = std::max(1u, static_cast<u32>(std::round(static_cast<float>(w) * s)));
         h = std::max(1u, static_cast<u32>(std::round(static_cast<float>(h) * s)));
     }
@@ -1627,6 +1674,21 @@ bool PostProcess::LoadCustomChain(std::string_view path) {
             LOG_WARNING(Render_Vulkan, "PostProcess: failed to compile {}", pass_spec.shader_path);
             custom_failed = true;
             return false;
+        }
+
+        // A texture this chain doesn't have (a lookup table, another pass's picture): a pipeline
+        // whose layout lacks a binding its shader reads is not allowed, and can crash the driver
+        for (const auto* spv : {&vert_spv, &frag_spv}) {
+            for (const u32 binding : UsedBindings(*spv)) {
+                if (binding != split.source_binding && binding != split.original_binding &&
+                    !(split.has_ubo && binding == split.ubo_binding)) {
+                    LOG_WARNING(Render_Vulkan,
+                                "PostProcess: {} reads binding {}, which isn't supported",
+                                pass_spec.shader_path, binding);
+                    custom_failed = true;
+                    return false;
+                }
+            }
         }
 
         CustomPass pass{};

@@ -1367,6 +1367,36 @@ TEST_CASE("Catalog3 r2: loose parts with the same name are refused", "[mods][cat
     CHECK(lib->Install(kTid, "big-pack").result == InstallResult::Error);
 }
 
+TEST_CASE("Catalog3: a loose file's name from the host can't leave the folder", "[mods][catalog3]") {
+    const std::string dir = TempDir("r2backslash");
+    FakeFiles net;
+    const std::string file_id = "1FileIdFileIdFileId00000001";
+    net.files[DriveGet(file_id)] = Pattern(700, 6);
+    const std::string page =
+        "<html><body><div class=\"flip-entries\"><div class=\"flip-entry\" id=\"entry-" + file_id +
+        "\" tabindex=\"0\" role=\"link\"><div class=\"flip-entry-info\"><a href=\"https://drive.google.com/file/d/" +
+        file_id + "/view\" target=\"_blank\"><div class=\"flip-entry-title\">..\\..\\x.fa</div></a></div></div>"
+        "</div></body></html>";
+    auto parsed = ParseCatalog(OneEntry(std::string(R"("parts":[{"type":"gdrive_folder","folder_id":")") + kDriveId +
+                                            R"(","file_pattern":"*.fa"}])",
+                                        R"("rules":[{"from":"*","to":"romfs/"}])"));
+    REQUIRE(parsed);
+    Library lib(dir, *parsed, [&](const std::string&, const std::string& path, std::size_t) {
+        HttpReply r;
+        r.status = path == std::string("/embeddedfolderview?id=") + kDriveId ? 200 : 404;
+        r.body = r.status == 200 ? page : "";
+        return r;
+    });
+    lib.SetFileTransport(net.Get());
+    lib.SetFreeSpace([](const std::string&, u64* out) {
+        *out = 1ull << 40;
+        return true;
+    });
+    const auto out = lib.Install(kTid, "big-pack");
+    CHECK(out.result == InstallResult::Error);
+    CHECK(out.error == "The download holds an unsafe file name");
+}
+
 TEST_CASE("Catalog3 r2: 7zz reads a solid RAR4 that bsdtar refuses", "[mods][catalog3]") {
     if (FindSevenZip().empty()) {
         SKIP("no 7zz ($AZAHAR_7ZZ)");

@@ -307,7 +307,8 @@ CatalogEntry ParseEntry(const nlohmann::json& j) {
     const Source& s = e.source;
     // Verified: the maintainer's own mods and the GameBanana mods the maintainer has played through
     // (AzaharFrame modcat); a GitHub release from a community author is never marked verified.
-    e.verified = j.value("verified", false) &&
+    const auto verified = j.find("verified");
+    e.verified = verified != j.end() && verified->is_boolean() && verified->get<bool>() &&
                  (s.type == Source::Type::OwnerRepoPath || s.type == Source::Type::Gamebanana);
     // (a MEGA mod is never verified here: the owner marks one by testing it, not the catalog)
     // AzaharFrame fixes7: "recommended" (any source): listed first (AzaharFrame fixd: after the
@@ -342,12 +343,12 @@ CatalogEntry ParseEntry(const nlohmann::json& j) {
             // (a region's build has its own); another title ID of the entry has none, so it is
             // judged by version alone. Builds before this one ignore the form.
             for (const auto& [key, list] : crcs->items()) {
-                if (key.size() != 16 || !list.is_array()) {
+                const auto tid = ParseTid(key);
+                if (!tid || !list.is_array()) {
                     throw std::string("bad code_crc32");
                 }
-                const u64 tid = std::stoull(key, nullptr, 16);
                 for (const auto& c : list) {
-                    e.code_crc32_by_title[tid].push_back(parse_crc(c));
+                    e.code_crc32_by_title[*tid].push_back(parse_crc(c));
                 }
             }
         }
@@ -557,6 +558,12 @@ std::optional<Catalog> ParseCatalog(std::string_view json, std::string* error,
                                                 item.is_object() ? Str(item, "id") : std::string("?"),
                                                 why));
             }
+        } catch (const std::exception& ex) { // a value of the wrong type: that entry only
+            if (warnings) {
+                warnings->push_back(fmt::format("{}: {}",
+                                                item.is_object() ? Str(item, "id") : std::string("?"),
+                                                ex.what()));
+            }
         }
     }
     // AzaharVR dsmods
@@ -574,6 +581,11 @@ std::optional<Catalog> ParseCatalog(std::string_view json, std::string* error,
                 if (warnings) {
                     warnings->push_back(
                         fmt::format("{}: {}", item.is_object() ? Str(item, "id") : "?", why));
+                }
+            } catch (const std::exception& ex) {
+                if (warnings) {
+                    warnings->push_back(
+                        fmt::format("{}: {}", item.is_object() ? Str(item, "id") : "?", ex.what()));
                 }
             }
         }

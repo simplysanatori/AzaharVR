@@ -79,6 +79,8 @@ public:
     static constexpr int64_t kStillNs = 120'000'000;
     /// As long as a game needs to see a tap.
     static constexpr int64_t kTapNs = 80'000'000;
+    /// Lifted after a tap before the ball may stroke again, else one touch slides off what it hit.
+    static constexpr int64_t kTapGapNs = 50'000'000;
     /// 3DS pixels from the middle: a stroke stays on a ball drawn there (The Wizard of Oz: 70 below
     /// the middle) and off the buttons around it.
     static constexpr float kReachPx = 64.0f;

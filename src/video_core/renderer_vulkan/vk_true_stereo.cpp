@@ -231,8 +231,8 @@ void TrueStereo::Retire(Entry& entry) {
     entry.stale = true;
 }
 
-void TrueStereo::Forget(const Surface& left) {
-    if (&left == scene.color || &left == scene.depth) {
+void TrueStereo::Forget(const Surface& left, VideoCore::SurfaceId id) {
+    if (id == scene.color || id == scene.depth) {
         scene = {};
     }
     if (Entry* entry = Find(left)) {

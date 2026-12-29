@@ -1532,9 +1532,12 @@ float RasterizerVulkan::HudShiftFor(const Framebuffer* framebuffer, bool right_d
     const Surface& color = res_cache.GetSurface(framebuffer->color_id);
     // A draw that reads a picture the game drew lays its scene in (Pokemon X): not a HUD piece
     for (const EyeUnitBound& unit : eye_units) {
-        if (unit.surface && unit.surface != &color &&
-            unit.surface->type == VideoCore::SurfaceType::Color &&
-            True(unit.surface->flags & VideoCore::SurfaceFlagBits::RenderTarget)) {
+        if (!unit.surface || unit.surface == framebuffer->color_id) {
+            continue;
+        }
+        const Surface& read = res_cache.GetSurface(unit.surface);
+        if (read.type == VideoCore::SurfaceType::Color &&
+            True(read.flags & VideoCore::SurfaceFlagBits::RenderTarget)) {
             return 0.0f;
         }
     }
@@ -1579,9 +1582,10 @@ void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
             // A 2D quad with depth_write enabled (e.g. fade/bloom/UI overwrite at constant depth)
             // is about to overwrite a populated 3D depth buffer: preserve the 3D depth first.
             stereo.KeepDepth(depth_surface, "2D depth overwrite");
-            if (synth_mode == 2 && stereo.SceneNow().color && stereo.SceneNow().depth == &depth_surface) {
-                runtime.GetDepthShift().ProbeScene(*stereo.SceneNow().color, depth_surface,
-                                                   stereo.SceneNow().rect);
+            if (synth_mode == 2 && stereo.SceneNow().color &&
+                stereo.SceneNow().depth == framebuffer->depth_id) {
+                runtime.GetDepthShift().ProbeScene(res_cache.GetSurface(stereo.SceneNow().color),
+                                                   depth_surface, stereo.SceneNow().rect);
                 stereo.SceneNow() = {};
             }
         }
@@ -1602,8 +1606,8 @@ void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
     auto& scene = stereo.SceneNow();
     Surface* color = framebuffer->color_id ? &res_cache.GetSurface(framebuffer->color_id) : nullptr;
     // The scene's buffer is left (a draw into another): its depth is the scene's, still
-    if (scene.color && color != scene.color) {
-        Surface* probe_depth = scene.depth;
+    if (scene.color && framebuffer->color_id != scene.color) {
+        Surface* probe_depth = scene.depth ? &res_cache.GetSurface(scene.depth) : nullptr;
         if (probe_depth) {
             if (Surface* kept = stereo.KeptDepthFor(*probe_depth)) {
                 const u32 cur_v = probe_depth->depth_draws_w + probe_depth->depth_draws_z;
@@ -1613,14 +1617,15 @@ void RasterizerVulkan::EyeSceneProbe(const Framebuffer* framebuffer,
                 }
             }
             if (probe_depth->depth_draws_w + probe_depth->depth_draws_z >= 12u) {
-                runtime.GetDepthShift().ProbeScene(*scene.color, *probe_depth, scene.rect);
+                runtime.GetDepthShift().ProbeScene(res_cache.GetSurface(scene.color), *probe_depth,
+                                                   scene.rect);
             }
         }
         scene = {};
     }
     if (color && framebuffer->depth_id && !framebuffer->shadow_rendering &&
         stereo.IsSource(*color)) {
-        scene = {color, &res_cache.GetSurface(framebuffer->depth_id), draw_rect};
+        scene = {framebuffer->color_id, framebuffer->depth_id, draw_rect};
     }
 }
 
@@ -1655,7 +1660,8 @@ void RasterizerVulkan::SyncLeftEyeShift(const Framebuffer* framebuffer) {
         // The draws DrawRightEye draws again, less the passes over a right eye (no shift there)
         bool reads_right = false;
         for (const EyeUnitBound& unit : eye_units) {
-            reads_right |= unit.surface && unit.surface != &color && stereo.Fresh(*unit.surface);
+            reads_right |= unit.surface && unit.surface != framebuffer->color_id &&
+                           stereo.Fresh(res_cache.GetSurface(unit.surface));
         }
         const bool target = stereo.IsTarget(color) || (reads_right && eye_units_ok);
         const bool post_process_reads_right =
@@ -1707,7 +1713,8 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
     // right eye's draw too
     bool reads_right = false;
     for (const EyeUnitBound& unit : eye_units) {
-        reads_right |= unit.surface && unit.surface != color && stereo.Fresh(*unit.surface);
+        reads_right |= unit.surface && unit.surface != framebuffer->color_id &&
+                       stereo.Fresh(res_cache.GetSurface(unit.surface));
     }
     const bool target = color && !framebuffer->shadow_rendering && framebuffer->color_level == 0 &&
                         (stereo.IsTarget(*color) || (reads_right && eye_units_ok));
@@ -1715,10 +1722,13 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
         // What it reads that the game drew is a part of the picture: a target too, from the
         // next frame on
         for (const EyeUnitBound& unit : eye_units) {
-            if (unit.surface && unit.surface != color &&
-                unit.surface->type == VideoCore::SurfaceType::Color &&
-                True(unit.surface->flags & VideoCore::SurfaceFlagBits::RenderTarget)) {
-                stereo.MarkSource(*unit.surface);
+            if (!unit.surface || unit.surface == framebuffer->color_id) {
+                continue;
+            }
+            const Surface& read = res_cache.GetSurface(unit.surface);
+            if (read.type == VideoCore::SurfaceType::Color &&
+                True(read.flags & VideoCore::SurfaceFlagBits::RenderTarget)) {
+                stereo.MarkSource(read);
             }
         }
     }
@@ -1759,9 +1769,11 @@ void RasterizerVulkan::DrawRightEye(const Framebuffer* framebuffer,
             if (!unit.surface) {
                 continue;
             }
-            Surface* r = unit.surface == color ? right_color
-                         : stereo.Fresh(*unit.surface) ? stereo.RightIfAny(*unit.surface)
-                                                       : nullptr;
+            Surface* r = right_color;
+            if (unit.surface != framebuffer->color_id) {
+                const Surface& read = res_cache.GetSurface(unit.surface);
+                r = stereo.Fresh(read) ? stereo.RightIfAny(read) : nullptr;
+            }
             if (r) {
                 right_views[i] = unit.copy ? r->CopyImageView() : r->ImageView();
                 rebind = true;
@@ -1926,14 +1938,15 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         }
 
         // Bind the texture provided by the rasterizer cache
-        Surface& surface = res_cache.GetTextureSurface(texture);
+        const VideoCore::SurfaceId surface_id = res_cache.GetTextureSurfaceId(texture);
+        Surface& surface = res_cache.GetSurface(surface_id);
         Sampler& sampler = res_cache.GetSampler(texture.config);
         NoteSampled(surface); // AzaharFrame gpumerge
         const vk::ImageView color_view = framebuffer->ImageView(SurfaceType::Color);
         const bool is_feedback_loop = color_view == surface.FramebufferView();
         const vk::ImageView texture_view =
             is_feedback_loop ? surface.CopyImageView() : surface.ImageView();
-        EyeUnit(texture_set, texture_index, texture_view, sampler.Handle(), &surface,
+        EyeUnit(texture_set, texture_index, texture_view, sampler.Handle(), surface_id,
                 is_feedback_loop);
         if (texture_index < kiu_sky_units.size()) { // AzaharVR: kiu_sky.h
             kiu_sky_units[texture_index] = {
@@ -1948,13 +1961,13 @@ void RasterizerVulkan::SyncTextureUnits(const Framebuffer* framebuffer) {
         const Sampler& null_sampler = res_cache.GetSampler(VideoCore::NULL_SAMPLER_ID);
         Surface& color_surface = res_cache.GetSurface(framebuffer->color_id);
         EyeUnit(texture_set, 3, color_surface.CopyImageView(), null_sampler.Handle(),
-                &color_surface, true);
+                framebuffer->color_id, true);
         kiu_sky_unit3 = true; // AzaharVR: kiu_sky.h
     }
 }
 
 void RasterizerVulkan::EyeUnit(vk::DescriptorSet set, u32 unit, vk::ImageView view,
-                               vk::Sampler sampler, Surface* surface, bool copy) {
+                               vk::Sampler sampler, VideoCore::SurfaceId surface, bool copy) {
     update_queue.AddImageSampler(set, unit, 0, view, sampler);
     if (unit < eye_units.size()) {
         eye_units[unit] = {true, view, sampler, surface, copy};

@@ -639,6 +639,10 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::LayerBackground4;
     case Id::LayerSprites:
         return MenuSetting::LayerSprites;
+    case Id::ShowControllers:
+        return MenuSetting::ShowControllers;
+    case Id::ControllersInFront:
+        return MenuSetting::ControllersInFront;
     case Id::AutosaveKeep:
     default: // UseGlobal checks PerGameSetting first
         return MenuSetting::AutosaveKeep;
@@ -1571,7 +1575,8 @@ void MenuPanel::BuildModel(const Host& host) {
     m.kiu_bottom_size = static_cast<int>(std::clamp<u32>(v.vr_kiu_bottom_size.GetValue(), 50, 200));
     m.kiu_bottom_opacity =
         static_cast<int>(std::clamp<u32>(v.vr_kiu_bottom_opacity.GetValue(), 20, 100));
-    m.kiu_bottom_moved = v.vr_kiu_bottom_x.GetValue() != 0.0f || v.vr_kiu_bottom_y.GetValue() != 0.0f;
+    const auto moved = [](const auto& s) { return std::abs(s.GetValue() - s.GetDefault()) > 0.05f; };
+    m.kiu_bottom_moved = moved(v.vr_kiu_bottom_x) || moved(v.vr_kiu_bottom_y);
     m.kiu_wrist_angle = static_cast<int>(v.vr_kiu_wrist_angle.GetValue()); // AzaharFrame kiu140
     m.kiu_wrist_along = static_cast<int>(v.vr_kiu_wrist_along.GetValue()); // AzaharFrame kiu140
     m.kiu_cutscenes = static_cast<int>(v.vr_kiu_cutscenes.GetValue()); // AzaharFrame kiu140
@@ -2013,7 +2018,7 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::GazeDimSecondary;
         break;
     case Id::GazeDimAmount:
-        r.value = std::clamp(value, 10, 90);
+        r.value = std::clamp(value, 0, 100);
         Apply(v.vr_gaze_dim_amount, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::GazeDimAmount;
         break;
@@ -2405,13 +2410,16 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         Apply(v.vr_kiu_bottom_opacity, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::KiuBottomOpacity;
         break;
-    case Id::KiuBottomReset: { // both offsets back to 0 where the grip saves them: the game's
+    case Id::KiuBottomReset: { // the default place, saved where the grip saves it: the game's
         const bool game = GameTitleId() != 0;
+        const auto tenths = [](const auto& s) { // what the Qt side takes
+            return static_cast<int>(std::lround(s.GetDefault() * 10.0f));
+        };
         Apply(v.vr_kiu_bottom_x, v.vr_kiu_bottom_x.GetDefault(), game); // AzaharVR: the default place
         Apply(v.vr_kiu_bottom_y, v.vr_kiu_bottom_y.GetDefault(), game);
-        send(MenuSetting::KiuBottomX, 0, game);
+        send(MenuSetting::KiuBottomX, tenths(v.vr_kiu_bottom_x), game);
         r.per_game = game;
-        r.value = 0;
+        r.value = tenths(v.vr_kiu_bottom_y);
         r.setting = MenuSetting::KiuBottomY;
         break;
     }
@@ -3266,6 +3274,10 @@ void MenuPanel::UseGlobal(Id id, Host& host) {
     MenuRequest r;
     r.command = MenuCommand::UseGlobalValue;
     r.setting = SettingOf(id);
+    if (r.setting == MenuSetting::AutosaveKeep && id != Id::AutosaveKeep) {
+        LOG_ERROR(Frontend, "xr: in-game menu: {}: no setting to clear", Menu::LabelFor(id));
+        return; // else a row forgotten above clears Keep, and older autosaves go with it
+    }
     r.per_game = true;
     if (host.request) {
         host.request(r);
@@ -3697,17 +3709,14 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::ZipUp:
         if (model.mods.zip.can_go_up) {
             view.scroll[static_cast<std::size_t>(view.tab)] = 0.0f;
-            const std::string& folder = model.mods.zip.folder;
-            const std::size_t slash = folder.find_last_of('/');
-            ask_text(MenuCommand::ZipBrowse,
-                     slash == std::string::npos || slash == 0 ? std::string("/") : folder.substr(0, slash));
+            ask_text(MenuCommand::ZipBrowse, Menu::ParentFolder(model.mods.zip.folder));
         }
         break;
     case Id::ZipEntry:
         if (t.index >= 0 && t.index < static_cast<int>(model.mods.zip.entries.size())) {
             const Menu::ZipEntry& e = model.mods.zip.entries[static_cast<std::size_t>(t.index)];
             const std::string& folder = model.mods.zip.folder;
-            const std::string path = (folder == "/" ? folder : folder + "/") + e.name;
+            const std::string path = (folder.ends_with('/') ? folder : folder + "/") + e.name;
             if (e.folder) {
                 view.scroll[static_cast<std::size_t>(view.tab)] = 0.0f;
                 ask_text(MenuCommand::ZipBrowse, path);

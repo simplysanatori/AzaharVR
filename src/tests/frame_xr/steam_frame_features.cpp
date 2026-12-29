@@ -208,6 +208,47 @@ TEST_CASE("EyeGaze reticle mode maps cleanly and takes no controller hand",
     CHECK(ReticleDrivingHand(ReticleHand::EyeGaze, true, in) == -1);
 }
 
+TEST_CASE("Eye Gaze: a trigger held keeps its owner", "[frame_xr][steam_frame]") {
+    FrameXr::Input::GazeTriggers t;
+    const auto right = [&t](float trigger, bool gazing) {
+        return t.Update({0.0f, trigger}, {}, gazing, gazing);
+    };
+    // Pulled looking at the top screen: the game's, also after a glance down
+    CHECK_FALSE(right(0.9f, false).swallow[1]);
+    auto r = right(0.9f, true);
+    CHECK_FALSE(r.touch);
+    CHECK_FALSE(r.swallow[1]);
+    CHECK(r.swallow[0]); // the other one is free for a touch
+    // Let go and pulled again there: a touch
+    CHECK_FALSE(right(0.1f, true).touch);
+    r = right(0.9f, true);
+    CHECK(r.touch);
+    CHECK(r.swallow[1]);
+    // Looking up ends the touch, and the game doesn't get the pull
+    r = right(0.9f, false);
+    CHECK_FALSE(r.touch);
+    CHECK(r.swallow[1]);
+    CHECK_FALSE(r.swallow[0]);
+    // The next pull is the game's
+    CHECK_FALSE(right(0.0f, false).swallow[1]);
+    CHECK_FALSE(right(0.9f, false).swallow[1]);
+
+    // Pulled in a blink at the bottom screen: a touch once the eyes are back
+    t.Reset();
+    r = t.Update({0.9f, 0.0f}, {}, false, true);
+    CHECK_FALSE(r.touch);
+    CHECK(r.swallow[0]);
+    CHECK(t.Update({0.9f, 0.0f}, {}, true, true).touch);
+
+    // A trackpad held as the D-Pad doesn't decide for that hand's trigger
+    t.Reset();
+    CHECK(t.Update({}, {0.9f, 0.0f}, true, true).touch);
+    CHECK_FALSE(t.Update({0.9f, 0.0f}, {0.9f, 0.0f}, false, false).swallow[0]);
+    t.Reset();
+    CHECK_FALSE(t.Update({}, {0.9f, 0.0f}, false, false).touch);
+    CHECK(t.Update({0.9f, 0.0f}, {0.9f, 0.0f}, true, true).touch);
+}
+
 TEST_CASE("EyeConvergenceEase scales smoothly from slow glide to snappy",
           "[frame_xr][steam_frame]") {
     namespace DS = VideoCore::DepthShift;
@@ -791,4 +832,26 @@ TEST_CASE("Import Lossless.dll: checked, copied where Frame Generation looks fir
     g_frame_gen_recheck.store(false);
     SetFrameGenState(FrameGenState::Off);
     fs::remove_all(dir, ec);
+}
+
+TEST_CASE("Frame Generation: that it can't run here outlives the pass", "[frame_xr][steam_frame]") {
+    using namespace FrameXr::Vis;
+    CHECK(FrameGenStateAfterPass(FrameGenState::MissingDll) == FrameGenState::MissingDll);
+    CHECK(FrameGenStateAfterPass(FrameGenState::UnsupportedGpu) == FrameGenState::UnsupportedGpu);
+    CHECK(FrameGenStateAfterPass(FrameGenState::Active) == FrameGenState::Off);
+    CHECK(FrameGenStateAfterPass(FrameGenState::Error) == FrameGenState::Off);
+}
+
+TEST_CASE("Frame Generation: a chain that failed waits before the next try",
+          "[frame_xr][steam_frame]") {
+    FrameXr::Vis::FrameGenRetry r;
+    constexpr int64_t kNow = 1'000'000'000;
+    CHECK_FALSE(r.Blocked(800, 480, 50, kNow));
+    r.Failed(800, 480, 50, kNow);
+    CHECK(r.Blocked(800, 480, 50, kNow + 1'000'000'000));
+    CHECK_FALSE(r.Blocked(800, 480, 50, kNow + 5'000'000'000));
+    CHECK_FALSE(r.Blocked(1600, 960, 50, kNow + 1));
+    CHECK_FALSE(r.Blocked(800, 480, 100, kNow + 1));
+    r = {};
+    CHECK_FALSE(r.Blocked(800, 480, 50, kNow + 1));
 }

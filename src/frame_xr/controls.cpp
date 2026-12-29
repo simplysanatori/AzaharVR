@@ -1129,6 +1129,7 @@ void VrUi::SwkbdFrame(Runtime& rt, const FrameInfo& info, const Input::InputFram
         dim.size = {swkbd.Width() * 6.0f, swkbd.Width() * 5.0f};
         dim.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
         layers.push_back(dim);
+        dim_pushed = true;
     }
     std::optional<XrPosef> cursor;
     swkbd.Frame(info, in, have_input, tab_menu.Chain(), layers, cursor);
@@ -1219,6 +1220,7 @@ void VrUi::MenuFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         dim.size = {w * 6.0f, w * 5.0f};
         dim.flags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
         layers.push_back(dim);
+        dim_pushed = true;
     }
     if (window) {
         tab_menu.Close();
@@ -1477,6 +1479,7 @@ void VrUi::ResetPlacement(Runtime& rt) {
     // AzaharFrame move: both slots linked at 1.0x, Detach Screens as it is; forgotten for this game.
     SetScreenPlacement(DefaultScreenPlacement());
     free_rebase = true;
+    placement_from_floor = false;
     linked_secondary_dirty = false;
     linked_secondary_scale = 1.0f;
     if (Settings::values.vr_secondary_screen_scale.GetValue() != 100u) {
@@ -1578,6 +1581,9 @@ void VrUi::HoldSidePanel(Runtime& rt, const FrameInfo& info, Input::InputFrame& 
 void VrUi::WatchPlacement(bool game_on) {
     if (!game_on) {
         placement_live = false; // the next game loads its own
+        placement_from_floor = false;
+        normal_dragging = false; // a game that ended mid-grip leaves nothing to the next one
+        linked_secondary_dirty = false;
         return;
     }
     const uint32_t detach = DetachMode();
@@ -1624,9 +1630,12 @@ void VrUi::WatchPlacement(bool game_on) {
         }
         side_place = side_file.Get(placement_title);
         auto saved = placement_file.Get(placement_title);
-        if (const auto* rt = GetRuntime(); rt && saved && !rt->local_origin.Measuring() &&
-                                           !placement_file.FromEyes(placement_title)) {
-            saved = Rig::FromFloor(*saved, rt->local_origin.Raise()); // AzaharVR pcfloor
+        if (const auto* rt = GetRuntime();
+            rt && saved && !placement_file.FromEyes(placement_title)) { // AzaharVR pcfloor
+            placement_from_floor = rt->local_origin.Measuring(); // VR started into a game: below
+            if (!placement_from_floor) {
+                saved = Rig::FromFloor(*saved, rt->local_origin.Raise());
+            }
         }
         const Rig::Slots slots = for_mode_keeping_free(saved.value_or(Rig::Slots{}));
         PutSlots(place, slots);
@@ -1634,6 +1643,13 @@ void VrUi::WatchPlacement(bool game_on) {
         LogSlots(saved ? "saved for this game" : "at the defaults (none saved for this game)",
                  slots);
         return;
+    }
+    if (const auto* rt = GetRuntime();
+        placement_from_floor && rt && !rt->local_origin.Measuring()) {
+        placement_from_floor = false;
+        PutSlots(place, Rig::FromFloor(SlotsOf(place), rt->local_origin.Raise()));
+        SetScreenPlacement(place);
+        bridge.mapper().ReanchorDrag();
     }
     if (detach == seen_detach && layout == seen_layout && free_pos == seen_free_pos) {
         return;
@@ -1672,6 +1688,23 @@ void VrUi::SavePlacement(const char* why) {
                        Common::FrameProduct::kPc && rt && !rt->local_origin.Measuring());
     WritePlacementFile();
     LogSlots(why, slots);
+}
+
+void VrUi::SaveLinkedSecondary() {
+    if (!linked_secondary_dirty) {
+        return;
+    }
+    linked_secondary_dirty = false;
+    MenuRequest req;
+    req.command = MenuCommand::SetSetting;
+    req.setting = MenuSetting::SecondaryScreenSize;
+    req.value = static_cast<int>(std::clamp<u32>(
+        static_cast<u32>(std::lround(linked_secondary_scale * 100.0f)), 25u, 1000u));
+    req.per_game = true;
+    std::scoped_lock lock{hooks_mutex};
+    if (hooks.menu_request) {
+        hooks.menu_request(req);
+    }
 }
 
 void VrUi::ErasePlacement() {
@@ -2138,6 +2171,7 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
     }
     visuals.TakeInput(info, where, window_in, have_input);
     const std::size_t layers_before = layers.size();
+    dim_pushed = false;
     stats_screens.clear(); // AzaharFrame statspos: GameFrame fills it
     Immersive::SetPlacePreview(false); // AzaharFrame kiuaim: TabMenuFrame says when
     if (menu_shown && move_screens_mode && !swkbd_shown) {
@@ -2184,10 +2218,7 @@ void VrUi::Frame(Runtime& rt, const FrameInfo& info, std::vector<Quad>& layers) 
         if (where == Vis::Where::Menu && !menu_window) {
             window.shown = false; // AzaharFrame tabmenu: the menu, no help or buttons beside it
         } else if (mirror.Enabled()) {
-            const std::size_t dim = where == Vis::Where::Menu && dim_chain.has_image &&
-                                            info.should_render && DimOverBackground()
-                                        ? 1
-                                        : 0;
+            const std::size_t dim = dim_pushed ? 1 : 0;
             window.shown = layers.size() > layers_before + dim;
             window.pose = mirror.Pose();
             window.width = mirror.Width();
@@ -2880,8 +2911,8 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             const ViewPose head_view = LatestViewPose();
             float tx = 0.0f, ty = 0.0f;
             bool on_bottom = false;
-            if (head_view.valid && panels.bottom.visible &&
-                VideoCore::Gaze::Tangents(tx, ty)) {
+            const bool eyes_seen = head_view.valid && VideoCore::Gaze::Tangents(tx, ty);
+            if (eyes_seen && panels.bottom.visible) {
                 const Input::Posef hp = ToInput(head_view.head);
                 const Input::Ray gaze_ray{
                     hp.position,
@@ -2900,27 +2931,31 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
             const bool recent =
                 eye_reticle_seen_ns > 0 && (in.time_ns - eye_reticle_seen_ns) <= kBlinkHoldNs;
             const bool active = on_bottom || (eye_reticle_down && recent);
+            // Pulled in a blink: it's where the eyes were (for a blink's time, no longer)
+            constexpr int64_t kBlinkNs = 500'000'000;
+            if (eyes_seen) {
+                eye_on_bottom = on_bottom;
+            } else if (in.time_ns - eye_reticle_seen_ns > kBlinkNs || !panels.bottom.visible) {
+                eye_on_bottom = false;
+            }
+            // The triggers are the game's while the eyes are on the top screen; one already held
+            // stays whose it was.
+            const Input::GazeTriggers::Out held = gaze_triggers.Update(
+                {game_in.hand[0].trigger, game_in.hand[1].trigger},
+                {game_in.hand[0].trackpad_force, game_in.hand[1].trackpad_force}, active,
+                active || eye_on_bottom);
+            eye_reticle_down = held.touch;
             if (active) {
-                const float press = std::max({game_in.hand[0].trigger, game_in.hand[1].trigger,
-                                              game_in.hand[0].trackpad_force,
-                                              game_in.hand[1].trackpad_force});
-                if (!eye_reticle_down && press >= Input::BottomScreenReticle::kTriggerPress) {
-                    eye_reticle_down = true;
-                } else if (eye_reticle_down &&
-                           press <= Input::BottomScreenReticle::kTriggerRelease) {
-                    eye_reticle_down = false;
-                }
                 reticle_sample = {true, eye_reticle_pt, eye_reticle_down};
-                // Swallow triggers only while actually gazing at the bottom screen so in-game
-                // triggers remain free when looking at the top screen.
-                for (Input::HandInput& hand : game_in.hand) {
-                    hand.trigger = 0.0f;
+            }
+            for (std::size_t h = 0; h < held.swallow.size(); h++) {
+                if (held.swallow[h]) {
+                    game_in.hand[h].trigger = 0.0f;
                 }
-            } else {
-                eye_reticle_down = false;
             }
         } else if (source != Input::ReticleHand::Off) {
             eye_reticle_down = false;
+            gaze_triggers.Reset();
             const ViewPose head_view = LatestViewPose();
             const Input::Quatf head = ToInput(head_view.head).orientation;
             Input::ReticleAim aim =
@@ -3623,19 +3658,7 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
                      now.top_scale, now.top_size.width, now.top_size.height,
                      Rig::DepthScale(now.top_scale));
             SavePlacement("moved"); // AzaharFrame move: per game
-            if (linked_secondary_dirty) {
-                linked_secondary_dirty = false;
-                MenuRequest req;
-                req.command = MenuCommand::SetSetting;
-                req.setting = MenuSetting::SecondaryScreenSize;
-                req.value = static_cast<int>(std::clamp<u32>(
-                    static_cast<u32>(std::lround(linked_secondary_scale * 100.0f)), 25u, 1000u));
-                req.per_game = true;
-                std::scoped_lock lock{hooks_mutex};
-                if (hooks.menu_request) {
-                    hooks.menu_request(req);
-                }
-            }
+            SaveLinkedSecondary();
         }
     }
     // From 20 % on, so a short View press (Select) logs nothing.
@@ -3737,6 +3760,7 @@ void VrUi::EndMoveScreens(bool to_menu) {
     if (normal_dragging) { // let go mid-move: saved as at a release
         normal_dragging = false;
         SavePlacement("moved");
+        SaveLinkedSecondary();
     }
     bridge.Release();
     bridge_live = false;

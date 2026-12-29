@@ -219,6 +219,7 @@ private:
     void WatchPlacement(bool game_on);
     /// AzaharFrame move: this game's placement into screen-placement.txt (or out of it).
     void SavePlacement(const char* why);
+    void SaveLinkedSecondary(); ///< the linked Secondary's size, if a grip changed it: per game
     void ErasePlacement();
     void WritePlacementFile();
     /// AzaharVR sidepanel: the PokeDaisy Side Panel held by a grip (its beam on it), once a frame
@@ -262,6 +263,9 @@ private:
     float free_distance = 0.0f;  ///< its distance from the eyes
     float linked_secondary_scale = 1.0f; ///< smooth stick resize accumulator for linked Secondary
     bool linked_secondary_dirty = false; ///< linked Secondary size changed during this grip hold
+    /// This game's place is an old one from the floor, not yet turned: the origin was still being
+    /// measured when it was read (WatchPlacement).
+    bool placement_from_floor = false;
     bool placement_live = false; ///< this game's placement was loaded (WatchPlacement)
     uint64_t placement_title = 0;
     uint32_t seen_detach = 0;
@@ -344,6 +348,7 @@ private:
     /// box) goes under the window, which stays in view.
     bool SwkbdUnderWindow() const;
     MirrorPanel::Placement home_place{};
+    bool dim_pushed = false; ///< this frame's layers have it (Frame counts what the window added)
     OverlayChain dim_chain; ///< a dark see-through quad between the game screens and the panel
     // AzaharFrame padsui: the mouse (input/mouse.h): this frame's, its Pointer mode ray, the
     // ring that fills while Left and Right Click are held to switch the mode, and where the
@@ -352,7 +357,9 @@ private:
     Input::KeyboardFrame keyboard_frame; // AzaharFrame keys
     Input::MousePointer mouse_pointer;
     Input::BottomScreenReticle reticle; ///< AzaharFrame mouse: Bottom Screen Reticle
-    bool eye_reticle_down = false;      ///< Eye-gaze reticle trigger/trackpad hysteresis
+    bool eye_reticle_down = false;      ///< Eye Gaze: touching
+    bool eye_on_bottom = false;         ///< where the eyes were when last seen (a blink keeps it)
+    Input::GazeTriggers gaze_triggers;  ///< Eye Gaze: the touch's or the game's
     Input::Vec2f eye_reticle_pt{0.5f, 0.5f};
     int64_t eye_reticle_seen_ns = 0;    ///< Last display time gaze hit the bottom screen
     void SaveVrSettingSoon();           ///< AzaharFrame mouse

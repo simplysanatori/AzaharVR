@@ -439,6 +439,13 @@ TEST_CASE("Mega: loose folder install, cancel/resume, and catalog entries", "[me
         REQUIRE(cancelled.error == "Cancelled");
         REQUIRE_FALSE(fs::exists(dir + "mods/000400000018F200/romfs/mod.zip"));
 
+        // The kept files are from another list: one of the same size that was replaced, one gone
+        const fs::path work = dir + "mod-downloads/dq8-test";
+        std::ofstream(work / "mega.txt", std::ios::trunc) << "OTHER\t1234\tEmulator/mod.zip\n";
+        fs::create_directories(work / "mega/Emulator");
+        std::ofstream(work / "mega/Emulator/mod.zip", std::ios::binary) << std::string(1234, 'X');
+        std::ofstream(work / "mega/Emulator/gone.bin") << "x";
+
         cancel_lib = nullptr;
         const auto installed = library.Install(kDq8, "dq8-test");
         INFO(installed.error);
@@ -447,6 +454,7 @@ TEST_CASE("Mega: loose folder install, cancel/resume, and catalog entries", "[me
         REQUIRE(g_calls == 2);
         REQUIRE(range_calls >= 2);
         REQUIRE(Read(dir + "mods/000400000018F200/romfs/mod.zip") == payload);
+        REQUIRE_FALSE(fs::exists(dir + "mods/000400000018F200/romfs/gone.bin"));
         REQUIRE(library.Remove(kDq8, "dq8-test").ok);
         REQUIRE_FALSE(fs::exists(dir + "mods/000400000018F200/romfs/mod.zip"));
     }

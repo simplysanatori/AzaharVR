@@ -117,6 +117,8 @@ public:
 
     /// Get a surface based on the texture configuration
     Surface& GetTextureSurface(const Pica::TexturingRegs::FullTextureConfig& config);
+    /// The same by id: the Surface& is only good until the next lookup that makes a surface.
+    SurfaceId GetTextureSurfaceId(const Pica::TexturingRegs::FullTextureConfig& config);
     SurfaceId GetTextureSurface(const Pica::Texture::TextureInfo& info, u32 max_level = 0);
 
     /// Get a texture cube based on the texture configuration

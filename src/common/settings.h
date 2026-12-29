@@ -982,7 +982,7 @@ struct Values {
     // Gaze-aware secondary screen / PokeDaisy peek: dims secondary screen while eyes are on main
     // screen and brightens automatically on glance down.
     SwitchableSetting<bool> vr_gaze_dim_secondary{false, "vr_gaze_dim_secondary"};
-    // How much Gaze-Dim Secondary Screen dims it, 10 to 90 %, step 5 (70: brightness 0.30, the
+    // How much Gaze-Dim Secondary Screen dims it, 0 to 100 %, step 5 (70: brightness 0.30, the
     // amount it always dimmed by before the slider)
     SwitchableSetting<u32, true> vr_gaze_dim_amount{70, 0, 100, "vr_gaze_dim_amount"};
     // AzaharFrame: the shape of the top screen in VR (0 = 3DS 5:3, 1 = Widescreen 16:9,

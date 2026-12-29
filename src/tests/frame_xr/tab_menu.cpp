@@ -3404,8 +3404,8 @@ TEST_CASE("Tab menu: the Per-Game count and Use Global Values for All, per tab",
     // Muzzle Flash with them (integ13).
     // AzaharFrame kiuaim: Kid Icarus: Uprising's own rows are the Angel's Aim page's.
     CHECK(ControlsScopeRows() ==
-          std::vector<Id>{Id::ShowControllers, Id::ControllersInFront, Id::MotionControls,
-                          Id::TouchpadTouch, Id::TouchpadSide, Id::TouchpadTouchLeft,
+          std::vector<Id>{Id::PcFaceButtons, Id::ShowControllers, Id::ControllersInFront,
+                          Id::MotionControls, Id::TouchpadTouch, Id::TouchpadSide, Id::TouchpadTouchLeft,
                           Id::PointerDot, Id::BottomScreenReticle, Id::ReticleSpeed,
                           Id::ReticleAtEdge, Id::ReticleCenter, Id::ReticleStick, Id::GyroAim,
                           Id::GyroSensitivity, Id::Recoil, Id::RecoilCharged, Id::RecoilRapid,
@@ -3415,6 +3415,10 @@ TEST_CASE("Tab menu: the Per-Game count and Use Global Values for All, per tab",
     for (const Tab t : {Tab::Settings, Tab::Controls, Tab::Position}) {
         CHECK(GameValueRows(m, t).empty());
     }
+    CHECK(ParentFolder("C:/Users/x") == "C:/Users");
+    CHECK(ParentFolder("C:/Users") == "C:/");
+    CHECK(ParentFolder("/home/x") == "/home");
+    CHECK(ParentFolder("/home") == "/");
     m.game_value[static_cast<std::size_t>(Id::TextureFilter)] = true;
     m.game_value[static_cast<std::size_t>(Id::Depth3d)] = true;
     m.game_value[static_cast<std::size_t>(Id::GameFov)] = true;

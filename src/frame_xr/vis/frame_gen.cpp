@@ -138,6 +138,7 @@ struct EyeChain {
     uint32_t pending_w = 0;
     uint32_t pending_h = 0;
     int pending_frames = 0;
+    FrameGenRetry retry{};
 };
 
 constexpr int kRebuildSettleFrames = 45;
@@ -250,12 +251,23 @@ struct FrameGen::Impl {
         return true;
     }
 
+    void LookAgain() {
+        next_dll_probe_ns = 0;
+        for (EyeChain& e : eyes) {
+            e.retry = {};
+        }
+    }
+
     bool EnsureModulesLoaded(int64_t now_ns) {
+        if (g_frame_gen_recheck.exchange(false, std::memory_order_relaxed)) {
+            LookAgain(); // Import Lossless.dll: look again now
+            if (mods_loaded && !eyes[0].chain && !eyes[1].chain) {
+                lsfg_modules_free(&mods); // the ones no chain could be built with
+                mods_loaded = false;
+            }
+        }
         if (mods_loaded) {
             return true;
-        }
-        if (g_frame_gen_recheck.exchange(false, std::memory_order_relaxed)) {
-            next_dll_probe_ns = 0; // Import Lossless.dll: look again now
         }
         if (next_dll_probe_ns != 0 && now_ns < next_dll_probe_ns) {
             return false;
@@ -306,6 +318,7 @@ struct FrameGen::Impl {
         if (tried_path.empty()) {
             SetState(FrameGenState::MissingDll);
         } else {
+            next_dll_probe_ns = now_ns + 60'000'000'000LL; // the whole file is read each time
             SetState(last_err == LSFG_NOT_INSTALLED ? FrameGenState::MissingDll
                                                     : FrameGenState::Error);
         }
@@ -354,7 +367,11 @@ struct FrameGen::Impl {
         place.Reset();
     }
 
-    bool EnsureEye(EyeChain& e, uint32_t width, uint32_t height, uint32_t flow_pct) {
+    bool EnsureEye(EyeChain& e, uint32_t width, uint32_t height, uint32_t flow_pct,
+                   int64_t now_ns) {
+        if (!e.chain && e.retry.Blocked(width, height, flow_pct, now_ns)) {
+            return false;
+        }
         if (e.chain && e.width == width && e.height == height && e.flow_pct == flow_pct) {
             if (e.pending_frames > 0) {
                 // Back to the chain's size before a rebuild: its history is old by now
@@ -377,6 +394,7 @@ struct FrameGen::Impl {
         }
         e.pending_frames = 0;
         DestroyEye(e);
+        e.retry.Failed(width, height, flow_pct, now_ns); // until it is built
         const vk::ImageUsageFlags out_usage = vk::ImageUsageFlagBits::eStorage |
                                               vk::ImageUsageFlagBits::eSampled |
                                               vk::ImageUsageFlagBits::eTransferDst |
@@ -415,6 +433,7 @@ struct FrameGen::Impl {
         e.width = width;
         e.height = height;
         e.flow_pct = flow_pct;
+        e.retry = {};
         chain_builds++;
         LOG_INFO(Frontend, "xr: lsfg: chain {}x{}, flow scale {}% (build {})", width, height,
                  flow_pct, chain_builds);
@@ -431,7 +450,7 @@ struct FrameGen::Impl {
         if (w < 32 || h < 32 || se.image == VK_NULL_HANDLE) {
             return false;
         }
-        if (!EnsureEye(e, w, h, flow_pct)) {
+        if (!EnsureEye(e, w, h, flow_pct, now_ns)) {
             return false;
         }
         const uint64_t fid = se.content_serial != 0 ? se.content_serial : se.serial;
@@ -616,6 +635,7 @@ void FrameGen::Process(vk::CommandBuffer cb, ProjScreens& screens, int64_t now_n
                        uint32_t flow_pct, float display_hz) {
     if (!FrameGenEnabled(mode)) {
         impl->DestroyAllEyes();
+        impl->LookAgain();
         impl->rate_counter.Reset();
         SetFrameGenLiveStats(0, 0);
         SetState(FrameGenState::Off);
@@ -677,10 +697,10 @@ void FrameGen::Destroy() {
         impl->mods_loaded = false;
     }
     impl->init_done = false;
-    impl->next_dll_probe_ns = 0;
+    impl->LookAgain();
     impl->rate_counter.Reset();
     SetFrameGenLiveStats(0, 0);
-    SetState(FrameGenState::Off);
+    SetState(FrameGenStateAfterPass(GetFrameGenState()));
 }
 
 } // namespace FrameXr::Vis

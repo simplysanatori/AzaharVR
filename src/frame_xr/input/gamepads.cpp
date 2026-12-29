@@ -1781,6 +1781,7 @@ GamepadHub::MergeResult GamepadHub::Merge(const InputFrame& frame, const Profile
     // AzaharFrame padsui: the mouse's 3DS buttons (the frame PollMouse read).
     if (swallow_now) {
         mouse_logic_.Release();
+        mouse_frame_.held = {}; // Flat never polls it: a button held as VR ended stayed down
     } else if (merge_buttons && merge_enabled_ && mouse_frame_.present &&
                MouseMappingLocked().enabled) {
         MergeIntoFrame(ApplyMouseMapping(mouse_frame_.held, MouseMappingLocked()), routes, controls);

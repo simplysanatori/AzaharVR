@@ -36,7 +36,7 @@ public:
                v >= -kLookMargin && v <= 1.0f + kLookMargin;
     }
 
-    /// The brightness for Dim Amount `amount_pct` (how much it dims, 10 to 90 %).
+    /// The brightness for Dim Amount `amount_pct` (how much it dims, 0 to 100 %).
     static constexpr float DimBrightnessFor(unsigned amount_pct) {
         const unsigned a = amount_pct > 100u ? 100u : amount_pct;
         return 1.0f - static_cast<float>(a) * 0.01f;

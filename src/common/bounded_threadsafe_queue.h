@@ -94,8 +94,9 @@ private:
         // Determine the position to write to.
         const std::size_t pos = write_index % Capacity;
 
-        // Emplace into the queue.
-        new (std::addressof(m_data[pos])) T(std::forward<Args>(args)...);
+        // Into the queue. Assigned: every slot always holds a T, and one built over it would leak
+        // what it owns.
+        m_data[pos] = T(std::forward<Args>(args)...);
 
         // Increment the write index.
         ++m_write_index;

@@ -215,16 +215,20 @@ void LoadList(const Game& game, std::function<FrameCores::AltCoreHost*()> runnin
     }
     g_loading = true;
     std::thread([game, running = std::move(running)] {
-        Mods::Default().RefreshCatalogOnce();
         std::map<std::string, Patch::Release> releases;
-        for (const Mods::DsEntry& entry :
-             Mods::Default().GetCatalog().ForDsGame(game.code, game.crc16)) {
-            std::string error;
-            if (auto release = NewestOf(entry, &error)) {
-                releases.emplace(entry.id, std::move(*release));
-            } else {
-                LOG_WARNING(Frontend, "xr: mods: {}: {}", entry.id, error);
+        try {
+            Mods::Default().RefreshCatalogOnce();
+            for (const Mods::DsEntry& entry :
+                 Mods::Default().GetCatalog().ForDsGame(game.code, game.crc16)) {
+                std::string error;
+                if (auto release = NewestOf(entry, &error)) {
+                    releases.emplace(entry.id, std::move(*release));
+                } else {
+                    LOG_WARNING(Frontend, "xr: mods: {}: {}", entry.id, error);
+                }
             }
+        } catch (const std::exception& e) { // nothing above this thread would catch it
+            LOG_ERROR(Frontend, "xr: mods: the DS list: {}", e.what());
         }
         QMetaObject::invokeMethod(
             qApp,

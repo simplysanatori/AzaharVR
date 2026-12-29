@@ -934,6 +934,7 @@ TEST_CASE("Mouse: Trackball", "[frame_xr][mouse]") {
         CHECK(r.events[0].type == TouchEventType::Pressed);
         CHECK(r.events[0].x == Approx(160.0f));
         CHECK(r.events[0].y == Approx(120.0f));
+        CHECK(r.cursor.visible == f.bottom_visible); // no dot in mid-air
         r = step(4, -3, false);
         REQUIRE(r.event_count == 1);
         CHECK(r.events[0].type == TouchEventType::Moved);
@@ -1019,10 +1020,30 @@ TEST_CASE("Mouse: Trackball", "[frame_xr][mouse]") {
         REQUIRE(r.event_count == 1);
         CHECK(r.events[0].x == Approx(60.0f));
         // Then a roll starts at the middle.
-        step(0, 0, false, 100);
+        step(0, 0, false, 140);
         r = step(5, 0, false);
         REQUIRE(r.event_count == 1);
         CHECK(r.events[0].x == Approx(160.0f));
+    }
+
+    SECTION("a tap near the middle isn't dragged off by a ball still turning") {
+        step(0, 0, true);
+        step(-20, 0, true);
+        TouchpadResult r = step(2, 0, false);
+        REQUIRE(r.event_count == 1);
+        CHECK(r.events[0].type == TouchEventType::Pressed);
+        CHECK(r.events[0].x == Approx(140.0f));
+        std::vector<TouchEvent> events;
+        for (int i = 0; i < 15; i++) {
+            r = step(2, 0, false);
+            for (int e = 0; e < r.event_count; e++) {
+                events.push_back(r.events[static_cast<std::size_t>(e)]);
+            }
+        }
+        REQUIRE(events.size() >= 2);
+        CHECK(events[0].type == TouchEventType::Released);
+        CHECK(events[1].type == TouchEventType::Pressed);
+        CHECK(events[1].x == Approx(160.0f));
     }
 
     SECTION("a click held from before taps nothing") {

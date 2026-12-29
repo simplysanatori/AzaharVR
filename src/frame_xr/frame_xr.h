@@ -580,7 +580,7 @@ enum class MenuSetting {
     LayerSprites,
     CameraZoom,     ///< `value`: 100..160 % experimental 3DS 3D Camera Zoom (per game)
     CameraPullback, ///< `value`: -100..+300 cm Immersive Full (6DoF) Camera Pullback (per game)
-    GazeDimAmount,  ///< `value`: 10..90 % Gaze-Dim Secondary Screen's dimming (vr_gaze_dim_amount, per game)
+    GazeDimAmount,  ///< `value`: 0..100 % Gaze-Dim Secondary Screen's dimming (vr_gaze_dim_amount, per game)
     ShareButtons,   ///< `value`: 0 Off, 1 On: Edit Controls adds a button instead of swapping (vr_share_buttons, global)
 };
 struct MenuRequest {

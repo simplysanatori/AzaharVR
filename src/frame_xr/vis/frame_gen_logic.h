@@ -101,6 +101,15 @@ inline void SetFrameGenState(FrameGenState s) {
     g_frame_gen_state.store(static_cast<uint8_t>(s), std::memory_order_relaxed);
 }
 
+/// The state once the pass is gone. That it can't run here stays: app.cpp keeps the screens' own path
+/// by it, and going back to Off made it take the projection path again, make the pass again, and so
+/// on. Turning the setting off, Import Lossless.dll or the next game's start looks again.
+constexpr FrameGenState FrameGenStateAfterPass(FrameGenState s) {
+    return s == FrameGenState::MissingDll || s == FrameGenState::UnsupportedGpu
+               ? s
+               : FrameGenState::Off;
+}
+
 /// AzaharVR: Import Lossless.dll asked for a new look for the DLL (FrameGen takes it on the XR
 /// thread: the next probe at once, not after its 2 s wait).
 inline std::atomic<bool> g_frame_gen_recheck{false};
@@ -138,6 +147,23 @@ enum class LosslessImport : uint8_t {
 LosslessImport ImportLosslessDll(const std::string& from, const std::string& user_dir);
 /// The toast for it (drafts).
 const char* LosslessImportToast(LosslessImport result);
+
+/// A chain that couldn't be built (no memory, or the driver refused it) is not tried again at every
+/// refresh: only after kWaitNs, or at once for another size or flow scale.
+struct FrameGenRetry {
+    static constexpr int64_t kWaitNs = 5'000'000'000LL;
+    uint32_t width = 0;
+    uint32_t height = 0;
+    uint32_t flow = 0;
+    int64_t until_ns = 0; ///< 0: nothing failed
+
+    void Failed(uint32_t w, uint32_t h, uint32_t flow_pct, int64_t now_ns) {
+        *this = {w, h, flow_pct, now_ns + kWaitNs};
+    }
+    bool Blocked(uint32_t w, uint32_t h, uint32_t flow_pct, int64_t now_ns) const {
+        return until_ns != 0 && now_ns < until_ns && w == width && h == height && flow_pct == flow;
+    }
+};
 
 /// vr_frame_gen modes: 0 Off, 1 2x, 2 3x, 3 Target 60 FPS, 4 Target 90 FPS, 5 Target 120 FPS.
 inline constexpr uint32_t kFrameGenMaxMode = 5;

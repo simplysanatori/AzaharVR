@@ -1604,14 +1604,23 @@ ModsDialog AngelsIntroDialog(const MenuModel& m) {
     return d;
 }
 
+std::string ParentFolder(const std::string& folder) {
+    const std::size_t slash = folder.find_last_of('/');
+    std::string up = slash == std::string::npos || slash == 0 ? "/" : folder.substr(0, slash);
+    if (up.size() == 2 && up[1] == ':') {
+        up += '/'; // Windows: "C:" alone is that drive's current folder
+    }
+    return up;
+}
+
 // AzaharFrame reticle
 const std::vector<Id>& ControlsScopeRows() {
     // AzaharFrame kiufix: and Aiming's rows, moved here from Settings, General. AzaharFrame
     // kiuaim: those that act in any game; the Kid Icarus: Uprising ones are the Angel's Aim
-    // page's (AimScopeRows). AzaharVR: and the Buttons section's and Motion's first (Face Buttons
-    // is global).
+    // page's (AimScopeRows). AzaharVR: and the Buttons section's and Motion's first
+    // (Id::FaceButtons, the Frame's own, is global).
     static const std::vector<Id> kRows{
-        Id::ShowControllers, Id::ControllersInFront, Id::MotionControls,
+        Id::PcFaceButtons, Id::ShowControllers, Id::ControllersInFront, Id::MotionControls,
         Id::TouchpadTouch, Id::TouchpadSide, Id::TouchpadTouchLeft, Id::PointerDot,
         Id::BottomScreenReticle, Id::ReticleSpeed, Id::ReticleAtEdge,
         Id::ReticleCenter, Id::ReticleStick,        Id::GyroAim,      Id::GyroSensitivity,
