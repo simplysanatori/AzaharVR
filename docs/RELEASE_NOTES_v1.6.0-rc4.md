@@ -35,6 +35,8 @@ The fourth release candidate of 1.6.0. It replaces RC 3.
 - The first screenshot in a 3DS game is saved.
 - **CPU Clock Speed** stays after loading a save state.
 - Mods: a bad file name no longer closes the app, and a failed install is no longer shown as installed.
+- Pimax: 3D works with Pimax's OpenXR runtime.
+- Artic Base: a lost connection no longer hangs the game.
 
 ## Known issues
 
