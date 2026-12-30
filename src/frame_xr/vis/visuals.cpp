@@ -1384,8 +1384,9 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         }
     }
     // AzaharFrame ctrlfront: "Controllers in Front of Screen", read every frame (model_plane.h).
-    const ControllersInFront choice =
-        ControllersInFrontFrom(Settings::values.vr_controllers_in_front.GetValue());
+    const ControllersInFront choice = ControllersInFrontFor(
+        ControllersInFrontFrom(Settings::values.vr_controllers_in_front.GetValue()),
+        rt.quads_ignore_eye);
     if (info.display_period > 0) {
         m.models.SetDisplayHz(1.0e9f / static_cast<float>(info.display_period));
     }

@@ -1496,6 +1496,9 @@ void Runtime::FrameLoop() {
             pin.full_mode = ps.full_mode && core_caps.has_immersive_modes;
             pin.diorama = diorama_on;
             pin.frame_gen = frame_gen_on;
+            // AzaharVR: a 3D picture where the runtime shows each eye's quad to both eyes.
+            pin.no_eye_quads = top_is_stereo && quads_ignore_eye && screens_state.Live();
+            pin.game_on_view = pin.game_on_view || pin.no_eye_quads;
             // AZAHARFRAME_XR_SINGLE_FLASH (Motion Clarity's override) counts as the setting.
             // fixa: the Full modes' own Motion Clarity, read alone.
             pin.clarity = clarity_override.value_or(
@@ -1623,8 +1626,9 @@ void Runtime::FrameLoop() {
             }
             occluders.push_back({p, width, height, curve, eyes, always});
         };
-        const Vis::ControllersInFront in_front =
-            Vis::ControllersInFrontFrom(Settings::values.vr_controllers_in_front.GetValue());
+        const Vis::ControllersInFront in_front = Vis::ControllersInFrontFor(
+            Vis::ControllersInFrontFrom(Settings::values.vr_controllers_in_front.GetValue()),
+            quads_ignore_eye);
         // The immersive top screen, when the controllers may go in front of it, hides nothing:
         // what it shows is far away (or all round).
         bool top_immersive = false;
@@ -2836,6 +2840,22 @@ void Runtime::FrameLoop() {
         } else if (key_shown) { // AzaharVR passthrough: under every other layer
             layer_ptrs.insert(layer_ptrs.begin(),
                               reinterpret_cast<const XrCompositionLayerBaseHeader*>(&key_layer));
+        }
+        if (quads_ignore_eye) {
+            // AzaharVR: what is left with a quad for each eye (the bottom screen's 3D, Kid
+            // Icarus's powers): the left eye's alone, which this runtime shows to both eyes. Sent
+            // with the right eye's as well, each eye would see the two over each other.
+            std::erase_if(layer_ptrs, [](const XrCompositionLayerBaseHeader* l) {
+                if (l->type == XR_TYPE_COMPOSITION_LAYER_QUAD) {
+                    return reinterpret_cast<const XrCompositionLayerQuad*>(l)->eyeVisibility ==
+                           XR_EYE_VISIBILITY_RIGHT;
+                }
+                if (l->type == XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR) {
+                    return reinterpret_cast<const XrCompositionLayerCylinderKHR*>(l)
+                               ->eyeVisibility == XR_EYE_VISIBILITY_RIGHT;
+                }
+                return false;
+            });
         }
         if (layer_ptrs.size() > frame_limit) {
             // Never more than the runtime takes: xrEndFrame would drop the whole frame.

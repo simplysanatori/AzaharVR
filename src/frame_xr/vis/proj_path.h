@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace FrameXr::Vis {
 
@@ -46,6 +47,28 @@ inline std::optional<bool> ProjForcedFrom(const std::optional<std::string>& v) {
     return std::nullopt;
 }
 
+/// AzaharVR: runtimes that show a quad layer to both eyes whatever its eyeVisibility says, so the
+/// two eyes' quads of a 3D picture end up as one flat picture (the right eye's, sent last).
+/// Pimax's runtime, "PimaxXR": its PVR compositor has no layer for one eye. `runtime_name` as
+/// xrGetInstanceProperties gives it, with or without a version after it.
+inline bool QuadsIgnoreEye(std::string_view runtime_name) {
+    constexpr std::string_view kName = "pimax";
+    for (std::size_t i = 0; i + kName.size() <= runtime_name.size(); ++i) {
+        std::size_t k = 0;
+        while (k < kName.size()) {
+            const char c = runtime_name[i + k];
+            if ((c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c) != kName[k]) {
+                break;
+            }
+            ++k;
+        }
+        if (k == kName.size()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 struct PathInputs {
     std::optional<bool> forced; ///< the test switch
     bool game_on_view = false;  ///< Immersive::ScreensPathState
@@ -59,6 +82,9 @@ struct PathInputs {
     bool diorama = false;
     /// Lossless Scaling Frame Generation (LSFG) active: routes top screen through projection pass.
     bool frame_gen = false;
+    /// The top screen has a picture for each eye and the runtime can't show a quad to one eye
+    /// (QuadsIgnoreEye): only the projection layer gives each eye its own.
+    bool no_eye_quads = false;
     int64_t now_ns = 0;
 };
 
@@ -71,6 +97,7 @@ enum class PathWhy : uint8_t {
     NotFull,    ///< the normal or the wide view: the quads
     Diorama,    ///< 3D Diorama active: multi-plane 3D inside the projection layer (0 extra layers)
     FrameGen,   ///< Lossless Scaling Frame Generation active inside the projection layer
+    NoEyeQuads, ///< a 3D picture on a runtime without quads for one eye: the projection layer
     Held,       ///< no game on view: the last choice, for a while
     NoGame,     ///< no game on view for kNoGameHoldNs: the quads
 };
@@ -93,6 +120,8 @@ inline const char* PathWhyText(PathWhy w) {
         return "3D Diorama active";
     case PathWhy::FrameGen:
         return "Frame Generation active";
+    case PathWhy::NoEyeQuads:
+        return "a 3D picture, and the runtime shows a quad to both eyes";
     case PathWhy::Held:
         return "no game on view, kept";
     case PathWhy::NoGame:
@@ -116,6 +145,8 @@ public:
                 Set(true, PathWhy::Diorama);
             } else if (in.frame_gen && !in.clarity) {
                 Set(true, PathWhy::FrameGen);
+            } else if (in.no_eye_quads && !in.clarity) {
+                Set(true, PathWhy::NoEyeQuads); // any mode: the quads would be one flat picture
             } else if (!in.full_mode) {
                 Set(false, PathWhy::NotFull);
             } else if (in.clarity) {

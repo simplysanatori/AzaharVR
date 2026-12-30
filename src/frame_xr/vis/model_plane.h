@@ -61,6 +61,13 @@ constexpr bool ModelsAsQuads(ControllersInFront choice) {
     return choice != ControllersInFront::Off;
 }
 
+/// AzaharVR: where a quad for one eye shows in both (proj_path.h QuadsIgnoreEye) the eye quads
+/// would be two controllers in each eye: the projection layer, as Off.
+constexpr ControllersInFront ControllersInFrontFor(ControllersInFront choice,
+                                                   bool quads_ignore_eye) {
+    return quads_ignore_eye ? ControllersInFront::Off : choice;
+}
+
 /// Whether the controllers may go in front of the Primary (`primary`) or the Secondary Screen;
 /// when not, that screen covers them wherever they are.
 constexpr bool InFrontOfScreen(ControllersInFront choice, bool primary) {

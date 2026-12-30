@@ -977,6 +977,11 @@ TEST_CASE("FrameXr vis: Controllers in Front of Screen's values", "[frame_xr]") 
     STATIC_REQUIRE(ControllersInFrontFrom(1) == ControllersInFront::Primary);
     STATIC_REQUIRE(ControllersInFrontFrom(2) == ControllersInFront::Secondary);
     STATIC_REQUIRE(ControllersInFrontFrom(3) == ControllersInFront::Both);
+    // Where a quad for one eye shows in both, the projection layer whatever the choice.
+    STATIC_REQUIRE(FrameXr::Vis::ControllersInFrontFor(ControllersInFront::Both, true) ==
+                   ControllersInFront::Off);
+    STATIC_REQUIRE(FrameXr::Vis::ControllersInFrontFor(ControllersInFront::Primary, false) ==
+                   ControllersInFront::Primary);
     STATIC_REQUIRE(ControllersInFrontFrom(7) == ControllersInFront::Both); // a bad file: default
     // Off keeps the projection layer (under every quad, as before); the others are quads.
     STATIC_REQUIRE_FALSE(ModelsAsQuads(ControllersInFront::Off));

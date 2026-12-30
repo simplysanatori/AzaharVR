@@ -33,6 +33,7 @@
 #include "frame_xr/pokedaisy_3ds.h"
 #include "frame_xr/session.h"
 #include "frame_xr/test_switches.h" // AzaharVR pcpt
+#include "frame_xr/vis/proj_path.h"
 #include "frame_xr/xr_loader.h"
 #include "video_core/renderer_vulkan/vk_common.h" // projb: the queue idle before a swapchain goes
 #include "video_core/vr_gaze.h"                   // AzaharVR foveation
@@ -572,6 +573,11 @@ bool Runtime::CreateXrInstance(bool renew) {
                                XR_VERSION_MAJOR(props.runtimeVersion),
                                XR_VERSION_MINOR(props.runtimeVersion),
                                XR_VERSION_PATCH(props.runtimeVersion)); // AzaharFrame imglag
+    quads_ignore_eye = Vis::QuadsIgnoreEye(runtime_name);
+    if (quads_ignore_eye) {
+        LOG_INFO(Frontend, "xr: this runtime shows a quad for one eye to both: a 3D picture and "
+                           "the controllers go in the projection layer");
+    }
     // AzaharVR foveation: advertise eye-tracking availability before the shared Vulkan device is
     // created so VK_KHR_create_renderpass2 and VK_KHR_fragment_shading_rate are enabled up front.
     VideoCore::Gaze::g_available.store(

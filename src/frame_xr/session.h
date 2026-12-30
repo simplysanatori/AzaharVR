@@ -364,6 +364,8 @@ public:
     /// of the setting vr_xr_image_lag and the live switch AZAHARFRAME_XR_IMAGE_LAG).
     std::atomic<uint32_t> image_lag{ImageLag::kDefaultLag};
     std::string runtime_name; ///< AzaharFrame imglag: "SteamVR/OpenXR 2.19.3", for the log
+    /// AzaharVR: the runtime shows a quad for one eye to both (vis/proj_path.h QuadsIgnoreEye).
+    bool quads_ignore_eye = false;
     /// AzaharVR: InteractionProfileChanged events so far; the controls look the profile up anew
     /// when it moves (XR thread).
     std::atomic<uint32_t> profile_changes{0};

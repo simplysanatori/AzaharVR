@@ -214,3 +214,33 @@ TEST_CASE("Projection path: Frame Generation on the standalone headsets",
     CHECK(run(true, false) == std::pair{false, false}); // standalone: the quads, as with it Off
     CHECK(run(true, true) == std::pair{true, true});    // the switch: the pass for it
 }
+
+TEST_CASE("Projection path: a 3D picture on a runtime without quads for one eye",
+          "[frame_xr][projdef]") {
+    using FrameXr::Vis::QuadsIgnoreEye;
+    CHECK(QuadsIgnoreEye("PimaxXR (Unofficial) 0.4.9"));
+    CHECK(QuadsIgnoreEye("Pimax OpenXR 1.0.0"));
+    CHECK(QuadsIgnoreEye("pimax"));
+    CHECK_FALSE(QuadsIgnoreEye("SteamVR/OpenXR 2.19.3"));
+    CHECK_FALSE(QuadsIgnoreEye("VirtualDesktopXR 1.0.9"));
+    CHECK_FALSE(QuadsIgnoreEye("Oculus 1.110.0"));
+    CHECK_FALSE(QuadsIgnoreEye("pima"));
+    CHECK_FALSE(QuadsIgnoreEye(""));
+
+    PathChoice p;
+    PathInputs in = Game(false, false, 1); // the normal view
+    in.no_eye_quads = true;
+    CHECK(p.Next(in));
+    CHECK(p.Why() == PathWhy::NoEyeQuads);
+    in.clarity = true; // Motion Clarity needs the quads
+    CHECK_FALSE(p.Next(in));
+    CHECK(p.Why() == PathWhy::NotFull);
+    in.clarity = false;
+    in.forced = false; // the test switch still wins
+    CHECK_FALSE(p.Next(in));
+    CHECK(p.Why() == PathWhy::Forced);
+    in.forced.reset();
+    in.no_eye_quads = false; // a 2D picture: the quads
+    CHECK_FALSE(p.Next(in));
+    CHECK(p.Why() == PathWhy::NotFull);
+}
