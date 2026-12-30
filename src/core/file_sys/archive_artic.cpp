@@ -407,7 +407,8 @@ ResultVal<std::size_t> ArticFileBackend::Read(u64 offset, std::size_t length, u8
         auto read_buff = resp->GetResponseBuffer(0);
         size_t actually_read = 0;
         if (read_buff.has_value()) {
-            actually_read = read_buff->second;
+            // AzaharVR: never more than was asked for, whatever the console sends.
+            actually_read = std::min<size_t>(read_buff->second, to_read);
             memcpy(buffer + read_amount, read_buff->first, actually_read);
         }
 
@@ -538,7 +539,8 @@ u32 ArticDirectoryBackend::Read(const u32 count, Entry* entries) {
     if (!entry_buf) {
         return 0;
     }
-    u32 ret_count = static_cast<u32>(entry_buf->second / sizeof(Entry));
+    // AzaharVR: never more entries than the caller's buffer holds.
+    const u32 ret_count = std::min(count, static_cast<u32>(entry_buf->second / sizeof(Entry)));
 
     memcpy(entries, entry_buf->first, ret_count * sizeof(Entry));
     return ret_count;

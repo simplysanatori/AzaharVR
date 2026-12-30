@@ -202,7 +202,8 @@ ResultVal<size_t> ArticCache::ReadFromArtic(s32 file_handle, u8* buffer, size_t 
         auto read_buff = resp->GetResponseBuffer(0);
         size_t actually_read = 0;
         if (read_buff.has_value()) {
-            actually_read = read_buff->second;
+            // AzaharVR: never more than was asked for, whatever the console sends.
+            actually_read = std::min<size_t>(read_buff->second, to_read);
             memcpy(buffer + read_amount, read_buff->first, actually_read);
         }
 

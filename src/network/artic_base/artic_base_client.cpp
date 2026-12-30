@@ -612,6 +612,12 @@ bool Client::Read(SocketHolder sockFD, void* buffer, size_t size,
             read_bytes = 0;
             break;
         }
+        if (new_read == 0) {
+            // AzaharVR: the console closed the connection. recv gives 0 from now on, and this
+            // loop used to go round on it for good without a sleep, on a core of its own.
+            read_bytes = 0;
+            break;
+        }
         if (report_traffic_callback && new_read) {
             report_traffic_callback(new_read);
         }
@@ -622,11 +628,17 @@ bool Client::Read(SocketHolder sockFD, void* buffer, size_t size,
 
 bool Client::Write(SocketHolder sockFD, const void* buffer, size_t size,
                    const std::chrono::nanoseconds& timeout) {
+#ifdef MSG_NOSIGNAL
+    // AzaharVR: a connection the console closed is a failed write, not a SIGPIPE that ends the app.
+    constexpr int send_flags = MSG_NOSIGNAL;
+#else
+    constexpr int send_flags = 0;
+#endif
     size_t write_bytes = 0;
     auto before = std::chrono::steady_clock::now();
     while (write_bytes != size) {
         int new_written = ::send(sockFD, (const char*)((uintptr_t)buffer + write_bytes),
-                                 (int)(size - write_bytes), 0);
+                                 (int)(size - write_bytes), send_flags);
         if (new_written < 0) {
             if (GET_ERRNO == ERRNO(EWOULDBLOCK) &&
                 (timeout == std::chrono::nanoseconds(0) ||
@@ -781,7 +793,11 @@ void Client::Handler::RunLoop() {
         case ArticBaseCommon::ResponseMethod::ArticResult::SUCCESS: {
             pending_response->response.articResult = dataPacket.resp.articResult;
             pending_response->response.methodResult = dataPacket.resp.methodResult;
-            if (dataPacket.resp.bufferSize) {
+            if (dataPacket.resp.bufferSize < 0) { // AzaharVR: not a size, nothing to allocate
+                LOG_ERROR(Network, "ArticBase Handler: bad buffer size {}",
+                          dataPacket.resp.bufferSize);
+                signal_error();
+            } else if (dataPacket.resp.bufferSize) {
                 pending_response->response.resp_data_buffer =
                     reinterpret_cast<char*>(operator new(dataPacket.resp.bufferSize));
                 ASSERT_MSG(pending_response->response.resp_data_buffer != nullptr,
