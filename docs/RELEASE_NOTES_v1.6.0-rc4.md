@@ -24,6 +24,17 @@ The fourth release candidate of 1.6.0. It replaces RC 3.
 - Game Boy and GBA: a failed save import puts the old save back.
 - Mods, homebrew and cheats: a full disk is reported, a failed uninstall keeps its row, and an install no longer stays busy.
 - Cheat files that start with a byte order mark load their first line.
+- **Use Global Value** on **Show Controllers** no longer deletes the game's older autosaves.
+- Fixed a possible crash with **Geometry 3D** and **HUD Depth**.
+- **Shader** draws 3DS games at up to 4x, not 3x.
+- **Shader** and **Super Resolution** follow **Dynamic Resolution** and Immersive mode's higher resolution.
+- **Frame Generation** stays off when Lossless.dll is missing.
+- **Secondary Screen Size** set with a grip in the menu is saved.
+- **Eye Gaze**: a trigger you hold in play stays with the game when you look at the bottom screen.
+- **Gaze-Dim Secondary Screen**, **Eye-Tracked Convergence** and **Window Parallax** set for one game no longer stay on after it closes.
+- The first screenshot in a 3DS game is saved.
+- **CPU Clock Speed** stays after loading a save state.
+- Mods: a bad file name no longer closes the app, and a failed install is no longer shown as installed.
 
 ## Known issues
 
