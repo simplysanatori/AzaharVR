@@ -4127,6 +4127,13 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::ControllerType:     // AzaharVR pchelp
         view.open_menu = t.id; // a menu button: its menu
         break;
+    case Id::BottomScreenReticle: // AzaharFrame mouse
+        if (t.index < 0) {
+            view.open_menu = t.id; // AzaharVR: with Eye Gaze, a menu button
+        } else {
+            SetSetting(t.id, t.index, host);
+        }
+        break;
     case Id::BrowseShader:
     case Id::ImportLosslessDll: { // AzaharVR: the same browser, for Lossless.dll
         browser_return.Press(view);
@@ -4173,7 +4180,6 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::TouchpadSide: // AzaharVR input
     case Id::TouchpadTouchLeft:
     case Id::PointerDot:
-    case Id::BottomScreenReticle: // AzaharFrame mouse
     case Id::ReticleAtEdge:
     case Id::StatsPosition:
     case Id::Background:

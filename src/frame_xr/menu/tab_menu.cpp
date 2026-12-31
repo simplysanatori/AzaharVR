@@ -5132,15 +5132,11 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         kit.TextMid(c.x0, row.Cy(), Type::Body, Tok::kOnSurface,
                     id == Id::TouchpadTouch ? TouchpadLabel(model) : LabelFor(id), 0, // input
                     enabled ? 1.0f : kDisabledContent);
-        const std::vector<std::string> own_opts =
-            id == Id::BottomScreenReticle ? BottomScreenReticleOptions(model.gaze_available)
-                                          : std::vector<std::string>();
-        const auto& opts = id == Id::BottomScreenReticle ? own_opts : OptionsFor(id);
+        const auto& opts = OptionsFor(id);
         // AzaharFrame input2: up to 0.64 of the width (the reticle's choices need it).
         // AzaharVR: the rows moved here have what their labels leave, as in Settings.
         const bool wide = id == Id::FaceButtons || id == Id::PcFaceButtons ||
-                          id == Id::ControllersInFront || id == Id::MotionControls ||
-                          (id == Id::BottomScreenReticle && model.gaze_available);
+                          id == Id::ControllersInFront || id == Id::MotionControls;
         const float room = shared || wide ? right - c.x0 - kit.TextWidth(Type::Body, LabelFor(id)) - 16.0f
                                   : c.W() * 0.64f;
         const float tw = kit.SegmentedWidth(opts, room);
@@ -5226,7 +5222,10 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         }
         kit.TextMid(c.x0, row.Cy(), Type::Body, Tok::kOnSurface, LabelFor(id), 0,
                     enabled ? 1.0f : kDisabledContent);
-        const auto& opts = OptionsFor(id);
+        const std::vector<std::string> own_opts =
+            id == Id::BottomScreenReticle ? BottomScreenReticleOptions(model.gaze_available)
+                                          : std::vector<std::string>();
+        const auto& opts = id == Id::BottomScreenReticle ? own_opts : OptionsFor(id);
         const float label_x1 = c.x0 + kit.TextWidth(Type::Body, LabelFor(id)) + 16.0f;
         const Rect mb{std::max(label_x1, c.x1 - 420.0f), row.Cy() - kControlH * 0.5f, c.x1,
                       row.Cy() + kControlH * 0.5f};
@@ -5283,8 +5282,11 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
             ty = choice_row(Id::TouchpadTouchLeft, ty, model.touchpad_touch_left).y1;
         }
         ty = choice_row(Id::PointerDot, ty, model.pointer_dot).y1;
+        // AzaharVR: with Eye Gaze there are five choices, more than fit side by side: a menu.
         const Rect reticle_row =
-            choice_row(Id::BottomScreenReticle, ty, model.bottom_screen_reticle);
+            model.gaze_available
+                ? menu_row(Id::BottomScreenReticle, ty, model.bottom_screen_reticle)
+                : choice_row(Id::BottomScreenReticle, ty, model.bottom_screen_reticle);
         if (reticle_on) {
             const Rect speed_row = slider_row(Id::ReticleSpeed, reticle_row.y1, model.reticle_speed);
             const float mid = (c.x0 + c.x1) * 0.5f;
@@ -5802,12 +5804,14 @@ void TabMenu::DrawOpenMenu(Kit& kit, const MenuModel& model, const MenuView& vie
     if (view.open_menu != Id::None && open_anchor.W() > 0.0f) {
         const bool resolution = view.open_menu == Id::InternalResolution;
         const bool shader_menu = view.open_menu == Id::Shader;
+        const bool reticle = view.open_menu == Id::BottomScreenReticle;
         const std::vector<std::string> own_opts =
-            resolution ? ResolutionOptions(model.core)
+            resolution    ? ResolutionOptions(model.core)
             : shader_menu ? ShaderOptions(model.core)
+            : reticle     ? BottomScreenReticleOptions(model.gaze_available)
                           : std::vector<std::string>();
         const std::vector<std::string>& opts =
-            (resolution || shader_menu) ? own_opts : OptionsFor(view.open_menu);
+            (resolution || shader_menu || reticle) ? own_opts : OptionsFor(view.open_menu);
         const float item = Kit::MenuItemHeight();
         const float h = item * static_cast<float>(opts.size()) + 16.0f;
         float y0 = open_anchor.y1 + 4.0f;

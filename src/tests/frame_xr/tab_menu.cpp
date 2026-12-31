@@ -3574,6 +3574,41 @@ TEST_CASE("Tab menu: Controls, Buttons has the picture on top, the rows under it
     }
 }
 
+// AzaharVR: Bottom Screen Reticle: every choice shows whole, whichever is on. With Eye Gaze there
+// are five, a menu button's; without it four, side by side.
+TEST_CASE("Tab menu: Controls, the Bottom Screen Reticle's choices", "[tabmenu][reticle]") {
+    MenuModel m = Sample();
+    MenuView v;
+    v.tab = Tab::Controls;
+    v.controls_section = ControlsSection::Pointing;
+    for (const bool gaze : {false, true}) {
+        m.gaze_available = gaze;
+        const std::vector<std::string> choices = BottomScreenReticleOptions(gaze);
+        for (int on = 0; on < static_cast<int>(choices.size()); on++) {
+            INFO("gaze " << gaze << ", choice " << on);
+            m.bottom_screen_reticle = on;
+            v.open_menu = Id::None;
+            Drawn d;
+            d.Draw(m, v);
+            CHECK(HasHit(d, Id::BottomScreenReticle, -1) == gaze);
+            CHECK(HasHit(d, Id::BottomScreenReticle, 0) == !gaze);
+            Audit a;
+            a.Draw(m, v);
+            CHECK(a.Drew(choices[static_cast<std::size_t>(on)]));
+            if (gaze) {
+                v.open_menu = Id::BottomScreenReticle;
+                d.Draw(m, v);
+                a.Draw(m, v);
+            }
+            for (int i = 0; i < static_cast<int>(choices.size()); i++) {
+                INFO("shows " << choices[static_cast<std::size_t>(i)]);
+                CHECK(HasHit(d, Id::BottomScreenReticle, i));
+                CHECK(a.Drew(choices[static_cast<std::size_t>(i)]));
+            }
+        }
+    }
+}
+
 // AzaharVR pchelp: Controllers, a menu button over Face Buttons in PC builds only; and the
 // picture as the help's rows (as tall as they need) for controllers with no drawings.
 TEST_CASE("Tab menu: Controls, the Controllers row and the text picture", "[tabmenu][pchelp]") {
