@@ -37,6 +37,7 @@ The fourth release candidate of 1.6.0. It replaces RC 3.
 - Mods: a bad file name no longer closes the app, and a failed install is no longer shown as installed.
 - Pimax: 3D works with Pimax's OpenXR runtime.
 - Artic Base: a lost connection no longer hangs the game.
+- Super Mario 3D Land: the stored item shows on the bottom screen in Immersive mode.
 
 ## Known issues
 
