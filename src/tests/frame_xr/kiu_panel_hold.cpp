@@ -74,3 +74,37 @@ TEST_CASE("Bottom Screen: only its own viewport is kept as drawn", "[frame_xr][k
     REQUIRE_FALSE(IsBottomViewport(240.0f, 400.0f));
     REQUIRE_FALSE(IsBottomViewport(256.0f, 256.0f));
 }
+
+// AzaharVR: Super Mario 3D Land draws its three pictures into the same memory, one after the
+// other, and the bottom screen's stored item with the top screen's viewport.
+TEST_CASE("Bottom Screen: a model drawn into its picture is its own", "[frame_xr][kiu140]") {
+    using namespace VideoCore::HudSpacing;
+    constexpr std::uint32_t kTarget = 0x18000080, kOther = 0x18100000;
+    BottomPictures p;
+    for (int frame = 0; frame < 2; ++frame) {
+        for (int eye = 0; eye < 2; ++eye) {
+            CHECK_FALSE(p.Draw(kTarget, 240.0f, 400.0f)); // the world
+            CHECK_FALSE(p.Draw(kTarget, 240.0f, 400.0f));
+            p.End(); // copied out, cleared
+            p.End();
+        }
+        CHECK(p.Draw(kTarget, 240.0f, 320.0f));
+        CHECK(p.Draw(kTarget, 240.0f, 400.0f)); // the item
+        CHECK_FALSE(p.Draw(kOther, 256.0f, 256.0f)); // a texture made between them
+        CHECK(p.Draw(kTarget, 240.0f, 400.0f));
+        CHECK(p.Draw(kTarget, 240.0f, 320.0f));
+        p.End();
+    }
+    // A picture that started as the top screen's stays its own, whatever is drawn into it: only
+    // a draw with the bottom screen's viewport is taken for the bottom screen's, as before.
+    CHECK_FALSE(p.Draw(kTarget, 240.0f, 400.0f));
+    CHECK(p.Draw(kTarget, 240.0f, 320.0f));
+    CHECK_FALSE(p.Draw(kTarget, 240.0f, 400.0f));
+    p.End();
+    // More pictures than there is room for: by the viewport alone.
+    for (std::uint32_t i = 0; i < 8; ++i) {
+        CHECK_FALSE(p.Draw(i, 64.0f, 64.0f));
+    }
+    CHECK(p.Draw(kTarget, 240.0f, 320.0f));
+    CHECK_FALSE(p.Draw(kTarget, 240.0f, 400.0f));
+}

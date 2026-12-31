@@ -31,6 +31,7 @@
 #include "video_core/video_core.h"
 #include "video_core/vr_immersive.h" // AzaharFrame
 #include "video_core/vr_content_repeat.h" // AzaharFrame bfikit
+#include "video_core/vr_hud_spacing.h"    // AzaharVR
 
 namespace VideoCore {
 
@@ -530,6 +531,8 @@ void GPU::MemoryFill(u32 index, u32 intr_index) {
         return;
     }
 
+    VideoCore::HudSpacing::g_bottom_pictures.End(); // AzaharVR
+
     // Perform memory fill.
     if (right_eye_disabler->ShouldAllowFill(config.GetStartAddress(), config.GetEndAddress()) &&
         !impl->rasterizer->AccelerateFill(config)) {
@@ -594,6 +597,7 @@ void GPU::MemoryTransfer() {
     // AzaharFrame oot: the picture now at the output address has the world drawn last.
     VideoCore::Immersive::OnTransfer(config.GetPhysicalOutputAddress());
     VideoCore::Immersive::g_content_repeat.Transfer(); // AzaharFrame bfikit
+    VideoCore::HudSpacing::g_bottom_pictures.End();    // AzaharVR
 
     // Complete transfer.
     config.trigger.Assign(0);

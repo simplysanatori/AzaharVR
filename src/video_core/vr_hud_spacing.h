@@ -40,7 +40,10 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 
 namespace VideoCore::HudSpacing {
 
@@ -117,6 +120,41 @@ inline Scales ForFrame(bool engaged, unsigned mode, int spacing_x, int spacing_y
 inline bool IsBottomViewport(float viewport_width, float viewport_height) {
     return viewport_width == 240.0f && viewport_height == 320.0f;
 }
+
+/// AzaharVR: which draws are the bottom screen's (emulation thread). Its viewport tells most, but a
+/// game may draw a model there with the top screen's (240 x 400: Super Mario 3D Land's stored item),
+/// which was then turned and made smaller as part of the world. So a picture whose first draw has
+/// the bottom screen's viewport is the bottom screen's, with all that is drawn into it, until a
+/// clear or a copy: every picture ends with one, and the next may use the same memory.
+class BottomPictures {
+public:
+    /// Each draw, with its color buffer's address: whether it is the bottom screen's.
+    bool Draw(std::uint32_t target, float viewport_width, float viewport_height) {
+        const bool own = IsBottomViewport(viewport_width, viewport_height);
+        for (std::size_t i = 0; i < count; ++i) {
+            if (seen[i].target == target) {
+                return own || seen[i].bottom;
+            }
+        }
+        if (count < seen.size()) {
+            seen[count++] = {target, own};
+        }
+        return own;
+    }
+    /// The game clears or copies a picture.
+    void End() {
+        count = 0;
+    }
+
+private:
+    struct Picture {
+        std::uint32_t target = 0;
+        bool bottom = false;
+    };
+    std::array<Picture, 8> seen{};
+    std::size_t count = 0;
+};
+inline BottomPictures g_bottom_pictures;
 
 /// The scales one draw uses (emulation thread, per draw): none for a draw into the bottom
 /// screen's viewport (240 x 320, drawn turned), `s` for everything else.

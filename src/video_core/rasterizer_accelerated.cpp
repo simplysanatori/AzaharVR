@@ -216,8 +216,11 @@ void RasterizerAccelerated::SyncHudSpacing() {
     // smaller, the old words stayed round the new ones.
     const bool text = VideoCore::Immersive::g_text_as_drawn.load(std::memory_order_relaxed) &&
                       VideoCore::KiuHud::IsTextTarget(width, height);
-    const HudSpacing::Scales s =
-        text ? HudSpacing::Scales{} : HudSpacing::ForDraw(hud_spacing, width, height);
+    const bool of_bottom = HudSpacing::g_bottom_pictures.Draw( // AzaharVR
+        regs.framebuffer.framebuffer.GetColorBufferPhysicalAddress(), width, height);
+    const HudSpacing::Scales s = text || of_bottom
+                                     ? HudSpacing::Scales{}
+                                     : HudSpacing::ForDraw(hud_spacing, width, height);
     const float far_plane = s.far_plane ? 1.0f : 0.0f;
     if (vs_data.vr_hud_across != s.across || vs_data.vr_hud_up_down != s.up_down ||
         vs_data.vr_hud_far_plane != far_plane) {
@@ -227,8 +230,8 @@ void RasterizerAccelerated::SyncHudSpacing() {
         vs_data_dirty = true;
     }
     // AzaharFrame kiu140: the bottom screen on view in immersive mode keeps its own size.
-    const bool bottom = VideoCore::Immersive::g_bottom_as_drawn.load(std::memory_order_relaxed) &&
-                        HudSpacing::IsBottomViewport(width, height);
+    const bool bottom =
+        VideoCore::Immersive::g_bottom_as_drawn.load(std::memory_order_relaxed) && of_bottom;
     if (bottom != vr_bottom_draw) {
         vr_bottom_draw = bottom;
         if (vr_immersive_mode > 1) {
